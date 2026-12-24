@@ -25,8 +25,6 @@ export interface BaseRequest {
   heroIds?: readonly number[];
   /** Waits for new data instead of using an expired cache. */
   fresh?: boolean;
-  /** False when nobody waits for this run anymore. The heroes that did not start are then left out. */
-  isWanted?: () => boolean;
   /** Called when a hero is done, with or without a base. */
   onHero?: (heroId: number) => void;
 }
@@ -176,7 +174,7 @@ export async function computeBases(
             loaded.hero(heroId),
             patient(loadMains(api, period, month, heroId, fresh)),
           ]);
-          if (!hero || request.isWanted?.() === false) return;
+          if (!hero) return;
           if (hero.matchups) loadedHeroes.set(heroId, hero);
           // Null is a failed query, and undefined a hero that few people main.
           const data: HeroData = mains === null ? { ...hero, missing: [...(hero.missing ?? []), "mains"] } : hero;

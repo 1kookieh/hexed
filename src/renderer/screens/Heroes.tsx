@@ -4,6 +4,7 @@ import { bridge, morph, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Bars, Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
 import { compact, percent } from "../format.ts";
+import { HeroTiers } from "./Tiers.tsx";
 import "./heroes.css";
 
 const SORTS = {
@@ -33,15 +34,16 @@ const BASE = {
   none: "No build yet",
 } as const;
 // Kept while the hero page is open.
-const kept = { search: "", sort: "pick" as keyof typeof SORTS };
-type Look = "cards" | "table";
+const kept = { search: "", sort: "pick" as keyof typeof SORTS, tiers: false };
+const LOOKS = { cards: "Cards", table: "Table", tiers: "Tier list" };
+type Look = keyof typeof LOOKS;
 
 export function Heroes() {
   const { heroes, loaded, data } = useAppState();
   const [search, setSearch] = useState(kept.search);
   const [sort, setSort] = useState(kept.sort);
   const { heroesTable } = useAppState().settings;
-  const [look, setLook] = useState<Look>(heroesTable ? "table" : "cards");
+  const [look, setLook] = useState<Look>(kept.tiers ? "tiers" : heroesTable ? "table" : "cards");
   const wanted = search.trim().toLowerCase();
   const shown = heroes
     .filter(({ name, styles }) =>
@@ -63,37 +65,34 @@ export function Heroes() {
             onChange={({ target }) => setSearch((kept.search = target.value))}
           />
         </label>
-        <Choice
-          options={LABELS}
-          value={sort}
-          onChange={(key) => morph(() => setSort((kept.sort = key)))}
-          label="Order"
+        {look !== "tiers" && (
+          <Choice
+            options={LABELS}
+            value={sort}
+            onChange={(key) => morph(() => setSort((kept.sort = key)))}
+            label="Order"
+          />
+        )}
+        <Choice<Look>
+          options={LOOKS}
+          value={look}
+          onChange={(key) => {
+            kept.tiers = key === "tiers";
+            if (!kept.tiers) void bridge.act({ type: "settings", settings: { heroesTable: key === "table" } });
+            morph(() => setLook(key));
+          }}
+          label="Look"
         />
-        <div className="choice looks" role="group" aria-label="Look">
-          {(["cards", "table"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              title={key === "cards" ? "Cards" : "Table"}
-              aria-label={key === "cards" ? "Cards" : "Table"}
-              aria-pressed={key === look}
-              onClick={() => {
-                void bridge.act({ type: "settings", settings: { heroesTable: key === "table" } });
-                morph(() => setLook(key));
-              }}
-            >
-              <Icon name={key} />
-            </button>
-          ))}
-        </div>
       </header>
-      {data.scope && <p className="dim">Win rates and picks: {data.scope}</p>}
+      {data.scope && look !== "tiers" && <p className="dim">Win rates and picks: {data.scope}</p>}
       {shown.length === 0 ? (
         <Empty title={loaded ? `No hero called "${search}"` : "Loading the heroes"}>
           <p className="dim">
             {loaded ? "Try part of a name, or a style like gun." : "Hexed needs a connection the first time."}
           </p>
         </Empty>
+      ) : look === "tiers" ? (
+        <HeroTiers wanted={new Set(shown.map(({ id }) => id))} />
       ) : look === "table" ? (
         <Table heroes={shown} />
       ) : (

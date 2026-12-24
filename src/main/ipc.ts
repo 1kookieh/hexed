@@ -7,6 +7,10 @@ import {
   actionSchema,
   type AppState,
   type BackupRow,
+  type BrokerRequest,
+  type TierRequest,
+  tierSchema,
+  brokerSchema,
   type CallName,
   channelOf,
   planSchema,
@@ -18,6 +22,8 @@ import {
   profileSchema,
 } from "../core/contract.ts";
 import { SEARCH_LENGTH } from "../core/config.ts";
+import type { BrokerView } from "../core/broker.ts";
+import type { TierList } from "../core/tiers.ts";
 import type { Insights } from "../core/insights.ts";
 import type { Lobby } from "../core/lobby.ts";
 import type { PlayerView } from "../core/players.ts";
@@ -27,6 +33,8 @@ import type { BuildView, HeroPage } from "../core/view.ts";
 export interface Handlers {
   state(): AppState;
   hero(heroId: number): Promise<HeroPage | null>;
+  broker(request: BrokerRequest): Promise<BrokerView | null>;
+  tiers(request: TierRequest): Promise<TierList | null>;
   history(): HistoryRow[];
   past(matchId: string): BuildView | null;
   backups(): Promise<BackupRow[]>;
@@ -54,10 +62,12 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   }
   answer("state", () => handlers.state());
   answer("hero", (request) => handlers.hero(heroId.parse(request)));
+  answer("broker", (request) => handlers.broker(brokerSchema.parse(request)));
   answer("history", () => handlers.history());
   answer("past", (request) => handlers.past(matchId.parse(request)));
   answer("backups", () => handlers.backups());
   answer("mods", () => handlers.mods());
+  answer("tiers", (request) => handlers.tiers(tierSchema.parse(request)));
   answer("insights", () => handlers.insights());
   answer("profile", (request) => handlers.profile(profileSchema.parse(request ?? {})));
   answer("players", (request) => handlers.players(search.parse(request)));

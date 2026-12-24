@@ -20,6 +20,16 @@ Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's
 ## Store events
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.
 
+## Broker labels
+During an event, the script writes a grade from S to F, the share of the picks and the win rate under each card that the Broker offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
+
+- The grades are inside the script. `loadMarks` makes them from the daily numbers, for every hero, at the rank of the builds, and a tier with fewer than 400 picks of the hero uses the next lower rank. The app keeps them in `broker.json` and makes the package again when they change. A new package only goes in with the game closed.
+- The hero is the one of the player's own card on the top scoreboard, and the item is found by its name, in any language of the game.
+- An unknown hero or item gets no label. The log then has one line, `[Hexed] broker without a known hero` or `[Hexed] broker cards=3 marked=2`.
+- The window of the game is not replaced, only its cards get a child. If Valve changes it, the labels are missing and the choice works as always.
+- The sizes are in the units of Panorama, which the game scales with the height of the screen, together with the card.
+- Without an event, the package has no labels.
+
 ## Rules
 - One import per match, only while the store is open.
 - The mod finds a match build by its name, which ends in ` Match <Style> | Hexed`. A hero played in two ways has one per style.

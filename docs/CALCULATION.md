@@ -53,7 +53,8 @@ usual(i)    = matches of h with i / matches of h
 ratio(i, e) = (matches of h with i vs e / matches of h vs e) / usual(i)
 pooled(i, e) = ln(bought / expected) * expected / (expected + LIFT_K)     all heroes together
 lift(i, e)  = (ln(ratio) * n + pooled(i, e) * LIFT_K) / (n + LIFT_K)      n = usual(i) * matches of h vs e
-score(i)    = sum of lift(i, e) over the enemies present
+drift(t, e) = mean of lift(i, e) over the items of tier t, each one weighted by usual(i)
+score(i)    = sum of lift(i, e) - drift(tier of i, e) over the enemies present
 ```
 
 - **All heroes together.** One hero buys Plated Armor or Metal Skin in 1% to 2% of its matches, so its own numbers are noise. The same enemies make everybody buy them: against Haze, all heroes together buy Metal Skin 2.0 times as often and Plated Armor 1.4 times. With few purchases, the lift follows all heroes, and with many, the hero itself. Checked on 2026-12-23 by leaving each hero out: for vitality items, the others predict its ratio with a correlation of 0.76, and the squared error falls from 5.0e-3 to 2.2e-3. For the other items, 0.55 and 1.3e-3 to 1.0e-3.
@@ -62,6 +63,7 @@ score(i)    = sum of lift(i, e) over the enemies present
 - The API leaves out an item with fewer than 20 purchases. When the hero has no number of its own, all heroes speak. When it should have at least `LIFT_K` purchases, a missing number counts as 20, which is a strong "less often".
 - An enemy is not labeled as "gun" or "spirit". The purchases tell what it calls for, and they do not always follow its build: Infernus spends more on spirit, and makes players buy Plated Armor 1.35 times as often.
 
+- **The whole tier.** Against some enemies all expensive items go up together (6% against Pocket) or down (8% against Nurse Harrow), probably because of how long those matches last. With six enemies this alone could pass `MIN_LIFT`, so an item looked like an answer when every item of its price did the same. `drift` takes it off. It needs `MIN_DRIFT_ITEMS` items with a lift, or it is zero. `expected` and the team note keep the plain lift, because they tell how often the item is bought. Measured on 2026-12-24 with 192 random teams of 8 popular heroes: changes with an item of tier 4 went from 247 to 214, and the changes per team from 2.80 to 2.73.
 - It is a sum, not an average: a real answer to one or two heroes must not be diluted by the other four.
 - Early items count `LANE_WEIGHT` times against the enemies in the lane, when the lane is known. This weight only ranks the items. It never shows up in a number.
 - The win rate of an item against one enemy is not used. Measured on 2026-12-23 with two separate fortnights, it correlated 0.02 to 0.24 with itself, so it is mostly noise. The purchase ratio correlated 0.59 to 0.77.
@@ -142,6 +144,13 @@ An answer that still found no place is the first option of its phase. If nothing
 | `LIFT_K` | 200 | expected purchases that halve a lift |
 | `MIN_POOL_EXPECTED` | 50 | purchases expected from a hero before it counts among all heroes |
 | `MIN_POOL_HEROES` | 20 | heroes that a run needs to replace the saved numbers |
+| `MIN_DRIFT_ITEMS` | 8 | items with a lift before the mean of their tier comes off |
+| `GRADE_CUTS` | 1, 0.4, -0.3, -0.9, -1.5 | where S, A, B, C and D begin |
+| `GRADE_DOUBT` | 0.3 | standard errors that come off a result |
+| `S_MIN_PICK` | 5%, 2%, 3% | share that S needs: hero, item, Broker item |
+| `PICK_WORTH` | 0.03 | what being in every match is worth, as win rate |
+| `MIN_GRADED_PICKS`, `MIN_GRADED_GROUP` | 300, 3 | sample and size of the group below which there is no grade |
+| `BROKER_STRENGTH`, `BROKER_MIN_PICKS` | 200, 50 | picks of every hero that count for one hero, and picks before a grade |
 | `MIN_DEFENSE_ADOPTION` | 0.01 | share of the players of the hero that a defense needs |
 | `STRONG_LIFT` | 0.4 | distance at which the right defense takes the place of the wrong one |
 | `MIN_CROSS_SHARE` | 0.25, 0.25, 0.1 | share of the build and of the mains for an item of the other style, by phase |
@@ -168,6 +177,20 @@ When a hero has few matches, the periods are tried in this order (`periods` in `
 4. the last 30 days, at each lower rank.
 
 The 30-day periods bring matches from before the patch, which is why they come last. Items that were nerfed in the patch would look strong there. When the last patch is more than 30 days old, only the 30-day periods are used. A period of 14 days or more (`SHORT_PERIOD_DAYS`) may already give a base from the item results alone. The last period of each rank does the same. Mains are still found over the whole 30 days. When a 30-day query times out, the period is repeated with 14 days. The screen shows the rank and period actually used. Not tested in the game.
+
+## Grades
+A grade from S to F compares a thing with the others of its group. The score is the distance from the median of the group, after a small part of the standard error comes off (`GRADE_DOUBT`), in units of the usual distance there (median absolute deviation times 1.4826). S starts at 1, A at 0.4, B at -0.3, C at -0.9, D at -1.5, and F is below (`GRADE_CUTS`). When everything is equal, everything is B. One extreme result moves neither the middle nor the unit.
+
+| List | Group | Result that is compared |
+|---|---|---|
+| Heroes | all heroes | win rate, plus 3 points times the part of the matches with the hero (`PICK_WORTH`): rare heroes win more because mostly their mains play them |
+| Items | items of the same price | mean effect of a purchase on the chance to win (`item-wpa-stats`) |
+| Broker | items of the same tier | win rate minus the one of the tier. For one hero, 200 picks of what the item does for every hero count too (`BROKER_STRENGTH`) |
+
+- Items do not use their win rate: it counts who was already winning.
+- S also needs a part of the matches or picks (`S_MIN_PICK`), and an item with no positive effect is never S.
+- No grade below 300 matches or purchases, below 50 picks from the Broker, or in a group with fewer than 3. It is never an F for lack of data.
+- The share of a Broker item is its part of all the picks of the tier. The API does not know which three items were offered, so this is not how often it is taken when offered.
 
 ## Profile numbers
 

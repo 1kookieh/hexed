@@ -317,6 +317,11 @@ test("seasonal, Street Brawl and disabled items are not purchasable; a new hero 
   expect(assets.items.map((entry) => entry.id)).toEqual([1, 5]);
   expect(assets.items[1]?.components).toEqual([1]);
   expect(assets.heroes).toMatchObject([{ id: 999, abilities: [50] }]);
+  // The Broker gives the seasonal ones. New items come without a name for some days.
+  expect(assets.offers?.map(({ id }) => id)).toEqual([2]);
+  const unnamed = raw(6, "seasonal/christmas", { class_name: "upgrade_snow_day", name: "upgrade_snow_day" });
+  expect(toAssets([], [unnamed], []).offers?.[0]?.name).toBe("Snow Day");
+  expect(toAssets([], [raw(1, "weapon")], [])).not.toHaveProperty("offers");
 });
 
 test("an item of the other style needs the mains, however many players of the build buy it", () => {

@@ -12,6 +12,8 @@ const bridge: Bridge = {
     return () => void ipcRenderer.off(STATE_CHANNEL, forward);
   },
   hero: (heroId) => call("hero", heroId),
+  broker: (request) => call("broker", request),
+  tiers: (request) => call("tiers", request),
   history: () => call("history"),
   past: (matchId) => call("past", matchId),
   backups: () => call("backups"),

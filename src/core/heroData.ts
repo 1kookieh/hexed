@@ -4,8 +4,9 @@ import {
   CLEANUP_MARGIN,
   EARLY_END_S,
   LIFT_K,
-  MIN_CROSS_SHARE,
   MID_END_S,
+  MIN_CROSS_SHARE,
+  MIN_DRIFT_ITEMS,
   MIN_POWER_PURCHASES,
   PATH_K,
   POPULAR_LEAD_S,
@@ -200,6 +201,28 @@ export function liftAgainst(data: HeroData, itemId: number, enemy: number): Lift
   const all = pooled && { ...pooled, value };
   const [first, second] = expected >= LIFT_K || !all ? [own, all] : [all, own];
   return second && value > 0 && first.ratio <= 1 ? second : first;
+}
+
+/**
+ * What a whole tier does against an enemy. Against some of them every expensive item is bought more, or less, often,
+ * which says nothing about one of them. By tier, the mean lift, where each item weighs what it is bought.
+ */
+export function tierDrift(data: HeroData, enemy: number): Map<number, number> {
+  const tiers = new Map<number, { sum: number; weight: number; items: number }>();
+  for (const { id, tier } of data.items.values()) {
+    const lift = liftAgainst(data, id, enemy);
+    if (!lift) continue;
+    const weight = adoption(data, id);
+    const total = tiers.get(tier) ?? { sum: 0, weight: 0, items: 0 };
+    tiers.set(tier, {
+      sum: total.sum + lift.value * weight,
+      weight: total.weight + weight,
+      items: total.items + 1,
+    });
+  }
+  return new Map(
+    [...tiers].map(([tier, { sum, weight, items }]) => [tier, items >= MIN_DRIFT_ITEMS ? sum / weight : 0]),
+  );
 }
 
 /** Enemies that make players buy the item, strongest first, down to half of the strongest. */

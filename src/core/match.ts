@@ -25,6 +25,7 @@ import {
   popularity,
   suitsStyle,
   teamLift,
+  tierDrift,
 } from "./heroData.ts";
 import {
   allItems,
@@ -91,15 +92,23 @@ export function buildMatch(input: MatchInput): MatchBuild {
   let aside = [...PHASES.flatMap((phase) => base.options[phase]), ...base.situational];
   const swaps: Swap[] = [];
 
-  /** Sum over the enemies: a real answer to one or two heroes must not be diluted by the other four. */
-  const sumOf = (itemId: number, weightOf: (enemy: number) => number): number =>
-    enemies.reduce((sum, enemy) => {
-      return sum + weightOf(enemy) * (liftAgainst(data, itemId, enemy)?.value ?? 0);
+  const drifts = new Map(enemies.map((enemy) => [enemy, tierDrift(data, enemy)]));
+  /**
+   * Sum over the enemies: a real answer to one or two heroes must not be diluted by the other four. What the whole tier
+   * does against an enemy comes off, because it is no reason to pick this item of it.
+   */
+  const score = (itemId: number, phase: Phase): number => {
+    const tier = data.items.get(itemId)?.tier ?? 0;
+    return enemies.reduce((sum, enemy) => {
+      const lift = liftAgainst(data, itemId, enemy);
+      const weight = phase === "early" && laneEnemies.includes(enemy) ? LANE_WEIGHT : 1;
+      return lift ? sum + weight * (lift.value - (drifts.get(enemy)?.get(tier) ?? 0)) : sum;
     }, 0);
-  const score = (itemId: number, phase: Phase): number =>
-    sumOf(itemId, (enemy) => (phase === "early" && laneEnemies.includes(enemy) ? LANE_WEIGHT : 1));
+  };
   /** Share of the matches against this whole team in which the item would be bought. The lane never counts here. */
-  const expected = (itemId: number): number => popularity(data, itemId) * Math.exp(sumOf(itemId, () => 1));
+  const expected = (itemId: number): number =>
+    popularity(data, itemId) *
+    Math.exp(enemies.reduce((sum, enemy) => sum + (liftAgainst(data, itemId, enemy)?.value ?? 0), 0));
 
   /** A defense answers the team and not the hero, so what counts is that some players of the hero do buy it. */
   const isAnswer = (item: Item): boolean =>

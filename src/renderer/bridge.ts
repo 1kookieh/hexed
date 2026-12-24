@@ -96,18 +96,18 @@ export function useAction(): { run(action: Action): Promise<boolean>; busy: bool
  */
 export function useChoice<T>(value: T, toAction: (next: T) => Action): { value: T; choose(next: T): void } {
   const { run } = useAction();
-  const [wanted, setWanted] = useState<{ value: T; isSaved: boolean } | null>(null);
+  const [wanted, setWanted] = useState<{ value: T; before: T; isSaved: boolean } | null>(null);
   const turn = useRef(0);
   // The new state can come a moment after the answer: until then the old one must not show again.
-  if (wanted?.isSaved && wanted.value === value) setWanted(null);
+  if (wanted?.isSaved && (wanted.value === value || wanted.before !== value)) setWanted(null);
   return {
     value: wanted ? wanted.value : value,
     choose(next) {
       const mine = ++turn.current;
-      setWanted({ value: next, isSaved: false });
+      setWanted({ value: next, before: value, isSaved: false });
       void run(toAction(next)).then((ok) => {
         if (mine !== turn.current) return; // A later choice took its place.
-        setWanted(ok ? { value: next, isSaved: true } : null);
+        setWanted(ok ? { value: next, before: value, isSaved: true } : null);
       });
     },
   };

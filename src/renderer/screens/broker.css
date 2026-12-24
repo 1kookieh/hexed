@@ -1,0 +1,91 @@
+.broker > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+.rank-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 16px 0 24px;
+}
+.rank-picker::before {
+  background: var(--raised);
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 2px var(--hero);
+}
+.rank-picker button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 48px;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r);
+  font-weight: 600;
+}
+.rank-picker button > :is(img, span) {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.rank-picker button[aria-pressed="true"] {
+  padding-right: 14px;
+}
+.rank-picker button:hover img {
+  scale: 1.1;
+}
+.broker-tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 28px 24px;
+}
+.broker-tiers h3 {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.broker-tiers h3 span {
+  color: var(--dim);
+  font: 400 14px/1 var(--text);
+  text-transform: none;
+}
+.broker-tiers ol.items {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.broker-tiers li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.broker-tiers li .item {
+  --size: 58px;
+  flex: none;
+  height: 58px;
+}
+.broker-tiers li > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.broker-tiers li > span > strong {
+  line-height: 1.15;
+}
+.broker-tiers li > span > span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.broker-tiers b {
+  color: var(--bone);
+}
+.broker-tiers i {
+  font-style: normal;
+}
+.broker-tiers li > .grade {
+  margin-left: auto;
+}

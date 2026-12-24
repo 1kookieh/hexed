@@ -1,6 +1,8 @@
 /** What the hero pages show besides the builds: numbers, matchups and the builds of the community. */
-import { BADGE_FALLBACK, COMMUNITY_BUILDS } from "../core/config.ts";
-import type { CommunityBuild, Meta } from "../core/types.ts";
+import { BADGE_FALLBACK, BROKER_DAYS, BROKER_MIN_HERO, COMMUNITY_BUILDS, DAY_S } from "../core/config.ts";
+import { type BrokerMarks, brokerMarks, type BrokerView, brokerView, sumStats } from "../core/broker.ts";
+import { type TierList, tierList } from "../core/tiers.ts";
+import type { Assets, CommunityBuild, Meta } from "../core/types.ts";
 import { type Api, type Period, periods } from "./api.ts";
 import { optional, orShorter } from "./heroes.ts";
 
@@ -18,6 +20,57 @@ export async function loadMeta(api: Api, request: { minBadge: number; now: numbe
     Promise.all([api.heroStats(each), api.counters(each)]),
   );
   return { heroes, against };
+}
+
+/** Grades of the heroes, and of the items for one hero or for all of them. The daily run left these answers in the cache. */
+export async function loadTiers(
+  api: Api,
+  assets: Assets,
+  request: { heroId: number | null; minBadge: number; now: number },
+): Promise<TierList | null> {
+  const period = await currentPeriod(api, request.minBadge, request.now);
+  const [, [heroes, items, power]] = await orShorter(period, (each) =>
+    Promise.all([api.heroStats(each), api.itemStats(each), api.itemPower(each)]),
+  );
+  return tierList(assets, { heroes, items, power }, request.heroId);
+}
+
+const brokerPeriod = (minBadge: number, now: number): Period => {
+  const since = Math.floor(now / DAY_S - BROKER_DAYS) * DAY_S;
+  return { minBadge, since, until: now, variant: `broker-${BROKER_DAYS}d` };
+};
+
+/** What the mod writes in the game. A lower rank is only asked for when the wanted one has too few picks. */
+export async function loadMarks(
+  api: Api,
+  assets: Assets,
+  { minBadge, now }: { minBadge: number; now: number },
+): Promise<BrokerMarks | null> {
+  if (!assets.offers?.length) return null;
+  const ranks = [(await api.brokerStats(brokerPeriod(minBadge, now))).heroes];
+  const lower = BADGE_FALLBACK.find((badge) => badge < minBadge);
+  const isThin = assets.heroes.some(({ id }) => {
+    const picks = [...(ranks[0]?.get(id)?.values() ?? [])].reduce((sum, { matches }) => sum + matches, 0);
+    return picks < BROKER_MIN_HERO;
+  });
+  if (lower !== undefined && isThin) ranks.push((await api.brokerStats(brokerPeriod(lower, now))).heroes);
+  const marks = brokerMarks(assets, ranks);
+  return Object.keys(marks).length > 0 ? marks : null;
+}
+
+/** What players of this rank take from the Broker, with one hero or with any. Null without an event. */
+export async function loadBroker(
+  api: Api,
+  assets: Assets,
+  request: { heroId: number | null; minBadge: number; now: number },
+): Promise<BrokerView | null> {
+  if (!assets.offers?.length) return null;
+  const { heroId, minBadge, now } = request;
+  const { heroes, scope } = await api.brokerStats(brokerPeriod(minBadge, now));
+  const all = sumStats(heroes.values());
+  return heroId === null
+    ? brokerView(assets, all, scope)
+    : brokerView(assets, heroes.get(heroId) ?? new Map(), scope, all);
 }
 
 /** The published builds that most matches of the hero use at this rank, each with its result and its author. */

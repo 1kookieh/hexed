@@ -1,0 +1,136 @@
+.tier-rows {
+  display: grid;
+  gap: 8px;
+}
+/* The letter stands in the light of its color, on a plate with the slant of the strips at any height. */
+.tier-row {
+  --tall: 128px;
+  --wide: 104px;
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 12px;
+  background: var(--panel);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.tier-row.grade-S {
+  --tall: 214px;
+  --wide: 150px;
+}
+.tier-row.grade-A {
+  --tall: 172px;
+  --wide: 124px;
+}
+.tier-row > h2 {
+  display: grid;
+  place-items: center;
+  padding-right: 18px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in oklch, var(--grade), #000 48%),
+    color-mix(in oklch, var(--grade), #000 76%)
+  );
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+}
+.tier-row > h2 .grade {
+  filter: drop-shadow(0 0 18px color-mix(in oklch, var(--grade), transparent 45%));
+}
+.tier-row > ul {
+  padding: 10px 12px 10px 0;
+}
+
+.tier-row > .strips {
+  --cut: 18px;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(var(--wide), 1fr));
+  gap: 5px 0;
+  padding-right: 24px;
+}
+.tier-row > .strips > li {
+  height: var(--tall);
+  margin-right: calc(5px - var(--cut));
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.tier-row > .strips a {
+  position: relative;
+  display: block;
+  height: 100%;
+  text-decoration: none;
+}
+.tier-row > .strips a > :first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transition: scale 380ms var(--out);
+}
+.tier-row > .strips a:hover > :first-child {
+  scale: 1.08;
+}
+.tier-row > .strips a > :last-child {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  padding: 34px 18px 7px 9px;
+  background: linear-gradient(transparent, #000d 62%);
+  font-size: 14px;
+}
+.tier-row .strips strong {
+  font: 800 18px/1.05 var(--display);
+  text-transform: uppercase;
+}
+.grade-S .strips strong {
+  font-size: 26px;
+}
+
+.tier-row > ul:not(.strips) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 6px;
+  align-items: start;
+}
+.tier-item {
+  --size: 76px;
+  width: calc(var(--size) + 24px);
+}
+.grade-S .tier-item {
+  --size: 96px;
+}
+.tier-item > * {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.tier-item > * > :first-child {
+  width: var(--size);
+  height: var(--size);
+  margin-bottom: 4px;
+  border-radius: var(--r);
+  object-fit: cover;
+  transition: translate 200ms var(--out);
+}
+.tier-item > a:hover > :first-child {
+  translate: 0 -4px;
+}
+.tier-item strong {
+  font-weight: 600;
+}
+.tier-item span {
+  color: var(--dim);
+}
+.tier-item b {
+  color: var(--bone);
+}
+.page > .rank-picker {
+  margin: -12px 0;
+}
+.tier-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}

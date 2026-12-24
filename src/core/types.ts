@@ -71,6 +71,8 @@ export interface Assets {
   heroes: Hero[];
   items: Item[];
   abilities: Ability[];
+  /** Items that only the Broker gives, during an event. No build can buy them. */
+  offers?: Item[];
 }
 
 /** Rank and period actually used. Every statistic carries one. */

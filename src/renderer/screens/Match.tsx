@@ -5,6 +5,7 @@ import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, tint } from "../design/ui.tsx";
 import { count, percent, picture, points } from "../format.ts";
+import { Broker } from "./Broker.tsx";
 import { Summary, useProfile } from "./Person.tsx";
 import "./match.css";
 
@@ -128,6 +129,7 @@ function Live({ match }: { match: MatchView }) {
           </p>
         )}
         {shown ? <Build build={shown} styles={styles} /> : <Reading />}
+        {hero && <Broker key={hero.id} heroId={hero.id} name={hero.name} />}
       </div>
     </article>
   );

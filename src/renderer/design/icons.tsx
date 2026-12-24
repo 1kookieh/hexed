@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { Grade } from "../../core/tiers.ts";
 
 /** Icons and the name. All come from the mask of the logo: cut in facets, lit from the left, with an eye that glows. */
 
@@ -261,6 +262,57 @@ export function Wordmark({ height }: { height: number }) {
     </svg>
   );
 }
+
+/** The letters of a tier list, cut like the name. */
+const LETTERS: Record<Grade, Facets> = {
+  S: [
+    [1, "M24 0L62 0L82 20L60 32L52 22L34 22L24 30L24 36L0 44L0 22Z"],
+    [0.74, "M0 44L24 36L34 42L64 44L82 60L58 68L50 62L18 62Z"],
+    [0.48, "M82 60L82 78L60 100L20 100L0 80L22 68L32 78L50 78L58 72L58 68Z"],
+  ],
+  A: [
+    [1, "M28 0L42 0L42 24L24 100L0 100Z"],
+    [0.52, "M42 0L56 0L84 100L60 100L42 24Z"],
+    [0.74, "M33 62L51 62L56 80L29 80Z"],
+  ],
+  B: [
+    [1, "M0 0L22 0L22 100L0 100Z"],
+    [0.74, "M22 0L58 0L76 18L76 36L62 50L54 40L54 28L48 20L22 20Z"],
+    [0.62, "M22 40L54 40L62 50L54 60L22 60Z"],
+    [0.44, "M62 50L82 66L82 80L62 100L22 100L22 80L52 80L58 74L58 68L54 60Z"],
+  ],
+  C: [
+    [1, "M26 0L60 0L82 22L62 34L52 22L36 22L24 36L0 26Z"],
+    [0.7, "M0 26L24 36L24 64L0 74Z"],
+    [0.46, "M0 74L24 64L36 78L52 78L62 66L82 78L60 100L26 100Z"],
+  ],
+  D: [
+    [1, "M0 0L24 0L24 100L0 100Z"],
+    [0.78, "M24 0L56 0L84 26L60 36L48 22L24 22Z"],
+    [0.42, "M84 26L84 74L60 64L60 36Z"],
+    [0.56, "M84 74L56 100L24 100L24 78L48 78L60 64Z"],
+  ],
+  F: [
+    [1, "M0 0L24 0L24 100L10 100L0 88Z"],
+    [0.78, "M24 0L82 0L70 22L24 22Z"],
+    [0.5, "M24 40L66 40L56 61L24 61Z"],
+  ],
+};
+/** From the best to the worst. */
+export const GRADES = Object.keys(LETTERS) as Grade[];
+export const GradeMark = ({ grade, height = 28 }: { grade: Grade; height?: number }) => (
+  <svg
+    className={`grade grade-${grade}`}
+    height={height}
+    width={height * 0.86}
+    viewBox="-1 -1 86 102"
+    fill="currentColor"
+    role="img"
+    aria-label={`Grade ${grade}`}
+  >
+    {facets(LETTERS[grade])}
+  </svg>
+);
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   if (name === "logo")

@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE } from "../core/config.ts";
 import type { Action, BackupRow } from "../core/contract.ts";
-import { buildModPackage } from "../core/modPackage.ts";
+import { type BrokerLabels, buildModPackage } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
 import { lobbyOf } from "../core/lobby.ts";
 import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { matchHeroBuild } from "../core/present.ts";
-import type { MatchBuild } from "../core/types.ts";
+import type { Assets, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
 import { computeBases } from "../data/bases.ts";
@@ -20,10 +20,12 @@ import { ApiError, createClient } from "../data/client.ts";
 import { liveRoster } from "../data/live.ts";
 import { computeMatch } from "../data/matchups.ts";
 import { readPool, writePool } from "../data/pool.ts";
-import { loadCommunity, loadMeta } from "../data/meta.ts";
+import { readLabels, writeLabels } from "../data/brokerLabels.ts";
+import { loadBroker, loadCommunity, loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { restoreSettings, type SettingsContext } from "../game/gameSettings.ts";
-import { loadHeroNames } from "../game/heroNames.ts";
+import { loadHeroNames, readHeroNames } from "../game/heroNames.ts";
+import { labelsOf, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
 import { installMod, listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
 import {
   APP_ID,
@@ -142,7 +144,34 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     if (env.real) app.setLoginItemSettings({ openAtLogin: on, path: program, args: ["--hidden"] });
   };
 
-  const mod = buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion() });
+  const labelsFile = join(env.dataDir, "broker.json");
+  const packageWith = (labels: BrokerLabels | null) =>
+    buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion(), labels });
+  let mod = packageWith(await readLabels(labelsFile));
+  let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
+  /** The items of the event with the names that the game gives them. */
+  async function eventAssets(): Promise<Assets | null> {
+    const { assets } = orchestrator.state;
+    const citadel = orchestrator.installation?.citadel;
+    if (!assets?.offers || !citadel) return assets;
+    if (offerNames?.offers !== assets.offers)
+      offerNames = { offers: assets.offers, names: await loadOfferNames(citadel, assets.offers) };
+    return withNames(assets, offerNames.names);
+  }
+  /** What the mod shows in the window of the Broker. It changes with the daily run, and ends with the event. */
+  async function refreshLabels(request: { minBadge: number; now: number }): Promise<void> {
+    const assets = await eventAssets();
+    const citadel = orchestrator.installation?.citadel;
+    if (!assets || !citadel || !settings.value.modWanted) return;
+    const marks = await loadMarks(daily, assets, request);
+    if (!marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
+    const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
+    const next = packageWith(labels);
+    if (next.bytes.equals(mod.bytes)) return;
+    mod = next;
+    await writeLabels(labelsFile, labels);
+    orchestrator.modChanged();
+  }
   /** Call it inside "exclusive". */
   async function putMod(context: SettingsContext): Promise<string> {
     const { file, lineAdded, others } = await installMod(context, mod);
@@ -184,7 +213,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         }
         return run.results;
       },
-      meta: (request) => loadMeta(daily, request),
+      async meta(request) {
+        const meta = await loadMeta(daily, request);
+        await refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
+        return meta;
+      },
       match: (assets, request) => computeMatch(api, assets, { ...request, pool }),
       roster: (matchId, accountId, signal) => liveRoster(matchId, accountId, { signal, apiKey: keyOf }),
     },
@@ -415,7 +448,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (!assets?.heroes.some(({ id }) => id === heroId)) return null;
         const entry = bases?.results.find((result) => result.heroId === heroId);
         const builds = entry && "build" in entry ? [entry.build, ...(entry.alt ? [entry.alt] : [])] : [];
-        const { minBadge } = settings.value;
+        const { minBadge } = orchestrator.state.bases ?? settings.value;
         const request = { heroId, minBadge, now: Math.floor(env.now() / 1000) };
         const community = await loadCommunity(api, request).catch((error: unknown) => {
           log(`community: ${String(error)}`);
@@ -423,6 +456,25 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         });
         const views = builds.map((build) => viewOf(build, assets));
         return heroPage(heroId, { assets, meta, community, bases: views });
+      },
+      async broker(request) {
+        const assets = await eventAssets();
+        if (!assets) return null;
+        return loadBroker(api, assets, { ...request, now: Math.floor(env.now() / 1000) }).catch((error: unknown) => {
+          log(`broker: ${String(error)}`);
+          return null;
+        });
+      },
+      async tiers({ heroId }) {
+        const { assets, bases } = orchestrator.state;
+        if (!assets) return null;
+        const { minBadge } = bases ?? settings.value;
+        return loadTiers(api, assets, { heroId, minBadge, now: Math.floor(env.now() / 1000) }).catch(
+          (error: unknown) => {
+            log(`tiers: ${String(error)}`);
+            return null;
+          },
+        );
       },
       insights() {
         const { assets, bases, meta, metaKey } = orchestrator.state;
@@ -534,10 +586,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     event.preventDefault(); // A write that has started ends first, and the clipboard goes back.
     isStopped = true;
     const limit = new Promise((done) => setTimeout(done, STOP_LIMIT_MS));
-    void Promise.race([loop.then(() => orchestrator.stop()).then(() => settings.settled()), limit]).finally(() => {
-      shown.release();
-      app.quit();
-    });
+    const stopped = loop.then(() => orchestrator.stop()).catch((error: unknown) => log(`stop: ${String(error)}`));
+    // The settings have a limit of their own, so a slow answer of the API cannot cost the last choice.
+    void Promise.race([stopped, limit])
+      .then(() => settings.settled())
+      .finally(() => {
+        shown.release();
+        app.quit();
+      });
   });
 }
 

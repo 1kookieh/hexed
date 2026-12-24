@@ -6,6 +6,11 @@ import { decodeBuildCode, encodeBuildCode } from "../src/core/buildCode.ts";
 import { type LogEvent, parseLogLine } from "../src/core/logParser.ts";
 
 const source = readFileSync("mod/match_build.js", "utf8").replace("__VERSION__", "1.2.3");
+const LABELS = {
+  items: { "snow day": 501, "yule log": 502, "dia de neve": 501 },
+  heroes: { haze: 16 },
+  marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null] } },
+};
 const code = (name: string): string =>
   encodeBuildCode({ heroId: 16, name, language: 0, categories: [], abilitySteps: [] });
 
@@ -48,7 +53,15 @@ class Panel {
 const label = (text: string, classes = ""): Panel => Object.assign(new Panel("", classes, "Label"), { text });
 
 /** The parts of the HUD that the script reads, with the store events that it fires. */
-function game(options: { builds?: string[]; refuses?: boolean; me?: "TeamFriendly" | "TeamEnemy" } = {}) {
+function game(
+  options: {
+    builds?: string[];
+    refuses?: boolean;
+    me?: "TeamFriendly" | "TeamEnemy";
+    labels?: boolean;
+    hero?: number;
+  } = {},
+) {
   let now = 1_000_000;
   const timers: { at: number; work: () => void }[] = [];
   const lines: string[] = [];
@@ -63,7 +76,7 @@ function game(options: { builds?: string[]; refuses?: boolean; me?: "TeamFriendl
       new Panel("PlayerNameNWContainer").add(new Panel().add(label("secret player"), label("Hero"))),
     );
   const side = (id: string, cards: Panel[]): Panel => new Panel(id).add(new Panel("PlayersContainer").add(...cards));
-  const mine = [card(16, true), ...[1, 2, 3, 4, 5].map((hero) => card(hero))];
+  const mine = [card(options.hero ?? 16, true), ...[1, 2, 3, 4, 5].map((hero) => card(hero))];
   const theirs = [11, 12, 13, 14, 15, 17].map((hero) => card(hero));
   const top = new Panel("TopBar").add(
     side("TeamFriendly", options.me === "TeamEnemy" ? theirs : mine),
@@ -84,7 +97,8 @@ function game(options: { builds?: string[]; refuses?: boolean; me?: "TeamFriendl
     list,
   );
   const shop = new Panel("Shop").add(store);
-  new Panel("Hud").add(clock, top, shop, queue);
+  const popups = new Panel("PopupManager");
+  new Panel("Hud").add(clock, top, shop, queue, popups);
 
   let draft: string | null = null;
   const events: Record<string, (panel: Panel) => void> = {
@@ -135,7 +149,10 @@ function game(options: { builds?: string[]; refuses?: boolean; me?: "TeamFriendl
       if (draft !== null) shop.classes.add("gEditingBuilds");
     },
   };
-  vm.runInNewContext(source, { $, Date: { now: () => now } });
+  vm.runInNewContext(source.replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null"), {
+    $,
+    Date: { now: () => now },
+  });
   return {
     lines,
     fired,
@@ -143,6 +160,7 @@ function game(options: { builds?: string[]; refuses?: boolean; me?: "TeamFriendl
     selectedName: () => selected.text,
     queue,
     clock,
+    popups,
     events: (): LogEvent[] => lines.flatMap((line) => parseLogLine(line) ?? []),
     openShop: (on: boolean) => (on ? shop.classes.add("gShopOpen") : shop.classes.delete("gShopOpen")),
     copy: (text: string) => (clipboard = text),
@@ -287,4 +305,45 @@ test("two builds of one hero are imported in one shop opening, the first one end
   expect(hud.selectedName()).toBe(first);
   expect(hud.fired.filter((event) => event === "QuickbuyQueueFullBuild")).toHaveLength(1);
   expect(hud.queue.GetChildCount()).toBe(1);
+});
+
+const offer = (name: string): Panel =>
+  new Panel("", "buttonToCorrupt").add(new Panel("ModView").add(label(name, "modName")));
+const tagOf = (card: Panel): string[] | null => {
+  const tag = card.FindChildTraverse("HexedOffer");
+  return tag?.visible ? tag.all().flatMap(({ visible, text }) => (visible && text ? [text] : [])) : null;
+};
+
+test("the cards of the Broker get the grade, the picks and the wins, and lose them with the window", () => {
+  const hud = game({ labels: true });
+  hud.run(2);
+  const cards = [offer("{s:mod_name}"), offer("Yule Log"), offer("Something new")] as const;
+  hud.popups.add(new Panel("Broker").add(...cards));
+  hud.run(1);
+  // The name of the first card is not there yet.
+  expect(cards.map(tagOf)).toEqual([null, ["<1% picked"], null]);
+  Object.assign(cards[0].FindChildrenWithClassTraverse("modName")[0] ?? {}, { text: "DIA DE NEVE" });
+  hud.run(5);
+  expect(cards.map(tagOf)).toEqual([["S", "12% picked", "56% won"], ["<1% picked"], null]);
+  expect(cards[0].all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
+  // The same card can come back with another item.
+  Object.assign(cards[0].FindChildrenWithClassTraverse("modName")[0] ?? {}, { text: "Something new" });
+  hud.run(1);
+  expect(tagOf(cards[0])).toBeNull();
+  hud.popups.children = [];
+  hud.run(5);
+  expect(hud.lines.filter((line) => line.includes("broker"))).toHaveLength(3);
+  expect(hud.lines.join()).not.toContain("error");
+  expect(hud.fired).toEqual([]);
+});
+
+test("without labels, or with a hero that they do not have, the window of the Broker stays as it is", () => {
+  for (const options of [{}, { labels: true, hero: 77 }]) {
+    const hud = game(options);
+    const card = offer("Snow Day");
+    hud.popups.add(card);
+    hud.run(5);
+    expect(tagOf(card)).toBeNull();
+    expect(hud.lines.join()).not.toContain("error");
+  }
 });

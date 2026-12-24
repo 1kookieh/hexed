@@ -125,6 +125,8 @@ export const MIN_DEFENSE_ADOPTION = 0.01;
 export const STRONG_LIFT = 0.4;
 /** Minimum score, and minimum score difference, to swap an item. The score is a sum over the enemies. */
 export const MIN_LIFT = 0.2;
+/** Items of a tier with a lift against an enemy, from which their mean says what the whole tier does there. */
+export const MIN_DRIFT_ITEMS = 8;
 export const MAX_SWAPS = 6;
 /** Weight of the lane enemies for early items. It only ranks the items and never shows up in a number. */
 export const LANE_WEIGHT = 2;
@@ -197,8 +199,6 @@ export const RETRY_MS = {
   live: 30_000,
   copy: 3000,
 } as const;
-/** After another rank is chosen, so that a look at a few ranks does not calculate each one of them. */
-export const RANK_WAIT_MS = 4000;
 /** When a setting could not be written to its file, how long until the next try. */
 export const SAVE_AGAIN_MS = 5000;
 /** Times in a row that every base disappears before the app stops writing. */
@@ -210,3 +210,36 @@ export const PROFILE_PAGE = 10;
 export const PLAYERS_FOUND = 100;
 /** Letters of a player search. */
 export const SEARCH_LENGTH = { min: 2, max: 80 };
+
+// ---- Broker
+
+/** Below this, an item gets no grade. */
+export const BROKER_MIN_PICKS = 50;
+/** Picks of a hero that count as much as what the item does for all heroes. */
+export const BROKER_STRENGTH = 200;
+/** The query reads every purchase since this many days, for all heroes at once. */
+export const BROKER_DAYS = 7;
+/** Picks of a hero in one tier that the labels in the game need. Below this they use the next lower rank. */
+export const BROKER_MIN_TIER = 400;
+/** Picks of a hero in all tiers below which the next lower rank is asked for too. */
+export const BROKER_MIN_HERO = 4 * BROKER_MIN_TIER;
+
+// ---- Tier list
+
+/** Where S, A, B, C and D begin, in usual distances from the middle of the group. The rest is F. */
+export const GRADE_CUTS: readonly number[] = [1, 0.4, -0.3, -0.9, -1.5];
+/** Results that a group needs before it is a comparison. */
+export const MIN_GRADED_GROUP = 3;
+/** Standard errors that come off a result before it gets a grade. */
+export const GRADE_DOUBT = 0.3;
+/** Turns the median distance into a standard deviation, for a normal distribution. */
+export const NORMAL_MAD = 1.4826;
+/**
+ * Win rate that a hero in every match would get over a hero in none. Rare heroes win more because mostly their mains
+ * play them, so the same win rate says more about a popular one.
+ */
+export const PICK_WORTH = 0.03;
+/** Part of the matches below which something does not reach S. */
+export const S_MIN_PICK = { hero: 0.05, item: 0.02, offer: 0.03 } as const;
+/** Matches of a hero, or purchases of an item, below which there is no grade. */
+export const MIN_GRADED_PICKS = 300;

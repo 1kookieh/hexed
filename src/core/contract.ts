@@ -6,6 +6,8 @@ import type { Insights } from "./insights.ts";
 import type { Lobby } from "./lobby.ts";
 import type { PlayerView } from "./players.ts";
 import type { Profile } from "./profile.ts";
+import type { BrokerView } from "./broker.ts";
+import type { TierList } from "./tiers.ts";
 import type { BuildView, HeroPage, HeroView } from "./view.ts";
 
 export const SETUP_STEPS = ["account", "log", "mod", "builds", "startup"] as const;
@@ -139,6 +141,8 @@ export interface AppState {
   /** Progress of the daily calculation while it runs. */
   updating: { done: number; total: number } | null;
   heroes: HeroRow[];
+  /** An event with the Broker is on. */
+  hasBroker: boolean;
   notices: Notice[];
   settings: Settings;
   ranks: { badge: number; name: string; image: string | null }[];
@@ -205,11 +209,24 @@ export const profileSchema = z.object({
 });
 export type ProfileRequest = z.infer<typeof profileSchema>;
 
+/** Without a hero, the numbers of all of them. */
+export const tierSchema = z.object({ heroId: z.number().int().positive().nullable() });
+export type TierRequest = z.infer<typeof tierSchema>;
+
+export const brokerSchema = tierSchema.extend({
+  minBadge: z.number().int().min(0).max(116),
+});
+export type BrokerRequest = z.infer<typeof brokerSchema>;
+
 /** What the preload offers to the screens. */
 export interface Bridge {
   state(): Promise<AppState>;
   onState(listener: (state: AppState) => void): () => void;
   hero(heroId: number): Promise<HeroPage | null>;
+  /** Grades at the rank of the builds. Null while there are no numbers. */
+  tiers(request: TierRequest): Promise<TierList | null>;
+  /** What players take from the Broker during an event. Null without one. */
+  broker(request: BrokerRequest): Promise<BrokerView | null>;
   history(): Promise<HistoryRow[]>;
   past(matchId: string): Promise<BuildView | null>;
   backups(): Promise<BackupRow[]>;
@@ -233,6 +250,8 @@ export const STATE_CHANNEL = "hexed:state";
 export const CALLS = [
   "state",
   "hero",
+  "broker",
+  "tiers",
   "history",
   "past",
   "backups",

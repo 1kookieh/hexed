@@ -22,6 +22,10 @@
   /** The end of the name of a match build. A hero that is played in two ways has one per style. */
   const MATCH_BUILD = / Match [A-Z][a-z]+ \| Hexed$/;
 
+  /** Items and heroes by name, and what to write on the cards of the Broker. Null without an event. */
+  const LABELS = __LABELS__;
+  const GRADE_COLORS = { S: "#ff5a36", A: "#ffb31f", B: "#7be04a", C: "#3fc9ff", D: "#b08cff", F: "#a9b0bf" };
+
   const here = $.GetContextPanel();
   const me = String(Math.random()).slice(2);
   const log = (text) => $.Msg(`[Hexed] ${text}`);
@@ -357,6 +361,81 @@
     );
   }
 
+  // ---- Broker
+
+  /** The same folding as in src/game/heroNames.ts. */
+  const fold = (name) =>
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/\u00df/g, "ss")
+      .replace(/\u0131/g, "i")
+      .replace(/\u0307/g, "");
+  let brokerSaid = "";
+  function sayBroker(text) {
+    if (text !== brokerSaid) log(`broker ${(brokerSaid = text)}`);
+  }
+  function localHero() {
+    const bar = hudPanel("TopBar");
+    const card = bar && bar.FindChildrenWithClassTraverse("LocalPlayer")[0];
+    const hero = card ? heroOf(card) : "";
+    return /^\d+$/.test(hero) ? hero : LABELS.heroes[fold(decodeURIComponent(hero))];
+  }
+
+  /**
+   * Grade and share of the picks under each item that the Broker offers. The labels live inside his cards, so they go
+   * away with the window. They only repeat what the app shows, and nothing here touches the choice.
+   */
+  function markOffers() {
+    if (!LABELS) return;
+    const host = hudPanel("PopupManager");
+    const cards = host ? host.FindChildrenWithClassTraverse("buttonToCorrupt").filter((card) => card.visible) : [];
+    if (cards.length === 0) return;
+    const marks = LABELS.marks[localHero()];
+    if (!marks) sayBroker("without a known hero");
+    let marked = 0;
+    for (const card of cards) {
+      const name = textOf(card, "modName");
+      const mark = marks && marks[LABELS.items[fold(name)]];
+      let tag = card.FindChildTraverse("HexedOffer");
+      if (!mark) {
+        if (tag) tag.visible = false;
+        continue;
+      }
+      marked += 1;
+      if (!tag) tag = createTag(card);
+      const [grade, percent, percentWon] = mark;
+      const [letter, numbers] = children(tag);
+      const [share, won] = children(numbers);
+      letter.text = grade;
+      letter.visible = grade !== "";
+      if (grade) letter.style.color = GRADE_COLORS[grade];
+      share.text = `${percent < 1 ? "<1" : percent}% picked`;
+      won.visible = percentWon !== null;
+      if (percentWon !== null) won.text = `${percentWon}% won`;
+      tag.visible = true;
+    }
+    if (marks) sayBroker(`cards=${cards.length} marked=${marked}`);
+  }
+  function createTag(card) {
+    const tag = $.CreatePanel("Panel", card, "HexedOffer");
+    tag.hittest = false;
+    Object.assign(tag.style, { flowChildren: "right", horizontalAlign: "center", marginTop: "6px" });
+    const text = (parent, size, color) => {
+      const label = $.CreatePanel("Label", parent, "");
+      label.hittest = false;
+      Object.assign(label.style, { fontSize: size, color, fontWeight: "bold", verticalAlign: "middle" });
+      return label;
+    };
+    text(tag, "40px", "#ffffff").style.marginRight = "10px";
+    const numbers = $.CreatePanel("Panel", tag, "");
+    numbers.hittest = false;
+    Object.assign(numbers.style, { flowChildren: "down", verticalAlign: "middle" });
+    text(numbers, "18px", "#f3ead9");
+    text(numbers, "18px", "#f3ead9");
+    return tag;
+  }
+
   // ---- Loop
 
   /** One request per opening of the store, repeated until the code arrives. */
@@ -389,6 +468,7 @@
     if (!alive(here)) return;
     later(TICK_S, tick);
     if (!isOwner()) return;
+    safely(markOffers)();
     if (busySince && Date.now() - busySince < IMPORT_MS) return;
     if (busySince) finish("it took too long");
     const clock = readClock();

@@ -16,7 +16,7 @@ import { createApi } from "../src/data/api.ts";
 import { openBudget } from "../src/data/budget.ts";
 import { createClient } from "../src/data/client.ts";
 import { computeMatch } from "../src/data/matchups.ts";
-import { loadCommunity, loadMeta } from "../src/data/meta.ts";
+import { loadBroker, loadCommunity, loadMeta, loadTiers } from "../src/data/meta.ts";
 import { readPool } from "../src/data/pool.ts";
 import { rankRows } from "../src/main/screen.ts";
 
@@ -52,11 +52,11 @@ await mkdir(folder, { recursive: true });
 
 // Matches that never happened, calculated by the real code.
 const teams = [
-  ["Calico", "Mirage,Silver,Haze,McGinnis,Venator,Kelvin"],
+  ["Seven", "Vindicta,Infernus,Lash,Venator,Drifter,Graves"],
   ["Shiv", "Abrams,Billy,Ivy,Sinclair,Haze,Wraith"],
-  ["Haze", "Mina,Lash,Sinclair,Mo & Krill,Seven,Infernus"],
-  ["Rem", "Infernus,Wraith,Lash,Dynamo,McGinnis,Shiv"],
-  ["Calico", "Abrams,Pocket,Viscous,Vyper,Yamato,Holliday"],
+  ["Lash", "Mina,Haze,Drifter,Mo & Krill,Seven,Infernus"],
+  ["Haze", "Infernus,Wraith,Lash,Dynamo,McGinnis,Shiv"],
+  ["Haze", "Abrams,Pocket,Viscous,Vyper,Yamato,Holliday"],
 ] as const;
 const builds: Record<string, BuildView> = {};
 const history: HistoryRow[] = [];
@@ -128,6 +128,7 @@ const state: AppState = {
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en")),
+  hasBroker: (assets.offers?.length ?? 0) > 0,
   notices: [],
   rankChange: null,
   settings: {
@@ -144,7 +145,7 @@ await save("state.json", { state, history, builds });
 const played = Array.from({ length: 64 }, (_, index): PlayedMatch => {
   const roll = (index * 7919 + 13) % 97;
   const kept = history[index]; // The newest are the ones in the history of the app.
-  const heroId = kept?.hero.id ?? idOf(["Calico", "Haze", "Rem", "Calico", "Shiv"][(roll * 3 + index) % 5] ?? "Calico");
+  const heroId = kept?.hero.id ?? idOf(["Haze", "Lash", "Seven", "Haze", "Shiv"][(roll * 3 + index) % 5] ?? "Haze");
   return {
     ...{
       matchId: kept ? Number(kept.matchId) : 900 - index,
@@ -163,7 +164,7 @@ const known = NAMES.split(",").map((name, index) => ({ id: index + 1, name }));
 const friendsOf: Record<number, number[]> = { 1: [2, 3], 8: [9], 10: [11] };
 const people = new Map(known.map(({ id, name }) => [id, { name, image: null, friends: friendsOf[id] ?? [] }]));
 const badges = new Map(known.map(({ id }) => [id, [82, 83, 76, 91, 84, 0, 85, 81, 92, 75, 83, 86][id - 1] ?? 0]));
-const allies = ["Lash", "Seven", "Ivy", "Dynamo", "Viscous"].map(idOf);
+const allies = ["Haze", "McGinnis", "Shiv", "Abrams", "Dynamo"].map(idOf);
 const players = [...(match?.hero ? [match.hero.id] : []), ...allies, ...(match?.enemies ?? []).map(({ id }) => id)].map(
   (heroId, index) => ({ accountId: index + 1, heroId, isAlly: index < 6, lane: 1 + (index % 3) }),
 );
@@ -199,6 +200,17 @@ await save("insights.json", insightsOf(assets, { meta, bases: results, pool }));
 
 const names: Record<string, { name: string; author: Author | null; groups: string[] }> = {};
 const wanted = heroNames.length > 0 ? heroNames.map(idOf) : assets.heroes.map(({ id }) => id);
+
+// With every hero these two files would be larger than the rest of the sample together.
+const graded = [null, ...wanted];
+const taken: Record<string, unknown> = {};
+for (const badge of [0, minBadge, 111])
+  for (const heroId of graded)
+    taken[`${heroId} ${badge}`] = await loadBroker(api, assets, { heroId, minBadge: badge, now });
+await save("broker.json", taken);
+const tiers: Record<string, unknown> = {};
+for (const heroId of graded) tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now });
+await save("tiers.json", tiers);
 for (const heroId of wanted) {
   const community = await loadCommunity(api, { heroId, minBadge, now });
   const bases = basesOf(heroId).map((base) => unsigned(buildView(base, assets)));

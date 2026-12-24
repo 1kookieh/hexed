@@ -1,0 +1,129 @@
+/**
+ * What players take from the Broker. During an event he offers three random items of a tier, four times in a match,
+ * and the player takes one. The API only knows what was taken, so an item competes with the others of its tier.
+ */
+import { BROKER_MIN_PICKS, BROKER_MIN_TIER, BROKER_STRENGTH, MIN_GRADED_GROUP, S_MIN_PICK } from "./config.ts";
+import { type Grade, gradesOf, rateError } from "./tiers.ts";
+import type { Assets, ItemStat, Scope } from "./types.ts";
+import { type ItemView, scopeText } from "./view.ts";
+
+type Stats = ReadonlyMap<number, ItemStat>;
+
+export interface OfferView {
+  item: ItemView;
+  matches: number;
+  /** Part of all the picks of this tier. */
+  share: number;
+  winRate: number;
+  /** Win rate against the other picks of this tier, pulled towards zero when the sample is small. */
+  lift: number;
+  /** Null with too few picks. */
+  grade: Grade | null;
+}
+
+export interface BrokerView {
+  scope: string;
+  /** All the items that somebody took, the most picked first. */
+  tiers: { tier: number; matches: number; offers: OfferView[] }[];
+}
+
+/** Everything taken by every hero together. */
+export function sumStats(heroes: Iterable<Stats>): Map<number, ItemStat> {
+  const total = new Map<number, ItemStat>();
+  for (const stats of heroes)
+    for (const [id, stat] of stats) {
+      const sum = total.get(id);
+      total.set(id, sum ? { ...sum, wins: sum.wins + stat.wins, matches: sum.matches + stat.matches } : { ...stat });
+    }
+  return total;
+}
+
+/** Win rate of each item minus the one of all the picks of its tier. */
+function liftsOf(assets: Assets, stats: Stats): Map<number, number> {
+  const totals = new Map<number, { wins: number; matches: number }>();
+  const rows = (assets.offers ?? []).flatMap(({ id, tier }) => {
+    const stat = stats.get(id);
+    return stat && stat.matches > 0 ? [{ id, tier, stat }] : [];
+  });
+  for (const { tier, stat } of rows) {
+    const { wins, matches } = totals.get(tier) ?? { wins: 0, matches: 0 };
+    totals.set(tier, { wins: wins + stat.wins, matches: matches + stat.matches });
+  }
+  return new Map(
+    rows.map(({ id, tier, stat }) => {
+      const total = totals.get(tier) ?? stat;
+      return [id, stat.wins / stat.matches - total.wins / total.matches];
+    }),
+  );
+}
+
+/**
+ * Null when there is no event, or when nobody of this rank took anything yet. "all" are the picks of every hero: one
+ * hero has few of each item, so its results start from what the item does for everybody.
+ */
+export function brokerView(assets: Assets, stats: Stats, scope: Scope, all?: Stats): BrokerView | null {
+  const [lifts, usual] = [liftsOf(assets, stats), liftsOf(assets, all ?? new Map())];
+  const taken = (assets.offers ?? []).flatMap((item) => {
+    const stat = stats.get(item.id);
+    return stat && stat.matches > 0 ? [{ item, stat }] : [];
+  });
+  const tiers = [...new Set(taken.map(({ item }) => item.tier))]
+    .sort((a, b) => a - b)
+    .map((tier) => {
+      const rows = taken.filter(({ item }) => item.tier === tier);
+      const matches = rows.reduce((sum, { stat }) => sum + stat.matches, 0);
+      const offers = rows.map(({ item, stat }): OfferView => {
+        const winRate = stat.wins / stat.matches;
+        const { id, name, slot, image, cost } = item;
+        return {
+          item: { id, name, tier, slot, image, price: cost, note: "" },
+          matches: stat.matches,
+          share: stat.matches / matches,
+          winRate,
+          lift:
+            (stat.matches * (lifts.get(id) ?? 0) + BROKER_STRENGTH * (usual.get(id) ?? 0)) /
+            (stat.matches + BROKER_STRENGTH),
+          grade: null,
+        };
+      });
+      const known = offers.filter((offer) => offer.matches >= BROKER_MIN_PICKS);
+      const grades = gradesOf(
+        known.map(({ lift, winRate, share, matches: picks }) => ({
+          effect: lift,
+          error: rateError(winRate, picks + BROKER_STRENGTH),
+          isCommon: share >= S_MIN_PICK.offer,
+        })),
+      );
+      if (known.length >= MIN_GRADED_GROUP) known.forEach((offer, index) => (offer.grade = grades[index] ?? null));
+      return { tier, matches, offers: offers.sort((a, b) => b.matches - a.matches || a.item.id - b.item.id) };
+    });
+  return tiers.length > 0 ? { scope: scopeText(assets, scope), tiers } : null;
+}
+
+/** What the mod writes on one card: the grade, and the percent of picks and of wins. Wins need enough picks. */
+export type BrokerMark = [grade: Grade | "", share: number, won: number | null];
+/** Hero, then item. */
+export type BrokerMarks = Record<string, Record<string, BrokerMark>>;
+
+/** "ranks" goes from the wanted rank down. A hero takes each tier from the first rank with enough picks. */
+export function brokerMarks(assets: Assets, ranks: readonly ReadonlyMap<number, Stats>[]): BrokerMarks {
+  const marks: BrokerMarks = {};
+  const scope: Scope = { minBadge: 0, since: 0, until: 0 };
+  const totals = ranks.map((rank) => sumStats(rank.values()));
+  for (const { id } of assets.heroes) {
+    const own: BrokerMarks[string] = {};
+    const done = new Set<number>();
+    for (const [index, rank] of ranks.entries())
+      for (const { tier, matches, offers } of brokerView(assets, rank.get(id) ?? new Map(), scope, totals[index])
+        ?.tiers ?? []) {
+        if (done.has(tier) || matches < BROKER_MIN_TIER) continue;
+        done.add(tier);
+        for (const { item, grade, share, winRate, matches: picks } of offers) {
+          const won = picks >= BROKER_MIN_PICKS ? Math.round(winRate * 100) : null;
+          own[item.id] = [grade ?? "", Math.round(share * 100), won];
+        }
+      }
+    if (done.size > 0) marks[id] = own;
+  }
+  return marks;
+}

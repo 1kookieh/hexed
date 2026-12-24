@@ -45,12 +45,13 @@ function createMain(sample: boolean): BrowserWindow {
     webPreferences: preferences(sample),
   });
   load(window, sample ? "sample" : "");
-  // The page can crash, as with a bad graphics driver. It opens again, unless it does nothing but crash.
+  // The page can crash, as with a bad graphics driver. It opens again, at most once in this time.
   let crashedAt = 0;
   window.webContents.on("render-process-gone", (_event, { reason }) => {
-    if (reason === "clean-exit" || Date.now() - crashedAt < CRASH_AGAIN_MS) return;
-    crashedAt = Date.now();
-    window.webContents.reload();
+    if (reason === "clean-exit") return;
+    const wait = Math.max(0, crashedAt + CRASH_AGAIN_MS - Date.now());
+    crashedAt = Date.now() + wait;
+    setTimeout(() => window.isDestroyed() || window.webContents.reload(), wait);
   });
   return window;
 }

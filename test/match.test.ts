@@ -353,3 +353,38 @@ test("an answer that is a component of a staple stays before it", () => {
   expect(ids(build.path.hyper)).toEqual([40, 35]);
   expect(walk(data, build.path).works).toBe(true);
 });
+
+test("when every item of a tier is bought more against the enemies, none of them is an answer for that", () => {
+  const many = Array.from({ length: 10 }, (_, index) => 40 + index);
+  const extra = many.map((id) => stat(id, 1000, 2000));
+  const all = world(
+    many.map((id) => item(id, 4)),
+    extra,
+  );
+  const against = (ratioOf: (id: number) => number): HeroData => ({
+    ...all,
+    matchups: new Map(
+      [2, 3, 4].map((enemy): [number, Matchup] => [
+        enemy,
+        {
+          result: { ...all.heroTotal, matches: 10_000 },
+          items: new Map(
+            [...stats, ...extra].map((own) => [
+              own.itemId,
+              { ...own, matches: own.matches * (many.includes(own.itemId) ? ratioOf(own.itemId) : 1) },
+            ]),
+          ),
+        },
+      ]),
+    ),
+  });
+  const input = {
+    matchId: "1",
+    partial: false,
+    base,
+    roster: { heroId: 1, enemies: [2, 3, 4], laneEnemies: [] },
+  };
+  expect(buildMatch({ ...input, data: against(() => 1.3) }).swaps).toEqual([]);
+  const [first] = buildMatch({ ...input, data: against((id) => (id === 45 ? 2.2 : 1.3)) }).swaps;
+  expect(first?.inItemId).toBe(45);
+});

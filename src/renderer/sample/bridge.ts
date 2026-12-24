@@ -1,5 +1,7 @@
 /** The app without the app: real answers of the API saved by scripts/sample.ts, and actions that only change memory. */
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
+import type { BrokerView } from "../../core/broker.ts";
+import type { TierList } from "../../core/tiers.ts";
 import type { Insights } from "../../core/insights.ts";
 import type { Lobby } from "../../core/lobby.ts";
 import type { PlayerView } from "../../core/players.ts";
@@ -126,6 +128,15 @@ export function openSample(): Bridge {
       const page = (await pages[`./hero-${heroId}.json`]?.())?.default;
       return page ? signed(page) : null;
     },
+    async broker({ heroId, minBadge }) {
+      const views = (await import("./broker.json")).default as unknown as Record<string, BrokerView>;
+      await wait(minBadge === start.settings.minBadge ? 0 : 400);
+      return views[`${heroId} ${minBadge}`] ?? null;
+    },
+    async tiers({ heroId }) {
+      const views = (await import("./tiers.json")).default as unknown as Record<string, TierList>;
+      return views[String(heroId)] ?? null;
+    },
     history: () => Promise.resolve(history),
     past: (matchId) => Promise.resolve(builds[matchId] ?? null),
     backups: () =>
@@ -174,8 +185,8 @@ export function openSample(): Bridge {
           set({ settings: { ...state.settings, ...action.settings } });
           set({ needsRestart: !state.settings.hardwareAcceleration });
           if (action.settings.minBadge !== undefined) {
-            set({ rankChange: "Making the new builds: 12 of 44 heroes." });
-            setTimeout(() => set({ rankChange: null }), 3000);
+            const isSame = action.settings.minBadge === start.settings.minBadge;
+            set({ rankChange: isSame ? null : "The next daily update, after 04:00, makes the builds of this rank." });
           }
           return { ok: true, text: "Saved." };
         case "restart":

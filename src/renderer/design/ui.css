@@ -668,3 +668,27 @@ option::checkmark {
 .seek input::placeholder {
   color: var(--dim);
 }
+
+/* Grades. The colors are the ones that players know from every tier list, from hot to cold. */
+.grade-S {
+  --grade: #ff5a36;
+}
+.grade-A {
+  --grade: #ffb31f;
+}
+.grade-B {
+  --grade: #7be04a;
+}
+.grade-C {
+  --grade: #3fc9ff;
+}
+.grade-D {
+  --grade: #b08cff;
+}
+.grade-F {
+  --grade: #a9b0bf;
+}
+.grade {
+  flex: none;
+  color: var(--grade);
+}

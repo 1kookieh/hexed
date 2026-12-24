@@ -283,10 +283,19 @@ export interface BuildCandidate extends Sample {
  * Items that souls can buy in the normal mode. The API also marks seasonal items (given by the
  * Broker) and Street Brawl legendaries as shopable: only the image path tells them apart.
  */
-function isPurchasable(raw: RawItem): boolean {
+function originOf(raw: RawItem): "shop" | "broker" | null {
   const image = raw.shop_image_webp ?? raw.shop_image ?? "";
-  return raw.type === "upgrade" && raw.shopable === true && !raw.disabled && !/\/items\/(seasonal|brawl)\//.test(image);
+  if (raw.type !== "upgrade" || raw.shopable !== true || raw.disabled) return null;
+  return /\/items\/seasonal\//.test(image) ? "broker" : /\/items\/brawl\//.test(image) ? null : "shop";
 }
+
+/** New items arrive before their texts, with the class name in place of the name: "upgrade_snow_shovel". */
+const nameOf = ({ name, class_name }: RawItem): string =>
+  name === class_name
+    ? name
+        .replace(/^upgrade_/, "")
+        .replace(/(^|_)([a-z])/g, (_, gap: string, letter: string) => (gap && " ") + letter.toUpperCase())
+    : name;
 
 /** True when the item raises melee damage in any way. "Melee resist" is a defense. */
 const isMelee = (raw: RawItem): boolean =>
@@ -313,13 +322,15 @@ function levelTable(info: NonNullable<RawHero["level_info"]>): Level[] {
 export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks"]): Assets {
   const byClass = new Map(raw.map((entry) => [entry.class_name, entry]));
   const items: Item[] = [];
+  const offers: Item[] = [];
   for (const entry of raw) {
     const slot = entry.item_slot_type;
-    if (!isPurchasable(entry) || (slot !== "weapon" && slot !== "vitality" && slot !== "spirit")) continue;
-    items.push({
+    const origin = originOf(entry);
+    if (!origin || (slot !== "weapon" && slot !== "vitality" && slot !== "spirit")) continue;
+    (origin === "shop" ? items : offers).push({
       id: entry.id,
       className: entry.class_name,
-      name: entry.name,
+      name: nameOf(entry),
       tier: entry.item_tier ?? 0,
       cost: entry.cost ?? 0,
       slot,
@@ -357,7 +368,7 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       name: entry.name,
       image: entry.image_webp ?? entry.image ?? null,
     }));
-  return { ranks, heroes: playable, items, abilities };
+  return { ranks, heroes: playable, items, abilities, ...(offers.length > 0 ? { offers } : {}) };
 }
 
 /** How many lines of the patch notes describe a changed number. */
@@ -614,6 +625,16 @@ export function createApi(client: Client) {
       const extra = { hero_id: heroId, bucket: "enemy_hero", min_matches: API_MIN_PURCHASES, same_lane_filter: false };
       const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { fresh });
       return byHero(data, toStat);
+    },
+
+    /**
+     * What players took from the Broker, for all heroes in one call: hero -> item -> result. The API files these items
+     * as "corrupted", like the ones that he changed in earlier events.
+     */
+    async brokerStats(period: Period): Promise<{ heroes: Map<number, Map<number, ItemStat>>; scope: Scope }> {
+      const extra = { bucket: "hero", min_matches: 1, corrupted_items: "only" };
+      const result = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { ttlMs: DAILY_TTL });
+      return { heroes: byHero(result.data, toStat), scope: sentScope(result, period) };
     },
 
     /** Average length of a match, in seconds. */

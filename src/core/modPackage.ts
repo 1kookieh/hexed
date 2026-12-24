@@ -1,5 +1,6 @@
 /** The file that the game loads: a VPK with the shop layout of the game plus our script, both as compiled resources. */
 import { crc32 } from "node:zlib";
+import type { BrokerMarks } from "./broker.ts";
 
 const SIGNATURE = 0x55aa1234;
 const LAYOUT = "panorama/layout/citadel_shop_mods_build.vxml_c";
@@ -118,20 +119,38 @@ export interface ModPackage {
   bytes: Buffer;
 }
 
+/** What the script needs to write on the cards of the Broker: IDs by folded name, in every language of the game. */
+export interface BrokerLabels {
+  items: Record<string, number>;
+  heroes: Record<string, number>;
+  marks: BrokerMarks;
+}
+
+/** A value as source code. Only ASCII, so the encoding of the file does not matter. */
+const literal = (value: unknown): string =>
+  JSON.stringify(value).replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** The sources are the files in mod/. The same sources and version always give the same bytes. */
-export function buildModPackage(sources: { layout: string; script: string; version: string }): ModPackage {
+export function buildModPackage(sources: {
+  layout: string;
+  script: string;
+  version: string;
+  labels?: BrokerLabels | null;
+}): ModPackage {
   const { version } = sources;
   const [layout, script] = [sources.layout, sources.script].map((text) => text.replaceAll("\r\n", "\n"));
   const include = '\t<scripts>\n\t\t<include src="s2r://panorama/scripts/hexed/match_build.vts" />\n\t</scripts>\n';
   if (layout?.split("</styles>\n").length !== 2) throw new Error("The layout of the mod has no place for the script");
   if (script?.split("__VERSION__").length !== 2) throw new Error("The script of the mod has no place for the version");
+  if (script.split("__LABELS__").length !== 2) throw new Error("The script of the mod has no place for the labels");
+  const code = script.replace("__VERSION__", version).replace("__LABELS__", () => literal(sources.labels ?? null));
   const xml = Buffer.from(layout.replace("</styles>\n", `</styles>\n${include}`));
   const data = Buffer.concat([u32(crc32(xml)), u16(0), xml]);
   return {
     version,
     bytes: encodeVpk([
       { path: LAYOUT, data: resource(3, data) },
-      { path: SCRIPT, data: resource(2, Buffer.from(script.replace("__VERSION__", version))) },
+      { path: SCRIPT, data: resource(2, Buffer.from(code)) },
     ]),
   };
 }

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import {
+  type BrokerLabels,
   buildModPackage,
   encodeVpk,
   GAME_LAYOUT,
@@ -281,4 +282,19 @@ test("ours takes the lowest number that no mod keeps, and a damaged package does
     changes: ["Interface"],
     state: "ours",
   });
+});
+
+test("labels in any alphabet reach the script as plain ASCII, and change the package", () => {
+  const labels = {
+    items: { "снежный день $&": 501 },
+    heroes: {},
+    marks: { 13: { 501: ["S", 12, 56] } },
+  } satisfies BrokerLabels;
+  const next = buildModPackage({ layout, script, version: "1.2.3", labels });
+  const code = files(next).get("panorama/scripts/hexed/match_build.vts_c")?.subarray(32).toString("latin1") ?? "";
+  const line = /const LABELS = (.*);/.exec(code)?.[1] ?? "";
+  expect(line).toMatch(/^[\x20-\x7e]+$/);
+  expect(JSON.parse(line)).toEqual(labels);
+  expect(next.bytes.equals(pack.bytes)).toBe(false);
+  expect(files(pack).get("panorama/scripts/hexed/match_build.vts_c")?.toString()).toContain("const LABELS = null;");
 });

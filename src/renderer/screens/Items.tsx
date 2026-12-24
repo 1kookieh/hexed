@@ -5,6 +5,7 @@ import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Choice, Empty, Face, Picture } from "../design/ui.tsx";
 import { count } from "../format.ts";
+import { ItemTiers } from "./Tiers.tsx";
 import "./items.css";
 
 const SLOTS = { all: "All", weapon: "Weapon", vitality: "Vitality", spirit: "Spirit" };
@@ -13,10 +14,15 @@ const PHASE = { early: "Early game", mid: "Mid game", late: "Late game", hyper: 
 const EXTREMES = 6;
 /** Below this, players do not change their mind about the item because of the enemy. */
 const NOTABLE = 0.05;
+const VIEWS = { list: "List", tiers: "Tier list", broker: "Broker" };
+type View = keyof typeof VIEWS;
 type Slot = keyof typeof SLOTS;
 type Sort = keyof typeof SORTS;
 // Kept while another screen is open.
-const kept = { search: "", slot: "all" as Slot, sort: "used" as Sort, open: null as number | null };
+const kept = {
+  ...{ search: "", slot: "all" as Slot, sort: "used" as Sort, open: null as number | null },
+  view: "list" as View,
+};
 
 /** "items-123" opens one item. The search of the header uses it. */
 const linked = (): number | null => Number(/^#items-(\d+)$/.exec(location.hash)?.[1]) || null;
@@ -28,17 +34,20 @@ const ORDER: Record<Sort, (a: ItemRow, b: ItemRow) => number> = {
 };
 
 export function Items() {
-  const { data } = useAppState();
+  const { data, hasBroker } = useAppState();
   const insights = useLoaded(() => bridge.insights(), data.key, { name: "insights", isFixed: true });
   const [filter, setFilter] = useState(() => {
-    if (linked()) Object.assign(kept, { open: linked(), search: "", slot: "all" });
+    if (linked()) Object.assign(kept, { open: linked(), search: "", slot: "all", view: "list" });
     return { ...kept };
   });
   const change = (next: Partial<typeof kept>): void => setFilter({ ...Object.assign(kept, next) });
   const { search, slot, sort, open } = filter;
+  // The event can end while its view is the one that was kept.
+  const view = filter.view === "broker" && !hasBroker ? "list" : filter.view;
+  const { broker, ...usual } = VIEWS;
   useEffect(() => {
     const follow = (): void => {
-      if (linked()) change({ open: linked(), search: "", slot: "all" });
+      if (linked()) change({ open: linked(), search: "", slot: "all", view: "list" });
     };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
@@ -48,9 +57,9 @@ export function Items() {
   }, [open, insights]);
   if (!insights) return <div className="page" />;
   const wanted = search.trim().toLowerCase();
-  const shown = insights.items
-    .filter(({ item }) => (slot === "all" || item.slot === slot) && item.name.toLowerCase().includes(wanted))
-    .toSorted(ORDER[sort]);
+  const accepts = (item: ItemView): boolean =>
+    (slot === "all" || item.slot === slot) && item.name.toLowerCase().includes(wanted);
+  const shown = insights.items.filter(({ item }) => accepts(item)).toSorted(ORDER[sort]);
   const row = shown.find(({ item }) => item.id === open) ?? shown[0];
   return (
     <div className="page item-browser">
@@ -68,9 +77,19 @@ export function Items() {
           />
         </label>
         <Choice options={SLOTS} value={slot} onChange={(next) => change({ slot: next })} label="Kind" />
-        <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label="Order" />
+        {view === "list" && (
+          <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label="Order" />
+        )}
+        <Choice<View>
+          options={hasBroker ? { ...usual, broker } : (usual as typeof VIEWS)}
+          value={view}
+          onChange={(next) => change({ view: next })}
+          label="Look"
+        />
       </header>
-      {shown.length === 0 || !row ? (
+      {view !== "list" ? (
+        <ItemTiers key={view} broker={view === "broker"} accepts={accepts} />
+      ) : shown.length === 0 || !row ? (
         <Empty title={insights.items.length ? `No item called "${search}"` : "Loading the items"}>
           {insights.items.length > 0 && <p className="dim">Try part of the name, or another category.</p>}
         </Empty>

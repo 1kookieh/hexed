@@ -62,6 +62,12 @@ Every item, with a search, a filter by kind (All, Weapon, Vitality, Spirit) and 
 ## Heroes
 Grid with all heroes, search, order, and the numbers of each hero. A hero page has its win rate and pick rate, the base for each style, the order of the abilities, and the builds that players publish: name, author, photo of the author on Steam and a button that copies the build. The hero page also sets the style that the match starts from (`style` action). The items of a community build are drawn only when its row is opened, so a closed row draws no items. Not tested in the game for the copy button.
 
+## Tier lists
+A way to look at Heroes and at Items, next to the cards, the table and the list. One row for each grade from S to F, the better ones larger. Heroes are strips that open the hero. Items choose all heroes or one, and all prices or one. During an event, Items has a third view, **Broker**: any rank, and all tiers or one, with the share of the picks and the win rate. The search and the kind of item of the screen work in all of them. A letter that nobody got does not show, and items with too few picks are counted under the rows. Except for the Broker, the lists use the rank of the builds, so they cost no request after the daily run. How a grade is made: `CALCULATION.md`, "Grades".
+
+## Broker
+Only during an event. The page of a hero and the match show what players take from the Broker with that hero: the first five of each tier, by picks or by results, with the share, the win rate and the grade. The rank starts as the one of the builds and any other can be chosen. In the game, the mod writes the grade and the share under each card of his window (`MOD.md`, "Broker labels").
+
 ## Profile
 Opened from the rail (Ctrl+6). The Profile is the one place for the player and for the matches. It shows:
 - name, Steam picture, rank, and the points inside the division ("960 / 1,000"). Pointing at the picture, or giving it the keyboard focus, shows Refresh. It asks for new data and says how many matches are new. The page also loads again when the window gets the focus after 5 minutes;
@@ -86,7 +92,7 @@ One page with six parts, in this order: Builds, Matches, Game and mods, Look, Ap
 
 **Saving.** Every choice saves itself, without a button and without a message. The control moves at the click, and the app sends its new state right after each action instead of in the next round of the engine, which can be 2 seconds away. Everything is in `settings.json`, the look too: versions up to 1.3.0 kept the look in the window, and it moves over on the first start. When Windows does not let the file change, the choice counts, the app tries again every 5 seconds and once more when it closes, and the log says so.
 
-**A new rank** waits 4 seconds (`RANK_WAIT_MS`), so that a look at a few ranks calculates only the last one. Until the new builds are ready the old ones stay, and the line under the title tells the progress. The run of a rank that is no longer chosen is thrown away.
+**A new rank** saves at the click and changes nothing until the next daily run, because each run reads every hero again. The old builds stay, and the line under the title says when the new ones come. A run that has started keeps the rank that it started with.
 
 **No errors.** What cannot work now is off or hidden, and its description says why: with the game open, without a game folder, or during a match. The answer of a button takes the place of its description for a few seconds, in the same color whatever it says.
 

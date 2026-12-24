@@ -81,7 +81,7 @@ export function Settings() {
   );
 }
 
-/** A new rank means new builds for every hero. The engine waits a few seconds, so trying some of them costs nothing. */
+/** Another rank asks the API for every hero again, so it counts from the next update on. */
 function Ranks() {
   const { settings, ranks, rankChange } = useAppState();
   const { value, choose } = useChoice(settings.minBadge, (minBadge) => change({ minBadge }));

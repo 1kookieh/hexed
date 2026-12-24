@@ -5,6 +5,7 @@ import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
 import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
+import { Broker } from "./Broker.tsx";
 import "./hero.css";
 
 export function Hero({ heroId }: { heroId: number }) {
@@ -54,6 +55,7 @@ export function Hero({ heroId }: { heroId: number }) {
               <Measures page={page} />
               <Matchups page={page} />
             </div>
+            <Broker key={heroId} heroId={heroId} name={row.name} />
             <Community builds={page.community} name={row.name} />
           </>
         )}

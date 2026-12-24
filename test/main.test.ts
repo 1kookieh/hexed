@@ -2,7 +2,6 @@ import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/pro
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { RANK_WAIT_MS } from "../src/core/config.ts";
 import { lineTime, parseLogLine } from "../src/core/logParser.ts";
 import { decodeBuildCode } from "../src/core/buildCode.ts";
 import { decodeHeroBuild, unwrapBuild } from "../src/core/heroBuild.ts";
@@ -636,6 +635,7 @@ test("a second style that is only late stays installed, and one that is really g
   await settings.update({ minBadge: 71 });
   changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
   orchestrator.settingsChanged();
+  orchestrator.updateBases();
   await rounds(40);
   expect(state.bases).toMatchObject({ minBadge: 71, todo: [1] });
   expect(await names()).toHaveLength(20);
@@ -860,76 +860,48 @@ test("a pause survives a restart, and turning it off starts the work again", asy
   expect(calls.bases).toBe(1);
 });
 
-test("a new rank ends the long wait after a failed run, and starts before the usual wait", async () => {
+test("a new rank asks for nothing until the next daily run", async () => {
   await launch();
   await rounds(5);
   expect(calls.bases).toBe(1);
-  changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
-  orchestrator.updateBases();
-  await rounds(4);
-  expect(state.bases?.todo).toEqual([1]);
-  const started: number[] = [];
-  changeBases = (results) => {
-    if (settings.value.minBadge === 71) started.push(time);
-    return results;
-  };
-  const changedAt = time;
-  await settings.update({ minBadge: 71 });
-  orchestrator.settingsChanged();
-  await rounds(14);
-  expect(started.length).toBeGreaterThan(0);
-  expect((started[0] ?? 0) - changedAt).toBeGreaterThanOrEqual(RANK_WAIT_MS);
-  expect(state.bases?.minBadge).toBe(71);
-});
-
-test("a rank chosen during a run discards the run of the old rank", async () => {
-  await launch();
-  await rounds(5);
-  let changedAt: number | null = null;
-  changeBases = (results) => {
-    if (changedAt === null) {
-      changedAt = time;
-      void settings.update({ minBadge: 71 });
-      orchestrator.settingsChanged();
-    }
-    return results;
-  };
-  orchestrator.updateBases();
-  const saves: number[] = [];
-  for (let index = 0; index < 20; index++) {
-    await orchestrator.tick();
-    await orchestrator.settle();
-    if (changedAt !== null && saved && saved.updatedAt >= changedAt) saves.push(saved.minBadge);
-    time += 500;
+  const before = state.bases?.minBadge;
+  for (const minBadge of [71, 91, 111, 71]) {
+    await settings.update({ minBadge });
+    orchestrator.settingsChanged();
+    await rounds(3);
   }
-  await settings.settled();
-  expect(saves.length).toBeGreaterThan(0);
-  expect(saves.every((rank) => rank === 71)).toBe(true);
-  expect(saved?.minBadge).toBe(71);
+  expect(calls.bases).toBe(1);
+  expect(state.bases?.minBadge).toBe(before);
+  time += 24 * 3_600_000;
+  await rounds(5);
+  expect(calls.bases).toBe(2);
   expect(state.bases?.minBadge).toBe(71);
-  expect(calls.bases).toBe(3);
 });
 
-test("a rank chosen during a failing run does not keep the old long wait", async () => {
+test("a rank chosen during a run leaves that run whole", async () => {
   await launch();
   await rounds(5);
-  let changedAt: number | null = null;
-  const started: number[] = [];
+  const before = state.bases?.minBadge;
+  let changed = false;
   changeBases = (results) => {
-    if (changedAt === null) {
-      changedAt = time;
+    if (!changed) {
+      changed = true;
       void settings.update({ minBadge: 71 });
       orchestrator.settingsChanged();
-      throw new Error("network");
     }
-    if (settings.value.minBadge === 71) started.push(time);
-    return results;
+    return results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
   };
-  orchestrator.updateBases();
-  await rounds(14);
+  time += 24 * 3_600_000;
+  await rounds(4);
+  expect(changed).toBe(true);
+  expect(state.bases?.minBadge).toBe(before);
+  // The rest of the same run keeps its rank, or the heroes would come from two ranks.
+  changeBases = (results) => results;
+  time += 3_600_000;
+  await rounds(5);
+  expect(state.bases?.todo).toEqual([]);
+  expect(state.bases?.minBadge).toBe(before);
   await settings.settled();
-  expect(started.length).toBeGreaterThan(0);
-  expect((started[0] ?? 0) - (changedAt ?? 0)).toBeGreaterThanOrEqual(RANK_WAIT_MS);
 });
 
 test("a theme change starts no installation, and keeping the selected builds does", async () => {

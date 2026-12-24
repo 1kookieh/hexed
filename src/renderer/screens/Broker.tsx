@@ -1,0 +1,95 @@
+import { useState } from "react";
+import type { OfferView } from "../../core/broker.ts";
+import { bridge, useAppState, useLoaded } from "../bridge.ts";
+import { GradeMark } from "../design/icons.tsx";
+import { Choice, ItemCard, Picture } from "../design/ui.tsx";
+import { count, percent, points } from "../format.ts";
+import "./broker.css";
+
+/** When the Broker opens with the items of each tier, in minutes. */
+const OPENS: Record<number, number> = { 1: 7, 2: 14, 3: 21, 4: 28 };
+const TOP = 5;
+const ORDERS = { picked: "Most picked", best: "Best results" };
+type Order = keyof typeof ORDERS;
+const best = (offers: OfferView[]): OfferView[] =>
+  offers.filter(({ grade }) => grade).toSorted((a, b) => b.lift - a.lift || a.item.id - b.item.id);
+
+export function RankPicker({ value, onChange }: { value: number; onChange(badge: number): void }) {
+  const { ranks } = useAppState();
+  return (
+    <ul className="marked rank-picker" aria-label="Rank of the players">
+      {ranks.map(({ badge, name, image }) => (
+        <li key={badge}>
+          <button aria-pressed={badge === value} aria-label={name} title={name} onClick={() => onChange(badge)}>
+            <Picture src={image} />
+            {badge === value && name}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What to take from the Broker during an event: he offers three items, and the player keeps one. */
+export function Broker({ heroId, name }: { heroId: number; name: string }) {
+  const { hasBroker } = useAppState();
+  return hasBroker ? <Offers key={heroId} heroId={heroId} name={name} /> : null;
+}
+
+function Offers({ heroId, name }: { heroId: number; name: string }) {
+  const { settings, data } = useAppState();
+  const [chosen, setRank] = useState<number | null>(null);
+  const rank = chosen ?? settings.minBadge;
+  const [order, setOrder] = useState<Order>("picked");
+  const view = useLoaded(() => bridge.broker({ heroId, minBadge: rank }), `${heroId} ${rank} ${data.key}`, {
+    name: "broker",
+  });
+  return (
+    <section className="broker">
+      <header>
+        <div>
+          <h2>Broker items for {name}</h2>
+          <p className="dim">He offers three at random and you keep one. {view?.scope}</p>
+        </div>
+        <Choice<Order> label="Order of the items" options={ORDERS} value={order} onChange={setOrder} />
+      </header>
+      <RankPicker value={rank} onChange={setRank} />
+      {view === undefined && <p className="dim">Loading this rank.</p>}
+      {view === null && <p className="dim">No picks of this rank with this hero yet.</p>}
+      {view && (
+        <div className="broker-tiers">
+          {view.tiers.map(({ tier, matches, offers }) => {
+            const shown = (order === "best" ? best(offers) : offers).slice(0, TOP);
+            return (
+              <div key={tier}>
+                <h3>
+                  Tier {tier}
+                  {OPENS[tier] && <span>at {OPENS[tier]} min</span>}
+                </h3>
+                <ol className="items small">
+                  {shown.map((offer, index) => (
+                    <li key={offer.item.id}>
+                      <ItemCard item={offer.item} index={index} />
+                      <span title={`${count(offer.matches)} of ${count(matches)} picks`}>
+                        <strong>{offer.item.name}</strong>
+                        <span>
+                          <b>{percent(offer.share)}</b> picked
+                        </span>
+                        <span>
+                          <b>{percent(offer.winRate)}</b> won{" "}
+                          <i className={offer.lift < 0 ? "bad" : "good"}>{points(offer.lift)}</i>
+                        </span>
+                      </span>
+                      {offer.grade && <GradeMark grade={offer.grade} />}
+                    </li>
+                  ))}
+                </ol>
+                {shown.length === 0 && <p className="dim">Too few picks to compare.</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

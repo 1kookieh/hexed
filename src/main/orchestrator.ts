@@ -28,7 +28,6 @@ import {
   MAX_CLOUD_STRIKES,
   MAX_DATA_AGE_MS,
   PROCESS_CHECK_MS,
-  RANK_WAIT_MS,
   RETRY_MS,
   SETTLE_MS,
 } from "../core/config.ts";
@@ -142,6 +141,8 @@ export interface Orchestrator {
   setSetup(setup: CoreState["setup"]): void;
   /** Call it after settings change: finds Steam again when the account is another one. */
   settingsChanged(): void;
+  /** The package of the mod is another one. It goes in when the game is closed. */
+  modChanged(): void;
   notify(notice: Notice): void;
   dismiss(id: string): void;
 }
@@ -191,7 +192,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   /** The chosen folder that the last search started from. */
   let usedGameDir = settings.value.gameDir;
   /** What the last call of settingsChanged saw. */
-  let { minBadge: usedBadge, keepSelected: usedKeep } = settings.value;
+  let { keepSelected: usedKeep } = settings.value;
   let installStatus: InstallStatus = "pending";
   let basesWanted = false;
   let progress = { done: 0, total: 0 };
@@ -347,7 +348,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       const seconds = Math.floor(now() / 1000);
       let result = bases?.results.find((entry) => entry.heroId === roster.heroId);
       if (!result || !("build" in result)) {
-        const request = { minBadge: settings.value.minBadge, now: seconds, heroIds: [roster.heroId] };
+        const request = { minBadge: (bases ?? settings.value).minBadge, now: seconds, heroIds: [roster.heroId] };
         [result] = await data.bases(list, request);
         if (!result || !("build" in result)) throw new Error(result?.reason ?? "This hero has no base");
       }
@@ -395,19 +396,20 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   function basesDue(t: number): boolean {
     if (!bases || basesWanted || bases.todo.length > 0) return true;
-    return bases.rules !== BASE_RULES || bases.day !== basesDay(t) || bases.minBadge !== settings.value.minBadge;
+    return bases.rules !== BASE_RULES || bases.day !== basesDay(t);
   }
 
   /** Rounds in a row that brought nothing new. The API can be broken all day, and each round costs something. */
   let stalled = 0;
 
   async function updateBases(): Promise<void> {
-    const { minBadge } = settings.value;
     const day = basesDay(now());
-    const sameRank = bases?.minBadge === minBadge;
     // The hourly limit or the network stopped today's run halfway: only what is missing.
     const sameRun = bases?.rules === BASE_RULES && bases.day === day && !basesWanted;
-    const resumes = bases !== null && sameRank && sameRun && bases.todo.length > 0;
+    const resumes = bases !== null && sameRun && bases.todo.length > 0;
+    // Another rank costs the statistics of every hero, so it waits for the next run, and a run keeps its rank to the end.
+    const minBadge = resumes && bases ? bases.minBadge : settings.value.minBadge;
+    const sameRank = bases?.minBadge === minBadge;
     // New heroes and items arrive here: the app can stay open for weeks.
     const list = resumes && assets ? assets : (await data.assets(true)).assets;
     assets = list;
@@ -422,22 +424,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         now: Math.floor(now() / 1000),
         heroIds,
         fresh: true,
-        isWanted: () => settings.value.minBadge === minBadge,
         onHero() {
-          if (settings.value.minBadge !== minBadge) return; // The count is of the rank that the player waits for.
           progress.done++;
           dirty = true;
         },
       });
     } catch (error) {
       basesWanted ||= wanted; // The bases of today still look valid, so nothing else would try again.
-      if (settings.value.minBadge !== minBadge) return; // The long wait is only for the rank that failed.
       throw error;
-    }
-    // Another rank was chosen meanwhile, so these are not the builds that the player waits for.
-    if (settings.value.minBadge !== minBadge) {
-      basesWanted ||= wanted;
-      return;
     }
     const t = now();
     const isOld = (entry: BaseResult): boolean =>
@@ -603,7 +597,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
     if (assets) {
       if (!active && basesDue(t)) start("bases", RETRY_MS.bases * 2 ** Math.min(stalled, 2), updateBases);
-      const { minBadge } = settings.value;
+      const { minBadge } = bases ?? settings.value; // The rank of the builds on the screen.
       // After each run, which left these numbers in the cache. During a match only when there is nothing to show.
       const metaKey = `${bases?.updatedAt ?? 0} ${minBadge}`;
       if (metaFor !== metaKey && (!active || !meta))
@@ -617,8 +611,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       const place = installation;
       start("mod", RETRY_MS.mod, () =>
         exclusive(async () => {
-          await deps.repairMod(place);
+          // Before the copy: a package that changes while this one goes in needs another copy.
           modDue = false;
+          try {
+            await deps.repairMod(place);
+          } catch (error) {
+            modDue = true;
+            throw error;
+          }
         }),
       );
     }
@@ -783,8 +783,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       setup = next;
       dirty = true;
     },
+    modChanged() {
+      modDue = true;
+    },
     settingsChanged() {
-      const { accountId, gameDir, minBadge, keepSelected } = settings.value;
+      const { accountId, gameDir, keepSelected } = settings.value;
       const isOtherAccount = accountId !== null && installation !== null && installation.accountId !== accountId;
       if (isOtherAccount || gameDir !== usedGameDir) {
         installation = null;
@@ -795,13 +798,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       }
       if (isOtherAccount) void settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
       if (keepSelected !== usedKeep) installDue = true;
-      if (minBadge !== usedBadge) {
-        // Also ends the long wait after a run of the rank before that failed.
-        waitUntil.set("bases", now() + RANK_WAIT_MS);
-        stalled = 0;
-        progress = { ...progress, done: 0 };
-      }
-      [usedBadge, usedKeep] = [minBadge, keepSelected];
+      usedKeep = keepSelected;
       dirty = true;
     },
     notify,

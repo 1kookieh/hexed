@@ -95,6 +95,8 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M8 | `gameinfo.gi` without a `Mod` or `Write` key uses the first `Game` path for it. With an addons folder first, Deadlock stops at the start with "Unable to read default keybinding configuration (user_keys_default)". The file of Valve has neither key since the update of 2026-09-29 | rules 3 and 4 in the comment of `gameinfo.gi`; Slush97/grimoire, pull request 415 (a report from a player, and the fix); deadlock-mod-manager and the community guides add the four lines | confirmed in the sources; not tested in the game |
 | M9 | The page of the shop that Hexed replaces has the same checksum in the game of 2026-12-24 (server version 6956) | real game files, read only | confirmed, 2026-12-24 |
 | M10 | At the start the game reads `cached_hero_builds.kv3` and writes it back at once. With no change by the player, the file stays the same, byte for byte, also after the game closes | real game opened to its title screen, 2026-12-24 | confirmed for that case |
+| M11 | The window of the Broker is `popups/popup_christmas_broker` inside `PopupManager`, in the same HUD as the scoreboard. Its cards have the class `buttonToCorrupt`, with the name of the item in a label of class `modName` | game files of 2026-12-24 (version 6956), read only; SteamDatabase/GameTracking-Deadlock | layout confirmed; what a script can read from it is to confirm in game |
+| M12 | The names of the event items are in `resource/localization/citadel_christmas_items`, in every language of the game | game files of 2026-12-24, read only | confirmed |
 
 ## Updates
 | ID | Fact | Source | Status |
