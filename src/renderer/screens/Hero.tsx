@@ -10,7 +10,7 @@ import "./hero.css";
 export function Hero({ heroId }: { heroId: number }) {
   const { heroes, data } = useAppState();
   const row = heroes.find(({ id }) => id === heroId);
-  const page = useLoaded(() => bridge.hero(heroId), `${heroId} ${data.key}`);
+  const page = useLoaded(() => bridge.hero(heroId), `${heroId} ${data.key}`, { name: "hero" });
   const [picked, setPicked] = useState<number | null>(null);
   if (!row)
     return (
@@ -45,7 +45,7 @@ export function Hero({ heroId }: { heroId: number }) {
           <Base build={build} />
         ) : (
           <Empty title={page === undefined ? "Opening the build" : "No build for this hero yet"}>
-            <p className="dim">{page === undefined ? "" : (row.reason ?? "It comes with the next daily update.")}</p>
+            <p className="dim">{page === undefined ? "" : (row.reason ?? "Check back after the next daily update.")}</p>
           </Empty>
         )}
         {page && (
@@ -131,10 +131,10 @@ function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(in
       <div className="styles-actions">
         {row.styles.length > 1 &&
           (style.chosen ? (
-            <p>Your matches start from this one</p>
+            <p>Used in your matches</p>
           ) : (
             <Button busy={busy} onClick={() => void run({ type: "style", heroId, style: style.key })}>
-              Start my matches from this one
+              Use in my matches
             </Button>
           ))}
         <Button
@@ -231,7 +231,7 @@ function Matchups({ page: { against } }: { page: HeroPage }) {
   return (
     <section>
       <h2>Against other heroes</h2>
-      <p className="dim">Win rate, and the difference in points from the usual one</p>
+      <p className="dim">Win rate, and points above or below usual</p>
       <div className="matchup-lists">
         {all ? (
           list("Best to worst", against)
@@ -254,7 +254,7 @@ function Community({ builds, name }: { builds: CommunityView[]; name: string }) 
   return (
     <section>
       <h2>Community builds for {name}</h2>
-      <p className="dim">What players marked as favorite the most this week</p>
+      <p className="dim">Most favorited this week</p>
       <ol className="community">
         {builds.map((build, index) => (
           <Shared key={build.id} build={build} index={index} />
@@ -276,9 +276,10 @@ function preview({ groups }: CommunityView): ItemView[] {
 function Shared({ build, index }: { build: CommunityView; index: number }) {
   const { run, busy, result } = useAction();
   const { id, name, author, favorites, groups } = build;
+  const [isOpen, setOpen] = useState(false);
   return (
     <li className="shared" style={{ "--deal": index } as CSSProperties}>
-      <details name="community">
+      <details name="community" onToggle={({ currentTarget }) => setOpen(currentTarget.open)}>
         <summary>
           <Picture src={author?.image ?? null} className="shared-author" />
           <span className="shared-name">
@@ -307,7 +308,7 @@ function Shared({ build, index }: { build: CommunityView; index: number }) {
           <Icon name="down" />
         </summary>
         <div className="shared-groups">
-          {groups.map((group, at) => (
+          {(isOpen ? groups : []).map((group, at) => (
             <section key={at}>
               <h3>{group.name}</h3>
               <ul className="items small">

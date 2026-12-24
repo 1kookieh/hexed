@@ -37,7 +37,7 @@ function matchView(core: CoreState, assets: Assets): MatchView | null {
 
 /** One sentence about now, for the header and the tray. */
 export function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): string {
-  if (core.paused) return "Paused. Hexed does nothing until you resume.";
+  if (core.paused) return "Paused.";
   if (!view) return core.gameRunning ? "Deadlock is open. Waiting for a match." : "Waiting for Deadlock.";
   const { error } = core.match;
   switch (view.status) {
@@ -45,12 +45,10 @@ export function statusText(core: CoreState, view: MatchView | null, hasMod: bool
       return "Match found. Reading the heroes.";
     case "roster":
     case "calculating":
-      if (error) return `The calculation failed and runs again soon: ${error}`;
+      if (error) return `Calculation failed, trying again: ${error}`;
       return view.status === "roster" ? "Reading the enemy team." : "Calculating the build for this match.";
     case "imported":
-      return view.build?.alt
-        ? "Both builds for this match are in the game."
-        : "The build for this match is in the game.";
+      return view.build?.alt ? "Both builds are in the game." : "The build is in the game.";
     default:
   }
   if (view.delivery === "copied")
@@ -61,7 +59,7 @@ export function statusText(core: CoreState, view: MatchView | null, hasMod: bool
   }
   if (core.match.isHalfway)
     return `${view.build?.title ?? "The first build"} is in the game. The other style follows while the shop is open.`;
-  return hasMod ? "Build ready. It goes in when you open the shop." : "Build ready. Copy it, and paste it in the shop.";
+  return hasMod ? "Build ready. Open the shop to install it." : "Build ready to copy.";
 }
 
 function notices(core: CoreState, settings: Settings): Notice[] {
@@ -99,7 +97,7 @@ function notices(core: CoreState, settings: Settings): Notice[] {
     list.push({
       id: "mod-silent",
       tone: "warning",
-      text: "The mod did not answer in this match. The heroes come from the API, and the build has to be pasted by hand.",
+      text: "The mod did not answer in this match. Paste the build by hand.",
     });
   }
   return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...core.notices];
@@ -111,7 +109,7 @@ function setupSteps(core: CoreState, settings: Settings): SetupStep[] {
     if (id !== "builds" || step.state !== "done" || !settings.autoInstall) return step;
     if (core.install === "installed") return { ...step, text: "The builds are in My Builds." };
     if (core.install === "waiting-game") {
-      return { ...step, state: "waiting", text: "The builds go in when Deadlock closes." };
+      return { ...step, state: "waiting", text: "The builds install when Deadlock closes." };
     }
     if (core.install === "pending") {
       const { updating } = core;
@@ -165,6 +163,7 @@ export interface ScreenContext {
   history: readonly MatchRecord[];
   dataDir: string;
   update: UpdateView;
+  needsRestart: boolean;
 }
 
 /** Every rank that the builds can start from. The first one, without a name for its players, stands for all. */
@@ -181,6 +180,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
   const numbers = core.meta?.heroes.values().next().value;
   return {
     update: context.update,
+    needsRestart: context.needsRestart,
     loaded: core.assets !== null,
     setup: {
       done: settings.setupClosed,
@@ -193,6 +193,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     },
     status: statusText(core, match, core.modVersion !== null),
     match,
+    lobby: core.players ? `match ${core.match.matchId}` : core.party.length > 0 ? `party ${core.party.join()}` : null,
     paused: core.paused,
     gameOpen: core.gameRunning,
     mod: core.gameRunning && core.modVersion !== null ? "active" : settings.modWanted ? "installed" : "missing",

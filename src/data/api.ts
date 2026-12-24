@@ -16,12 +16,12 @@ import {
   POPULAR_BUILDS,
 } from "../core/config.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
+import type { SteamPerson } from "../core/lobby.ts";
 import { cut } from "../core/present.ts";
 import type { PlayedMatch } from "../core/profile.ts";
 import type {
   AbilityNode,
   Assets,
-  Author,
   Hero,
   HeroNumbers,
   Item,
@@ -217,7 +217,9 @@ export const wholeBuildSchema = z.array(
 );
 /** Only what the page shows: the answer also has the real name, the country and the friends. */
 const profileSchema = z.array(
-  z.object({ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish() }),
+  z.object({ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish() }).extend({
+    friends: z.array(z.object({ account_id: id })).nullish(),
+  }),
 );
 /** Only the normal mode, unranked and ranked: no bots, private lobbies or Street Brawl. */
 const NORMAL_MODE = 1;
@@ -230,6 +232,7 @@ const playedSchema = z.array(
   }),
 );
 const badgeSchema = z.object({ badge: count });
+const badgesSchema = z.array(z.object({ account_id: id, badge: count }));
 type RawPlayed = z.infer<typeof playedSchema>[number];
 /** 0 is a match from before the API knew the outcome. From 3 on, the match did not count for the player. */
 function wonOf({ player_match_outcome: outcome, match_result: winner, player_team: team }: RawPlayed): boolean | null {
@@ -391,7 +394,10 @@ function byHero<R extends { bucket: number; item_id: number }, T>(
   return heroes;
 }
 
-/** From the requested period to the wider ones: 30 days, then lower ranks, in this order. */
+/**
+ * From the best period to the wider ones: since the last balance patch, the next rank below since the patch, and only
+ * then 30 days, which bring matches from before the patch, down to lower ranks.
+ */
 export function periods(
   minBadge: number,
   patchStart: number | null,
@@ -399,12 +405,14 @@ export function periods(
   fallback: readonly number[],
 ): Period[] {
   const monthAgo = Math.floor(nowS / DAY_S - MAX_PERIOD_DAYS) * DAY_S;
+  const lower = fallback.filter((badge) => badge < minBadge);
   const month = (badge: number): Period => ({ minBadge: badge, since: monthAgo, until: nowS, variant: "30d" });
-  const list = [month(minBadge), ...fallback.filter((badge) => badge < minBadge).map(month)];
-  if (patchStart !== null && patchStart > monthAgo && patchStart < nowS) {
-    list.unshift({ minBadge, since: patchStart, until: nowS, variant: `patch-${patchStart}` });
-  }
-  return list;
+  const months = [minBadge, ...lower].map(month);
+  if (patchStart === null || patchStart <= monthAgo || patchStart >= nowS) return months;
+  const patch = (badge: number): Period => ({
+    ...{ minBadge: badge, since: patchStart, until: nowS, variant: `patch-${patchStart}` },
+  });
+  return [...[minBadge, ...lower.slice(0, 1)].map(patch), ...months];
 }
 
 /** Period of an answer: a cached one can start on an earlier day, and it ends when the response arrived. */
@@ -728,8 +736,21 @@ export function createApi(client: Client) {
       return (await client.get({ path, params: {}, schema: badgeSchema, ttlMs: PLAYER_TTL, fresh: true })).data.badge;
     },
 
-    /** Name and picture of players, by account. */
-    async profiles(accountIds: readonly number[]): Promise<Map<number, Author>> {
+    /** Rank of several players, by account. Those without one are left out. */
+    async badges(accountIds: readonly number[]): Promise<Map<number, number>> {
+      const ids = [...new Set(accountIds)].sort((a, b) => a - b);
+      if (ids.length === 0) return new Map();
+      const { data } = await client.get({
+        path: "/v1/players/rank",
+        params: { account_ids: ids.join() },
+        schema: badgesSchema,
+        ttlMs: PLAYER_TTL,
+      });
+      return new Map(data.filter(({ badge }) => badge > 0).map((row) => [row.account_id, row.badge]));
+    },
+
+    /** Name, picture and Steam friends of players, by account. */
+    async profiles(accountIds: readonly number[]): Promise<Map<number, SteamPerson>> {
       const ids = [...new Set(accountIds)].sort((a, b) => a - b);
       if (ids.length === 0) return new Map();
       const { data } = await client.get({
@@ -739,9 +760,13 @@ export function createApi(client: Client) {
         ttlMs: SLOW_TTL,
       });
       return new Map(
-        data.map(({ account_id: accountId, personaname: name, avatarmedium: image }) => [
+        data.map(({ account_id: accountId, personaname: name, avatarmedium: image, friends }) => [
           accountId,
-          { name, image: image && AVATAR.test(image) ? image : null },
+          {
+            name,
+            image: image && AVATAR.test(image) ? image : null,
+            friends: friends?.map((friend) => friend.account_id) ?? [],
+          },
         ]),
       );
     },

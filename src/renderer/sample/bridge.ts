@@ -1,6 +1,7 @@
 /** The app without the app: real answers of the API saved by scripts/sample.ts, and actions that only change memory. */
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
 import type { Insights } from "../../core/insights.ts";
+import type { Lobby } from "../../core/lobby.ts";
 import type { Profile } from "../../core/profile.ts";
 import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
 import sample from "./state.json";
@@ -48,13 +49,15 @@ export function openSample(): Bridge {
     for (const listener of listeners) listener(state);
   };
   const scenarios: Record<string, () => void> = {
-    match: () => set({ match: start.match, status: start.status, gameOpen: true }),
-    waiting: () => set({ match: null, status: "Deadlock is open. Waiting for a match.", gameOpen: true }),
-    closed: () => set({ match: null, status: "Waiting for Deadlock.", gameOpen: false }),
+    match: () => set({ match: start.match, lobby: start.lobby, status: start.status, gameOpen: true }),
+    waiting: () =>
+      set({ match: null, lobby: "party", status: "Deadlock is open. Waiting for a match.", gameOpen: true }),
+    closed: () => set({ match: null, lobby: null, status: "Waiting for Deadlock.", gameOpen: false }),
     reading: () =>
       start.match &&
       set({
         status: "Reading the enemy team.",
+        lobby: null,
         match: {
           ...start.match,
           status: "roster",
@@ -72,7 +75,7 @@ export function openSample(): Bridge {
           ...{ ...start.match, status: "ready", delivery: "copied" },
         },
       }),
-    update: () => set({ update: { version: "0.1.0", status: "ready", next: "0.2.0" } }),
+    update: () => set({ update: { version: "1.1.0", status: "ready", next: "1.2.0" } }),
     setup: () =>
       set({
         match: null,
@@ -135,6 +138,10 @@ export function openSample(): Bridge {
       ]),
     insights: async () => (await import("./insights.json")).default as unknown as Insights,
     profile: async () => owner ?? ((await import("./profile.json")).default as unknown as Profile),
+    lobby: async () => {
+      const lobbies = (await import("./lobby.json")).default as unknown as { match: Lobby; party: Lobby };
+      return state.lobby ? (state.match ? lobbies.match : lobbies.party) : null;
+    },
     async plan({ heroId }) {
       await wait(500);
       const build = [start.match?.build, ...Object.values(builds)].find((known) => known?.hero.id === heroId);
@@ -149,7 +156,11 @@ export function openSample(): Bridge {
       switch (action.type) {
         case "settings":
           set({ settings: { ...state.settings, ...action.settings } });
+          set({ needsRestart: !state.settings.hardwareAcceleration });
           return { ok: true, text: "Saved." };
+        case "restart":
+          location.reload();
+          return { ok: true, text: "" };
         case "style":
           set({
             heroes: state.heroes.map((hero) =>

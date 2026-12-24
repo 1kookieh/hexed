@@ -2,7 +2,28 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## 1.1.0 - 2026-12-24
+
+- The screens follow the order of use: Match and Planner, Heroes and Items, and Profile. History is now part of Profile: each match shows its result and opens the build that Hexed made for it.
+- New Lobby screen: your party in the Hideout, and both teams of a match, with the Steam name and picture, the rank and the hero of each player, the mean rank of each team, and who plays with friends.
+- Before it mixes matches from before a balance patch, a hero with few matches now uses the next rank below.
+- Hexed finds Steam and Deadlock in more places by itself.
+- Shorter texts, and no more colored glow behind the pages.
+- Teams are strips with the cut of the logo, in Lobby, Match, Planner and Profile, and the searches have a new look.
+- Screens open faster, a screen that you open again shows its content at once, and "Less motion" also skips the change between screens.
+- The search of the header finds items too.
+- The app opens with a short animation of the mask. A key or a click ends it, and "Less motion" turns it off.
+- The first launch is a small window, like the last step of the installer. The installer has its own art.
+- New scrollbar, in the color of the hero.
+- Christmas theme: snow, lights over the page and the colors of a winter night. It is on by default from December 1 to January 6. Settings, Look has the choice between Christmas and Classic. The snow stops when the window is not in use, and with "Less motion".
+- New icons for every screen and option, drawn as one family from the mask of the logo: facets, light from the left and an eye that glows.
+- The logo keeps its mask, now cut in facets, with eyes that glow on a brighter red.
+- The name has its own lettering, with the horns and the eyes of the mask.
+- Option "Hardware acceleration" in Settings, App, on by default. It counts after a restart, and a button restarts the app. The restart is refused during a match.
+- A link to a part of Settings stops at the right place.
+
 ## 1.0.0 - 2026-12-24
+
 - An error in one screen no longer blanks the whole window: the rest of the app keeps working.
 - Dates of the statistics are short, such as "Nov 26 to Dec 24".
 - Profile screen, opened from the player's picture in the header: name, Steam picture, rank, the form of the last 20 matches, KDA, souls per minute, the heroes played and the last 50 matches. The Match screen shows a summary of it while no match runs. Not tested in the game.

@@ -1,5 +1,6 @@
 /** Live roster of a match, used when the mod does not answer. */
 import { z } from "zod";
+import type { LivePlayer } from "../core/lobby.ts";
 import type { Roster } from "../core/types.ts";
 import { ApiError, BASE_URL, USER_AGENT } from "./client.ts";
 
@@ -49,6 +50,26 @@ export function toRoster(rows: readonly Row[], accountId: number): Roster | null
   };
 }
 
+/** The 12 players, seen from the side of the local one. */
+export function toPlayers(rows: readonly Row[], accountId: number): LivePlayer[] {
+  const steamId = String(STEAM_ID_BASE + BigInt(accountId));
+  const team = rows.find((row) => row.m_steamID === steamId)?.m_iTeamNum;
+  return rows
+    .filter((row) => (row.m_PlayerDataGlobal__m_nHeroID ?? 0) > 0)
+    .map((row) => ({
+      accountId: BigInt(row.m_steamID) > STEAM_ID_BASE ? Number(BigInt(row.m_steamID) - STEAM_ID_BASE) : null,
+      heroId: row.m_PlayerDataGlobal__m_nHeroID ?? 0,
+      isAlly: row.m_iTeamNum === team,
+      lane: row.m_nAssignedLane ?? 0,
+    }));
+}
+
+/** The teams of a match, and who plays in them. */
+export interface LiveTeams {
+  roster: Roster;
+  players: LivePlayer[];
+}
+
 function parse(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -68,7 +89,7 @@ export interface LiveOptions {
  * queue of the statistics: a stream would hold a slot for up to a minute. A match that has not started
  * answers with an error, and the caller tries again later.
  */
-export async function liveRoster(matchId: string, accountId: number, options: LiveOptions): Promise<Roster> {
+export async function liveRoster(matchId: string, accountId: number, options: LiveOptions): Promise<LiveTeams> {
   const url = new URL(PATH, BASE_URL);
   url.searchParams.set("match_id", matchId);
   url.searchParams.set("query", QUERY);
@@ -92,8 +113,9 @@ export async function liveRoster(matchId: string, accountId: number, options: Li
       // Bots share the ID 0, so the hero tells them apart.
       const id = row.data.m_steamID;
       players.set(id === "0" ? `bot-${row.data.m_PlayerDataGlobal__m_nHeroID}` : id, row.data);
-      const roster = toRoster([...players.values()], accountId);
-      if (roster) return roster;
+      const rows = [...players.values()];
+      const roster = toRoster(rows, accountId);
+      if (roster) return { roster, players: toPlayers(rows, accountId) };
     }
     throw new ApiError("http", PATH, "The live roster ended early");
   } catch (error) {

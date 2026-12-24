@@ -17,10 +17,11 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/game-stats` | average match length | 6 h |
 | `/v1/analytics/ability-order-tree` | ability order | 6 h |
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
-| `/v1/matches/demo/live/query` | live roster (SSE) | session |
+| `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
 | `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 10 min |
 | `/v1/players/{account_id}/rank` | current badge of one player, for the Profile | 10 min |
-| `/v1/players/steam?account_ids=` | name and picture of players | 72 h |
+| `/v1/players/rank?account_ids=` | current badges of several players, for the Lobby. Players without a badge are left out | 10 min |
+| `/v1/players/steam?account_ids=` | name, picture and Steam friends of players, for the Lobby. Sent sorted | 72 h |
 
 ## Common filters
 `game_mode=normal`, `min_average_badge=81` or `91`, `min_unix_timestamp` set to the later of the start of the balance patch and 30 days ago. Always send `same_lane_filter`: its default changes between endpoints.
@@ -29,15 +30,18 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 
 **Purchasable items**: `shopable` and not `disabled`, except images in `/items/seasonal/` and `/items/brawl/`.
 
-**Mains**: `item-stats`, `hero-stats` and `hero-build-stats` accept `account_ids` with 500 IDs in the URL (about 5,200 characters). `player-performance-curve` with that filter answers 504. The IDs are public, stay only in memory and in the disk cache of the player list, and never go to logs, fixtures or screens.
+**Mains**: `item-stats`, `hero-stats` and `hero-build-stats` accept `account_ids` with 500 IDs in the URL (about 5,200 characters). `player-performance-curve` with that filter answers 504. The IDs are public, stay only in memory and in the disk cache of the player and lobby lists, and never go to logs, fixtures or screens.
 
 **Player profile.** The Profile screen reads the three player endpoints above. Filters: `game_mode` 1, and `match_mode` 1 (unranked) or 4 (ranked). Other matches are left out.
 - Win or loss: `player_match_outcome` 1 is a win and 2 is a loss. 3 and above do not count. 0 is an old match: then the app compares `match_result` with `player_team`.
 - The account ID goes only to deadlock-api. It is not written to logs, fixtures, docs or screens.
+- The Lobby sends the accounts of the 12 players of a match, or of the party, to the same API (`/v1/players/steam` and `/v1/players/rank`). It is the same rule: no log, no history, only the answers in the disk cache. Cost of these calls: not measured yet.
 - Cost, checked on 2026-12-24: about 0.5 MB of the read budget, and an answer of 2.6 MB for a player with 4,323 matches.
 - Not tested in the game. Calculation: `CALCULATION.md`, "Profile numbers".
 
 ## Live roster
+Used for the Lobby as well as for the teams. The query runs from 30 s after the match is found without the mod, and from 45 s after the clock with it. It stops at 480 s after the clock, and each query waits at most 60 s. Where it is called, and why, is in `ARCHITECTURE.md`, "Lobby flow". Account IDs are the Steam ID minus 76561197960265728. Not tested in the game.
+
 ```sql
 SELECT "m_steamID", "m_iTeamNum", "m_PlayerDataGlobal__m_nHeroID", "m_nAssignedLane"
 FROM CCitadelPlayerController

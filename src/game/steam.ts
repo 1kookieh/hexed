@@ -60,11 +60,28 @@ async function loginAccounts(steam: string): Promise<{ id: number; name: string 
     .map(({ id, name }) => ({ id, name }));
 }
 
-async function findGame(steam: string): Promise<string | null> {
+/** Where Steam is: the registry first, and then the usual folder. */
+async function findSteam(): Promise<string | null> {
+  const usual = join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Steam");
+  const places = [
+    await registry("HKCU\\Software\\Valve\\Steam", "SteamPath"),
+    await registry("HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam", "InstallPath"),
+    usual,
+  ];
+  return places.find((place) => place && existsSync(join(place, "steamapps"))) ?? places.find(Boolean) ?? null;
+}
+
+/** Library folders under their usual names, for a list of libraries that is missing or old. */
+const usualLibraries = (): string[] =>
+  [..."CDEFGHIJKLMNOPQRSTUVWXYZ"].flatMap((drive) =>
+    ["SteamLibrary", "Steam", "Games\\SteamLibrary", "Games\\Steam"].map((name) => `${drive}:\\${name}`),
+  );
+
+async function findGame(steam: string, more: () => string[]): Promise<string | null> {
   const folders = findVdf(await readVdf(join(steam, "steamapps", "libraryfolders.vdf")), "libraryfolders");
   const libraries = (folders?.children ?? []).flatMap((entry) => findVdf(entry.children ?? [], "path")?.value ?? []);
   let leftover: string | null = null;
-  for (const library of [steam, ...libraries]) {
+  for (const library of [steam, ...libraries, ...more()]) {
     const manifest = await readVdf(join(library, "steamapps", `appmanifest_${APP_ID}.acf`));
     const folder = findVdf(manifest, "AppState", "installdir")?.value ?? "Deadlock";
     const citadel = join(library, "steamapps", "common", folder, "game", "citadel");
@@ -102,11 +119,11 @@ export interface LocateOptions {
 }
 
 export async function locate(options: LocateOptions = {}): Promise<Installation> {
-  const steam = options.steamRoot ?? (await registry("HKCU\\Software\\Valve\\Steam", "SteamPath"));
+  const steam = options.steamRoot ?? (await findSteam());
   if (!steam || !existsSync(steam)) throw new Error("Steam was not found. Install Steam and sign in once.");
   if (options.gameDir && !existsSync(options.gameDir))
     throw new Error("Deadlock is not in the chosen folder anymore. Choose the game folder again.");
-  const citadel = options.gameDir ?? (await findGame(steam));
+  const citadel = options.gameDir ?? (await findGame(steam, options.steamRoot ? () => [] : usualLibraries));
   if (!citadel) throw new Error("Deadlock was not found in any Steam library. Choose the game folder.");
   const logins = await loginAccounts(steam);
   const accounts = logins.map(({ id }) => id);

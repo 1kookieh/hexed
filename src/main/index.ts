@@ -6,6 +6,7 @@ import { API_DAILY_SHARE, API_SHARE } from "../core/config.ts";
 import type { Action, BackupRow } from "../core/contract.ts";
 import { buildModPackage } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
+import { lobbyOf } from "../core/lobby.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { matchHeroBuild } from "../core/present.ts";
@@ -41,7 +42,7 @@ import { registerIpc } from "./ipc.ts";
 import { createOrchestrator } from "./orchestrator.ts";
 import { historyRows, screenState, viewOf } from "./screen.ts";
 import { runSetup } from "./setup.ts";
-import { openHistory, openSettings, readBases, writeBases } from "./store.ts";
+import { openHistory, openSettings, readBases, wantsHardwareAcceleration, writeBases } from "./store.ts";
 import { createUpdates } from "./updates.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 
@@ -54,7 +55,7 @@ const STOP_LIMIT_MS = 10_000;
 /** The game reads the builds only when it opens, so "Play" waits this long for a write to end. */
 const PLAY_LIMIT_MS = 25_000;
 
-async function run(): Promise<void> {
+async function run(hardwareAcceleration: boolean): Promise<void> {
   const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
   const logFolder = join(env.dataDir, "logs");
   function log(message: string): void {
@@ -203,12 +204,13 @@ async function run(): Promise<void> {
       note.show();
     },
   });
+  async function canClose(): Promise<void> {
+    if (isActive(orchestrator.state.match)) throw new Error("A match is running. Try again after it.");
+    await orchestrator.exclusive(() => Promise.resolve()); // A write that has started ends first.
+  }
   const updates = createUpdates({
     isOn: () => settings.value.autoUpdate && !isActive(orchestrator.state.match),
-    async release() {
-      if (isActive(orchestrator.state.match)) throw new Error("A match is running. Update after it.");
-      await orchestrator.exclusive(() => Promise.resolve()); // A write that has started ends first.
-    },
+    release: canClose,
     onChange: () => windows?.apply(screen()),
     log,
   });
@@ -216,15 +218,16 @@ async function run(): Promise<void> {
     screenState(orchestrator.state, {
       ...{ settings: settings.value, history: history.list(), dataDir: env.dataDir },
       update: updates.view,
+      needsRestart: settings.value.hardwareAcceleration !== hardwareAcceleration,
     });
 
   async function setKey(key: string): Promise<string> {
     if (key && !(await safeStorage.isAsyncEncryptionAvailable()))
-      throw new Error("Windows cannot protect the key now, so it was not saved.");
+      throw new Error("Windows could not encrypt the key, so it was not saved.");
     await settings.update({ apiKey: key ? (await safeStorage.encryptStringAsync(key)).toString("base64") : null });
     apiKey = key || undefined;
     orchestrator.settingsChanged();
-    return key ? "Key saved. Windows protects it for your user." : "Key removed.";
+    return key ? "Key saved." : "Key removed.";
   }
 
   const labelOf = (kind: string): string =>
@@ -255,6 +258,15 @@ async function run(): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         orchestrator.settingsChanged();
         return "Saved.";
+      case "restart":
+        await canClose();
+        app.relaunch({
+          args: process.argv.slice(1).filter((arg) => arg !== "--hidden"),
+          // The portable copy unpacks itself into a folder that goes away when it closes.
+          execPath: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath,
+        });
+        app.quit();
+        return "";
       case "api-key":
         return setKey(action.key);
       case "copy":
@@ -287,13 +299,13 @@ async function run(): Promise<void> {
         return action.step === "check" ? updates.check() : updates.apply();
       case "copy-community": {
         const build = await api.wholeBuild(action.buildId);
-        if (!build) throw new Error("The author took this build down.");
+        if (!build) throw new Error("This build was deleted by its author.");
         await orchestrator.copyBuild(build);
         return COPIED;
       }
       case "style":
         await orchestrator.setStyle(action.heroId, action.style);
-        return "The match build of this hero starts from this base now.";
+        return "Saved. Your next match uses this build.";
       case "rebuild":
         orchestrator.rebuildMatch();
         return "Calculating again.";
@@ -312,12 +324,12 @@ async function run(): Promise<void> {
           }
           await removeMod(context, { undoLine: settings.value.addonsLineAdded });
           await settings.update({ modWanted: false, addonsLineAdded: false });
-          return "The mod is out of the game.";
+          return "Mod removed.";
         });
       }
       case "remove-builds":
         await orchestrator.removeBuilds();
-        return "The Hexed builds are gone. Yours were not touched.";
+        return "Hexed builds removed.";
       case "restore": {
         const kind = action.id.split("_")[1] ?? "";
         const { installation } = orchestrator;
@@ -370,7 +382,7 @@ async function run(): Promise<void> {
       setPaused: (on) => void orchestrator.setPaused(on),
       staysOpen: () => settings.value.closeToTray,
     },
-    { hidden: process.argv.includes("--hidden") },
+    { hidden: process.argv.includes("--hidden"), setup: !settings.value.setupClosed },
   );
   windows = shown;
   app.on("second-instance", () => shown.open());
@@ -414,7 +426,24 @@ async function run(): Promise<void> {
           api.badge(accountId).catch(missing),
           api.profiles([accountId]).catch(missing),
         ]);
-        return matches && profileOf(assets, { person: people?.get(accountId) ?? null, badge, matches });
+        const person = people?.get(accountId);
+        return (
+          matches &&
+          profileOf(assets, { person: person ? { name: person.name, image: person.image } : null, badge, matches })
+        );
+      },
+      async lobby() {
+        const { assets, players, party } = orchestrator.state;
+        const me = orchestrator.installation?.accountId;
+        if (!assets || !me || (!players && party.length === 0)) return null;
+        const ids = players ? players.flatMap(({ accountId }) => accountId ?? []) : party;
+        // Names and ranks are extras: the heroes show up without them.
+        const missing = (error: unknown): null => {
+          log(`lobby: ${error instanceof ApiError ? error.kind : "failed"}`);
+          return null;
+        };
+        const [people, badges] = await Promise.all([api.profiles(ids).catch(missing), api.badges(ids).catch(missing)]);
+        return lobbyOf(assets, { me, players, party, people, badges });
       },
       async plan({ heroId, enemies }) {
         const { assets } = orchestrator.state;
@@ -487,6 +516,8 @@ else {
   app.setPath("sessionData", join(dataDir, "browser"));
   if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.
-    start(run);
+    const hardwareAcceleration = wantsHardwareAcceleration(dataDir);
+    if (!hardwareAcceleration) app.disableHardwareAcceleration();
+    start(() => run(hardwareAcceleration));
   } else app.quit();
 }

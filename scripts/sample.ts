@@ -8,6 +8,7 @@ import { API_SHARE, BADGE_ORACLE } from "../src/core/config.ts";
 import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
 import { insightsOf } from "../src/core/insights.ts";
+import { lobbyOf } from "../src/core/lobby.ts";
 import { type PlayedMatch, profileOf } from "../src/core/profile.ts";
 import { type BuildView, buildView, heroPage, heroView, scopeText } from "../src/core/view.ts";
 import { createApi } from "../src/data/api.ts";
@@ -91,11 +92,13 @@ for (const [index, [me, others]] of teams.entries()) {
 
 const own = meta.heroes.values().next().value;
 const state: AppState = {
-  update: { version: "0.1.0", status: "none", next: null },
+  update: { version: "1.1.0", status: "none", next: null },
+  needsRestart: false,
   loaded: true,
   setup: { done: true, running: false, steps: [], accounts: [{ id: 1, name: "Sample player" }] },
   status: "Both builds for this match are in the game.",
   match,
+  lobby: match && `match ${match.matchId}`,
   paused: false,
   gameOpen: true,
   mod: "active",
@@ -127,7 +130,7 @@ const state: AppState = {
   notices: [],
   settings: {
     ...{ minBadge, accountId: 1, keepSelected: false, startWithWindows: true, autoCopy: true, notify: true },
-    ...{ autoUpdate: true, closeToTray: true },
+    ...{ autoUpdate: true, closeToTray: true, hardwareAcceleration: true },
   },
   ranks: rankRows(assets),
   hasApiKey: false,
@@ -150,6 +153,22 @@ const played = Array.from({ length: 64 }, (_, index): PlayedMatch => {
     ...{ won: roll === 5 ? null : roll % 9 < 5, ranked: index % 3 > 0, change: index % 3 > 0 ? 350 : null },
   };
 }).map((match) => (match.won || match.change === null ? match : { ...match, change: match.won === null ? 0 : -350 }));
+// Invented players around the heroes of the sample match.
+const NAMES =
+  "Sample player,Moth,Brass Lantern,ninefold,Okapi,Vesper,Tin Whistle,halfmoon,Dredge,Pigeon,Saltwater,Orrin";
+const known = NAMES.split(",").map((name, index) => ({ id: index + 1, name }));
+const friendsOf: Record<number, number[]> = { 1: [2, 3], 8: [9], 10: [11] };
+const people = new Map(known.map(({ id, name }) => [id, { name, image: null, friends: friendsOf[id] ?? [] }]));
+const badges = new Map(known.map(({ id }) => [id, [82, 83, 76, 91, 84, 0, 85, 81, 92, 75, 83, 86][id - 1] ?? 0]));
+const allies = ["Lash", "Seven", "Ivy", "Dynamo", "Viscous"].map(idOf);
+const players = [...(match?.hero ? [match.hero.id] : []), ...allies, ...(match?.enemies ?? []).map(({ id }) => id)].map(
+  (heroId, index) => ({ accountId: index + 1, heroId, isAlly: index < 6, lane: 1 + (index % 3) }),
+);
+const shared = { me: 1, party: [1, 2, 3], people, badges };
+await save("lobby.json", {
+  match: lobbyOf(assets, { ...shared, players }),
+  party: lobbyOf(assets, { ...shared, players: null }),
+});
 await save("profile.json", profileOf(assets, { person: null, badge: 82, matches: played }));
 await save("insights.json", insightsOf(assets, { meta, bases: results, pool }));
 

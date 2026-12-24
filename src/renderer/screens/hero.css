@@ -393,3 +393,9 @@
     scale: 0 1;
   }
 }
+/* Far below the first view: they cost nothing until somebody scrolls to them. */
+.hero-numbers,
+.community {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}

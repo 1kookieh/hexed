@@ -6,7 +6,7 @@ export const BADGE_PHANTOM = 91;
 export const BADGE_FALLBACK: readonly number[] = [91, 81, 71, 61, 51, 41];
 
 export const DAY_S = 86_400;
-/** Longest period. The API itself limits hero-build-stats to 31 days. */
+/** Longest period, also when the last balance patch is older. The API itself limits hero-build-stats to 31 days. */
 export const MAX_PERIOD_DAYS = 30;
 /** Period used when the long query times out (504). */
 export const SHORT_PERIOD_DAYS = 14;

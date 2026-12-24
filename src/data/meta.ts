@@ -30,7 +30,8 @@ export async function loadCommunity(
   const shown = builds.slice(0, COMMUNITY_BUILDS);
   const authors = await optional(api.profiles(shown.flatMap(({ authorId }) => authorId ?? [])));
   return shown.map((build) => {
-    const author = (build.authorId && authors?.get(build.authorId)) || null;
+    const known = build.authorId ? authors?.get(build.authorId) : undefined;
+    const author = known ? { name: known.name, image: known.image } : null;
     const row = results?.find(({ buildId }) => buildId === build.buildId);
     if (!row) return { ...build, author, result: null };
     const { wins, matches, minBadge, since, until } = row;

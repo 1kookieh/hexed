@@ -34,8 +34,21 @@
   text-transform: uppercase;
   -webkit-app-region: no-drag;
 }
-.brand svg {
+.brand svg:first-child,
+.wordmark .eye {
   color: var(--hero);
+}
+/* The eye of an emblem, like the eyes of the mask. */
+.eye {
+  fill: color-mix(in oklch, currentColor, white 82%);
+}
+.wordmark .eye {
+  fill: color-mix(in oklch, currentColor, white 30%);
+  filter: drop-shadow(0 0 9px currentColor);
+}
+[aria-current] .eye,
+.button.main .eye {
+  fill: #fff;
 }
 .status {
   margin-left: auto;
@@ -95,28 +108,14 @@
   flex: 0 1 380px;
   -webkit-app-region: no-drag;
 }
-.finder > svg {
-  position: absolute;
-  top: 9px;
-  left: 11px;
-  color: var(--dim);
-  pointer-events: none;
-}
 .finder input {
-  width: 100%;
-  height: 36px;
-  padding: 0 64px 0 40px;
-  background: var(--raised);
-  border: 0;
-  border-radius: 99px;
-}
-.finder input::placeholder {
-  color: var(--dim);
+  height: 38px;
+  padding-right: 64px;
 }
 .finder kbd {
   position: absolute;
-  top: 9px;
-  right: 11px;
+  top: 10px;
+  right: 20px;
   color: var(--dim);
   font: 600 12px/18px var(--text);
   pointer-events: none;
@@ -125,9 +124,9 @@
   position: absolute;
   inset: 42px 0 auto;
   z-index: 20;
-  background: var(--raised);
   overflow: hidden;
-  border-radius: var(--r);
+  background: var(--panel);
+  border-radius: 0 0 var(--r) var(--r);
   box-shadow: 0 18px 44px #000;
   animation: drop 180ms var(--out);
 }
@@ -140,7 +139,7 @@
 }
 .finder a:hover,
 .finder .active {
-  background: #35313f;
+  background: linear-gradient(90deg, color-mix(in oklch, var(--hero), transparent 66%), transparent);
 }
 
 .rail {
@@ -172,8 +171,16 @@
     color var(--fast),
     background var(--fast);
 }
+.rail > .apart {
+  margin-top: 12px;
+}
+.rail .avatar {
+  border-radius: 50%;
+}
 .rail > a > svg {
   color: var(--tone);
+  /* The emblem lights the glass around it. */
+  filter: drop-shadow(0 0 7px color-mix(in oklch, var(--tone), transparent 58%));
   transition: scale 260ms var(--out);
 }
 .rail > a:hover {
@@ -191,6 +198,7 @@
 }
 .rail > a[aria-current] > svg {
   color: #000;
+  filter: none;
 }
 .rail i {
   position: absolute;
@@ -250,15 +258,9 @@ main {
   grid-area: 3 / 2;
   margin-right: 10px;
   overflow: hidden auto;
-  /* The color of the hero lights the top of the screen. */
-  background: radial-gradient(120% 460px at 78% -120px, color-mix(in oklch, var(--hero), #000 58%), transparent)
-    no-repeat var(--wall);
+  background: var(--wall);
   border-radius: var(--r-l);
   outline: 0;
-}
-/* A screen with art brings its own light, up to the edge. */
-main:has(.versus, .waiting, .banner) {
-  background: var(--wall);
 }
 .page {
   display: grid;
@@ -351,5 +353,16 @@ main:has(.versus, .waiting, .banner) {
   .notice {
     flex-wrap: wrap;
     padding: 10px 16px;
+  }
+}
+/* A low window keeps the heroes that fit whole. */
+@media (max-height: 740px) {
+  .rail .recent:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (max-height: 680px) {
+  .rail .recent:nth-child(n + 3) {
+    display: none;
   }
 }

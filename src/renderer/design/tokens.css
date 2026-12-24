@@ -124,14 +124,29 @@ img {
   background: var(--hero);
   color: #000;
 }
+/* A thin line of the color of the hero, which gets thicker under the pointer. It stops before the round corners. */
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
+}
+::-webkit-scrollbar-track {
+  margin: 18px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line) padding-box;
-  border: 4px solid transparent;
+  background: color-mix(in oklch, var(--hero), var(--panel) 52%) padding-box;
+  border: 5px solid transparent;
   border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hero);
+  border-width: 3px;
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--bone);
+  border-width: 3px;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 ::view-transition-group(*) {
@@ -140,7 +155,11 @@ img {
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 220ms;
+  animation-duration: 160ms;
+}
+/* The card that was clicked travels to the banner of its hero, and the others stay. */
+[data-move="screen"] :is(.item, .cast > li:not(:focus-within)) {
+  view-transition-name: none !important;
 }
 
 /* Chosen in Settings. */

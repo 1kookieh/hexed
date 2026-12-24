@@ -1,6 +1,6 @@
 # Visual direction
 
-The tokens live in `src/renderer/design/tokens.css`. This document describes the intent.
+The tokens live in `src/renderer/design/tokens.css`. The Christmas colors live in `src/renderer/design/christmas.css`. This document describes the intent.
 
 ## Idea
 A black wall with the hero on it. The art of the game brings the color, and the interface stays out of its way. It evokes Deadlock without copying its logos or its shop.
@@ -9,21 +9,64 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 1. **One second.** The main information of a screen is read at a glance.
 2. **The swap is the star.** What changed because of the enemies gets the most emphasis.
 3. **Honest.** Sample, rank and period appear next to the numbers. Weak data looks weak.
-4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own. With reduced motion in Windows, nothing moves.
+4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, and the opening once per window (see "Opening"). With reduced motion in Windows, or "Less motion" in Settings, the snow, the lights and the opening stand still.
 
 ## Base
 | Aspect | Direction |
 |---|---|
-| Theme | pure black background, neutral surfaces with a trace of violet, one level lighter each |
+| Theme | flat black background, with no glow behind the page, neutral surfaces with a trace of violet, one level lighter each. Christmas theme below |
 | Accent | the color that the game gives to the hero on screen. Red is for the brand and for what needs attention |
 | Categories | weapon, vitality and spirit in the colors players already know, always with a text or label |
 | Headings and numbers | Big Shoulders Display |
 | Text | Outfit |
-| Icons | our own set in `src/renderer/design/icons.tsx`, drawn for the sidebar and the logo |
-| Smallest window | 980x640 |
+| Icons | one family, drawn in code. See "Icons" below |
+| Smallest window | 980x640. The first launch is 480x650 (see `INTERFACE.md`, "First launch") |
 
 The fonts have the SIL Open Font License and come inside the app.
+## Christmas theme
+On from December 1 to January 6, unless the player chooses Classic. Settings, Look, "Theme" chooses between Christmas and Classic. The choice is kept by the window, not in `settings.json` (`src/renderer/preferences.ts`, `themeOf`). Not tested in the game.
+
+- **Colors.** A clear winter night in place of the violet: dark blue walls and panels, and a pale blue line. At the top of the page, a night sky fades from `#0f1c40` to transparent over 420 px (`christmas.css`). This is the intended look. The warm colors come from the lights. "Stronger contrast" brightens the text and the line again. The theme has no pine green. Not tested in the game.
+- **Lights.** Two strings of colored lights along the top of the page. They scroll with the page and blink slowly. They stand still with "Less motion" or the Windows setting (`christmas.css`, `[data-calm]` and reduced motion). Not tested in the game.
+- **Snow.** One canvas over the window (`src/renderer/design/Snow.tsx`), about 30 frames a second. The number of flakes depends on the window size. It stops when the window has no focus, when it is hidden, and with "Less motion" or the Windows setting. A flake is soft, so it does not read as a dot beside a number.
+- **Season.** The theme is read again when the window gets the focus (`src/renderer/main.tsx`), so the season can end while the app is open. Not tested in the game.
+- **Snow caps.** A white cap of snow sits on the main button and on the current screen in the rail. It is one drift: its middle stretches, and its ends do not. Not tested in the game.
+- **Hat.** A red hat sits on the logo.
+- **Measured on 2026-12-24 in the development app.** About 20 ms of script in 3 s with focus, and no frame without focus. Not tested in the game.
+
+## Opening
+Once per window, about 1.9 s (`src/renderer/design/Opening.tsx`, `opening.css`). The pieces of the mask fly together, the eyes light up, and the name rises. Any key or click ends it. It does not play with "Less motion" or the Windows setting. A reload in the same window does not play it again. In the packaged app, on 2026-12-24 with a temporary folder, it was seen to end about 2.5 s after the start. The animation itself is 1.9 s, and the cause of the difference was not checked. Not tested in the game.
+
+## Icons
+Every screen and option has one emblem, on a grid of 48. All of them follow the mask of the logo: each facet takes one of four steps of light (opacity 1, 0.74, 0.52 and 0.34, lit from the left). Most emblems also have an eye (class `.eye`, `src/renderer/design/app.css`) that is always lit. Folder, play, copy and cards have none. The eye is white on the current item (`aria-current`) and on the main button. The family is in `src/renderer/design/icons.tsx`. Not tested in the game.
+- **Screens:** swords for Match, two people side by side for Lobby, a crystal ball for Planner, a hat for Heroes, a gem for Items, and a person for Profile (the rail shows the player's picture when it has loaded).
+- **Others:** a gear for Settings, and a folder, play, copy, cards and search.
+- **Settings parts:** a spell book for Builds, an eye for Look, a shield for Backups.
+- **Signs:** check, back, down, up, table and close are single lines on a grid of 24.
+- **Logo:** the same mask and outline as before, now cut in facets lit from the left, with eyes that glow on a brighter red (`resources/icon.svg`). The hat is added only in the Christmas theme. Not tested in the game.
+- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/banner.svg`. Not tested in the game.
+
+The icons were drawn in code. Not tested in the game.
+
+## Texts
+- A title says what the screen is. A subtitle that only explains the title is not shown.
+- Short texts. Each empty or error state says what to do next. Quotes of the texts are in `INTERFACE.md`, and the code is the source.
+
+## Strips
+Heroes and players stand side by side in one row, as strips cut on a slant (`.strips` in `src/renderer/design/ui.css`). The cut is 22 px, and 15 px in Match (`match.css`). The first strip has a straight left end, and the last one a straight right end. They replace the rounded boxes. Used in:
+- Lobby: both teams, in two rows of six, and the party (`INTERFACE.md`, "Lobby").
+- Match: the enemy team, and "Strongest heroes now".
+- Planner: the board with both teams.
+- Profile: "Your heroes".
+
+Each strip takes the color of its hero. A free place is a panel. The text sits on a plate at the foot of the strip, inside the lean. In the Lobby, your own strip has a plate in the hero's color. Friends in one team share a colored line on the top edge and an icon. Each group has one of four colors. Not tested in the game.
+
+## Motion between screens
+Elements with the same name travel to their new place when the screen changes. Only the cards that travel get a name: the clicked card of the hero grid, and the item of a build. The rule is in `tokens.css` (`data-move`). With "Less motion" in Settings, the change is instant, with no travel (`morph` in `src/renderer/bridge.ts`). Not tested in the game.
 
 ## Components
 In `src/renderer/design/ui.tsx`: item icon, hero face, button, switch, notice, answer of an action, empty state. The rail is fixed at 92 px, with an icon and a label on each screen. It does not fold. See `INTERFACE.md`, "Navigation".
+
+- **Search.** A line with an icon, not a pill. A line in the hero's color grows under it when the field has focus (`.seek` in `ui.css`). Used in Heroes, Items, Planner and the header search (Ctrl+K). Not tested in the game.
+- **Scrollbar.** A thin line in the color of the hero, a little thicker under the pointer, and in the color of the hero on hover (`src/renderer/design/tokens.css`). Not tested in the game.
 

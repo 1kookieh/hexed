@@ -18,6 +18,7 @@ const bridge: Bridge = {
   mods: () => call("mods"),
   insights: () => call("insights"),
   profile: () => call("profile"),
+  lobby: () => call("lobby"),
   plan: (plan) => call("plan", plan),
   act: (action) => call("act", action),
 };

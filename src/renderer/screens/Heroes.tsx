@@ -27,8 +27,8 @@ const LABELS = Object.fromEntries(Object.entries(SORTS).map(([key, { label }]) =
 >;
 const BASE = {
   installed: "",
-  waiting: "Goes in when Deadlock closes",
-  preparing: "Going into the game",
+  waiting: "Installs when Deadlock closes",
+  preparing: "Installing",
   off: "Not in the game",
   none: "No build yet",
 } as const;
@@ -51,7 +51,7 @@ export function Heroes() {
     <div className="page">
       <header className="heroes-head">
         <h1>Heroes</h1>
-        <label className="heroes-find">
+        <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
             id="hero-search"
@@ -88,9 +88,9 @@ export function Heroes() {
       </header>
       {data.scope && <p className="dim">Win rates and picks: {data.scope}</p>}
       {shown.length === 0 ? (
-        <Empty title={loaded ? `Nobody is called "${search}"` : "Loading the heroes"}>
+        <Empty title={loaded ? `No hero called "${search}"` : "Loading the heroes"}>
           <p className="dim">
-            {loaded ? "Try a part of the name, or a style such as gun." : "The first time needs the network."}
+            {loaded ? "Try part of a name, or a style like gun." : "Hexed needs a connection the first time."}
           </p>
         </Empty>
       ) : look === "table" ? (

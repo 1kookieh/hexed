@@ -1,5 +1,6 @@
 /** What the profile shows about the player: the form of the last matches, the heroes played and each match. */
 import { PROFILE_FORM, PROFILE_LIST } from "./config.ts";
+import { type RankView, rankView } from "./lobby.ts";
 import type { Assets, Author } from "./types.ts";
 import { type HeroView, heroView } from "./view.ts";
 
@@ -36,7 +37,7 @@ export interface Form {
 
 export interface Profile {
   person: Author | null;
-  rank: { name: string; image: string | null } | null;
+  rank: RankView | null;
   /** The last matches, and all of them. Null without a match that counted. */
   form: Form | null;
   all: Form | null;
@@ -69,14 +70,13 @@ export function profileOf(
   data: { person: Author | null; badge: number | null; matches: readonly PlayedMatch[] },
 ): Profile {
   const matches = data.matches.toSorted((a, b) => b.at - a.at || b.matchId - a.matchId);
-  const tier = assets.ranks.find((rank) => rank.tier === Math.floor((data.badge ?? 0) / 10));
   const heroes = [...Map.groupBy(matches, ({ heroId }) => heroId)].flatMap(([heroId, own]) => {
     const form = formOf(own);
     return form ? [{ ...form, hero: heroView(assets, heroId) }] : [];
   });
   return {
     person: data.person,
-    rank: data.badge && tier ? { name: `${tier.name} ${data.badge % 10}`, image: tier.image ?? null } : null,
+    rank: rankView(assets, data.badge),
     form: formOf(matches.filter(({ won }) => won !== null).slice(0, PROFILE_FORM)),
     all: formOf(matches),
     heroes: heroes.sort((a, b) => b.matches - a.matches || a.hero.id - b.hero.id),

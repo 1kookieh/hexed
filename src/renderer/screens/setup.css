@@ -13,27 +13,29 @@
 }
 .setup main {
   display: grid;
-  gap: 14px;
+  gap: 10px;
   align-content: center;
-  width: min(640px, 100%);
-  padding: 54px 30px 0 60px;
+  justify-self: center;
+  width: min(480px, 100%);
+  margin: 0;
+  padding: 34px 30px 10px;
   background: none;
   border-radius: 0;
   overflow: visible;
 }
 .setup-brand {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  font: 800 27px/1 var(--display);
-  text-transform: uppercase;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
 }
-.setup-brand svg {
+.setup-brand svg:first-child {
   color: var(--hero);
 }
 .setup h1 {
-  font-size: 64px;
-  line-height: 0.95;
+  margin-bottom: 2px;
+  font: 500 17px/1.3 var(--text);
+  text-align: center;
+  text-transform: none;
 }
 .setup ol {
   display: grid;
@@ -45,25 +47,26 @@
   grid-template-columns: 26px minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
-  min-height: 58px;
-  padding: 7px 18px;
+  min-height: 38px;
+  padding: 3px 14px;
   background: var(--panel);
 }
 .setup li h2 {
-  font: 600 16.5px/1.3 var(--text);
+  font: 500 15.5px/1.3 var(--text);
   text-transform: none;
 }
 .setup li p,
 .setup-risk {
   color: var(--dim);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .setup-mark {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   background: var(--raised);
 }
 .setup .running .setup-mark {
@@ -85,82 +88,28 @@
 .setup-account select {
   border-radius: var(--r);
   min-width: 200px;
-  height: 44px;
+  height: 38px;
   padding: 0 12px;
   background: var(--raised);
   border: 0;
 }
-.setup-folder {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  padding: 9px 9px 9px 20px;
-  background: var(--panel);
-  border-radius: var(--r);
-}
-.setup-folder p {
-  flex: 1;
+.setup li p {
   overflow-wrap: anywhere;
-  line-height: 1.3;
 }
-.setup-folder span {
-  display: block;
-  color: var(--dim);
-  font-size: 13.5px;
+.setup li .button {
+  min-height: 34px;
+  padding: 0 16px;
 }
 .setup-go {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  padding: 14px 0 22px;
-  background: linear-gradient(transparent, #000 22%);
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-}
-.setup-go .button {
-  min-height: 56px;
-  padding: 0 32px;
-  font-size: 18px;
-}
-/* Five heroes as the panels of a poster. */
-.setup-cast {
-  position: fixed;
-  inset: 0 0 0 52%;
-  z-index: -1;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  transform: skewX(-9deg) translateX(5%);
+  gap: 4px;
+  justify-items: center;
+  margin-top: 6px;
 }
-.setup-cast div {
-  border-radius: var(--r-l);
-  overflow: hidden;
-  background: linear-gradient(var(--raw), color-mix(in oklch, var(--raw), #000 70%));
-  animation: panel 900ms var(--out) backwards;
-}
-.setup-cast div:nth-child(2) {
-  animation-delay: 90ms;
-}
-.setup-cast div:nth-child(3) {
-  animation-delay: 180ms;
-}
-.setup-cast div:nth-child(4) {
-  animation-delay: 270ms;
-}
-.setup-cast div:nth-child(5) {
-  animation-delay: 360ms;
-}
-.setup-cast div {
-  position: relative;
-}
-.setup-cast img {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  height: 100%;
-  max-width: none;
-  transform: translateX(-50%) skewX(9deg);
+.setup-go .button.main {
+  width: 100%;
+  min-height: 52px;
+  font-size: 18px;
 }
 .setup > footer {
   border-radius: var(--r-s);
@@ -169,21 +118,4 @@
   bottom: 14px;
   padding: 4px 10px;
   background: #000c;
-}
-@keyframes panel {
-  from {
-    translate: 0 100%;
-  }
-}
-@media (max-width: 1100px) {
-  .setup-cast {
-    display: none;
-  }
-  .setup main {
-    width: auto;
-    padding: 54px 40px 0;
-  }
-  .setup h1 {
-    font-size: 60px;
-  }
 }

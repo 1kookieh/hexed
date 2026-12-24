@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ItemRow } from "../../core/insights.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
@@ -18,6 +18,8 @@ type Sort = keyof typeof SORTS;
 // Kept while another screen is open.
 const kept = { search: "", slot: "all" as Slot, sort: "used" as Sort, open: null as number | null };
 
+/** "items-123" opens one item. The search of the header uses it. */
+const linked = (): number | null => Number(/^#items-(\d+)$/.exec(location.hash)?.[1]) || null;
 const heroesOf = ({ usedBy }: ItemRow): number => new Set(usedBy.map(({ heroId }) => heroId)).size;
 const ORDER: Record<Sort, (a: ItemRow, b: ItemRow) => number> = {
   used: (a, b) => heroesOf(b) - heroesOf(a) || a.item.id - b.item.id,
@@ -27,10 +29,23 @@ const ORDER: Record<Sort, (a: ItemRow, b: ItemRow) => number> = {
 
 export function Items() {
   const { data } = useAppState();
-  const insights = useLoaded(() => bridge.insights(), data.key);
-  const [filter, setFilter] = useState({ ...kept });
+  const insights = useLoaded(() => bridge.insights(), data.key, { name: "insights", isFixed: true });
+  const [filter, setFilter] = useState(() => {
+    if (linked()) Object.assign(kept, { open: linked(), search: "", slot: "all" });
+    return { ...kept };
+  });
   const change = (next: Partial<typeof kept>): void => setFilter({ ...Object.assign(kept, next) });
   const { search, slot, sort, open } = filter;
+  useEffect(() => {
+    const follow = (): void => {
+      if (linked()) change({ open: linked(), search: "", slot: "all" });
+    };
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  useEffect(() => {
+    document.querySelector(".item-list [aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
+  }, [open, insights]);
   if (!insights) return <div className="page" />;
   const wanted = search.trim().toLowerCase();
   const shown = insights.items
@@ -41,7 +56,7 @@ export function Items() {
     <div className="page item-browser">
       <header className="heroes-head">
         <h1>Items</h1>
-        <label className="heroes-find">
+        <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
             id="item-search"
@@ -57,7 +72,7 @@ export function Items() {
       </header>
       {shown.length === 0 || !row ? (
         <Empty title={insights.items.length ? `No item called "${search}"` : "Loading the items"}>
-          <p className="dim">Try a part of the name, or another kind.</p>
+          <p className="dim">Try part of the name, or another category.</p>
         </Empty>
       ) : (
         <div className="item-columns">
@@ -68,7 +83,10 @@ export function Items() {
                   type="button"
                   className={entry.item.slot}
                   aria-pressed={entry === row}
-                  onClick={() => change({ open: entry.item.id })}
+                  onClick={() => {
+                    change({ open: entry.item.id });
+                    history.replaceState(null, "", `#items-${entry.item.id}`);
+                  }}
                 >
                   <Picture src={entry.item.image} />
                   <span>
@@ -103,7 +121,7 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
       <section>
         <h3>In the builds of</h3>
         {usedBy.length === 0 ? (
-          <p className="dim">No base uses it today. It can still answer an enemy team.</p>
+          <p className="dim">No build uses it today, but it can still show up against some teams.</p>
         ) : (
           <ul className="detail-heroes">
             {usedBy.map(({ heroId, style, step }) => {
@@ -126,9 +144,9 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
       </section>
       <section>
         <h3>Against each enemy</h3>
-        <p className="dim">How often players of any hero buy it, compared with the usual. {scope}</p>
+        <p className="dim">How often it is bought against each hero, compared with usual. {scope}</p>
         {more.length + less.length === 0 ? (
-          <p>The enemy team does not change how often it is bought.</p>
+          <p>Bought about as often against everyone.</p>
         ) : (
           <div className="detail-against">
             {(

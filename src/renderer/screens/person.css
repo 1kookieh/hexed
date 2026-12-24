@@ -1,0 +1,110 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: 28%;
+  color: var(--dim);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px 40px;
+  align-items: center;
+  padding: 20px 26px;
+  background: color-mix(in srgb, var(--panel), transparent 8%);
+  border-radius: var(--r-l);
+}
+.summary > a {
+  text-decoration: none;
+}
+.summary > a:hover strong {
+  color: var(--hero);
+}
+.person {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.person > div {
+  display: grid;
+  gap: 5px;
+}
+.person strong {
+  max-width: 260px;
+  overflow: hidden;
+  font: 800 31px/1.1 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--fast);
+}
+.person div > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--dim);
+}
+.person div > span img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* A win stands above the line and a loss hangs below it, so the run is clear without any color. */
+.form {
+  display: flex;
+  grid-area: 2 / 1 / auto / span 2;
+  height: 82px;
+}
+.form li {
+  flex: 0 1 64px;
+  height: 46px;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: var(--r-s);
+}
+.form li + li {
+  margin-left: 4px;
+}
+.form .won {
+  border-bottom: 4px solid var(--good);
+}
+.form .lost {
+  align-self: end;
+  border-top: 4px solid var(--bad);
+}
+.form img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.form .lost img {
+  filter: saturate(0.35) brightness(0.75);
+}
+
+.numbers {
+  display: flex;
+  gap: 30px;
+  margin: 0;
+}
+.numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+}
+.numbers dt {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.numbers dd {
+  margin: 0;
+  font: 800 34px/1 var(--display);
+}

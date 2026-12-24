@@ -1,0 +1,101 @@
+/* 1.9 seconds: the pieces fly in, the eyes light up, the name rises, and the mask passes over the player. */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 25; /* Under the snow. */
+  display: grid;
+  gap: 26px;
+  place-content: center;
+  justify-items: center;
+  background: radial-gradient(circle at 50% 44%, #3a0710, #0a0306 46%, #000 72%);
+  animation: opening-out 340ms 1560ms ease-in both;
+}
+.opening-mask {
+  position: relative;
+  width: 210px;
+  height: 230px;
+  color: #ff2b2b;
+  animation: opening-pass 340ms 1560ms ease-in both;
+}
+.opening-mask::after {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background: radial-gradient(#ff3b2a66, transparent 62%);
+  opacity: 0;
+  animation: opening-light 700ms 640ms var(--out) forwards;
+  content: "";
+}
+/* Each layer is one step of light of the mask, on its own surface, so that the graphics card moves it. */
+.opening-mask svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: opening-piece 680ms calc(var(--i) * 45ms) var(--out) both;
+}
+.opening-mask svg:nth-child(3n + 1) {
+  --from: -150px -110px;
+  --turn: -50deg;
+}
+.opening-mask svg:nth-child(3n + 2) {
+  --from: 160px -60px;
+  --turn: 46deg;
+}
+.opening-mask svg:nth-child(3n) {
+  --from: 10px 170px;
+  --turn: 24deg;
+}
+.opening-mask svg:last-of-type {
+  color: #ffd98a;
+  filter: drop-shadow(0 0 9px #ff9d3d);
+  animation: opening-eyes 420ms 640ms linear both;
+}
+.opening-name {
+  overflow: hidden;
+  padding: 4px 14px;
+  --hero: #ff5a3c;
+}
+.opening-name svg {
+  display: block;
+  animation: opening-rise 520ms 820ms var(--out) both;
+}
+@keyframes opening-piece {
+  from {
+    opacity: 0;
+    translate: var(--from);
+    rotate: var(--turn);
+    scale: 0.5;
+  }
+}
+@keyframes opening-eyes {
+  0%,
+  28% {
+    opacity: 0;
+  }
+  14%,
+  44%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes opening-light {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes opening-rise {
+  from {
+    translate: 0 110%;
+  }
+}
+@keyframes opening-pass {
+  to {
+    scale: 2.1;
+  }
+}
+@keyframes opening-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -38,7 +38,7 @@ idle -> found -> roster -> calculating -> ready -> imported -> ended
                    \-> partial (time expired)   -/
 ```
 1. **found**: the log carries the match ID.
-2. **roster**: hero and enemies via the mod; without the mod, via the API. Limit of 90 s with the mod and 180 s without.
+2. **roster**: hero and enemies via the mod; without the mod, via the API. Limit of 90 s with the mod and 180 s without. The live query that also gives the players' accounts is in "Lobby flow".
 3. **calculating**: base of the hero plus adjustments. The data per hero and enemy pair is fetched here, in parallel, with cache; target of up to 10 s.
 4. **ready**: the app waits for the mod's request, which happens on the first opening of the store. Without the mod, the build goes to the clipboard at this point, if the team is complete (`IMPORT.md`, "Without the mod").
 5. **imported**: frozen. For a hero with two styles, the first build is marked `isHalfway` when it is in, and the second build is then offered to the game. The match is frozen from that point. If the partial roster is completed before importing, it recalculates; after that, only through the "Rebuild" button.
@@ -47,17 +47,40 @@ idle -> found -> roster -> calculating -> ready -> imported -> ended
 **Restored match.** When the app restarts or the game log is read again in the middle of a match, the history gives back its builds. The time of the first import is kept as `halfwayAt`. A replayed answer from the log that is not after `halfwayAt` is ignored, so it cannot change the second build. Not tested in the game.
 
 ## Profile flow
-The Profile screen and the summary on Match read three player endpoints through the client, with a cache of 10 minutes (see `API.md`, "Player profile"). `src/core/profile.ts` makes the numbers, and the screens only show them. The account ID goes only to deadlock-api. Nothing is written to disk for the profile. Not tested in the game.
+The Profile screen and the summary on Match read three player endpoints through the client, with a cache of 10 minutes (see `API.md`, "Player profile"). `src/core/profile.ts` makes the numbers, and the screens only show them. The account ID goes only to deadlock-api. The answers stay in the disk cache under `cache/`, as every other API answer. Not tested in the game.
+
+## Lobby flow
+The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src/core/lobby.ts`, and the handler is in `src/main/index.ts`.
+- **In a match**, the players come from one live query of the broadcast for each match (`liveRoster` in `src/data/live.ts`). It is the same query that gives the teams without the mod, and it runs with the mod too. Timing (`src/main/orchestrator.ts`):
+  - without the mod: from 30 s after the match is found;
+  - with the mod: from 45 s after the clock. The clock is the start of the match, or 120 s after it is found when the log has no clock line.
+  - The query stops once the 12 players are known. It is tried again after 30 s when it fails (`RETRY_MS.live`), until 480 s after the clock. A query waits at most 60 s.
+  - A match that is not known to the query yet answers with an error, and the app tries again.
+  - Without a key the app asks for 6 new matches per hour (`FACTS.md`, A6). Whether a failed query uses up that count was not checked.
+- **Names, pictures, friends and ranks** come from `/v1/players/steam` and `/v1/players/rank`, with the accounts of the 12 players, or of the party. Both are cached on disk for 72 h (names and friends) and 10 min (rank). A failure leaves the heroes on screen, without names and ranks.
+- **Outside a match**, the party comes from two lines of `console.log` (`src/core/logParser.ts`, `party`):
+  - `CMsgGCToClientPartyEvent` with `k_eJoinedParty`, `k_eLeftParty` or `k_ePlayerKicked`. The account in `initiator_account_id` joins or leaves. For a kick, the account in `target_account_id` is the one that leaves.
+  - `[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:...>)` closes the party.
+  - When the local account joins, the party is only that account. When it leaves, the party is empty. When the game is known to be closed, the party is empty too (`snapshot` in `src/main/orchestrator.ts`).
+  - A friend who joins later gives the same line, and the code adds him. No such line was seen in the local log of 2026-12-23 (`FACTS.md`, P3). The players who were already in the party when the local account joined are not written by the game, so they are not known. The party panel of the interface has no ID (checked 2026-12-24). See `FACTS.md`, P1 to P4.
+- **Privacy.** Account IDs and names of other players are not written to logs, to history or to fixtures. Only the API's answers are kept in the disk cache. The screen holds the lobby in memory only, and it is rebuilt when the window reads it. Not tested in the game.
+
+## Finding Steam and the game
+`src/game/steam.ts`. Read only, on the player's computer. The app looks for Steam in this order: the registry key `HKCU\Software\Valve\Steam` (`SteamPath`), then `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` (`InstallPath`), then `Program Files (x86)\Steam`. The first of these folders that holds `steamapps` is used. If none does, the first one found is used.
+
+For Deadlock, it reads the library list of Steam (`libraryfolders.vdf`), then the usual library folders on every drive: `SteamLibrary`, `Steam`, `Games\SteamLibrary` and `Games\Steam`, from C to Z. The game is in `steamapps\common\<install folder>\game\citadel`. A library that has the game's manifest wins over a leftover folder. Checked read-only on a real computer on 2026-12-24: found by itself in 76 ms. Not tested on other computers.
+
+The Profile screen has one list of matches. It joins the player's last 50 matches from the API with every Hexed build in `history/`, by match ID. A build whose match is not in the API list is still shown, also when it is older than the 50. A match the API does not know yet has its build only, with no result. The screen is in `INTERFACE.md`, "Profile".
 
 While the match build has not arrived, the base already installed is available in the game.
 
 ## Electron processes
 - **main**: orchestration, files, network, clipboard.
-- **window renderer**: main interface (screens in `INTERFACE.md`).
+- **window renderer**: main interface (screens in `INTERFACE.md`). The window is 480 x 650 until the setup ends, then 1280 x 820. `createWindows` in `src/main/windows.ts` sets the size from the saved setup state (`INTERFACE.md`, "First launch").
 - **CLI**: uses `core`, `data` and `game` without Electron, to demonstrate and test.
 
 ## Local data
-In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the player chose one), `bases.json`, `pool.json` (what all heroes buy against each enemy, see `CALCULATION.md`), `cache/` (with `budget.json`, see `API.md`), `history/` (with `halfwayAt`, the time of the first import, for a match that had two builds), `backups/`, `logs/`. The API key uses Electron's secure storage (`safeStorage`).
+In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the player chose one), `bases.json`, `pool.json` (what all heroes buy against each enemy, see `CALCULATION.md`), `cache/` (with `budget.json`, see `API.md`), `history/` (with `halfwayAt`, the time of the first import, for a match that had two builds), `backups/`, `logs/`. The API key uses Electron's secure storage (`safeStorage`). The look choices (theme, text size, stronger contrast, less motion) are kept by the window, not in `settings.json` (`src/renderer/preferences.ts`).
 
 ## Updates and releases
 `src/main/updates.ts` uses `electron-updater`. The feed is the GitHub Releases of `1kookieh/hexed` (`publish` in `electron-builder.yml`).
@@ -67,6 +90,23 @@ In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the playe
 - Settings shows "Version X is downloading.", "Version X is ready." with "Restart and update", or "Version X is out.". Restarting stops the orchestrator first, then installs silently.
 - `.github/workflows/release.yml` runs on a `v*` tag. It stops when the tag is not `v` plus the version in `package.json`. Then it runs the checks and `npm run dist`, and creates a **draft** release with the installers and `latest.yml`. Publishing the draft is what sends it to users.
 - Not tested against a real release.
+
+## Speed of the screens
+Measured on 2026-12-24 with sample data, a window of 1280 x 720, in offscreen Electron. Not tested in the game.
+- Development build, with the processor slowed 4 times: opening a hero went from a worst frame of 583 ms to 217 ms.
+- Production build, at normal speed: the worst frame of every screen change is 50 ms or less. Scrolling: 17 ms.
+
+What was fixed, and the rules that keep it:
+- Each screen change captured the 44 hero cards and all items. Now only the cards that travel get a name (`data-move` in `tokens.css`, `DESIGN.md`, "Motion between screens").
+- A closed community build drew all its items. Now the items are drawn only when the row is opened (`Hero.tsx`).
+- With "Less motion", a screen change is instant and skips the view transition (`morph` in `src/renderer/bridge.ts`).
+- Data that a screen loads is kept by name for the next time it opens (`useLoaded` with `name`). Data that never changes for its key is not loaded again (`isFixed`, used by the Planner insights).
+
+## Hardware acceleration
+- The setting `hardwareAcceleration` (on by default) is read from `settings.json` before Electron is ready (`wantsHardwareAcceleration` in `src/main/store.ts`). A missing or unreadable file means on.
+- When it is off, `app.disableHardwareAcceleration()` runs before the app is ready (`src/main/index.ts`). Electron accepts the call only before ready (`electron.d.ts`).
+- The running app keeps the value it started with. `needsRestart` is true when the saved value differs from it, and then Settings shows "Restart now".
+- The `restart` action is refused while a match runs, and waits for a write to the game files to end (`canClose`). Then it relaunches with the same arguments, without `--hidden`, and quits. Tested on 2026-12-24 in the packaged app, with a temporary data folder. The copy used is not recorded. The restart worked, and the page was drawn without the graphics card. Details in `FACTS.md`, E2. Not tested in the game. The portable copy relaunches from its own file (`PORTABLE_EXECUTABLE_FILE`).
 
 ## Page security
 The built page has a Content Security Policy (`electron.vite.config.ts`). Scripts come only from the app. Images come only from the API's asset host and Steam's avatar host. The development server does not get the policy, because it needs scripts inside the page.

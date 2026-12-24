@@ -10,14 +10,16 @@
 .board {
   display: grid;
   grid-template-columns: 168px auto minmax(0, 1fr);
-  gap: 20px;
+  gap: 6px;
   align-items: stretch;
   height: 218px;
 }
-.board > ol {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+/* The two teams lean the same way, with "vs" between them. */
+.board > .slot {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+.board > ol > li:first-child {
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
 .board-vs {
   align-self: center;
@@ -32,19 +34,22 @@
   padding: 0;
   overflow: hidden;
   background: var(--panel);
-  border: 2px dashed var(--line);
-  border-radius: var(--r-l);
+  border: 0;
   color: var(--dim);
-  transition: border-color var(--fast);
+  transition: background var(--fast);
 }
 .slot:has(img) {
   background: linear-gradient(color-mix(in oklch, var(--raw), #000 12%), color-mix(in oklch, var(--raw), #000 62%));
-  border: 0;
   color: var(--bone);
 }
-.slot.active,
-.slot:hover {
-  border-color: var(--bone);
+.slot:hover:not(:has(img)) {
+  background: var(--raised);
+  color: var(--bone);
+}
+/* The place that the next hero takes. */
+.slot.active:not(:has(img)) {
+  background: linear-gradient(transparent 40%, color-mix(in oklch, var(--hero), transparent 62%)), var(--raised);
+  box-shadow: inset 0 -4px var(--hero);
   color: var(--bone);
 }
 .slot img {
@@ -67,7 +72,7 @@
 .slot svg {
   position: absolute;
   top: 9px;
-  right: 9px;
+  right: 12px;
   box-sizing: content-box;
   padding: 5px;
   background: #000b;
@@ -93,9 +98,6 @@
 }
 .picker h2 {
   font-size: 27px;
-}
-.picker .heroes-find input {
-  background: var(--raised);
 }
 .picker ul {
   display: grid;

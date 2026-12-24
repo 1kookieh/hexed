@@ -4,16 +4,16 @@ import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon, type IconName } from "../design/icons.tsx";
 import { Answer, Button, Choice, Picture, Switch } from "../design/ui.tsx";
 import { when } from "../format.ts";
-import { setPreference, usePreference } from "../preferences.ts";
+import { setPreference, usePreference, useTheme } from "../preferences.ts";
 import "./settings.css";
 
 const PARTS = {
   match: { name: "Matches", icon: "match", Part: InMatch },
-  builds: { name: "Builds", icon: "cards", Part: Builds },
+  builds: { name: "Builds", icon: "builds", Part: Builds },
   game: { name: "Game and mods", icon: "folder", Part: Game },
-  look: { name: "Look", icon: "heroes", Part: Look },
+  look: { name: "Look", icon: "look", Part: Look },
   app: { name: "App", icon: "settings", Part: App },
-  data: { name: "Backups", icon: "history", Part: Data },
+  data: { name: "Backups", icon: "shield", Part: Data },
 } as const satisfies Record<string, { name: string; icon: IconName; Part: ComponentType }>;
 type Part = keyof typeof PARTS;
 const KEYS = Object.keys(PARTS) as Part[];
@@ -39,8 +39,12 @@ export function Settings() {
     main.addEventListener("scroll", follow, { passive: true });
     return () => main.removeEventListener("scroll", follow);
   }, []);
+  const isOpen = useRef(false);
   useEffect(() => {
-    if (wanted) document.getElementById(`part-${wanted}`)?.scrollIntoView({ behavior: "smooth" });
+    // On arrival it jumps: the list of mods loads during a slow scroll, and moves the place it goes to.
+    const behavior = isOpen.current ? "smooth" : "instant";
+    isOpen.current = true;
+    if (wanted) document.getElementById(`part-${wanted}`)?.scrollIntoView({ behavior });
   }, [wanted]);
   return (
     <div className="page settings" ref={page}>
@@ -84,8 +88,8 @@ function Ranks() {
   return (
     <div className="line ranks">
       <div>
-        <h3>Whose matches count</h3>
-        <p>The builds and every number in the app come from matches at this rank and above.</p>
+        <h3>Minimum rank</h3>
+        <p>Builds and win rates only use matches from this rank up.</p>
       </div>
       {wanted && picked !== settings.minBadge ? (
         <div>
@@ -97,7 +101,7 @@ function Ranks() {
       ) : (
         <Answer result={result} />
       )}
-      <ul aria-label="Whose matches count">
+      <ul aria-label="Minimum rank">
         {ranks.map(({ badge, name, image }) => (
           <li key={badge}>
             <button aria-pressed={badge === picked} onClick={() => setPicked(badge)}>
@@ -126,7 +130,7 @@ function Builds() {
           </Button>
         )}
       </Line>
-      <Line name="Remove the Hexed builds" text="Takes them out of My Builds. Your own builds stay.">
+      <Line name="Remove the Hexed builds" text="Your own builds stay.">
         {(run, busy) => (
           <Sure busy={busy} label="Remove" sure="Yes, remove them" onSure={() => run({ type: "remove-builds" })} />
         )}
@@ -140,28 +144,28 @@ function InMatch() {
   return (
     <>
       <Toggle
-        name="Tell me when the build is ready"
-        text="A Windows notification at the start of each match."
+        name="Notify me when a build is ready"
+        text="Windows notification at the start of a match."
         on={settings.notify}
         set={(notify) => change({ notify })}
       />
       {mod === "missing" && (
         <Toggle
-          name="Copy the match build by itself"
-          text="As soon as the build is ready, you can paste it in the shop: edit a build, paste and save."
+          name="Copy match builds automatically"
+          text="Then paste in the shop: edit a build, paste, save."
           on={settings.autoCopy}
           set={(autoCopy) => change({ autoCopy })}
         />
       )}
       <Toggle
-        name="Always start from the base"
-        text="Each time the builds are updated, the game opens with a base of the hero selected."
+        name="Select the Hexed build"
+        text="After each daily update, every hero starts with the Hexed build selected."
         on={settings.keepSelected}
         set={(keepSelected) => change({ keepSelected })}
       />
       <Toggle
         name="Pause Hexed"
-        text="It stops reading matches and touches nothing in the game until you turn this off."
+        text="No match builds and no installs while this is on."
         on={paused}
         set={(on) => ({ type: "pause", paused: on })}
       />
@@ -170,15 +174,15 @@ function InMatch() {
 }
 
 const MOD = {
-  active: "It works in this match: the build goes in when you open the shop.",
-  installed: "Installed. The build of each match goes in when you open the shop.",
-  missing: "Without it, the app copies the build of each match, and you paste it in the shop.",
+  active: "Working. The build installs when you open the shop.",
+  installed: "Installed. Match builds go in when you open the shop.",
+  missing: "Without it, you paste match builds in the shop yourself.",
 };
 const MOD_STATE: Record<ModRow["state"], string> = {
   ours: "Hexed",
   on: "On",
   off: "Turned off",
-  rival: "Changes the same page of the shop",
+  rival: "Conflicts with Hexed",
 };
 
 function Game() {
@@ -230,24 +234,24 @@ function Game() {
       <div className="line mods">
         <div>
           <h3>Mods in the game folder</h3>
-          <p>Hexed reads these names first, and takes one that no other mod has. It never changes your other mods.</p>
+          <p>Hexed picks a free file name and leaves these alone.</p>
           {mods && mods.length > 0 ? (
             <ul>
               {mods.map(({ file, changes: kinds, state }) => (
                 <li key={file} className={state}>
                   <strong>{file}</strong>
-                  <span>{kinds.join(", ") || "It could not be read"}</span>
+                  <span>{kinds.join(", ") || "Unreadable"}</span>
                   <em>{MOD_STATE[state]}</em>
                 </li>
               ))}
             </ul>
           ) : (
-            mods !== undefined && <p>There are no mods.</p>
+            mods !== undefined && <p>No mods.</p>
           )}
         </div>
       </div>
       {setup.accounts.length > 1 && (
-        <Line name="Steam account" text="The account that gets the builds.">
+        <Line name="Steam account" text="Builds go to this account.">
           {(run) => (
             <select
               id="account"
@@ -268,15 +272,25 @@ function Game() {
   );
 }
 
+const THEMES = { christmas: "Christmas", classic: "Classic" };
 const SIZES = { s100: "Normal", s112: "Large", s125: "Larger" };
 
 function Look() {
   const size = usePreference("size");
   const contrast = usePreference("contrast");
   const calm = usePreference("calm");
+  const theme = useTheme();
   return (
     <>
-      <Row name="Text size" text="Makes everything on the screen larger.">
+      <Row name="Theme" text="Christmas ends on January 6.">
+        <Choice
+          options={THEMES}
+          value={theme as keyof typeof THEMES}
+          onChange={(key) => setPreference("theme", key)}
+          label="Theme"
+        />
+      </Row>
+      <Row name="Text size">
         <Choice
           options={SIZES}
           value={`s${size}` as keyof typeof SIZES}
@@ -291,13 +305,10 @@ function Look() {
           onChange={(on) => setPreference("contrast", on ? "strong" : "normal")}
         />
       </Row>
-      <Row name="Less motion" text="Nothing slides or grows. The setting of Windows also counts.">
+      <Row name="Less motion" text="Also follows the Windows setting.">
         <Switch label="Less motion" on={calm === "yes"} onChange={(on) => setPreference("calm", on ? "yes" : "no")} />
       </Row>
-      <Row
-        name="Keyboard"
-        text="Ctrl+K finds a hero. Ctrl+1 to Ctrl+5 open the screens, and Ctrl+comma opens Settings. Tab reaches every button."
-      >
+      <Row name="Keyboard" text="Ctrl+K searches. Ctrl+1 to Ctrl+6 switch screens. Ctrl+comma opens Settings.">
         {null}
       </Row>
     </>
@@ -312,7 +323,7 @@ const UPDATE: Record<UpdateView["status"], (next: string) => string> = {
 };
 
 function App() {
-  const { settings, update, hasApiKey } = useAppState();
+  const { settings, update, hasApiKey, needsRestart } = useAppState();
   const canApply = update.status === "ready" || update.status === "available";
   return (
     <>
@@ -327,35 +338,48 @@ function App() {
               ? "Restart and update"
               : update.status === "available"
                 ? "Get the new version"
-                : "Look for updates"}
+                : "Check for updates"}
           </Button>
         )}
       </Line>
       <Toggle
-        name="Update by itself"
-        text="New versions download in the background, never during a match, and go in when the app restarts."
+        name="Automatic updates"
+        text="Downloads outside matches and installs on restart."
         on={settings.autoUpdate}
         set={(autoUpdate) => change({ autoUpdate })}
       />
       <Toggle
         name="Start with Windows"
-        text="The app waits next to the clock."
+        text="Starts in the tray."
         on={settings.startWithWindows}
         set={(startWithWindows) => change({ startWithWindows })}
       />
       <Toggle
-        name="Keep running when the window closes"
-        text="Without it, closing the window quits, and the builds of your matches stop."
+        name="Close to tray"
+        text="Hexed has to be running to make match builds."
         on={settings.closeToTray}
         set={(closeToTray) => change({ closeToTray })}
       />
-      <Line
-        name="API key"
-        text="Optional, from deadlock-api.com. Without one, this computer uses the public limits, and that is enough."
-      >
+      <Line name="Hardware acceleration" text="Turn off if the window flickers or stays black. Needs a restart.">
+        {(run, busy) => (
+          <>
+            {needsRestart && (
+              <Button kind="main" busy={busy} onClick={() => run({ type: "restart" })}>
+                Restart now
+              </Button>
+            )}
+            <Switch
+              label="Hardware acceleration"
+              on={settings.hardwareAcceleration}
+              onChange={(hardwareAcceleration) => run(change({ hardwareAcceleration }))}
+            />
+          </>
+        )}
+      </Line>
+      <Line name="API key" text="Optional, from deadlock-api.com. The public limits are enough for normal use.">
         {(run, busy) => <ApiKey hasKey={hasApiKey} busy={busy} onSave={(key) => run({ type: "api-key", key })} />}
       </Line>
-      <Line name="Setup" text="The steps of the first launch. Run them again when something is missing.">
+      <Line name="Setup" text="Run the first setup again.">
         {(run) => <Button onClick={() => run({ type: "setup-close", done: false })}>Open the setup</Button>}
       </Line>
     </>
@@ -368,7 +392,7 @@ function Data() {
   const backups = useLoaded(() => bridge.backups(), `${data.at} ${changes}`);
   return (
     <>
-      <Line name="Every copy" text="A copy of each game file, from before Hexed changed it.">
+      <Line name="Every copy" text="Game files from before Hexed changed them.">
         {(run) => <Button onClick={() => run({ type: "open-folder", folder: "backups" })}>Open the folder</Button>}
       </Line>
       {backups?.slice(0, 8).map(({ id, at, label }) => (
@@ -388,11 +412,11 @@ function Data() {
   );
 }
 
-const Row = ({ name, text, children }: { name: string; text: string; children: ReactNode }) => (
+const Row = ({ name, text, children }: { name: string; text?: string; children: ReactNode }) => (
   <div className="line">
     <div>
       <h3>{name}</h3>
-      <p>{text}</p>
+      {text && <p>{text}</p>}
     </div>
     {children}
   </div>

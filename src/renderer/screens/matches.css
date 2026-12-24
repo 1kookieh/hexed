@@ -1,0 +1,106 @@
+.played-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.played {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.played > li {
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+.played-row {
+  display: grid;
+  grid-template-columns: 96px minmax(120px, 1.2fr) 74px repeat(3, minmax(104px, 1fr)) 168px;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 18px 0 0;
+  background: none;
+  border: 0;
+  border-radius: var(--r);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--fast);
+}
+.played-row:hover,
+.played-row[aria-expanded="true"] {
+  background: var(--raised);
+}
+.played-row > img {
+  width: 96px;
+  height: 64px;
+  object-fit: cover;
+  object-position: 50% 14%;
+  background: color-mix(in oklch, var(--raw), #000 25%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.played-row strong,
+.played-row time,
+.played-row small {
+  display: block;
+}
+.played-row time,
+.played-row small,
+.played-late {
+  color: var(--dim);
+  font-size: 13px;
+}
+.played-late {
+  grid-column: span 4;
+}
+.played-row b {
+  color: var(--dim);
+}
+/* A lost match loses its light, so a row of wins shows from far. */
+.played .lost .played-row > img {
+  filter: saturate(0.3) brightness(0.7);
+}
+.played .won b {
+  color: var(--good);
+}
+.played .lost b {
+  color: var(--bad);
+}
+.played-build {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  font-weight: 600;
+}
+.played-past {
+  display: grid;
+  gap: 30px;
+  padding: 20px 24px 34px;
+  animation: appear 260ms;
+}
+.played-enemies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.played-enemies > :first-child {
+  margin-right: 6px;
+}
+.played-enemies > :last-child {
+  margin-left: 10px;
+}
+@media (max-width: 1160px) {
+  .played-row {
+    grid-template-columns: 84px minmax(100px, 1.2fr) 50px repeat(3, minmax(84px, 1fr)) 150px;
+    gap: 12px;
+  }
+  .played-row > img {
+    width: 84px;
+  }
+}

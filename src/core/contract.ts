@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Delivery, MatchStatus } from "./matchState.ts";
 import type { HeroArt, StyleKey } from "./types.ts";
 import type { Insights } from "./insights.ts";
+import type { Lobby } from "./lobby.ts";
 import type { Profile } from "./profile.ts";
 import type { BuildView, HeroPage, HeroView } from "./view.ts";
 
@@ -88,6 +89,8 @@ export const settingsSchema = z.object({
   autoUpdate: z.boolean(),
   /** Closing the window leaves the app next to the clock. */
   closeToTray: z.boolean(),
+  /** The graphics card draws the window. Read once, when the app starts. */
+  hardwareAcceleration: z.boolean(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -100,6 +103,8 @@ export interface UpdateView {
 
 export interface AppState {
   update: UpdateView;
+  /** A setting only counts after the app starts again. */
+  needsRestart: boolean;
   /** False until the lists of heroes and items are loaded for the first time. */
   loaded: boolean;
   setup: {
@@ -112,6 +117,8 @@ export interface AppState {
   /** One sentence about the current match. */
   status: string;
   match: MatchView | null;
+  /** Changes when the players do. Null while nobody is known. */
+  lobby: string | null;
   paused: boolean;
   gameOpen: boolean;
   mod: "active" | "installed" | "missing";
@@ -147,6 +154,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Which base the match build of this hero starts from. */
   z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: z.enum(["gun", "other"]) }),
   z.object({ type: z.literal("rebuild") }),
+  z.object({ type: z.literal("restart") }),
   z.object({ type: z.literal("update-bases") }),
   z.object({ type: z.literal("mod"), install: z.boolean() }),
   z.object({ type: z.literal("remove-builds") }),
@@ -185,6 +193,8 @@ export interface Bridge {
   insights(): Promise<Insights>;
   /** The player and the last matches. Null when the account or its data is not known. */
   profile(): Promise<Profile | null>;
+  /** The players of the match, or the party outside one. Null when nobody is known. */
+  lobby(): Promise<Lobby | null>;
   /** The build of a hero against any team, or why there is none. */
   plan(plan: Plan): Promise<PlanResult>;
   act(action: Action): Promise<ActionResult>;
@@ -203,6 +213,7 @@ export const CALLS = [
   "mods",
   "insights",
   "profile",
+  "lobby",
   "plan",
   "act",
   "scenario",

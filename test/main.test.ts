@@ -13,7 +13,13 @@ import { loadHeroNames, parseHeroNames } from "../src/game/heroNames.ts";
 import { createLease } from "../src/main/clipboard.ts";
 import { assertSandboxed, resolveEnv } from "../src/main/env.ts";
 import { createOrchestrator, type CoreState, type DataPort, type Orchestrator } from "../src/main/orchestrator.ts";
-import { type BasesFile, openHistory, openSettings, parseSettings } from "../src/main/store.ts";
+import {
+  type BasesFile,
+  openHistory,
+  openSettings,
+  parseSettings,
+  wantsHardwareAcceleration,
+} from "../src/main/store.ts";
 import { NO_ART } from "./helpers.ts";
 
 const hero = (id: number) => ({
@@ -52,6 +58,7 @@ let folder: string,
   board: { text: string; writes: number },
   calls: Record<string, number>;
 let live: () => Promise<Roster>;
+const PLAYERS = [{ accountId: 9, heroId: 2, isAlly: false, lane: 1 }];
 let settings: Awaited<ReturnType<typeof openSettings>>;
 let changeBases: (results: BaseResult[]) => BaseResult[];
 let place: Installation, orchestrator: Orchestrator, state: CoreState, failMatch: boolean, baseItem: number;
@@ -101,9 +108,9 @@ const data: DataPort = {
       scope: { minBadge: 81, since: 0, until: 0 },
     } satisfies MatchBuild);
   },
-  roster: () => {
+  roster: async () => {
     calls.roster = (calls.roster ?? 0) + 1;
-    return live();
+    return { roster: await live(), players: PLAYERS };
   },
 };
 async function launch(): Promise<void> {
@@ -406,6 +413,16 @@ test("log time, encoded names and settings with one bad value", () => {
     accountId: 3,
     autoInstall: false,
   });
+});
+
+test("hardware acceleration is on until the player turns it off, also with a broken file", async () => {
+  const data = join(folder, "acceleration");
+  await mkdir(data, { recursive: true });
+  expect(wantsHardwareAcceleration(data)).toBe(true);
+  await (await openSettings(data)).update({ hardwareAcceleration: false });
+  expect(wantsHardwareAcceleration(data)).toBe(false);
+  await writeFile(join(data, "settings.json"), "{");
+  expect(wantsHardwareAcceleration(data)).toBe(true);
 });
 
 test("a match written by the game is never replaced by a seed, and only the base follows the day", async () => {
@@ -779,4 +796,37 @@ test("an app that opens again between the two builds of a match still gives the 
   await say("[Hexed] done ok");
   await rounds(3);
   expect(state.match).toMatchObject({ delivery: "imported" });
+});
+
+test("the party follows the log, and the players of a match are asked for once", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(3);
+  const me = orchestrator.installation?.accountId ?? 0;
+  const event = (kind: string, id: number): string =>
+    `CMsgGCToClientPartyEvent: { party_id: 10 event: k_e${kind} initiator_account_id: ${id} }`;
+  await say(event("JoinedParty", me));
+  await say(event("JoinedParty", 21));
+  await say(event("JoinedParty", 22));
+  await say(event("LeftParty", 21));
+  await rounds(1);
+  expect(state.party).toEqual([me, 22]);
+  live = () => Promise.resolve({ heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [] });
+  await say("[Hexed] v1.0.0 loaded");
+  await say("Lobby 1 for Match 81 created");
+  await say("OnGameStateChanged: GameInProgress (7)");
+  await rounds(2);
+  await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
+  const before = calls.roster ?? 0;
+  await rounds(400);
+  expect((calls.roster ?? 0) - before).toBe(1);
+  expect(state.players).toEqual(PLAYERS);
+  running = false;
+  await rounds(40);
+  expect(state).toMatchObject({ party: [], players: null });
+  await say("[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:10>)");
+  await say("Lobby 2 for Match 82 created");
+  await rounds(1);
+  expect(state).toMatchObject({ party: [], players: null });
 });

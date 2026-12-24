@@ -133,6 +133,7 @@ An answer that still found no place is the first option of its phase. If nothing
 | `MID_END_S` | 1500 | end of the mid phase |
 | `MAJOR_PATCH_CHANGES` | 40 | changed lines that make a balance patch |
 | `MAX_PERIOD_DAYS` | 30 | longest period |
+| `SHORT_PERIOD_DAYS` | 14 | shortest period that may give a base from item results alone |
 | `K` | 500 | shrinkage strength |
 | `LIFT_K` | 200 | expected purchases that halve a lift |
 | `MIN_POOL_EXPECTED` | 50 | purchases expected from a hero before it counts among all heroes |
@@ -156,7 +157,13 @@ Inventory slots, the active item limit, components consumed by upgrades, and ite
 
 ## Insufficient sample
 
-In this order: start at the last balance patch, extend the period up to 30 days, step down from Phantom to Oracle, then step below Oracle one tier at a time. The screen shows the rank and period actually used.
+When a hero has few matches, the periods are tried in this order (`periods` in `src/data/api.ts`):
+1. since the last balance patch, at the requested rank;
+2. since the last balance patch, at the next rank below;
+3. the last 30 days, at the requested rank;
+4. the last 30 days, at each lower rank.
+
+The 30-day periods bring matches from before the patch, which is why they come last. Items that were nerfed in the patch would look strong there. When the last patch is more than 30 days old, only the 30-day periods are used. A period of 14 days or more (`SHORT_PERIOD_DAYS`) may already give a base from the item results alone. The last period of each rank does the same. Mains are still found over the whole 30 days. When a 30-day query times out, the period is repeated with 14 days. The screen shows the rank and period actually used. Not tested in the game.
 
 ## Profile numbers
 
@@ -169,6 +176,12 @@ In this order: start at the last balance patch, extend the period up to 30 days,
 - **Rank**: the tier of the badge, its name and its division, such as "Oracle 3".
 
 Not tested in the game. The API rules are in `API.md`, "Player profile".
+
+## Lobby numbers
+
+`src/core/lobby.ts`. The mean rank of a team uses only the players who have a rank, and the title says how many they are.
+- Each badge is a step on the whole ladder: each tier has 6 divisions, so the step is tier × 6 + division − 1. The mean is the average of these steps, rounded, then turned back into a badge. Averaging the raw badge numbers does not work: Oracle 5 (85) and Phantom 1 (91) would give 88, which is not a rank. With the steps, they give Oracle 6 (86). Not tested in the game.
+- Friends: two players of one team are friends when one of them lists the other in the Steam friend list. Friends of friends count as one group. A group has at least 2 players. Groups are numbered in order. Friends are only marked in a match, not in the party.
 
 ## Method limit
 

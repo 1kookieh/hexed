@@ -1,11 +1,13 @@
 import { ABILITY_STEPS, buildBase, otherStyle, rankCandidates } from "../core/base.ts";
 import {
   BADGE_FALLBACK,
+  DAY_S,
   MAX_CANDIDATES,
   MAX_STYLE_CANDIDATES,
   MIN_BUILD_MATCHES,
   MIN_BUILD_PLAYERS,
   MIN_POOL_HEROES,
+  SHORT_PERIOD_DAYS,
 } from "../core/config.ts";
 import { type HeroData } from "../core/heroData.ts";
 import { type Pool, poolOf } from "../core/pool.ts";
@@ -147,7 +149,9 @@ export async function computeBases(
       if (isTemporary(error)) break; // A lower rank must not take the place of an answer that is only late.
       continue;
     }
-    const lastOfRank = list[index + 1]?.minBadge !== period.minBadge;
+    // A period this long is enough for item results. Older matches would only bring back items from before a patch.
+    const isLong = period.until - period.since >= SHORT_PERIOD_DAYS * DAY_S;
+    const lastOfRank = !list.slice(index + 1).some((later) => later.minBadge === period.minBadge);
     // Mains are found over the whole month, even when the statistics start at a recent patch.
     const month = list.find((entry) => entry.minBadge === period.minBadge && entry.variant === "30d") ?? period;
     await Promise.all(
@@ -164,7 +168,7 @@ export async function computeBases(
           const job: Job = { api, data, period, fresh };
           const own = builds.filter((row) => row.heroId === heroId);
           let base = await fromCandidates(job, mains ?? undefined, own);
-          if (!base && lastOfRank && data.heroTotal.matches >= MIN_BUILD_MATCHES) {
+          if (!base && (isLong || lastOfRank) && data.heroTotal.matches >= MIN_BUILD_MATCHES) {
             base = await finish(job, mains ?? undefined, data.heroTotal);
           }
           if (!base) return;

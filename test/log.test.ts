@@ -13,7 +13,7 @@ import {
   shouldPaste,
 } from "../src/core/matchState.ts";
 import type { MatchBuild, Roster } from "../src/core/types.ts";
-import { liveRoster } from "../src/data/live.ts";
+import { type LiveTeams, liveRoster } from "../src/data/live.ts";
 import { createLogTail } from "../src/game/logTail.ts";
 
 test("reads the lines of the game and of the mod", () => {
@@ -182,8 +182,10 @@ const stream = (text: string): typeof fetch => {
   );
   return () => Promise.resolve(new Response(new Blob(chunks).stream()));
 };
-const read = (text: string): Promise<Roster> =>
+const readAll = (text: string): Promise<LiveTeams> =>
   liveRoster("1", ME, { signal: AbortSignal.timeout(5000), fetch: stream(text) });
+
+const read = async (text: string): Promise<Roster> => (await readAll(text)).roster;
 
 test("the live roster closes as soon as the 12 players have a hero", async () => {
   const early = row(ME, 2, 0, 0);
@@ -192,6 +194,29 @@ test("the live roster closes as soon as the 12 players have a hero", async () =>
     heroId: 1,
     enemies: [2, 4, 6, 8, 10, 12],
     laneEnemies: [4, 10],
+  });
+});
+
+test("the live roster tells who plays, and on which side", async () => {
+  const all = players.map(({ account, team, hero, lane }) => row(account, team, hero, lane)).join("");
+  const { players: live } = await readAll(all);
+  expect(live).toHaveLength(12);
+  expect(live.find(({ accountId }) => accountId === ME)).toMatchObject({ heroId: 1, isAlly: true });
+  expect(live.filter(({ isAlly }) => !isAlly).map(({ heroId }) => heroId)).toEqual([2, 4, 6, 8, 10, 12]);
+});
+
+test("the party comes from the events of the game", () => {
+  const event = (kind: string, more = ""): unknown =>
+    parseLogLine(
+      `12/23 10:26:59 CMsgGCToClientPartyEvent: { party_id: 10 event: k_e${kind} initiator_account_id: 7${more} }`,
+    );
+  expect(event("JoinedParty")).toEqual({ type: "party", joined: true, accountId: 7 });
+  expect(event("LeftParty")).toEqual({ type: "party", joined: false, accountId: 7 });
+  expect(event("PlayerKicked", " target_account_id: 8")).toEqual({ type: "party", joined: false, accountId: 8 });
+  expect(event("PlayerKicked")).toBeNull();
+  expect(event("MatchCompleted")).toBeNull();
+  expect(parseLogLine("12/23 11:57:14 [SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:10>)")).toEqual({
+    type: "party-closed",
   });
 });
 

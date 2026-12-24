@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { app, BrowserWindow, Menu, nativeImage, Tray } from "electron";
 import { type AppState, STATE_CHANNEL } from "../core/contract.ts";
 
+/** The first launch is a small window, like the last step of the installer. */
+const SIZE = { app: { width: 1280, height: 820 }, setup: { width: 480, height: 650 } };
 const COLORS = { background: "#000000", text: "#f4f1ea" };
 const resource = (name: string): string => join(import.meta.dirname, "../../resources", name);
 
@@ -25,8 +27,7 @@ const preferences = (sample: boolean) => ({
 
 function createMain(sample: boolean): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    ...SIZE.app,
     minWidth: 980,
     minHeight: 640,
     show: false,
@@ -63,9 +64,22 @@ export interface Windows {
   release(): void;
 }
 
-export function createWindows(deps: WindowsDeps, options: { hidden: boolean }): Windows {
+export function createWindows(deps: WindowsDeps, options: { hidden: boolean; setup: boolean }): Windows {
   let quitting = false;
   const main = createMain(false);
+  let isSetup = false;
+  const fit = (setup: boolean): void => {
+    if (setup === isSetup || main.isDestroyed()) return;
+    isSetup = setup;
+    if (main.isMaximized()) main.unmaximize();
+    const { width, height } = SIZE[setup ? "setup" : "app"];
+    if (setup) main.setMinimumSize(width, 560);
+    else main.setMinimumSize(980, 640);
+    main.setMaximizable(!setup);
+    main.setSize(width, height);
+    main.center();
+  };
+  fit(options.setup);
   if (!options.hidden) main.once("ready-to-show", () => main.show());
   main.on("close", (event) => {
     if (quitting) return;
@@ -98,6 +112,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean }): 
     main,
     open,
     apply(state) {
+      fit(!state.setup.done);
       latest = state;
       if (!main.isDestroyed() && main.isVisible() && !main.isMinimized()) send();
       if (tip !== state.status) {

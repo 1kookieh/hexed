@@ -270,7 +270,11 @@
   function importBuild() {
     busySince = Date.now();
     tries += 1;
-    pick(() => edit(true), finish, () => edit(false));
+    pick(
+      () => edit(true),
+      finish,
+      () => edit(false),
+    );
   }
 
   /** Selects the match build that is wanted now. "missing" runs when the player does not have it yet. */

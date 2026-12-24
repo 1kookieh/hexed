@@ -70,18 +70,12 @@
   color: var(--good);
 }
 .strongest {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
   margin-top: 14px;
 }
 .strongest a {
   position: relative;
   display: block;
   height: 196px;
-  overflow: hidden;
-  background: linear-gradient(color-mix(in oklch, var(--raw), #000 12%), color-mix(in oklch, var(--raw), #000 62%));
-  border-radius: var(--r-l);
 }
 .strongest a > :first-child {
   width: 100%;
@@ -186,15 +180,11 @@
   color: #000;
 }
 .versus-enemies {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  --cut: 15px;
   padding-bottom: 18px;
 }
 .versus-enemies li {
-  border-radius: var(--r);
   height: 236px;
-  overflow: hidden;
   animation: enemy 520ms var(--out) backwards;
 }
 .versus-enemies li:nth-child(2) {
@@ -340,9 +330,6 @@
   }
   .versus-me > :first-child {
     display: none;
-  }
-  .versus-enemies {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .changes {
     grid-template-columns: minmax(0, 1fr);

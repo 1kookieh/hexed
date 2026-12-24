@@ -1,6 +1,6 @@
 # External facts
 
-Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6, M7, U1 and A13 were added on 2026-12-24. API facts were checked with real calls and log facts with a copy of the local `console.log`. **Nothing has been tested inside the game.** Statuses: `to confirm`, `confirmed`, `changed`, `not confirmed`.
+Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6, M7, U1, A13, A14, E1, E2, P1 to P5 and S1 were added on 2026-12-24. API facts were checked with real calls and log facts with a copy of the local `console.log`. **Nothing has been tested inside the game.** Statuses: `to confirm`, `confirmed`, `changed`, `not confirmed`.
 
 ## API
 | ID | Fact | Source | Status |
@@ -17,6 +17,7 @@ Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6, M7
 | A11 | Christmas and Street Brawl items also come with `shopable: true`. Their images are in `/items/seasonal/` and `/items/brawl/` | real call | confirmed, 2026-12-23 |
 | A12 | There are 44 selectable heroes. Violet and Baba carry `in_development: true` and are played in normal matches | real call | confirmed, 2026-12-23 |
 | A13 | `match-history` of a player gives the result in `player_match_outcome`: 1 win, 2 loss, 3 and above not counted, 0 an old match (then `match_result` is compared with `player_team`) | real call, 2026-12-24. Details in `API.md`, "Player profile" | confirmed for 1 and 2 with the test account. Not confirmed for 0 and for 3 and above |
+| A14 | `/v1/players/steam` and `/v1/players/rank` take several account IDs in one call, as the Lobby uses them. Their limits and cost were not measured | app code (`src/data/api.ts`), 2026-12-24 | to confirm with real calls |
 | A7 | Blitz builds are published in the game's build browser, with "BLITZ.GG" in the name, and should appear in `/v1/builds` | blitz.gg/deadlock | confirmed: 13 builds with BLITZ.GG in the name for Haze, 2026-12-23 |
 
 ## Detection
@@ -30,6 +31,20 @@ Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6, M7
 | D6 | The log is recreated when the game opens | deadlock-stats | not confirmed, 2026-12-23 |
 
 Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, prefix `MM/DD HH:MM:SS `. Panorama lines carry `[PanoramaScript] ` before the text. The local hero and the game mode do not appear. The lobby opens 55 to 91 s before `GameInProgress`.
+
+## Party
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| P1 | `CMsgGCToClientPartyEvent: { party_id event initiator_account_id }` with `k_eJoinedParty` and the local account, and `k_eLeftParty` with another account. These are the two lines the local log of 2026-12-23 has | local `console.log`, copy, 2026-12-23 | confirmed: one of each in that log |
+| P2 | `k_ePlayerKicked` with `target_account_id`: the kicked account is the one that leaves. The parser reads it that way | app code (`src/core/logParser.ts`) | to confirm in game |
+| P3 | A friend who joins the party after the local account gives a `k_eJoinedParty` line | no such line was observed | not confirmed: not observed, 2026-12-24 |
+| P4 | `[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:...>)` closes the party | app code (`src/core/logParser.ts`) | to confirm in game |
+| P5 | The party panel of the interface (`citadel_party.xml`) has no account ID. The players who were already in the party when the local account joins are not written by the game | game files, checked 2026-12-24 | confirmed in the game files; the log behaviour was not seen beyond P1 |
+
+## Steam
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| S1 | Steam is found in the registry (`HKCU` and `HKLM`), then in `Program Files (x86)\Steam`. Deadlock is found in the library list of Steam, then in the usual library folders of every drive. Found by itself in 76 ms | read-only check on the test computer, 2026-12-24 | confirmed on one computer; other computers not tested |
 
 ## Inventory
 | ID | Fact | Source | Status |
@@ -82,6 +97,12 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | ID | Fact | Source | Status |
 |---|---|---|---|
 | U1 | The installed app reads `latest.yml` from the newest published GitHub release of `1kookieh/hexed`. A draft release is not published, so no one receives it | `electron-builder.yml` (`publish`), `.github/workflows/release.yml` (`--draft`), 2026-12-24 | to confirm: not tested against a real release |
+
+## Electron
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| E1 | `app.disableHardwareAcceleration()` can be called only before the app is ready. Electron 45.8.2 | `node_modules/electron/electron.d.ts` (the typings), 2026-12-24 | confirmed in the typings; the effect in the game is not tested |
+| E2 | With "Hardware acceleration" off, "Restart now" closes the app and opens it again by itself. The page is then drawn by "Microsoft Basic Render Driver", not by the graphics card. Turning it on again shows "Restart now" | test of the packaged app, with a temporary data folder, 2026-12-24 | confirmed in the packaged app; not tested in the game |
 
 ## Reference projects
 | Project | License | Use |

@@ -23,7 +23,7 @@ export function Planner() {
   const { heroes, match, data } = useAppState();
   const [board, setBoard] = useState(kept);
   const [target, setTarget] = useState<"me" | "enemies">("enemies");
-  const insights = useLoaded(() => bridge.insights(), data.key);
+  const insights = useLoaded(() => bridge.insights(), data.key, { name: "insights", isFixed: true });
   const { me, enemies } = board;
   const change = (next: Partial<Board>): void => setBoard((old) => (kept = { ...old, ...next }));
   const rowOf = (id: number | null): HeroRow | undefined => heroes.find((hero) => hero.id === id);
@@ -48,10 +48,7 @@ export function Planner() {
   return (
     <div className="page planner" style={tint(mine?.art.color)}>
       <header className="planner-head">
-        <div>
-          <h1>Planner</h1>
-          <p className="dim">Pick the enemy team, and see who and what does well against it.</p>
-        </div>
+        <h1>Planner</h1>
         {match?.hero && match.enemies.length > 0 && (
           <Button onClick={() => change({ me: match.hero?.id ?? null, enemies: match.enemies.map(({ id }) => id) })}>
             Use the current match
@@ -73,7 +70,7 @@ export function Planner() {
           }}
         />
         <span className="board-vs">vs</span>
-        <ol>
+        <ol className="strips">
           {Array.from({ length: TEAM }, (_, index) => {
             const enemy = rowOf(enemies[index] ?? null);
             return (
@@ -163,7 +160,7 @@ function Picker({
     <section className="picker">
       <header>
         <h2>{label}</h2>
-        <label className="heroes-find">
+        <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
             id="planner-search"
@@ -254,11 +251,9 @@ function Rankings({
       </section>
       <section>
         <h2>What everybody buys against them</h2>
-        <p className="dim">
-          How much more all heroes buy it against this whole team. Your build only takes what fits your hero.
-        </p>
+        <p className="dim">Compared with usual, across all heroes.</p>
         {items.length === 0 ? (
-          <p>Nothing stands out against this team.</p>
+          <p>Nothing special against this team.</p>
         ) : (
           <ul className="wanted">
             {items.map(({ row, score, matches }) => (
@@ -277,7 +272,7 @@ function Rankings({
 }
 
 function Plan({ hero, enemies }: { hero: HeroRow; enemies: number[] }) {
-  const result = useLoaded(() => bridge.plan({ heroId: hero.id, enemies }), "once");
+  const result = useLoaded(() => bridge.plan({ heroId: hero.id, enemies }), useAppState().data.key);
   const { run, busy, result: answer } = useAction();
   const [build, styles] = useStyles(result && "build" in result ? result.build : null);
   return (

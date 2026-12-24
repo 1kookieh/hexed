@@ -4,6 +4,7 @@
  * No Electron here, so tests drive it with a fake clock.
  */
 import type { Notice, SetupStep } from "../core/contract.ts";
+import type { LivePlayer } from "../core/lobby.ts";
 import { type LogEvent, lineTime, parseLogLine } from "../core/logParser.ts";
 import {
   idle,
@@ -35,6 +36,7 @@ import type { HeroBuild } from "../core/heroBuild.ts";
 import { baseHeroBuild, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
 import type { Assets, BaseBuild, BaseResult, MatchBuild, Meta, Roster, StyleKey } from "../core/types.ts";
 import type { BaseRequest } from "../data/bases.ts";
+import type { LiveTeams } from "../data/live.ts";
 import type { MatchRequest } from "../data/matchups.ts";
 import { installBases, installedKeys, type InstallTarget, removeBuilds, restoreBuilds } from "../game/baseInstaller.ts";
 import type { Backups } from "../game/files.ts";
@@ -63,6 +65,10 @@ export interface CoreState {
   match: MatchState;
   startedAt: number;
   modVersion: string | null;
+  /** Accounts in the party, the local player included. Only those that came in after the player are known. */
+  party: readonly number[];
+  /** The 12 players of the match, or null while they are not known. */
+  players: readonly LivePlayer[] | null;
   bases: BasesFile | null;
   /** Progress of the daily calculation while it runs. */
   updating: { done: number; total: number } | null;
@@ -82,7 +88,7 @@ export interface DataPort {
   bases(assets: Assets, request: BaseRequest): Promise<BaseResult[]>;
   meta(request: { minBadge: number; now: number }): Promise<Meta>;
   match(assets: Assets, request: MatchRequest): Promise<MatchBuild>;
-  roster(matchId: string, accountId: number, signal: AbortSignal): Promise<Roster>;
+  roster(matchId: string, accountId: number, signal: AbortSignal): Promise<LiveTeams>;
 }
 
 export interface OrchestratorDeps {
@@ -167,6 +173,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let tail: LogTail | null = null;
   let modVersion: string | null = null;
   let team: Team | null = null;
+  let party: readonly number[] = [];
+  let players: readonly LivePlayer[] | null = null;
   let heroIdOf: HeroIdOf | null = null;
   let unknownNames = "";
   /** Teams on the scoreboard before this match: it can still show them for a while, so they never count for it. */
@@ -234,6 +242,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     dirty = true;
     if (match.matchId !== before.matchId) {
       startedAt = at;
+      players = null;
       matchAbort.abort();
       matchAbort = new AbortController();
     }
@@ -268,7 +277,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!event) return at;
     if (event.type === "mod-loaded") modVersion = event.version;
     else if (event.type === "team") team = event;
-    else if (event.type === "match-created" && event.matchId !== match.matchId) {
+    else if (event.type === "party-closed") party = [];
+    else if (event.type === "party") {
+      const { joined, accountId } = event;
+      const isMe = accountId === installation?.accountId;
+      if (isMe) party = joined ? [accountId] : [];
+      else party = [...party.filter((id) => id !== accountId), ...(joined ? [accountId] : [])];
+    } else if (event.type === "match-created" && event.matchId !== match.matchId) {
       oldTeam = teamKey(team);
       team = null;
       dispatch(event, at);
@@ -301,6 +316,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       oldTeam = "";
       modVersion = null;
       team = null;
+      party = [];
       dispatch({ type: "game-closed" }, lastLineAt || t); // The same match in the new file brings the build back.
     }
     for (const line of lines) lastLineAt = applyLine(line, lastLineAt || t);
@@ -542,13 +558,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       const clock = match.clockAt ?? match.foundAt + LOBBY_TO_CLOCK_MS;
       const liveFrom = modVersion === null ? match.foundAt + LIVE_AFTER_FOUND_MS : clock + LIVE_AFTER_CLOCK_MS;
       const mayGrow = !isComplete(roster) && t < clock + LIVE_STOP_MS;
-      if (mayGrow && match.delivery === "none" && t >= liveFrom && installation && !clipboard.active) {
+      const canGrow = (): boolean => !isComplete(match.roster) && match.delivery === "none" && !clipboard.active;
+      // Once for each match: it also tells who the players are, which the mod does not.
+      if (t >= liveFrom && t < clock + LIVE_STOP_MS && installation && (canGrow() || !players)) {
         const { accountId } = installation;
         const signal = AbortSignal.any([matchAbort.signal, AbortSignal.timeout(60_000)]);
         start(`live ${matchId}`, RETRY_MS.live, async () => {
           const live = await data.roster(matchId, accountId, signal);
-          if (clipboard.active) throw new Error("The game is taking the build: trying again later");
-          dispatch({ type: "roster", matchId, roster: live }, now());
+          if (match.matchId !== matchId) return;
+          players = live.players;
+          if (canGrow()) dispatch({ type: "roster", matchId, roster: live.roster }, now());
         });
       }
       // Without the mod nobody asks for the build, so it waits in the clipboard for the paste button of the
@@ -620,6 +639,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       match,
       startedAt,
       modVersion,
+      party: gameRunning === false ? [] : party,
+      players: isActive(match) ? players : null,
       bases,
       updating: jobs.has("bases") ? progress : null,
       assets,

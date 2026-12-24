@@ -5,12 +5,13 @@ import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, tint } from "../design/ui.tsx";
 import { count, percent, picture, points } from "../format.ts";
-import { Summary } from "./Profile.tsx";
+import { Summary, useProfile } from "./Person.tsx";
 import "./match.css";
 
 export function Match() {
   const { match, heroes, gameOpen, mod, data } = useAppState();
   const { run, busy, result } = useAction();
+  const profile = useProfile();
   if (match) return <Live match={match} />;
   const last = heroes.toSorted((a, b) => (b.lastMatchAt ?? 0) - (a.lastMatchAt ?? 0))[0];
   const best = heroes
@@ -19,14 +20,10 @@ export function Match() {
     .slice(0, 6);
   const inGame = heroes.filter(({ base }) => base === "installed").length;
   const checks: [boolean, string, string][] = [
-    [
-      inGame > 0,
-      inGame > 0 ? `${inGame} heroes in My Builds` : "The builds are not in the game yet",
-      "settings-builds",
-    ],
+    [inGame > 0, inGame > 0 ? `${inGame} heroes in My Builds` : "Builds not installed yet", "settings-builds"],
     [
       mod !== "missing",
-      mod === "missing" ? "No mod: you paste the match builds" : "Match builds go in by themselves",
+      mod === "missing" ? "No mod: paste match builds by hand" : "Match builds install on their own",
       "settings-game",
     ],
   ];
@@ -37,10 +34,10 @@ export function Match() {
         <Empty title={gameOpen ? "Waiting for a match" : "Open Deadlock"}>
           <p>
             {!gameOpen
-              ? "Hexed puts today's builds in your account first, and then starts the game."
+              ? "Installs today's builds, then starts the game."
               : mod === "missing"
-                ? "When a match starts, the build against the enemy team shows up here, ready to copy to the game."
-                : "When a match starts, the build against the enemy team shows up here and in the game."}
+                ? "Your build shows up here when a match starts. Copy it to the game from this screen."
+                : "Your build shows up here and in the shop when a match starts."}
           </p>
           <p className="waiting-links">
             {!gameOpen && (
@@ -67,12 +64,12 @@ export function Match() {
             </li>
           ))}
         </ul>
-        <Summary />
+        {profile && <Summary profile={profile} link />}
         {best.length > 0 && (
           <section>
             <h3>Strongest heroes now</h3>
             {data.scope && <p className="dim">{data.scope}</p>}
-            <ol className="strongest">
+            <ol className="strongest strips">
               {best.map((hero) => (
                 <li key={hero.id} style={tint(hero.art.color)}>
                   <a href={`#hero-${hero.id}`}>
@@ -96,7 +93,9 @@ function Live({ match }: { match: MatchView }) {
   const { heroes, data } = useAppState();
   const { run, busy, result } = useAction();
   const { hero, build } = match;
-  const page = useLoaded(() => (hero ? bridge.hero(hero.id) : Promise.resolve(null)), `${hero?.id} ${data.key}`);
+  const page = useLoaded(() => (hero ? bridge.hero(hero.id) : Promise.resolve(null)), `${hero?.id} ${data.key}`, {
+    name: "hero",
+  });
   const row = heroes.find(({ id }) => id === hero?.id);
   const [shown, styles] = useStyles(build);
   return (
@@ -141,7 +140,7 @@ function Live({ match }: { match: MatchView }) {
 function Enemies({ match, page }: { match: MatchView; page: HeroPage | null | undefined }) {
   const { heroes } = useAppState();
   return (
-    <ol className="versus-enemies" aria-label="Enemy team">
+    <ol className="versus-enemies strips" aria-label="Enemy team">
       {Array.from({ length: 6 }, (_, index) => {
         const enemy = match.enemies[index];
         if (!enemy) return <li key={index} className="unknown" aria-label="Not read yet" />;

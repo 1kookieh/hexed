@@ -1,35 +1,39 @@
 import { Component, type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { bridge, morph, useAction, useAppState } from "./bridge.ts";
+import { bridge, morph, useAction, useAppState, useLoaded } from "./bridge.ts";
 import type { HeroRow, Notice } from "../core/contract.ts";
-import { Icon, type IconName } from "./design/icons.tsx";
+import { Snow } from "./design/Snow.tsx";
+import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Empty, Face, Picture, tint } from "./design/ui.tsx";
-import { when } from "./format.ts";
+import { count, when } from "./format.ts";
+import { useTheme } from "./preferences.ts";
 import { Hero } from "./screens/Hero.tsx";
 import { Heroes } from "./screens/Heroes.tsx";
-import { History } from "./screens/History.tsx";
 import { Items } from "./screens/Items.tsx";
+import { Lobby } from "./screens/Lobby.tsx";
 import { Match } from "./screens/Match.tsx";
 import { Planner } from "./screens/Planner.tsx";
-import { Avatar, Profile, useProfile } from "./screens/Profile.tsx";
+import { Avatar, useProfile } from "./screens/Person.tsx";
+import { Profile } from "./screens/Profile.tsx";
 import { Settings } from "./screens/Settings.tsx";
 import { Setup } from "./screens/Setup.tsx";
 
 const SCREENS: Record<string, { name: string; icon: IconName; tone: string; Screen: ComponentType }> = {
   match: { name: "Match", icon: "match", tone: "#ff4b2e", Screen: Match },
+  lobby: { name: "Lobby", icon: "lobby", tone: "#ff8a3d", Screen: Lobby },
   planner: { name: "Planner", icon: "planner", tone: "#2fd6ff", Screen: Planner },
   heroes: { name: "Heroes", icon: "heroes", tone: "#ffc21f", Screen: Heroes },
   items: { name: "Items", icon: "items", tone: "#b66dff", Screen: Items },
-  history: { name: "History", icon: "history", tone: "#6be82f", Screen: History },
-  profile: { name: "Profile", icon: "person", tone: "#f4f1ea", Screen: Profile },
+  profile: { name: "Profile", icon: "person", tone: "#6be82f", Screen: Profile },
   settings: { name: "Settings", icon: "settings", tone: "#ff7ac2", Screen: Settings },
 };
-const MAIN = ["match", "planner", "heroes", "items", "history"];
+/** In the order of use: to play, to look something up, and the player. */
+const MAIN = [["match", "lobby", "planner"], ["heroes", "items"], ["profile"]];
 const here = (): string => location.hash.slice(1);
 /** The address is the state of the navigation, so that "back" works. */
 function useScreen(): string {
   const [screen, setScreen] = useState(here);
   useEffect(() => {
-    const follow = (): void => morph(() => setScreen(here()));
+    const follow = (): void => morph(() => setScreen(here()), "screen");
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
@@ -45,8 +49,8 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
     return (
       <div className="page">
         <Empty title="This screen did not open">
-          <p className="dim">The builds and your matches are not affected.</p>
-          <Button onClick={() => location.reload()}>Load the app again</Button>
+          <p className="dim">Your builds and matches are fine.</p>
+          <Button onClick={() => location.reload()}>Reload</Button>
         </Empty>
       </div>
     );
@@ -56,6 +60,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
 export function App() {
   const state = useAppState();
   const screen = useScreen();
+  const isSnowing = useTheme() === "christmas";
   const heroId = Number(/^hero-(\d+)$/.exec(screen)?.[1]);
   const name = screen.replace(/-.*/, ""); // "settings-game" is a part of Settings.
   const current = heroId ? "heroes" : Object.hasOwn(SCREENS, name) ? name : "match";
@@ -68,7 +73,15 @@ export function App() {
     main.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the place changes
   }, [place]);
-  if (!state.setup.done) return <Setup />;
+  if (!state.setup.done)
+    return (
+      <>
+        <Guard>
+          <Setup />
+        </Guard>
+        {isSnowing && <Snow />}
+      </>
+    );
   const Screen = SCREENS[current]?.Screen ?? Heroes;
   const { updating, data, heroes, match } = state;
   const shown = heroes.find(({ id }) => id === (heroId || match?.hero?.id));
@@ -76,8 +89,8 @@ export function App() {
     <div className="shell" style={tint(shown?.art.color)}>
       <header className="bar">
         <a href="#heroes" className="brand">
-          <Icon name="logo" size={32} />
-          Hexed
+          <Icon name="logo" size={34} />
+          <Wordmark height={27} />
         </a>
         <Finder heroes={heroes} />
         <p className={`status ${match ? "live" : ""}`} role="status">
@@ -85,7 +98,6 @@ export function App() {
         </p>
         {state.update.status === "ready" && !match && <Restart next={state.update.next} />}
         {!state.gameOpen && <Play />}
-        <Me isOpen={current === "profile"} />
         <Gear isOpen={current === "settings"} />
       </header>
       <Rail current={heroId ? `hero-${heroId}` : current} heroes={heroes} live={match !== null} />
@@ -95,38 +107,25 @@ export function App() {
         </div>
       )}
       <main key={place} ref={main} tabIndex={-1}>
+        {isSnowing && <div className="lights" aria-hidden />}
         {state.notices.map((notice) => (
           <Notified key={notice.id} notice={notice} />
         ))}
         <Guard>{heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
+      {isSnowing && <Snow />}
       <footer>
         <p>
           {updating
             ? `Calculating today's builds: ${updating.done} of ${updating.total} heroes`
             : data.at
               ? `Builds updated ${when(data.at)}`
-              : "The builds were not calculated yet"}
+              : "No builds yet"}
           {data.offline && ". Some heroes still wait for new data"}
         </p>
         {bridge.scenario && <Scenarios />}
       </footer>
     </div>
-  );
-}
-
-function Me({ isOpen }: { isOpen: boolean }) {
-  const profile = useProfile();
-  return (
-    <a
-      href="#profile"
-      className="me"
-      title={profile?.person?.name ?? "Your profile"}
-      aria-label="Your profile"
-      aria-current={isOpen ? "page" : undefined}
-    >
-      <Avatar profile={profile} size={34} />
-    </a>
   );
 }
 
@@ -189,26 +188,34 @@ function Rail({ current, heroes, live }: { current: string; heroes: HeroRow[]; l
     .filter(({ lastMatchAt }) => lastMatchAt !== null)
     .toSorted((a, b) => (b.lastMatchAt ?? 0) - (a.lastMatchAt ?? 0))
     .slice(0, RECENT);
+  const profile = useProfile();
   return (
     <nav className="rail" aria-label="Screens">
-      {MAIN.map((key, index) => {
-        const screen = SCREENS[key];
-        return (
-          screen && (
-            <a
-              key={key}
-              href={`#${key}`}
-              style={{ "--tone": screen.tone } as CSSProperties}
-              title={`Ctrl+${index + 1}`}
-              aria-current={key === current ? "page" : undefined}
-            >
-              <Icon name={screen.icon} size={27} />
-              <span>{screen.name}</span>
-              {key === "match" && live && <i title="A match is running" />}
-            </a>
-          )
-        );
-      })}
+      {MAIN.flatMap((group) => group.map((key, place) => ({ key, isFirst: place === 0 }))).map(
+        ({ key, isFirst }, index) => {
+          const screen = SCREENS[key];
+          return (
+            screen && (
+              <a
+                key={key}
+                href={`#${key}`}
+                style={{ "--tone": screen.tone } as CSSProperties}
+                className={isFirst && index > 0 ? "apart" : undefined}
+                title={`Ctrl+${index + 1}`}
+                aria-current={key === current ? "page" : undefined}
+              >
+                {key === "profile" && profile?.person?.image ? (
+                  <Avatar profile={profile} size={30} />
+                ) : (
+                  <Icon name={screen.icon} size={30} />
+                )}
+                <span>{screen.name}</span>
+                {key === "match" && live && <i title="A match is running" />}
+              </a>
+            )
+          );
+        },
+      )}
       {recent.length > 0 && (
         <div role="group" aria-label="Played last">
           {recent.map((hero) => (
@@ -255,33 +262,58 @@ function Gear({ isOpen }: { isOpen: boolean }) {
   );
 }
 
-/** Goes to any hero from any screen. Ctrl+K puts the cursor here, and Ctrl+1 to Ctrl+5 open the screens. */
+/** Goes to any hero or item from any screen. Ctrl+K puts the cursor here, and Ctrl+1 to Ctrl+6 open the screens. */
+const FOUND = 7;
 function Finder({ heroes }: { heroes: HeroRow[] }) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const box = useRef<HTMLInputElement>(null);
+  const [isUsed, setUsed] = useState(false); // The items load with the first search.
+  const { data } = useAppState();
+  const items = useLoaded(async () => (isUsed ? bridge.insights() : null), `${isUsed} ${data.key}`)?.items;
   useEffect(() => {
     const focus = (event: KeyboardEvent): void => {
       if (!event.ctrlKey) return;
-      const screen = MAIN[Number(event.key) - 1];
+      const screen = MAIN.flat()[Number(event.key) - 1];
       if (screen) location.hash = screen;
       if (event.key === ",") location.hash = "settings";
       if (event.key.toLowerCase() !== "k") return;
       event.preventDefault();
       box.current?.select();
     };
+    const clear = (): void => setText(""); // Another screen opened, by a click or by a key.
     window.addEventListener("keydown", focus);
-    return () => window.removeEventListener("keydown", focus);
+    window.addEventListener("hashchange", clear);
+    return () => {
+      window.removeEventListener("keydown", focus);
+      window.removeEventListener("hashchange", clear);
+    };
   }, []);
   const wanted = text.trim().toLowerCase();
-  const found = wanted ? heroes.filter(({ name }) => name.toLowerCase().includes(wanted)).slice(0, 6) : [];
+  const has = ({ name }: { name: string }): boolean => name.toLowerCase().includes(wanted);
+  const starts = (name: string): boolean => ` ${name.toLowerCase()}`.includes(` ${wanted}`);
+  const found = wanted
+    ? [
+        ...heroes.filter(has).map((hero) => ({
+          href: `#hero-${hero.id}`,
+          view: hero,
+          about: hero.styles.map(({ name }) => name).join(" or "),
+        })),
+        ...(items ?? [])
+          .filter(({ item }) => has(item))
+          .map(({ item }) => ({ href: `#items-${item.id}`, view: item, about: `Item, ${count(item.price)}` })),
+      ]
+        // "me" is Metal Skin before Torment Pulse.
+        .toSorted((one, two) => Number(starts(two.view.name)) - Number(starts(one.view.name)))
+        .slice(0, FOUND)
+    : [];
   const close = (): void => {
     setText("");
     box.current?.blur();
   };
   return (
     <search
-      className="finder"
+      className="finder seek"
       onBlur={({ currentTarget, relatedTarget }) => currentTarget.contains(relatedTarget) || setText("")}
     >
       <Icon name="search" size={18} />
@@ -289,42 +321,44 @@ function Finder({ heroes }: { heroes: HeroRow[] }) {
         id="finder"
         ref={box}
         value={text}
-        placeholder="Find a hero"
-        aria-label="Find a hero"
+        placeholder="Find a hero or an item"
+        aria-label="Find a hero or an item"
         autoComplete="off"
+        onFocus={() => setUsed(true)}
         role="combobox"
         aria-expanded={found.length > 0}
         aria-controls="found"
-        aria-activedescendant={found[active] && `found-${found[active].id}`}
+        aria-activedescendant={found[active] && `found-${active}`}
         onChange={({ target }) => {
           setText(target.value);
           setActive(0);
+          setUsed(true);
         }}
         onKeyDown={(event) => {
           const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-          const hero = found[active];
+          const chosen = found[active];
           if (step && found.length > 0) setActive((active + step + found.length) % found.length);
-          else if (event.key === "Enter" && hero) location.hash = `hero-${hero.id}`;
+          else if (event.key === "Enter" && chosen) location.hash = chosen.href;
           if (step) event.preventDefault();
-          if (event.key === "Escape" || (event.key === "Enter" && hero)) close();
+          if (event.key === "Escape" || (event.key === "Enter" && chosen)) close();
         }}
       />
       <kbd>Ctrl K</kbd>
       {found.length > 0 && (
-        <div id="found" role="listbox" aria-label="Heroes">
-          {found.map((hero, index) => (
+        <div id="found" role="listbox" aria-label="Heroes and items">
+          {found.map(({ href, view, about }, index) => (
             <a
-              key={hero.id}
-              id={`found-${hero.id}`}
+              key={href}
+              id={`found-${index}`}
               role="option"
               aria-selected={index === active}
               tabIndex={-1}
-              href={`#hero-${hero.id}`}
+              href={href}
               className={index === active ? "active" : ""}
               onClick={close}
             >
-              <Face hero={hero} size={36} />
-              <span className="dim">{hero.styles.map(({ name }) => name).join(" or ")}</span>
+              <Face hero={view} size={36} />
+              <span className="dim">{about}</span>
             </a>
           ))}
         </div>

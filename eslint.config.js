@@ -21,14 +21,7 @@ const forbid = (files, folders) => ({
 
 export default tseslint.config(
   {
-    ignores: [
-      "out/",
-      "release/",
-      "node_modules/",
-      "coverage/",
-      ".*/",
-      "mod/",
-    ],
+    ignores: ["out/", "release/", "node_modules/", "coverage/", ".*/", "mod/"],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,
@@ -36,10 +29,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
-      ],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       eqeqeq: ["error", "always", { null: "ignore" }],
     },
   },

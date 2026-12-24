@@ -1,7 +1,7 @@
 import type { SetupStep, SetupStepId } from "../../core/contract.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
-import { Icon } from "../design/icons.tsx";
-import { Answer, Button, Picture, tint } from "../design/ui.tsx";
+import { Icon, Wordmark } from "../design/icons.tsx";
+import { Answer, Button, tint } from "../design/ui.tsx";
 import { Scenarios } from "../App.tsx";
 import "./setup.css";
 
@@ -37,37 +37,35 @@ export function Setup() {
     location.hash = "heroes";
     void run({ type: "setup-close", done: true });
   };
-  const poster = heroes.toSorted((a, b) => (b.numbers?.pick ?? 0) - (a.numbers?.pick ?? 0)).slice(0, 5);
+  const popular = heroes.toSorted((a, b) => (b.numbers?.pick ?? 0) - (a.numbers?.pick ?? 0))[0];
   return (
-    <div className="setup" style={tint(poster[0]?.art.color)}>
+    <div className="setup" style={tint(popular?.art.color)}>
       <div className="setup-drag" />
-      <div className="setup-cast" aria-hidden>
-        {poster.map((hero) => (
-          <div key={hero.id} style={tint(hero.art.color)}>
-            <Picture src={hero.art.card} />
-          </div>
-        ))}
-      </div>
       <main>
-        <p className="setup-brand">
-          <Icon name="logo" size={36} /> Hexed
-        </p>
-        <h1>The right build, already in the game</h1>
-        <p>
-          Hexed puts the best builds of every hero in your account. In each match, it adds the same builds changed for
-          the enemy team.
-        </p>
+        <div className="setup-brand">
+          <Icon name="logo" size={60} />
+          <Wordmark height={34} />
+        </div>
+        <h1>The best builds, already in your game</h1>
         <ol>
           {steps.map(({ id, state, text }) => (
-            <li key={id} className={state}>
+            <li key={id} className={state} title={text || STEPS[id].text}>
               <span className="setup-mark">{state === "done" ? <Icon name="check" size={18} /> : null}</span>
               <div>
                 <h2>{STEPS[id].name}</h2>
-                <p>{text || STEPS[id].text}</p>
+                {id === "account" ? (
+                  <p>{folders.game ?? "Deadlock was not found. Choose its folder."}</p>
+                ) : (
+                  state !== "pending" && state !== "done" && <p>{text || STEPS[id].text}</p>
+                )}
               </div>
               {state === "failed" ? (
                 <Button busy={isBusy} onClick={() => void run({ type: "setup", step: id })}>
                   Try again
+                </Button>
+              ) : id === "account" && !isBusy ? (
+                <Button disabled={gameOpen} onClick={() => void run({ type: "game-folder", choose: true })}>
+                  {folders.game ? "Change" : "Choose"}
                 </Button>
               ) : (
                 <span>{STATE[state]}</span>
@@ -75,16 +73,6 @@ export function Setup() {
             </li>
           ))}
         </ol>
-        <div className="setup-folder">
-          <Icon name="folder" size={22} />
-          <p>
-            <span>Game folder</span>
-            {folders.game ?? "Deadlock was not found. Choose its folder."}
-          </p>
-          <Button disabled={isBusy || gameOpen} onClick={() => void run({ type: "game-folder", choose: true })}>
-            {folders.game ? "Change" : "Choose"}
-          </Button>
-        </div>
         {accounts.length > 1 && (
           <label className="setup-account">
             Steam account
@@ -104,9 +92,8 @@ export function Setup() {
           </label>
         )}
         <p className="setup-risk">
-          Steam closes and opens again during the setup. Valve has no published rules about mods. This one does not
-          touch the memory of the game, but a mod is always at your own risk. Every file is copied before it changes,
-          and Settings can undo everything.
+          Steam closes and opens again, and Settings can undo everything. A mod is at your own risk: Valve has no
+          published rules about them.
         </p>
         <div className="setup-go">
           {ran && !isBusy && !failed ? (
@@ -119,7 +106,7 @@ export function Setup() {
                 {isBusy ? "Setting up" : ran ? "Try everything again" : "Set up everything"}
               </Button>
               <Button kind="quiet" disabled={isBusy} onClick={leave}>
-                {ran ? "Go on without it" : "Look around first"}
+                {ran ? "Go on without it" : "Later"}
               </Button>
             </>
           )}

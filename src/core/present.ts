@@ -42,9 +42,9 @@ const minute = (seconds: number): number => Math.round(seconds / 60);
 /** When each phase happens and what it is for. The game and the app show the same words. */
 export const STEP_TEXTS: Record<Step, string> = {
   early: `The first ${minute(EARLY_END_S)} minutes, in lane.`,
-  mid: `Minutes ${minute(EARLY_END_S)} to ${minute(MID_END_S)}. The items that make this hero strong.`,
-  late: `From minute ${minute(MID_END_S)}, until every slot has a good item.`,
-  hyper: "Only in a long match. Each item takes the place of a weaker one.",
+  mid: `Minutes ${minute(EARLY_END_S)} to ${minute(MID_END_S)}. Core items.`,
+  late: `From minute ${minute(MID_END_S)}, until your slots are full.`,
+  hyper: "Long matches only. Replaces weaker items.",
 };
 
 /** Ends the name of every build made by Hexed. */
@@ -209,7 +209,7 @@ function line(
   const rows = Math.ceil(mods.length / columns);
   const main = category(STEP_TITLES[step], mods, columns, { optional: false, rows, description });
   if (options.length === 0 || step === "hyper") return [main];
-  const text = "Not in the queue. Buy one when the match asks for it.";
+  const text = "Situational. Not in the queue.";
   return [main, category(OPTION_TITLES[step], options, options.length, { optional: true, rows, description: text })];
 }
 
@@ -235,7 +235,7 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
         ? [
             category("Options for the whole match", mods(situational), Math.min(situational.length, CATEGORY_ROW), {
               optional: true,
-              description: "Not in the queue. Everything else that players of this hero buy.",
+              description: "Everything else players of this hero buy. Not in the queue.",
             }),
           ]
         : []),

@@ -30,13 +30,27 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 export const useAppState = (): AppState => useSyncExternalStore(subscribe, () => current);
 
-/** Loads something that is not in the state. "undefined" while loading. The key says when to load again. */
-export function useLoaded<T>(load: () => Promise<T>, key: string): T | null | undefined {
+const kept = new Map<string, unknown>();
+const KEPT = 60;
+/**
+ * Loads something that is not in the state. "undefined" while loading. The key says when to load again. With a name,
+ * a screen that opens again shows its last answer at once, and "isFixed" says that the answer never changes for a key.
+ */
+export function useLoaded<T>(
+  load: () => Promise<T>,
+  key: string,
+  { name, isFixed = false }: { name?: string; isFixed?: boolean } = {},
+): T | null | undefined {
+  const id = name && `${name} ${key}`;
   const [entry, setEntry] = useState<{ key: string; value: T | null }>();
   useEffect(() => {
     let live = true;
+    if (isFixed && id && kept.has(id)) return;
     load().then(
-      (value) => live && setEntry({ key, value }),
+      (value) => {
+        if (id && value !== null) keep(id, value);
+        if (live) setEntry({ key, value });
+      },
       () => live && setEntry({ key, value: null }),
     );
     return () => {
@@ -44,7 +58,14 @@ export function useLoaded<T>(load: () => Promise<T>, key: string): T | null | un
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key stands for everything that "load" reads
   }, [key]);
-  return entry?.key === key ? entry.value : undefined;
+  // What was loaded under this key was put there by the same name.
+  return entry?.key === key ? entry.value : id ? (kept.get(id) as T | undefined) : undefined;
+}
+function keep(id: string, value: unknown): void {
+  kept.delete(id);
+  kept.set(id, value);
+  const [oldest] = kept.keys();
+  if (kept.size > KEPT && oldest !== undefined) kept.delete(oldest);
 }
 
 /** Runs an action and keeps its answer, for the button that started it. */
@@ -68,8 +89,13 @@ export function useAction(): { run(action: Action): Promise<void>; busy: boolean
   };
 }
 
-/** Changes the screen in one move: elements with the same view-transition-name travel to their new place. */
-export function morph(change: () => void): void {
-  if (!("startViewTransition" in document) || document.hidden) return change();
+/**
+ * Changes the screen in one move: elements with the same view-transition-name travel to their new place. Each one costs
+ * a picture, so between two screens only the few that are on both of them travel.
+ */
+export function morph(change: () => void, move: "screen" | "list" = "list"): void {
+  const { dataset } = document.documentElement;
+  if (!("startViewTransition" in document) || document.hidden || dataset.calm !== undefined) return change();
+  dataset.move = move;
   document.startViewTransition(() => flushSync(change));
 }

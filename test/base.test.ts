@@ -213,16 +213,15 @@ test("the ability order follows the author, then the most played path, and ends 
   for (const ability of hero.abilities) expect(order.filter((id) => id === ability)).toHaveLength(4);
 });
 
-test("periods go from the patch to 30 days and then to lower ranks", () => {
+test("periods go from the patch to a rank below, and only then to 30 days", () => {
   const now = 1_800_000_000;
-  const list = periods(91, now - 86_400, now, [91, 81, 71]);
-  expect(list.map((entry) => [entry.minBadge, entry.variant])).toEqual([
-    [91, `patch-${now - 86_400}`],
-    [91, "30d"],
-    [81, "30d"],
-    [71, "30d"],
-  ]);
-  expect(periods(81, now - 90 * 86_400, now, [81])).toHaveLength(1);
+  const names = (patchStart: number | null): unknown =>
+    periods(91, patchStart, now, [91, 81, 71]).map(({ minBadge, variant }) => `${minBadge} ${variant}`);
+  const months = ["91 30d", "81 30d", "71 30d"];
+  const start = now - 25 * 86_400;
+  expect(names(start)).toEqual([`91 patch-${start}`, `81 patch-${start}`, ...months]);
+  expect(names(now - 90 * 86_400)).toEqual(months);
+  expect(names(null)).toEqual(months);
 });
 
 test("patch notes count lines with changed numbers", () => {

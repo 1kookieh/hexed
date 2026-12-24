@@ -1,5 +1,6 @@
 /** Files of the app: settings, last bases and one file per match. A broken file never stops the app. */
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
@@ -69,6 +70,7 @@ export const defaultSettings: Settings = {
   notify: true,
   autoUpdate: true,
   closeToTray: true,
+  hardwareAcceleration: true,
   setupSteps: [],
   setupClosed: false,
   autoInstall: false,
@@ -97,8 +99,19 @@ export interface SettingsStore {
   update(patch: Partial<Settings>): Promise<void>;
 }
 
+const settingsFile = (dataDir: string): string => join(dataDir, "settings.json");
+
+/** Electron only accepts this choice before it is ready, so the file is read at once. */
+export function wantsHardwareAcceleration(dataDir: string): boolean {
+  try {
+    return parseSettings(JSON.parse(readFileSync(settingsFile(dataDir), "utf8"))).hardwareAcceleration;
+  } catch {
+    return defaultSettings.hardwareAcceleration;
+  }
+}
+
 export async function openSettings(dataDir: string): Promise<SettingsStore> {
-  const file = join(dataDir, "settings.json");
+  const file = settingsFile(dataDir);
   let value = parseSettings(await readJson(file));
   let last: Promise<void> = Promise.resolve();
   return {

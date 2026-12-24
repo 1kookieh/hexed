@@ -1,4 +1,4 @@
-/** Lines of console.log that matter: the lobby of a match, the clock and the messages of the mod. */
+/** Lines of console.log that matter: the lobby of a match, the party, the clock and the messages of the mod. */
 
 export type LogEvent =
   | { type: "match-created"; matchId: string }
@@ -6,6 +6,9 @@ export type LogEvent =
   /** The clock started. The Hideout writes the same line, so it means nothing without a match. */
   | { type: "clock-started" }
   | { type: "mod-loaded"; version: string }
+  /** Somebody came into the party of the local player, or left it. */
+  | { type: "party"; joined: boolean; accountId: number }
+  | { type: "party-closed" }
   /** Heroes as the mod wrote them: IDs, or names in the client's language. */
   | { type: "team"; me: string; enemies: string[]; laneEnemies: string[]; total: number }
   | { type: "want-match" }
@@ -64,6 +67,21 @@ export function parseLogLine(line: string): LogEvent | null {
   if (mod !== undefined) return parseMod(mod);
   const lobby = /^Lobby \d+ for Match (\d+) (created|destroyed)$/.exec(text);
   if (lobby) return { type: lobby[2] === "created" ? "match-created" : "match-destroyed", matchId: lobby[1] ?? "" };
+  const party =
+    /^CMsgGCToClientPartyEvent: \{ party_id: \d+ event: k_e(JoinedParty|LeftParty|PlayerKicked) initiator_account_id: (\d+)(?: target_account_id: (\d+))?/.exec(
+      text,
+    );
+  if (party) {
+    const [, event, initiator, target] = party;
+    // A kick names who did it first, and then who left.
+    if (event === "PlayerKicked" && !target) return null;
+    return {
+      type: "party",
+      joined: event === "JoinedParty",
+      accountId: Number(event === "PlayerKicked" ? target : initiator),
+    };
+  }
+  if (/^\[SOCache\] CGCSOCacheUnsubscribedJob\(owner=<Party:\d+>\)$/.test(text)) return { type: "party-closed" };
   if (text === "OnGameStateChanged: GameInProgress (7)") return { type: "clock-started" };
   return null;
 }

@@ -16,6 +16,7 @@ import {
   type ModRow,
 } from "../core/contract.ts";
 import type { Insights } from "../core/insights.ts";
+import type { Lobby } from "../core/lobby.ts";
 import type { Profile } from "../core/profile.ts";
 import type { BuildView, HeroPage } from "../core/view.ts";
 
@@ -28,6 +29,7 @@ export interface Handlers {
   mods(): Promise<ModRow[]>;
   insights(): Insights;
   profile(): Promise<Profile | null>;
+  lobby(): Promise<Lobby | null>;
   plan(plan: Plan): Promise<BuildView>;
   /** Returns what happened, in words. Throws with what to do when it did not work. */
   act(action: Action): Promise<string>;
@@ -51,6 +53,7 @@ export function registerIpc(handlers: Handlers, main: () => WebContents | null):
   answer("mods", () => handlers.mods());
   answer("insights", () => handlers.insights());
   answer("profile", () => handlers.profile());
+  answer("lobby", () => handlers.lobby());
   answer("plan", async (request): Promise<PlanResult> => {
     try {
       return { build: await handlers.plan(planSchema.parse(request)) };
