@@ -1,12 +1,13 @@
 /**
  * The key that proves where a release comes from. Only the owner runs this, on their own computer, never in a workflow.
  *
- *   npm run release:key -- <file>             makes a pair: the private half goes to the file, with a passphrase
+ *   npm run release:key                       makes a pair: the private half goes to a file, with a passphrase
  *   npm run release:sign -- <file> <folder>   signs the files of a release that are in the folder
  */
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -34,12 +35,21 @@ function ask(question: string): Promise<string> {
 
 const publicText = (key: KeyObject): string => key.export({ format: "der", type: "spki" }).toString("base64");
 
+/** "hexed-key-1.pem" in the folder of the user, or the next number that is free. */
+function freeName(): string {
+  for (let number = 1; ; number++) {
+    const file = join(homedir(), `hexed-key-${number}.pem`);
+    if (!existsSync(file)) return file;
+  }
+}
+
 async function makeKey(file: string): Promise<void> {
   const target = join(realpathSync.native(dirname(resolve(file))), basename(file));
   const inside = relative(PROJECT, target);
   if (!inside.startsWith("..") && !isAbsolute(inside))
     throw new Error("Keep the private key outside the project folder");
   if (existsSync(target)) throw new Error("That file already exists, and a key is never replaced");
+  console.log(`The private key goes to ${target}. What you type does not show.`);
   const passphrase = await ask("Passphrase (12 characters or more): ");
   if (passphrase.length < MIN_PASSPHRASE) throw new Error("The passphrase is too short");
   if ((await ask("Again: ")) !== passphrase) throw new Error("They are not the same");
@@ -94,9 +104,9 @@ async function signFolder(file: string, folder: string): Promise<void> {
 
 const [command, file, folder] = process.argv.slice(2);
 try {
-  if (command === "new" && file) await makeKey(file);
+  if (command === "new") await makeKey(file ?? freeName());
   else if (command === "sign" && file && folder) await signFolder(file, folder);
-  else throw new Error("Usage: release:key -- <file>, or release:sign -- <file> <folder>");
+  else throw new Error("Usage: release:key, or release:sign -- <file> <folder>");
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;

@@ -6,7 +6,7 @@ Steps for the owner. The workflow `.github/workflows/release.yml` builds the fil
 
 ## One time: the keys
 
-1. Make two key pairs. Run `npm run release:key -- "<path>"` twice, with two different paths. The path must be outside the project folder, or the script refuses. Type a passphrase of 12 characters or more, twice. The script never shows the passphrase.
+1. Make two key pairs. Run `npm run release:key` twice. It writes `hexed-key-1.pem` and `hexed-key-2.pem` in your user folder. To choose another place, run `npm run release:key -- "<path>"`. The path must be outside the project folder, or the script refuses. Type a passphrase of 12 characters or more, twice. The script never shows the passphrase.
 2. Each run prints a public key line. Keep the private file offline, for example on an encrypted disk, and keep a copy in a second safe place. Never put it in the repository, in a cloud folder that syncs with the project, or in a chat.
 3. Paste both public key lines into `RELEASE_KEYS` in `src/main/updateKeys.ts`. One is in use, and one is the spare. Commit that change before the next tag. `release:sign` refuses a key that is not in this list.
 
