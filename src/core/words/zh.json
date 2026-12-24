@@ -703,5 +703,7 @@
   "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.": "它会使用你的 Steam 账号编号向 deadlock-api.com 请求统计数据，并向 GitHub 查询新版本。作者不会获得任何东西。",
   "Make these changes": "应用这些更改",
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "已全部撤销，只保留了 gameinfo.gi 中加载 addons 文件夹的那一行：你的其他模组需要它。",
-  "The statistics service does not share this player.": "统计服务不共享这名玩家的数据。"
+  "The statistics service does not share this player.": "统计服务不共享这名玩家的数据。",
+  "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "出装未能写入 Deadlock。Hexed 会继续尝试。如果一直这样，请查找 Hexed 的新版本。",
+  "Hexed tries again in a minute.": "Hexed 将在一分钟后重试。"
 }

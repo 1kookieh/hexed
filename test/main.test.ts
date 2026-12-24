@@ -260,6 +260,20 @@ test("a failing calculation waits between attempts", async () => {
   expect(state.match.error).toBe("no network");
 });
 
+test("a build file that Hexed cannot read is told, tried again, and installs when it is readable", async () => {
+  await launch();
+  await writeFile(buildCacheFile(place), "a format of the future");
+  await orchestrator.enableInstall();
+  await rounds(200);
+  expect(state.install).toBe("failed");
+  expect(await readFile(buildCacheFile(place), "utf8")).toBe("a format of the future");
+  await writeFile(buildCacheFile(place), encodeKv3({ ...kv3(), compression: 2 }));
+  await rounds(200);
+  expect(state.install).toBe("installed");
+  expect(await names()).toHaveLength(18);
+  expect(decodeKv3(await readFile(buildCacheFile(place))).compression).toBe(2);
+});
+
 test("installs only after it was allowed and the game closed, then follows the cloud rule", async () => {
   await launch();
   await rounds(60);

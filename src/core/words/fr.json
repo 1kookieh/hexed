@@ -767,5 +767,7 @@
   "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.": "Il demande à deadlock-api.com les statistiques, avec ton numéro de compte Steam, et à GitHub les nouvelles versions. Son auteur ne reçoit rien.",
   "Make these changes": "Appliquer ces modifications",
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Tout est défait, sauf la ligne de gameinfo.gi qui charge le dossier addons : vos autres mods en ont besoin.",
-  "The statistics service does not share this player.": "Le service de statistiques ne partage pas ce joueur."
+  "The statistics service does not share this player.": "Le service de statistiques ne partage pas ce joueur.",
+  "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Les builds ne sont pas entrés dans Deadlock. Hexed continue d'essayer. Si cela persiste, cherchez une nouvelle version de Hexed.",
+  "Hexed tries again in a minute.": "Hexed réessaie dans une minute."
 }

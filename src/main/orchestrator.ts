@@ -51,7 +51,7 @@ import { type BasesFile, type History, type MatchRecord, mergeBases, type Settin
 import { t as say } from "../core/text.ts";
 
 /** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
-export type InstallStatus = "off" | "pending" | "waiting-game" | "installed" | "missing-file" | "conflict";
+export type InstallStatus = "off" | "pending" | "waiting-game" | "installed" | "missing-file" | "conflict" | "failed";
 
 /** Everything the screens are drawn from. src/main/screen.ts turns it into texts and images. */
 export interface CoreState {
@@ -208,12 +208,15 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   const jobs = new Map<string, Promise<void>>();
   const waitUntil = new Map<string, number>();
+  /** The last failure of each job: one that repeats every minute is worth one line. */
+  const failures = new Map<string, string>();
   function start(name: string, retryMs: number, work: () => Promise<void>): void {
     if (stopping || jobs.has(name) || now() < (waitUntil.get(name) ?? 0)) return;
     const job = work()
       .catch((error: unknown) => {
         waitUntil.set(name, now() + retryMs);
-        deps.log(`${name}: ${messageOf(error)}`);
+        if (failures.get(name) !== messageOf(error)) deps.log(`${name}: ${messageOf(error)}`);
+        failures.set(name, messageOf(error));
       })
       .finally(() => {
         jobs.delete(name);
@@ -680,7 +683,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
             try {
               await install(place, list, current);
             } catch (error) {
-              installDue = true;
+              setInstall("failed", true);
               throw error;
             }
           }),

@@ -91,6 +91,15 @@ function notices(core: CoreState, settings: Settings): Notice[] {
       text: t("Deadlock has not created its build file yet. Open the game, save any build, and close it."),
     });
   }
+  if (core.install === "failed") {
+    list.push({
+      id: "install-failed",
+      tone: "warning",
+      text: t(
+        "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.",
+      ),
+    });
+  }
   if (settings.modWanted && core.gameRunning && core.modVersion === null && isActive(core.match)) {
     list.push({
       id: "mod-silent",
@@ -109,6 +118,7 @@ function setupSteps(core: CoreState, settings: Settings): SetupStep[] {
     if (core.install === "waiting-game") {
       return { ...step, state: "waiting", text: t("The builds install when Deadlock closes.") };
     }
+    if (core.install === "failed") return { ...step, state: "waiting", text: t("Hexed tries again in a minute.") };
     if (core.install === "pending") {
       const { updating } = core;
       const text = updating ? t("Calculating: {done} of {total} heroes.", updating) : t("Preparing the builds.");
@@ -125,6 +135,7 @@ const BASE: Record<CoreState["install"], HeroRow["base"]> = {
   off: "off",
   conflict: "off",
   "missing-file": "off",
+  failed: "off",
 };
 
 /** The reason in the file is the one of the API, for the log. */

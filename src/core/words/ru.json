@@ -799,5 +799,7 @@
   "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.": "Он запрашивает у deadlock-api.com статистику, передавая номер вашего аккаунта Steam, а у GitHub — новые версии. Автор ничего не получает.",
   "Make these changes": "Внести эти изменения",
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Всё отменено, кроме строки в gameinfo.gi, которая загружает папку addons: она нужна другим модам.",
-  "The statistics service does not share this player.": "Сервис статистики не показывает этого игрока."
+  "The statistics service does not share this player.": "Сервис статистики не показывает этого игрока.",
+  "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Билды не попали в Deadlock. Hexed продолжает попытки. Если это не пройдёт, поищите новую версию Hexed.",
+  "Hexed tries again in a minute.": "Hexed попробует снова через минуту."
 }
