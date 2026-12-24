@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="178" height="56" viewBox="0 0 178 56" role="img" aria-label="What's new, Changes in 1.4.0">
+<svg xmlns="http://www.w3.org/2000/svg" width="178" height="56" viewBox="0 0 178 56" role="img" aria-label="What's new, Changes in 1.5.0">
   <rect width="178" height="56" rx="16" fill="#26232f"/>
   <svg x="17" y="14" color="#b66dff" width="28" height="28" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M24 5L31 17L17 17ZM3 17L17 17L24 45Z" opacity="1"></path><path d="M13 5L24 5L17 17L3 17ZM17 17L24 17L24 45Z" opacity="0.74"></path><path d="M24 5L35 5L45 17L31 17ZM24 17L31 17L24 45Z" opacity="0.52"></path><path d="M31 17L45 17L24 45Z" opacity="0.34"></path><path d="M24 8.5L28.6 17L24 33L19.4 17Z" fill="#fff"></path></svg>
   <g fill="#fff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
     <text x="58" y="26" font-size="17" font-weight="700">What's new</text>
-    <text x="58" y="43" font-size="12" opacity=".78">Changes in 1.4.0</text>
+    <text x="58" y="43" font-size="12" opacity=".78">Changes in 1.5.0</text>
   </g>
 </svg>

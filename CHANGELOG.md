@@ -2,6 +2,15 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## 1.5.0 - 2026-12-24
+
+- Tier lists from S to F, inside Heroes and Items. Look at the items of all heroes or of one.
+- Broker: what players take from him during the Christmas event, for each hero, tier and rank, with the win rate and a grade. It is on the page of each hero, in the match, and in Items.
+- In the game, the mod writes the grade, the share of the picks and the win rate under each item that the Broker offers you. The labels go away with his window. Not tested in a live match yet.
+- Match builds: an item no longer enters only because every item of its price sells more against a hero.
+- A new rank for the builds waits for the next daily update, so looking at some ranks no longer reads every hero again.
+- After a crash the page opens again every time, not only the first one.
+
 ## 1.4.0 - 2026-12-24
 
 - Settings: every switch moves and saves at the click. Before, it could take 2 seconds, and a second click in that time was lost.

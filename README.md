@@ -3,14 +3,15 @@
 <p align="center"><img src="docs/images/cover.webp" alt="Hexed. Deadlock builds that know who you are up against"></p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.4.0/Hexed-1.4.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.4.0/Hexed-1.4.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.5.0/Hexed-1.5.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.5.0/Hexed-1.5.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
   <a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new" height="56"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.4.0"></a>
+  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.5.0"></a>
   <a href="#install"><img src="docs/images/readme/windows.svg" alt="Windows 10 and 11"></a>
+  <a href="https://github.com/1kookieh/hexed/actions/workflows/check.yml"><img src="https://github.com/1kookieh/hexed/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks" height="28"></a>
   <a href="LICENSE"><img src="docs/images/readme/license.svg" alt="License GPL-3.0"></a>
   <a href="https://deadlock-api.com"><img src="docs/images/readme/data.svg" alt="Data from deadlock-api"></a>
   <br>
@@ -39,7 +40,7 @@ Hexed keeps a good build for every Deadlock hero in your **My Builds** tab. When
     <td width="33%" valign="top"><img src="docs/images/readme/icon-items.svg" alt="" height="48"><br><b>Ready for auto-buy</b><br>Items in buying order, imbues with their ability, ability points, and what to sell.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/readme/icon-planner.svg" alt="" height="48"><br><b>Planner</b><br>Try any hero against any team before you queue.</td>
+    <td width="33%" valign="top"><img src="docs/images/readme/icon-planner.svg" alt="" height="48"><br><b>Planner and tier lists</b><br>Try any hero against any team before you queue, and see heroes and items from S to F.</td>
     <td width="33%" valign="top"><img src="docs/images/readme/icon-lobby.svg" alt="" height="48"><br><b>Lobby</b><br>Rank, hero and friends of the 12 players.</td>
     <td width="33%" valign="top"><img src="docs/images/readme/icon-person.svg" alt="" height="48"><br><b>Players</b><br>Your statistics by season, mode and hero. Search any other player by name.</td>
   </tr>
@@ -47,11 +48,11 @@ Hexed keeps a good build for every Deadlock hero in your **My Builds** tab. When
 
 ## A match with Hexed
 
-You pick Calico. The other team has Mirage and Silver in your lane, then Haze, McGinnis, Venator and Kelvin. That is a lot of bullets, so by the time you open the shop the spirit build has five changes:
+You pick Seven. The other team has Vindicta and Infernus in your lane, then Lash, Venator, Drifter and Graves. By the time you open the shop, the build has five changes:
 
-<p align="center"><img src="docs/images/match.webp" alt="Calico against six enemies, with five items changed for this team"></p>
+<p align="center"><img src="docs/images/match.webp" alt="Seven against six enemies, with five items changed for this team"></p>
 
-Battle Vest goes into the lane. In the late game, Bullet Resilience takes the place of Spirit Resilience, which does little against this team, and Juggernaut comes on top. Metal Skin and Plated Armor wait in Hyper Late in case the match gets there. The gun build of Calico gets its own four changes. After that the build stays still until the match ends, so nothing moves while you are shopping.
+Trophy Collector goes into the lane. Dispel Magic and Counterspell come in the mid game, for Infernus, Drifter and the ultimate of Lash. Plated Armor and Bullet Resilience open Hyper Late, in case the match gets there. After that the build stays still until the match ends, so nothing moves while you are shopping.
 
 ## How Hexed picks items for your match
 
@@ -61,13 +62,15 @@ Say that players buy Metal Skin in 2 of every 100 matches, but in 4 of every 100
 
 This is what came out for the match above:
 
-| Item              | Against this team    | What Hexed did             |
-| ----------------- | -------------------- | -------------------------- |
-| Metal Skin        | bought 2.0x as often | added to Hyper Late        |
-| Plated Armor      | 1.9x                 | added to Hyper Late        |
-| Bullet Resilience | 1.7x                 | replaced Spirit Resilience |
-| Juggernaut        | 1.6x                 | added to the late game     |
-| Battle Vest       | 1.2x                 | added to the lane          |
+| Item              | Against this team    | What Hexed did        |
+| ----------------- | -------------------- | --------------------- |
+| Dispel Magic      | bought 1.9x as often | added to the mid game |
+| Plated Armor      | 1.6x                 | added to Hyper Late   |
+| Counterspell      | 1.4x                 | added to the mid game |
+| Trophy Collector  | 1.3x                 | added to the lane     |
+| Bullet Resilience | 1.3x                 | added to Hyper Late   |
+
+Against some heroes every expensive item sells more, only because those matches last longer. Hexed takes that part off, so an item has to stand out from the others of its price.
 
 An item needs about 1.2x to get in, and a match changes at most six. Then it has to fit:
 
@@ -78,15 +81,15 @@ An item needs about 1.2x to get in, and a match changes at most six. Then it has
 
 New items go where you can pay for them, in the middle of the phase and not in a pile at the end. In the lane, the two heroes in front of you count double when the items are ranked.
 
-On 352 enemy teams, drawn the way heroes show up in real matches, 93% changed the build, with about three items for each team. For the rest the base was already right, and the app tells you so.
+On 192 random enemy teams for eight popular heroes, that made about three changes per team. When the base is already right, the app tells you so.
 
 These numbers show what good players buy. They do not prove that an item wins games. The formulas and every threshold are in [docs/CALCULATION.md](docs/CALCULATION.md).
 
 ## How a build is made
 
-Every hero has a base build, and a hero that people play in two ways, such as Calico with spirit or with guns, has two. Hexed makes them again every day at 04:00, or when you open it later that day.
+Every hero has a base build, and a hero that people play in two ways, such as Lash with spirit or with guns, has two. Hexed makes them again every day at 04:00, or when you open it later that day.
 
-<p align="center"><img src="docs/images/build.webp" alt="The whole spirit build of Calico, from the lane to Hyper Late"></p>
+<p align="center"><img src="docs/images/build.webp" alt="The whole gun build of Haze, from the lane to Hyper Late"></p>
 
 1. Find the people who know the hero. Up to 500 players at Oracle or above, or the rank you choose, with at least 20 matches on the hero in the last 30 days.
 2. Choose a starting build. Hexed takes the published builds that those players use the most, and leaves out the ones that clearly win less. Of the others, it picks the one closest to what those players buy since the last patch, because many builds were written before it.
@@ -97,6 +100,18 @@ Every hero has a base build, and a hero that people play in two ways, such as Ca
 Matches count from the last big balance patch, so an item that was nerfed does not live off its old numbers. If a hero has too few matches since then, Hexed looks one rank lower before it looks at older matches. The app always shows the rank, the dates and the number of matches.
 
 ## Around the app
+
+### Tier lists
+
+Heroes and items from S to F. Heroes count their win rate and how many people play them. Items count what one purchase adds to the chance to win, against the others of the same price, for all heroes or for the one you play.
+
+<p align="center"><img src="docs/images/tiers.webp" alt="The tier list of the heroes, with Seven, Lash, Dynamo and Baba in S"></p>
+
+### The Broker
+
+During the Christmas event, until January 12, he offers three items at random and you keep one. Hexed shows what players take with your hero in each tier, how often they win, and a grade, for any rank. With the shop mod, the grade, the picks and the win rate are also under each item in his window. That part was not seen in a live match yet.
+
+<p align="center"><img src="docs/images/broker.webp" alt="Most picked Broker items for Haze in each tier, with win rate and grade"></p>
 
 ### Planner
 
@@ -133,13 +148,18 @@ Player names in these pictures are made up.
 
 ## Install
 
-Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/latest):
+What you need:
+
+- Windows 10 or 11, and Deadlock on Steam.
+- **Deadlock Mod Manager**, for the shop mod: [site](https://deadlockmods.app) | [download](https://deadlockmods.app/download) | [repository](https://github.com/deadlock-mod-manager/deadlock-mod-manager). It is free and open source. Open it once before Hexed, so that the game is ready for mods. Without the shop mod, Hexed works without it too.
+
+Then get a file from the [latest release](https://github.com/1kookieh/hexed/releases/latest):
 
 | File                       |                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| `Hexed-1.4.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
-| `Hexed-1.4.0-portable.exe` | A single file that runs from anywhere.                                        |
-| `Hexed-1.4.0.zip`          | The same app in a folder.                                                     |
+| `Hexed-1.5.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
+| `Hexed-1.5.0-portable.exe` | A single file that runs from anywhere.                                        |
+| `Hexed-1.5.0.zip`          | The same app in a folder.                                                     |
 
 Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds the game by itself, puts the builds in your account and adds a small shop mod. Then play as usual.
 
