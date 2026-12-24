@@ -167,14 +167,13 @@
   }
   const fire = (event, id) => $.DispatchEvent(event, inStore(id) || store());
 
+  const plain = (label) =>
+    String((label && label.text) || "")
+      .replace(/<[^>]*>/g, "")
+      .trim();
   function textOf(panel, className) {
     const labels = panel ? panel.FindChildrenWithClassTraverse(className) : [];
-    const label = labels.find(({ text }) => text);
-    return label
-      ? String(label.text)
-          .replace(/<[^>]*>/g, "")
-          .trim()
-      : "";
+    return plain(labels.find(({ text }) => text));
   }
   const selected = () => textOf(inStore("SelectedBuildOuter"), "SelectedBuildName");
 
@@ -448,19 +447,20 @@
   }
 
   /**
-   * Grade and share of the picks under each item that the Broker offers. The labels live inside his cards, so they go
-   * away with the window. They only repeat what the app shows, and nothing here touches the choice.
+   * Grade and share of the picks under each item that the Broker offers, on the screen that Street Brawl also uses. The
+   * labels live inside the cards, so they go away with them. They only repeat what the app shows, and nothing here
+   * touches the choice.
    */
   function markOffers() {
     if (!LABELS) return;
-    const host = hudPanel("PopupManager");
-    const cards = host ? host.FindChildrenWithClassTraverse("buttonToCorrupt").filter((card) => card.visible) : [];
+    const host = hudPanel("ItemDraft");
+    const cards = host ? host.FindChildrenWithClassTraverse("DraftOption").filter((card) => card.visible) : [];
     if (cards.length === 0) return;
     const marks = LABELS.marks[localHero()];
     if (!marks) sayBroker("without a known hero");
     let marked = 0;
     for (const card of cards) {
-      const name = textOf(card, "modName");
+      const name = plain(card.FindChildTraverse("ItemName"));
       const mark = marks && marks[LABELS.items[fold(name)]];
       let tag = card.FindChildTraverse("HexedOffer");
       if (!mark) {
@@ -470,12 +470,11 @@
       marked += 1;
       if (!tag) tag = createTag(card);
       const [grade, percent, percentWon] = mark;
-      const [letter, numbers] = children(tag);
-      const [share, won] = children(numbers);
+      const [badge, share, won] = children(tag);
       const color = heat(positionOf(marks, percent));
-      letter.text = grade;
-      letter.visible = grade !== "";
-      letter.style.color = color;
+      children(badge)[0].text = grade;
+      badge.visible = grade !== "";
+      badge.style.backgroundColor = color;
       share.text = `${percent < 1 ? "<1" : percent}%`;
       share.style.color = color;
       won.visible = percentWon !== null;
@@ -485,33 +484,36 @@
     if (marks) sayBroker(`cards=${cards.length} marked=${marked}`);
   }
   /**
-   * The tag goes right after the icon of the card (its ModView, the name is drawn over the bottom of the icon), so it
-   * stays under the name and centered in the card. Without the icon it stays at the end of the card.
+   * A dark, see-through pill with the grade in a round badge, in the font that the game uses for the name above it. The
+   * parts of a card, 400 px high, lie on top of each other, and the name ends at 300 px.
    */
   function createTag(card) {
-    const tag = $.CreatePanel("Panel", card, "HexedOffer");
-    tag.hittest = false;
-    Object.assign(tag.style, { flowChildren: "right", horizontalAlign: "center", marginTop: "4px" });
-    const text = (parent, size, color) => {
-      const label = $.CreatePanel("Label", parent, "");
-      label.hittest = false;
-      Object.assign(label.style, {
-        fontSize: size,
-        color,
-        fontWeight: "bold",
-        verticalAlign: "middle",
-        textShadow: "0px 0px 4px 2.0 #000000",
-      });
-      return label;
+    const add = (type, parent, id, style) => {
+      const panel = $.CreatePanel(type, parent, id);
+      panel.hittest = false;
+      Object.assign(panel.style, style);
+      return panel;
     };
-    text(tag, "34px", "#ffffff").style.marginRight = "4px";
-    const numbers = $.CreatePanel("Panel", tag, "");
-    numbers.hittest = false;
-    Object.assign(numbers.style, { flowChildren: "down", verticalAlign: "middle" });
-    text(numbers, "16px", "#ffffff");
-    text(numbers, "13px", "#f3ead9").style.textShadow = "0px 0px 3px 2.0 #000000";
-    const icon = children(card).find((panel) => panel.id === "ModView");
-    if (icon) card.MoveChildAfter(tag, icon);
+    const text = (parent, size, style) =>
+      add("Label", parent, "", { fontFamily: "VALVEOracle", fontSize: size, verticalAlign: "middle", ...style });
+    const tag = add("Panel", card, "HexedOffer", {
+      flowChildren: "right",
+      horizontalAlign: "center",
+      marginTop: "298px",
+      padding: "5px 16px 5px 5px",
+      backgroundColor: "#141518d9",
+      border: "1px solid #ffffff2e",
+      borderRadius: "21px",
+    });
+    const badge = add("Panel", tag, "", {
+      width: "30px",
+      height: "30px",
+      borderRadius: "15px",
+      verticalAlign: "middle",
+    });
+    text(badge, "22px", { color: "#141518", fontWeight: "bold", horizontalAlign: "center" });
+    text(tag, "22px", { fontWeight: "bold", marginLeft: "10px" });
+    text(tag, "18px", { fontWeight: "semi-bold", marginLeft: "10px", color: "#c9c6bd" });
     return tag;
   }
 

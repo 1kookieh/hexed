@@ -43,10 +43,6 @@ class Panel {
   BHasClass = (name: string): boolean => this.classes.has(name);
   GetAttributeString = (key: string, other: string): string => this.attributes.get(key) ?? other;
   SetAttributeString = (key: string, value: string): unknown => this.attributes.set(key, value);
-  MoveChildAfter = (child: Panel, sibling: Panel): void => {
-    this.children = this.children.filter((panel) => panel !== child);
-    this.children.splice(this.children.indexOf(sibling) + 1, 0, child);
-  };
   DeleteAsync = (): void => {
     if (this.parent) this.parent.children = this.parent.children.filter((panel) => panel !== this);
   };
@@ -105,8 +101,8 @@ function game(
     list,
   );
   const shop = new Panel("Shop").add(store);
-  const popups = new Panel("PopupManager");
-  new Panel("Hud").add(clock, top, shop, queue, popups);
+  const draftScreen = new Panel("ItemDraft");
+  new Panel("Hud").add(draftScreen, clock, top, shop, queue);
 
   let draft: string | null = null;
   const events: Record<string, (panel: Panel) => void> = {
@@ -174,7 +170,7 @@ function game(
     selectedName: () => selected.text,
     queue,
     clock,
-    popups,
+    draftScreen,
     events: (): LogEvent[] => lines.flatMap((line) => parseLogLine(line) ?? []),
     openShop: (on: boolean) => (on ? shop.classes.add("gShopOpen") : shop.classes.delete("gShopOpen")),
     copy: (text: string) => (clipboard = text),
@@ -362,8 +358,15 @@ test("a build of the player that could not be selected again comes back a moment
   expect(hud.queue.GetChildCount()).toBe(0);
 });
 
+/** A card as in citadel_item_draft_option.vxml of the game. */
 const offer = (name: string): Panel =>
-  new Panel("", "buttonToCorrupt").add(new Panel("ModView").add(label(name, "modName")));
+  new Panel("DraftOption1", "DraftOption").add(
+    new Panel("IconContainer"),
+    Object.assign(new Panel("ItemName", "", "Label"), { text: name }),
+    Object.assign(new Panel("RareIndicator", "", "Label"), { text: "Rare" }),
+  );
+const rename = (card: Panel, text: string): unknown =>
+  Object.assign(card.FindChildTraverse("ItemName") ?? {}, { text });
 const tagOf = (card: Panel): string[] | null => {
   const tag = card.FindChildTraverse("HexedOffer");
   return tag?.visible ? tag.all().flatMap(({ visible, text }) => (visible && text ? [text] : [])) : null;
@@ -373,48 +376,48 @@ test("the cards of the Broker get the grade, the picks and the wins, and lose th
   const hud = game({ labels: true });
   hud.run(2);
   const cards = [offer("{s:mod_name}"), offer("Yule Log"), offer("Something new")] as const;
-  hud.popups.add(new Panel("Broker").add(...cards));
+  hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(1);
   // The name of the first card is not there yet.
   expect(cards.map(tagOf)).toEqual([null, ["<1%"], null]);
-  Object.assign(cards[0].FindChildrenWithClassTraverse("modName")[0] ?? {}, { text: "DIA DE NEVE" });
+  rename(cards[0], "DIA DE NEVE");
   hud.run(5);
   expect(cards.map(tagOf)).toEqual([["S", "12%", "56% won"], ["<1%"], null]);
   expect(cards[0].all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
   // The same card can come back with another item.
-  Object.assign(cards[0].FindChildrenWithClassTraverse("modName")[0] ?? {}, { text: "Something new" });
+  rename(cards[0], "Something new");
   hud.run(1);
   expect(tagOf(cards[0])).toBeNull();
-  hud.popups.children = [];
+  hud.draftScreen.children = [];
   hud.run(5);
   expect(hud.lines.filter((line) => line.includes("broker"))).toHaveLength(3);
   expect(hud.lines.join()).not.toContain("error");
   expect(hud.fired).toEqual([]);
 });
 
-test("the tag of a card sits right after its icon, or at the end of the card without one", () => {
+test("the tag of a card is drawn under the name of the item, over the other parts, and takes no clicks", () => {
   const hud = game({ labels: true });
   hud.run(2);
-  const priced = offer("Ember");
-  priced.add(new Panel("CorruptCostRow"));
-  const bare = new Panel("", "buttonToCorrupt").add(label("Ember", "modName"));
-  hud.popups.add(new Panel("Broker").add(priced, bare));
-  hud.run(5);
-  expect(priced.children.map(({ id }) => id)).toEqual(["ModView", "HexedOffer", "CorruptCostRow"]);
-  expect(tagOf(bare)).toEqual(["A", "40%", "52% won"]);
-  expect(bare.children.at(-1)?.id).toBe("HexedOffer");
-  expect(priced.FindChildTraverse("HexedOffer")?.style.horizontalAlign).toBe("center");
+  const card = offer("Ember");
+  hud.draftScreen.add(new Panel("OptionsContainer").add(card));
+  hud.run(1);
+  const tag = card.children.at(-1);
+  expect(tag?.id).toBe("HexedOffer");
+  // The name starts at 245 px and is at most 55 px high.
+  expect(Number.parseInt(tag?.style.marginTop ?? "", 10)).toBeGreaterThanOrEqual(295);
+  expect(tag?.style.horizontalAlign).toBe("center");
+  expect([tag, ...(tag?.all() ?? [])].every((panel) => panel?.hittest === false)).toBe(true);
 });
 
-test("the letter and the share take the color of their pick rate: red lowest, amber middle, green highest", () => {
+test("the badge and the share take the color of their pick rate: red lowest, amber middle, green highest", () => {
   const hud = game({ labels: true });
   hud.run(2);
   const cards = [offer("Yule Log"), offer("Snow Day"), offer("Ember")] as const;
-  hud.popups.add(new Panel("Broker").add(...cards));
+  hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(5);
   const colors = cards.map((card) => {
-    const [letter, numbers] = card.FindChildTraverse("HexedOffer")?.children ?? [];
-    return [letter?.style.color, numbers?.children[0]?.style.color];
+    const [badge, share] = card.FindChildTraverse("HexedOffer")?.children ?? [];
+    return [badge?.style.backgroundColor, share?.style.color];
   });
   expect(colors).toEqual([
     ["#ff4b3e", "#ff4b3e"],
@@ -427,12 +430,12 @@ test("a window closed and opened again keeps one tag per card", () => {
   const hud = game({ labels: true });
   hud.run(2);
   const card = offer("Snow Day");
-  const broker = new Panel("Broker").add(card);
-  hud.popups.add(broker);
+  const broker = new Panel("OptionsContainer").add(card);
+  hud.draftScreen.add(broker);
   hud.run(5);
-  hud.popups.children = [];
+  hud.draftScreen.children = [];
   hud.run(3);
-  hud.popups.add(broker);
+  hud.draftScreen.add(broker);
   hud.run(5);
   expect(card.all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
   expect(tagOf(card)).toEqual(["S", "12%", "56% won"]);
@@ -442,7 +445,7 @@ test("without labels, or with a hero that they do not have, the window of the Br
   for (const options of [{}, { labels: true, hero: 77 }]) {
     const hud = game(options);
     const card = offer("Snow Day");
-    hud.popups.add(card);
+    hud.draftScreen.add(card);
     hud.run(5);
     expect(tagOf(card)).toBeNull();
     expect(hud.lines.join()).not.toContain("error");

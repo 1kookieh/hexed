@@ -37,9 +37,11 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 |---|---|---|---|
 | P1 | `CMsgGCToClientPartyEvent: { party_id event initiator_account_id }` with `k_eJoinedParty` and the local account, and `k_eLeftParty` with another account. These are the two lines the local log of 2026-12-23 has | local `console.log`, copy, 2026-12-23 | confirmed: one of each in that log |
 | P2 | `k_ePlayerKicked` with `target_account_id`: the kicked account is the one that leaves. The parser reads it that way | app code (`src/core/logParser.ts`) | to confirm in game |
-| P3 | A friend who joins the party after the local account gives a `k_eJoinedParty` line | no such line was observed | not confirmed: not observed, 2026-12-24 |
+| P3 | A friend who joins the party after the local account gives a `k_eJoinedParty` line. After accepting an invitation, the log only has the line of the local account, with no account of the others | real `console.log` of 2026-12-24 for the invitation | first part not observed; second part confirmed |
 | P4 | `[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:...>)` closes the party | app code (`src/core/logParser.ts`) | to confirm in game |
 | P5 | The party panel of the interface (`citadel_party.xml`) has no account ID. The players who were already in the party when the local account joins are not written by the game | game files, checked 2026-12-24 | confirmed in the game files; the log behaviour was not seen beyond P1 |
+| P6 | The picture of a party member is a `CitadelAvatarImage`, which only has `SetAccountID`: a script cannot read the account back. deadlock-api has no query for a party. Steam serves pictures of at most 184 px | game files and `client.dll`, API specification, 2026-12-24 | confirmed |
+| P7 | In a real match, the import of the mod ended with `done ok` for the first and the second build, and the live roster gave the 12 players in 2.3 s after one timeout | `console.log` and history of the owner, 2026-12-24 | confirmed |
 
 ## Steam
 | ID | Fact | Source | Status |
@@ -95,7 +97,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M8 | `gameinfo.gi` without a `Mod` or `Write` key uses the first `Game` path for it. With an addons folder first, Deadlock stops at the start with "Unable to read default keybinding configuration (user_keys_default)". The file of Valve has neither key since the update of 2026-09-29 | rules 3 and 4 in the comment of `gameinfo.gi`; Slush97/grimoire, pull request 415 (a report from a player, and the fix); deadlock-mod-manager and the community guides add the four lines | confirmed in the sources; not tested in the game |
 | M9 | The page of the shop that Hexed replaces has the same checksum in the game of 2026-12-24 (server version 6956) | real game files, read only | confirmed, 2026-12-24 |
 | M10 | At the start the game reads `cached_hero_builds.kv3` and writes it back at once. With no change by the player, the file stays the same, byte for byte, also after the game closes | real game opened to its title screen, 2026-12-24 | confirmed for that case |
-| M11 | The window of the Broker is `popups/popup_christmas_broker` inside `PopupManager`, in the same HUD as the scoreboard. Its cards have the class `buttonToCorrupt`, with the name of the item in a label of class `modName` | game files of 2026-12-24 (version 6956), read only; SteamDatabase/GameTracking-Deadlock | layout confirmed; what a script can read from it is to confirm in game |
+| M11 | The Broker offers his items on `CitadelItemDraftPanel`, `id="ItemDraft"` in `hud.vxml`, next to `TopBar`. Each card is a `CitadelItemDraftOption` with the class `DraftOption`, the ID `DraftOption1` to `DraftOption3` and the name in the label `ItemName`. `popup_christmas_broker` is in the package, but nothing opens it | screenshot of a real match, layouts and `client.dll` of 2026-12-24, read only | confirmed on screen and in the files; that a script reads the name is to confirm in game |
 | M12 | The names of the event items are in `resource/localization/citadel_christmas_items`, in every language of the game | game files of 2026-12-24, read only | confirmed |
 
 ## Updates

@@ -21,11 +21,12 @@ Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.
 
 ## Broker labels
-During an event, the script writes a grade from S to F and the share of the picks in the middle of each card that the Broker offers, right under the icon, with the win rate as a smaller line below. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
+During an event, the script writes a grade from S to F, the share of the picks and the win rate under the name of each item that the Broker offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
 
-- The tag is placed right after the icon of the card (`ModView`, the name is drawn over the bottom of the icon) and centered. Without that icon it goes at the end of the card.
+- The Broker uses the screen of the Street Brawl draft: the panel `ItemDraft` of `hud.vxml`, with one card of class `DraftOption` per item and the name in `ItemName`. Until 1.6.0 the script looked in `popup_christmas_broker`, which the game does not open, so no label ever showed up (seen in a real match on 2026-12-24).
+- The parts of a card lie on top of each other. The card is 400 px high and the name ends at 300 px, so the tag starts at 298 px, centered: a dark, see-through pill with the grade in a round badge, the pick rate and the win rate, in the font of the item names (`VALVEOracle`).
 - The colour of the grade and of the share goes from red (`#ff4b3e`) for the lowest pick rate of the hero's marks, through amber (`#ffc83d`), to green (`#4be06a`) for the highest. The position is the share of the other marks of the hero with a lower pick rate, so the highest one reaches green; a single mark is green.
-- Tested with a fake Panorama in `test/modScript.test.ts` only. Not tested in a live match.
+- The new place is tested with a fake Panorama in `test/modScript.test.ts` and drawn over a real screenshot. Not tested in a live match yet.
 
 - The grades are inside the script. `loadMarks` makes them from the daily numbers, for every hero, at the rank of the builds, and a tier with fewer than 400 picks of the hero uses the next lower rank. The app keeps them in `broker.json` and makes the package again when they change. A new package only goes in with the game closed.
 - The hero is the one of the player's own card on the top scoreboard, and the item is found by its name, in any language of the game.
