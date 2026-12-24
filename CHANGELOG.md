@@ -2,6 +2,11 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## 1.5.1 - 2026-12-24
+
+- The builds go into the game again. The Deadlock patch of December 24 stores the saved builds in another format. Hexed could not read it, and the heroes stayed on "Installing" forever.
+- When the builds cannot go in, Hexed says so and keeps trying.
+
 ## 1.5.0 - 2026-12-24
 
 - Tier lists from S to F, inside Heroes and Items. Look at the items of all heroes or of one.

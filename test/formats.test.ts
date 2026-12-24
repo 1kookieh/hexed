@@ -189,6 +189,18 @@ test("KV3 keeps every type, flag and order", () => {
   expect(decodeKv3(encodeKv3(everything))).toEqual(everything);
 });
 
+test("a KV3 file with Zstandard goes back with Zstandard", () => {
+  // What the game writes since the patch of 2026-12-24: each buffer is one frame, and there are no sizes of frames.
+  const document = { ...everything, compression: 2 };
+  const file = encodeKv3(document);
+  expect(decodeKv3(file)).toEqual(document);
+  expect([file.readUInt32LE(20), file.readUInt32LE(24), file.readUInt32LE(68)]).toEqual([2, 0, 0]);
+  expect(file.readUInt32LE(120)).toBe(0xfd2fb528);
+  // The total of the packed bytes is everything between the header and the last mark.
+  expect(file.readUInt32LE(52)).toBe(file.length - 124);
+  expect(() => decodeKv3(file.subarray(0, -1))).toThrow();
+});
+
 test("damaged or unknown KV3 files are refused, never half read", () => {
   const file = encodeKv3(everything);
   expect(() => decodeKv3(Buffer.concat([file, Buffer.from([0])]))).toThrow("unread");
