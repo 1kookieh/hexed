@@ -746,5 +746,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Die Note und die Auswahlrate unter jedem Item, das er anbietet, von Rot bis Grün. Eine Änderung gilt, sobald Deadlock geschlossen ist.",
   "Based on {count} published builds, starting with {id}.": "Basiert auf {count} veröffentlichten Builds, ausgehend von {id}.",
   "Based on {count} published builds, starting with \"{name}\".": "Basiert auf {count} veröffentlichten Builds, ausgehend von „{name}“.",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Nur für Helden ohne gewählten Build. Ein Build, den du gewählt hast, bleibt immer. Ist es eine Basis von Hexed, nutzt das Match ihre Version für das gegnerische Team."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Nur für Helden ohne gewählten Build. Ein Build, den du gewählt hast, bleibt immer. Ist es eine Basis von Hexed, nutzt das Match ihre Version für das gegnerische Team.",
+  "Scoreboard": "Punktestand",
+  "Hexed build": "Hexed-Build",
+  "Parts of the match": "Teile des Matches",
+  "{kills} kills, {souls} souls": "{kills} Kills, {souls} Seelen",
+  "What {name} bought": "Was {name} gekauft hat",
+  "{name}, bought at {at}": "{name}, gekauft bei {at}",
+  "{name}, bought at {at}, sold at {sold}": "{name}, gekauft bei {at}, verkauft bei {sold}",
+  "{name}, bought at {at}, part of a larger item later": "{name}, gekauft bei {at}, später Teil eines größeren Items",
+  "Soul lead": "Seelenvorsprung",
+  "Largest: {team}, {souls} at {time}": "Größter: {team}, {souls} bei {time}"
 }

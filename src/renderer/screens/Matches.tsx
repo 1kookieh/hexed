@@ -5,11 +5,11 @@ import type { PlayedView } from "../../core/profile.ts";
 import type { HeroView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Choice, Face, Picture, tint } from "../design/ui.tsx";
+import { Choice, Face, ItemCard, Picture, tint } from "../design/ui.tsx";
 import { decimal, plural, t } from "../../core/text.ts";
 import { when } from "../format.ts";
 import { Board } from "./Board.tsx";
-import { Build, useStyles } from "./Match.tsx";
+import { useStyles } from "./Match.tsx";
 import { result } from "./Person.tsx";
 import "./matches.css";
 
@@ -72,9 +72,12 @@ export function Matches(props: {
         ))}
       </ol>
       {shownMatch && (
-        <Board matchId={shownMatch.id} accountId={accountId} onClose={() => setOpen(null)}>
-          {shownMatch.build && <Past row={shownMatch.build} />}
-        </Board>
+        <Board
+          matchId={shownMatch.id}
+          accountId={accountId}
+          onClose={() => setOpen(null)}
+          build={shownMatch.build && <Past row={shownMatch.build} />}
+        />
       )}
       {rows.length > 0 && <Pages current={Math.min(page, last)} last={last} total={rows.length} onChange={setPage} />}
     </section>
@@ -184,21 +187,64 @@ function Numbers({ match }: { match: PlayedView }) {
   );
 }
 
-/** The build of a match, as it was. */
+/** The build of a match, as it was: what changed because of the enemies, and all the items of each phase. */
 function Past({ row: { matchId, enemies, delivery, partial } }: { row: HistoryRow }) {
   const build = useLoaded(() => bridge.past(matchId), matchId);
   const [shown, styles] = useStyles(build ?? null);
   if (build === undefined) return null;
   return (
-    <div className="played-past">
-      <div className="played-enemies">
+    <div className="past">
+      <div className="past-enemies">
         <span>{t("Against")}</span>
         {enemies.map((enemy) => (
-          <Face key={enemy.id} hero={enemy} bare size={46} />
+          <Face key={enemy.id} hero={enemy} bare size={40} />
         ))}
         <span className="dim">{partial ? t("Some enemies were missing.") : DELIVERY[delivery]}</span>
+        {styles}
       </div>
-      {shown ? <Build build={shown} styles={styles} /> : <p>{t("The build of this match is gone.")}</p>}
+      {shown ? (
+        <>
+          <section>
+            <h3>{t("Changed for this team")}</h3>
+            {shown.swaps.length === 0 && <p className="dim">{changes(0)}</p>}
+            <ul className="past-swaps">
+              {shown.swaps.map(({ in: item, out, later, title, reason }) => (
+                <li key={item.id} title={reason}>
+                  <Picture src={item.image} />
+                  <div>
+                    <strong>{item.name}</strong>
+                    <p>
+                      {!out
+                        ? title
+                        : later
+                          ? t("{phase}, before {name}", { phase: title, name: out.name })
+                          : t("{phase}, instead of {name}", { phase: title, name: out.name })}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <div className="past-steps">
+            {shown.steps
+              .filter(({ items }) => items.length > 0)
+              .map(({ step, title, items }) => (
+                <section key={step}>
+                  <h3>{title}</h3>
+                  <ol className="items small">
+                    {items.map((item, index) => (
+                      <li key={item.id}>
+                        <ItemCard item={item} index={index} />
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ))}
+          </div>
+        </>
+      ) : (
+        <p>{t("The build of this match is gone.")}</p>
+      )}
     </div>
   );
 }

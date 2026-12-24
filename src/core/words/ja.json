@@ -714,5 +714,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "提示される各アイテムの下に、評価と選択率を赤から緑の色で表示します。変更はDeadlockを閉じると反映されます。",
   "Based on {count} published builds, starting with {id}.": "公開ビルド{count}件に基づいています（起点は{id}）。",
   "Based on {count} published builds, starting with \"{name}\".": "公開ビルド{count}件に基づいています（起点は「{name}」）。",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "ビルドが選択されていないヒーローだけが対象です。自分で選んだビルドは変わりません。Hexedのベースを選んでいる場合、試合では敵チームに合わせた版を使います。"
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "ビルドが選択されていないヒーローだけが対象です。自分で選んだビルドは変わりません。Hexedのベースを選んでいる場合、試合では敵チームに合わせた版を使います。",
+  "Scoreboard": "スコアボード",
+  "Hexed build": "Hexedのビルド",
+  "Parts of the match": "試合の項目",
+  "{kills} kills, {souls} souls": "{kills}キル、{souls}ソウル",
+  "What {name} bought": "{name}が買ったもの",
+  "{name}, bought at {at}": "{name}、{at}に購入",
+  "{name}, bought at {at}, sold at {sold}": "{name}、{at}に購入、{sold}に売却",
+  "{name}, bought at {at}, part of a larger item later": "{name}、{at}に購入、後で上位アイテムの素材",
+  "Soul lead": "ソウル差",
+  "Largest: {team}, {souls} at {time}": "最大：{team}、{time}に{souls}"
 }

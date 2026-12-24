@@ -714,5 +714,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "그가 제안하는 아이템마다 아래에 등급과 선택률을 빨간색에서 초록색으로 보여줘요. 변경은 Deadlock을 닫으면 적용돼요.",
   "Based on {count} published builds, starting with {id}.": "발행된 빌드 {count}개 기준이며, {id}에서 시작했어요.",
   "Based on {count} published builds, starting with \"{name}\".": "발행된 빌드 {count}개 기준이며, “{name}”에서 시작했어요.",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "선택한 빌드가 없는 영웅에만 적용돼요. 직접 고른 빌드는 항상 그대로 있어요. Hexed 기본 빌드를 골랐다면 경기에서는 적 팀에 맞춘 버전을 써요."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "선택한 빌드가 없는 영웅에만 적용돼요. 직접 고른 빌드는 항상 그대로 있어요. Hexed 기본 빌드를 골랐다면 경기에서는 적 팀에 맞춘 버전을 써요.",
+  "Scoreboard": "점수판",
+  "Hexed build": "Hexed 빌드",
+  "Parts of the match": "경기 항목",
+  "{kills} kills, {souls} souls": "{kills}킬, 소울 {souls}",
+  "What {name} bought": "{name}의 구매 내역",
+  "{name}, bought at {at}": "{name}, {at}에 구매",
+  "{name}, bought at {at}, sold at {sold}": "{name}, {at}에 구매, {sold}에 판매",
+  "{name}, bought at {at}, part of a larger item later": "{name}, {at}에 구매, 이후 상위 아이템의 재료",
+  "Soul lead": "소울 격차",
+  "Largest: {team}, {souls} at {time}": "최대: {team}, {time}에 {souls}"
 }

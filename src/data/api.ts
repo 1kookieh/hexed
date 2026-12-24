@@ -288,10 +288,11 @@ const endedSchema = z.object({
       z.object({
         ...{ account_id: id.nullish(), hero_id: id, team: id, net_worth: count },
         ...{ kills: count, deaths: count, assists: count },
-        items: z.array(z.object({ item_id: id, sold_time_s: count.nullish() })).nullish(),
+        items: z.array(z.object({ item_id: id, game_time_s: count, sold_time_s: count.nullish() })).nullish(),
         stats: z
           .array(
             z.object({
+              ...{ time_stamp_s: count, net_worth: count },
               ...{ player_damage: count.nullish(), boss_damage: count.nullish() },
               ...{ player_healing: count.nullish(), player_barriering: count.nullish() },
             }),
@@ -999,7 +1000,10 @@ export function createApi(client: Client) {
             ...{ kills: row.kills, deaths: row.deaths, assists: row.assists },
             ...{ damage: end?.player_damage ?? 0, objectives: end?.boss_damage ?? 0 },
             healing: (end?.player_healing ?? 0) + (end?.player_barriering ?? 0),
-            itemIds: (row.items ?? []).filter((item) => !item.sold_time_s).map((item) => item.item_id),
+            worth: (row.stats ?? []).map((sample) => ({ at: sample.time_stamp_s, souls: sample.net_worth })),
+            buys: (row.items ?? []).map((item) => ({
+              ...{ id: item.item_id, at: item.game_time_s, soldAt: item.sold_time_s || null },
+            })),
           };
         }),
       };

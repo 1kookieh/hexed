@@ -2,17 +2,22 @@ import { expect, test } from "vitest";
 import { boardOf, type EndedPlayer } from "../src/core/board.ts";
 import type { Assets } from "../src/core/types.ts";
 
-const item = (id: number) => ({ id, name: `Item ${id}`, slot: "weapon", image: null });
+const item = (id: number, components: number[] = []) => ({
+  ...{ id, components, name: `Item ${id}`, slot: "weapon", image: null },
+});
+const buy = (id: number, at: number, soldAt: number | null = null) => ({ id, at, soldAt });
 const assets = {
   ranks: [{ tier: 9, name: "Phantom" }],
-  heroes: [{ id: 1, name: "One", image: null }],
-  items: [item(10)],
+  heroes: [{ id: 1, name: "One", image: null, abilities: [70, 71] }],
+  items: [item(10), item(11, [10])],
   offers: [item(20)],
-  abilities: [],
+  abilities: [{ id: 71, name: "Jump", image: null }],
 } as unknown as Assets;
 const player = (accountId: number | null, team: number, souls: number): EndedPlayer => ({
   ...{ accountId, team, souls, heroId: 1, kills: 2, deaths: 1, assists: 0 },
-  ...{ damage: 5, objectives: 6, healing: 7, itemIds: [10, 999, 20, 10] },
+  ...{ damage: 5, objectives: 6, healing: 7 },
+  buys: [buy(71, 5), buy(10, 10, 30), buy(999, 12), buy(20, 20, 50), buy(71, 25), buy(11, 30)],
+  worth: [{ at: 180, souls: souls / 5 }, ...(accountId ? [{ at: 360, souls }] : [])],
 });
 
 test("the team of the player comes first, with the items that exist", () => {
@@ -33,8 +38,23 @@ test("the team of the player comes first, with the items that exist", () => {
     ["Somebody", true],
   ]);
   expect(mine?.players[1]?.rank?.name).toBe("Phantom 1");
-  // Steps of abilities are not items, and nothing shows twice.
-  expect(mine?.players[1]?.items.map(({ id }) => id)).toEqual([10, 20]);
+  // Steps of abilities are not items. Item 10 became a part of item 11, and 20 was sold.
+  const { items, abilities } = mine?.players[1] ?? {};
+  expect(items?.map(({ id, soldAt, isPart }) => [id, soldAt, isPart])).toEqual([
+    [10, null, true],
+    [20, 50, false],
+    [11, null, false],
+  ]);
+  expect(abilities?.map(({ name, slot }) => [name, slot])).toEqual([
+    ["Jump", 2],
+    ["Jump", 2],
+  ]);
+  // The one who left early keeps the last number.
+  expect(board.worth).toEqual([
+    { at: 0, souls: [0, 0] },
+    { at: 180, souls: [8, 1] },
+    { at: 360, souls: [16, 5] },
+  ]);
 });
 
 test("without names and ranks the numbers still show", () => {

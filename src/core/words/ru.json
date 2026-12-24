@@ -810,5 +810,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Оценка и частота выбора под каждым предметом, который он предлагает, от красного к зелёному. Изменение вступает в силу, когда Deadlock закрыт.",
   "Based on {count} published builds, starting with {id}.": "Основано на опубликованных сборках ({count}), начиная с {id}.",
   "Based on {count} published builds, starting with \"{name}\".": "Основано на опубликованных сборках ({count}), начиная с «{name}».",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Только для героев без выбранной сборки. Выбранная вами сборка всегда остаётся. Если это база Hexed, в матче используется её версия против команды врага."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Только для героев без выбранной сборки. Выбранная вами сборка всегда остаётся. Если это база Hexed, в матче используется её версия против команды врага.",
+  "Scoreboard": "Счёт",
+  "Hexed build": "Билд Hexed",
+  "Parts of the match": "Разделы матча",
+  "{kills} kills, {souls} souls": "Убийства: {kills}, души: {souls}",
+  "What {name} bought": "Покупки: {name}",
+  "{name}, bought at {at}": "{name}, куплено в {at}",
+  "{name}, bought at {at}, sold at {sold}": "{name}, куплено в {at}, продано в {sold}",
+  "{name}, bought at {at}, part of a larger item later": "{name}, куплено в {at}, позже вошло в более крупный предмет",
+  "Soul lead": "Преимущество по душам",
+  "Largest: {team}, {souls} at {time}": "Наибольшее: {team}, {souls} в {time}"
 }

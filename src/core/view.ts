@@ -209,16 +209,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       sell: sellIn(step, content).map(single),
     })),
     situational: content.situational.map(itemView),
-    abilities: base.abilityOrder.map((id, index) => {
-      const ability = assets.abilities.find((entry) => entry.id === id);
-      return {
-        id,
-        name: ability?.name ?? `Ability ${id}`,
-        image: ability?.image ?? null,
-        slot: (owner?.abilities.indexOf(id) ?? -1) + 1,
-        level: levels[index] ?? null,
-      };
-    }),
+    abilities: base.abilityOrder.map((id, index) => abilityView(assets, base.heroId, id, levels[index])),
     swaps: (match?.swaps ?? []).map((swap) => ({
       in: single(swap.inItemId),
       title: stepTitle(
@@ -313,4 +304,10 @@ export function heroPage(
     community: data.community.map((build) => communityView(build, assets)),
     scope: own ? scopeText(assets, own) : null,
   };
+}
+
+export function abilityView(assets: Assets, heroId: number, id: number, level: number | null = null): AbilityView {
+  const ability = assets.abilities.find((entry) => entry.id === id);
+  const slot = (assets.heroes.find((hero) => hero.id === heroId)?.abilities.indexOf(id) ?? -1) + 1;
+  return { id, name: ability?.name ?? `Ability ${id}`, image: ability?.image ?? null, slot, level };
 }

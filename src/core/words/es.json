@@ -778,5 +778,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "La nota y la tasa de elección debajo de cada objeto que ofrece, del rojo al verde. El cambio se aplica con Deadlock cerrado.",
   "Based on {count} published builds, starting with {id}.": "Basada en {count} guías publicadas, empezando por la {id}.",
   "Based on {count} published builds, starting with \"{name}\".": "Basada en {count} guías publicadas, empezando por «{name}».",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Solo para héroes sin guía seleccionada. La guía que elegiste siempre se queda. Si es una base de Hexed, la partida usa su versión para el equipo enemigo."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Solo para héroes sin guía seleccionada. La guía que elegiste siempre se queda. Si es una base de Hexed, la partida usa su versión para el equipo enemigo.",
+  "Scoreboard": "Marcador",
+  "Hexed build": "Build de Hexed",
+  "Parts of the match": "Partes de la partida",
+  "{kills} kills, {souls} souls": "{kills} asesinatos, {souls} almas",
+  "What {name} bought": "Qué compró {name}",
+  "{name}, bought at {at}": "{name}, comprado en {at}",
+  "{name}, bought at {at}, sold at {sold}": "{name}, comprado en {at}, vendido en {sold}",
+  "{name}, bought at {at}, part of a larger item later": "{name}, comprado en {at}, después parte de un objeto mayor",
+  "Soul lead": "Ventaja de almas",
+  "Largest: {team}, {souls} at {time}": "Mayor: {team}, {souls} en {time}"
 }

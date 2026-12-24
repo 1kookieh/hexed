@@ -77,23 +77,80 @@
   justify-content: flex-end;
   font-weight: 600;
 }
-.played-past {
-  display: grid;
-  gap: 30px;
-  padding: 20px 24px 34px;
-  animation: appear 260ms;
-}
-.played-enemies {
+.past {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  justify-content: space-between;
+  min-height: 0;
+}
+.past h3 {
+  margin-bottom: 10px;
+  font-size: 24px;
+  line-height: 1;
+}
+.past-enemies {
+  display: flex;
   gap: 8px;
   align-items: center;
 }
-.played-enemies > :first-child {
-  margin-right: 6px;
+.past-enemies > .dim {
+  margin: 0 auto 0 10px;
 }
-.played-enemies > :last-child {
-  margin-left: 10px;
+.past-swaps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 20px;
+  list-style: none;
+}
+.past-swaps li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.past-swaps img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-s);
+}
+.past-swaps strong {
+  font: 800 20px/1.1 var(--display);
+}
+.past-swaps p {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.past-steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 22px;
+}
+.past-steps .items {
+  gap: 7px;
+}
+.past-steps .items.small .item {
+  --size: clamp(44px, 4.6vw, 64px);
+  height: var(--size);
+}
+/* Large text in a small window. The pop-up is the container (board.css). */
+@container match (max-height: 520px) {
+  .past {
+    gap: 12px;
+  }
+  .past-steps .items.small {
+    gap: 4px;
+  }
+  .past-steps .items.small .item {
+    --size: 32px;
+  }
+  .past-swaps img {
+    width: 38px;
+    height: 38px;
+  }
 }
 @media (max-width: 1160px) {
   .played-row {

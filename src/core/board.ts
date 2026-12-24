@@ -1,7 +1,7 @@
-/** The scoreboard of a match that ended: both teams, what each player did and the items at the end. */
+/** A match that ended: both teams, what each player did and bought, and which team had more souls when. */
 import { type RankView, rankView } from "./lobby.ts";
 import type { Assets, Author, SlotType } from "./types.ts";
-import { type HeroView, heroView } from "./view.ts";
+import { type AbilityView, abilityView, type HeroView, heroView } from "./view.ts";
 
 export interface EndedPlayer {
   accountId: number | null;
@@ -15,8 +15,10 @@ export interface EndedPlayer {
   objectives: number;
   /** With the barriers, as the players count it. */
   healing: number;
-  /** What was not sold. The game also lists the steps of the abilities here. */
-  itemIds: number[];
+  /** In the order of the match. The game also lists the steps of the abilities here. */
+  buys: { id: number; at: number; soldAt: number | null }[];
+  /** Souls at some moments of the match. The game takes a sample every 3 to 5 minutes. */
+  worth: { at: number; souls: number }[];
 }
 export interface EndedMatch {
   matchId: number;
@@ -26,14 +28,26 @@ export interface EndedMatch {
   players: EndedPlayer[];
 }
 
-export interface BoardPlayer extends Omit<EndedPlayer, "heroId" | "team" | "itemIds"> {
+export interface BoardItem {
+  id: number;
+  name: string;
+  slot: SlotType;
+  image: string | null;
+  at: number;
+  /** When the player sold it. One that became a part of a larger item is not sold. */
+  soldAt: number | null;
+  isPart: boolean;
+}
+export interface BoardPlayer extends Omit<EndedPlayer, "heroId" | "team" | "buys" | "worth"> {
   hero: HeroView;
   name: string | null;
   /** The one of today: the match does not tell it. */
   rank: RankView | null;
   /** Whose history this is. */
   isShown: boolean;
-  items: { id: number; name: string; slot: SlotType; image: string | null }[];
+  items: BoardItem[];
+  /** One entry for each step, in the order of the match. */
+  abilities: AbilityView[];
 }
 export interface BoardTeam {
   name: string;
@@ -47,6 +61,8 @@ export interface Board {
   duration: number;
   /** The team of the player whose history this is comes first. */
   teams: BoardTeam[];
+  /** Souls of both teams, in the order of "teams". */
+  worth: { at: number; souls: number[] }[];
 }
 
 const TEAM_NAMES = ["Hidden King", "Archmother"];
@@ -62,22 +78,36 @@ export function boardOf(
 ): Board {
   const known = new Map([...assets.items, ...(assets.offers ?? [])].map((item) => [item.id, item]));
   const own = match.players.find(({ accountId }) => accountId === extra.accountId)?.team ?? match.winner;
-  const teams = [own, 1 - own].map((side): BoardTeam => {
+  const sides = [own, 1 - own];
+  const teams = sides.map((side): BoardTeam => {
     const players = match.players
       .filter(({ team }) => team === side)
       .toSorted((a, b) => b.souls - a.souls)
-      .map(({ heroId, team: _team, itemIds, ...numbers }): BoardPlayer => {
+      .map(({ heroId, team: _team, worth: _worth, buys, ...numbers }): BoardPlayer => {
         const { accountId } = numbers;
+        const steps = assets.heroes.find(({ id }) => id === heroId)?.abilities ?? [];
         return {
           ...numbers,
           hero: heroView(assets, heroId),
           name: (accountId && extra.people?.get(accountId)?.name) || null,
           rank: rankView(assets, accountId ? extra.badges?.get(accountId) : null),
           isShown: accountId === extra.accountId,
-          items: [...new Set(itemIds)].flatMap((id) => {
+          items: buys.flatMap(({ id, at, soldAt }) => {
             const item = known.get(id);
-            return item ? { id, name: item.name, slot: item.slot, image: item.image } : [];
+            if (!item) return [];
+            // The game marks the parts of a larger item as sold in the second when the player buys that one.
+            const isPart = buys.some((buy) => buy.at === soldAt && known.get(buy.id)?.components.includes(id));
+            return {
+              id,
+              name: item.name,
+              slot: item.slot,
+              image: item.image,
+              at,
+              soldAt: isPart ? null : soldAt,
+              isPart,
+            };
           }),
+          abilities: buys.filter(({ id }) => steps.includes(id)).map(({ id }) => abilityView(assets, heroId, id)),
         };
       });
     const sum = (of: (player: BoardPlayer) => number): number => players.reduce((all, one) => all + of(one), 0);
@@ -86,5 +116,15 @@ export function boardOf(
       ...{ kills: sum(({ kills }) => kills), souls: sum(({ souls }) => souls) },
     };
   });
-  return { at: match.at * 1000, duration: match.duration, teams };
+  const times = [...new Set(match.players.flatMap(({ worth }) => worth.map(({ at }) => at)))].sort((a, b) => a - b);
+  const worth = [0, ...times].map((at) => ({
+    at,
+    // Somebody who left has no later samples and keeps the last one.
+    souls: sides.map((side) =>
+      match.players
+        .filter(({ team }) => team === side)
+        .reduce((all, player) => all + (player.worth.findLast((sample) => sample.at <= at)?.souls ?? 0), 0),
+    ),
+  }));
+  return { at: match.at * 1000, duration: match.duration, teams, worth };
 }

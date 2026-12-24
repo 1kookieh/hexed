@@ -714,5 +714,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "在他提供的每件物品下方显示评级和选取率，颜色由红到绿。更改会在 Deadlock 关闭后生效。",
   "Based on {count} published builds, starting with {id}.": "基于 {count} 套已发布的出装，以 {id} 为起点。",
   "Based on {count} published builds, starting with \"{name}\".": "基于 {count} 套已发布的出装，以“{name}”为起点。",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "只用于没有选择出装的英雄。你选择的出装始终保留。如果选的是 Hexed 基础出装，比赛会使用它针对敌方队伍的版本。"
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "只用于没有选择出装的英雄。你选择的出装始终保留。如果选的是 Hexed 基础出装，比赛会使用它针对敌方队伍的版本。",
+  "Scoreboard": "计分板",
+  "Hexed build": "Hexed 出装",
+  "Parts of the match": "比赛内容",
+  "{kills} kills, {souls} souls": "{kills} 次击杀，{souls} 灵魂",
+  "What {name} bought": "{name} 购买的物品",
+  "{name}, bought at {at}": "{name}，{at} 购买",
+  "{name}, bought at {at}, sold at {sold}": "{name}，{at} 购买，{sold} 出售",
+  "{name}, bought at {at}, part of a larger item later": "{name}，{at} 购买，之后合成为更大的物品",
+  "Soul lead": "灵魂领先",
+  "Largest: {team}, {souls} at {time}": "最大：{team}，{time} 领先 {souls}"
 }

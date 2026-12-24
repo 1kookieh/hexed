@@ -746,5 +746,15 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Sunduğu her eşyanın altında not ve seçilme oranı, kırmızıdan yeşile. Değişiklik Deadlock kapalıyken uygulanır.",
   "Based on {count} published builds, starting with {id}.": "Yayımlanan {count} sürüme göre, {id} numaralı olandan başlayarak.",
   "Based on {count} published builds, starting with \"{name}\".": "Yayımlanan {count} sürüme göre, “{name}” ile başlayarak.",
-  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Yalnızca seçili sürümü olmayan kahramanlar için. Senin seçtiğin sürüm hep kalır. Bu bir Hexed temeliyse maç, onun rakip takıma göre olan sürümünü kullanır."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Yalnızca seçili sürümü olmayan kahramanlar için. Senin seçtiğin sürüm hep kalır. Bu bir Hexed temeliyse maç, onun rakip takıma göre olan sürümünü kullanır.",
+  "Scoreboard": "Skor tablosu",
+  "Hexed build": "Hexed build'i",
+  "Parts of the match": "Maçın bölümleri",
+  "{kills} kills, {souls} souls": "{kills} öldürme, {souls} ruh",
+  "What {name} bought": "{name} ne aldı",
+  "{name}, bought at {at}": "{name}, {at} anında alındı",
+  "{name}, bought at {at}, sold at {sold}": "{name}, {at} anında alındı, {sold} anında satıldı",
+  "{name}, bought at {at}, part of a larger item later": "{name}, {at} anında alındı, sonra daha büyük bir eşyanın parçası oldu",
+  "Soul lead": "Ruh üstünlüğü",
+  "Largest: {team}, {souls} at {time}": "En büyük: {team}, {time} anında {souls}"
 }
