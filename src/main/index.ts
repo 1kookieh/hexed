@@ -380,7 +380,12 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     settings.value.forced?.version !== version && !(await processes.isRunning("deadlock.exe"));
   const updates = createUpdates({
     isOn: () => settings.value.autoUpdate && !isActive(orchestrator.state.match),
-    isFree: () => !isStopped && !orchestrator.state.gameRunning && !orchestrator.state.setup.running,
+    // Who chose "Open now" keeps the app open: the new version goes in when the window closes.
+    isFree: () =>
+      !isStopped &&
+      !orchestrator.state.gameRunning &&
+      !orchestrator.state.setup.running &&
+      !(windows?.hasSkipped() && !windows.isHidden()),
     canClaim,
     async claim(version) {
       if (!(await canClaim(version))) return false;

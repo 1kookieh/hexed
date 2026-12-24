@@ -96,6 +96,8 @@ export interface Windows {
   open(place?: "settings"): void;
   /** The small opening leaves and the main window comes. */
   enter(): void;
+  /** True for a player who left the opening before it ended. */
+  hasSkipped(): boolean;
   isHidden(): boolean;
   /** The buttons of the main window. */
   control(step: "minimize" | "maximize" | "close"): void;
@@ -124,20 +126,26 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   fit(options.setup);
   // The opening shows first, while the main window loads behind it.
   let opening = options.hidden ? null : createOpening();
-  let hasEntered = options.hidden;
+  let isWanted = false;
   let isReady = false;
+  let hasSkipped = false;
   const swap = (): void => {
-    if (!isReady || !hasEntered || !opening) return;
+    if (!isReady || !isWanted) return;
     main.show();
     const small = opening;
     opening = null;
-    small.destroy();
+    small?.destroy();
   };
-  const enter = (): void => {
-    hasEntered = true;
+  /** The player did not wait for the opening. */
+  const skip = (): void => {
+    if (opening) hasSkipped = true;
+    isWanted = true;
     swap();
   };
-  opening?.on("closed", () => quitting || enter());
+  opening?.on("closed", () => {
+    if (!opening || quitting) return;
+    skip();
+  });
   main.once("ready-to-show", () => {
     isReady = true;
     swap();
@@ -151,7 +159,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
 
   const tray = new Tray(resource(ICON));
   const open = (place?: "settings"): void => {
-    enter();
+    if (opening || !isReady) return skip();
     if (main.isMinimized()) main.restore();
     main.show();
     main.focus();
@@ -226,7 +234,12 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   return {
     main,
     open,
-    enter,
+    enter() {
+      if (!opening) return;
+      isWanted = true;
+      swap();
+    },
+    hasSkipped: () => hasSkipped,
     isHidden: () => !main.isVisible() && !opening,
     control(step) {
       if (step === "close") main.close();

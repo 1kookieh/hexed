@@ -283,7 +283,8 @@ const seasonSchema = z.array(
 /** Only what the scoreboard shows, of an answer of more than 1 MB. */
 const endedSchema = z.object({
   match_info: z.object({
-    ...{ match_id: id, start_time: count, duration_s: count, winning_team: id },
+    // Without a length the match has no result yet, and the answer must not stay in the cache.
+    ...{ match_id: id, start_time: count, duration_s: count.positive(), winning_team: id },
     players: z.array(
       z.object({
         ...{ account_id: id.nullish(), hero_id: id, team: id, net_worth: count },

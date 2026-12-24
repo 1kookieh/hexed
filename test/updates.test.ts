@@ -52,7 +52,7 @@ function open(release: {
   keys?: readonly string[];
   isOn?: () => boolean;
   isFree?: () => boolean;
-  canClaim?: boolean;
+  canClaim?: () => boolean;
 }) {
   const { version = "1.7.0", proof = proofOf(version), served = INSTALLER } = release;
   const file = join(fake.folder, `Hexed-${version}-setup.exe`);
@@ -74,7 +74,7 @@ function open(release: {
   const updates = createUpdates({
     isOn: release.isOn ?? (() => true),
     isFree: release.isFree ?? (() => true),
-    canClaim: (next) => Promise.resolve((release.canClaim ?? true) && !tried.has(next)),
+    canClaim: (next) => Promise.resolve((release.canClaim?.() ?? true) && !tried.has(next)),
     claim: (next) => Promise.resolve(!tried.has(next) && Boolean(tried.add(next))),
     release: () => Promise.resolve(),
     onChange: () => undefined,
@@ -189,7 +189,19 @@ describe("the installed app", () => {
     expect(seen).toEqual([42]);
     await vi.waitFor(() => expect(updater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true), { interval: 1 });
     // The installer failed, and the app opens again.
-    await expect(open({ canClaim: false }).updates.start()).resolves.toBe(false);
+    await expect(open({ canClaim: () => false }).updates.start()).resolves.toBe(false);
+  });
+
+  it("lets the player in when Deadlock opens during the download", async () => {
+    let isClosed = true;
+    const { updates, updater } = open({ canClaim: () => isClosed });
+    updater.downloadUpdate.mockImplementation(() => new Promise(() => undefined));
+    const start = updates.start();
+    await vi.waitFor(() => expect(updates.view.status).toBe("downloading"), { interval: 1 });
+    isClosed = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await start).toBe(false);
+    expect(updater.quitAndInstall).not.toHaveBeenCalled();
   });
 
   it("does not hold the player when GitHub does not answer, or when updates are off", async () => {

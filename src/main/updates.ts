@@ -25,6 +25,8 @@ import {
 const FIRST_CHECK_MS = 8000; // After the window and the first reading of the log.
 /** GitHub has this long to say if there is a new version. After it, the app opens and the check goes on behind it. */
 const START_LIMIT_MS = 6000;
+/** How often the opening looks if Deadlock was opened during the download. */
+const LOOK_AGAIN_MS = 3000;
 const CHECK_EVERY_MS = 6 * 3_600_000;
 const FORCE_EVERY_MS = 30_000;
 const REPOSITORY = "https://github.com/1kookieh/hexed";
@@ -238,8 +240,14 @@ export function createUpdates(deps: {
       if (!app.isPackaged || !deps.isOn()) return false;
       const limit = new Promise((done) => setTimeout(done, START_LIMIT_MS));
       await Promise.race([check().catch(() => undefined), limit]);
-      if (view.status !== "downloading" || !view.next || !(await deps.canClaim(view.next))) return false;
-      await downloading;
+      const version = view.next;
+      if (view.status !== "downloading" || !version) return false;
+      let isHere = false;
+      void downloading.then(() => (isHere = true));
+      do {
+        if (!deps.isOn() || !(await deps.canClaim(version))) return false;
+        await Promise.race([downloading, new Promise((done) => setTimeout(done, LOOK_AGAIN_MS))]);
+      } while (!isHere);
       await force();
       return comesBack;
     },
