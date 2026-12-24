@@ -28,9 +28,9 @@ Every hero has a base build, and a hero that people play in two ways, such as Ca
 ![The whole spirit build of Calico, from the lane to Hyper Late](docs/images/build.jpg)
 
 1. Find the people who know the hero. Up to 500 players at Oracle or above, or the rank you choose, with at least 20 matches on the hero in the last 30 days.
-2. Choose a starting build. Hexed compares published builds by how those players do with them. A build with ten lucky wins does not beat one with thousands of matches, because the score is the low end of what the win rate could be.
-3. Keep what they buy. Authors list more than anybody has time to buy. An item stays when a real share of those players buys it, and when it helps more than other items of the same price at a similar moment.
-4. Put it in order. Items follow the time when players buy them. Hexed then plays the queue against the souls and the slots that you have at each minute, so auto-buy does not get stuck. Components come before upgrades, and imbues already have their ability.
+2. Choose a starting build. Hexed takes the published builds that those players use the most, and picks the one with the best results. The score is the low end of what the win rate could be, so ten lucky wins do not beat thousands of matches.
+3. Keep what they buy. Authors list more than anybody has time to buy. An item stays when both the players of that build and the rest of those players buy it, and items that help more than others of the same price come first.
+4. Put it in order. Items follow the time when players buy them. Hexed then plays the queue against the souls and the slots that you have at each minute, so auto-buy does not get stuck. Components come before upgrades, and imbues already have their ability. The ability points follow the order that most of those players take.
 5. Split it into phases. Early is the lane, mid goes to minute 25, and late fills your slots. Hyper Late is for long matches and replaces weaker items. Next to each phase are a few options that auto-buy leaves alone, and Late and Hyper Late each list what to sell, in order.
 
 Matches count from the last big balance patch, so an item that was nerfed does not live off its old numbers. If a hero has too few matches since then, Hexed looks one rank lower before it looks at older matches. The app always shows the rank, the dates and the number of matches.

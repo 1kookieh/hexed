@@ -689,9 +689,17 @@ export function createApi(client: Client) {
       return heroes;
     },
 
-    async abilityTree(period: Period, heroId: number): Promise<AbilityNode[]> {
-      const extra = { hero_id: heroId, min_matches: API_MIN_PURCHASES };
-      return (await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra)).data;
+    /** Ability orders of the hero, of everybody or only of the given players and of one published build. */
+    async abilityTree(
+      period: Period,
+      heroId: number,
+      options: { buildId?: number | undefined; players?: readonly number[] | undefined; fresh?: boolean } = {},
+    ): Promise<AbilityNode[]> {
+      const { buildId, players, fresh = false } = options;
+      const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: API_MIN_PURCHASES };
+      const group = players && { group: { label: `mains-${heroId}`, players } };
+      const { data } = await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra, { fresh, ...group });
+      return data;
     },
 
     async publishedBuild(buildId: number): Promise<PublishedBuild | null> {

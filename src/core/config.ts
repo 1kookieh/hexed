@@ -50,6 +50,8 @@ export const MIN_MAINS_TOTAL = 1500;
 /** What a published build needs among the mains to be a candidate through them. */
 export const MIN_MAINS_BUILD_MATCHES = 300;
 export const MIN_MAINS_BUILD_PLAYERS = 30;
+/** Matches of a common build of the mains, as a share of the matches of their most played one. */
+export const COMMON_BUILD_SHARE = 1 / 3;
 /** Share of the mains with the build that must buy an item for it to enter the path. Few matches reach the late items. */
 export const MIN_PATH_SHARE = { early: 0.25, mid: 0.25, late: 0.05 } as const;
 /** From this share up, an item is a staple: it is placed first, and a better number of another item does not remove it. */

@@ -82,17 +82,24 @@ export const mainShare = (data: HeroData, itemId: number): number =>
   data.mains ? shareIn(data.mains, itemId) : adoption(data, itemId);
 
 /** Share among those players in matches with the published build. */
-export const popularity = (data: HeroData, itemId: number): number =>
+const buildShare = (data: HeroData, itemId: number): number =>
   data.path && data.path.matches > 0 ? shareIn(data.path, itemId) : mainShare(data, itemId);
 
 /**
+ * How common the item is, for the players of the build and for all the mains. Players follow the list on their screen,
+ * so their share alone says what the author wrote. The geometric mean asks for both: what one group never buys stays out.
+ */
+export const popularity = (data: HeroData, itemId: number): number =>
+  Math.sqrt(buildShare(data, itemId) * mainShare(data, itemId));
+
+/**
  * False for an item of the other style that is not a habit: a weapon item in a build of abilities, or a spirit item
- * in a gun build. One popular author can bring it, so below half of the players of the build, the mains must buy it too.
+ * in a gun build. One popular author can bring it to all the players of a build, so the mains must buy it too.
  */
 export function suitsStyle(data: HeroData, style: StyleKey, item: Item): boolean {
   if (item.melee || item.slot === "vitality" || item.slot === (style === "gun" ? "weapon" : "spirit")) return true;
-  const share = popularity(data, item.id);
-  return share >= STAPLE_SHARE || Math.min(share, mainShare(data, item.id)) >= MIN_CROSS_SHARE[phaseOf(data, item)];
+  const share = mainShare(data, item.id);
+  return share >= STAPLE_SHARE || Math.min(share, buildShare(data, item.id)) >= MIN_CROSS_SHARE[phaseOf(data, item)];
 }
 
 /** Souls earned up to a moment, or null without data. After the last point, the income goes on at the same pace. */
@@ -242,9 +249,10 @@ export function factsOf(data: HeroData, itemId: number): ItemFacts | undefined {
   const time = buyTime(data, itemId);
   if (time === null) return undefined;
   const power = powerOf(data, itemId);
-  // The API leaves rare purchases out of a small group. The next group is larger and can still know the item.
-  const has = (group: Purchases | undefined): boolean => group !== undefined && shareIn(group, itemId) > 0;
-  const group = has(data.path) ? "build" : has(data.mains) ? "mains" : "all";
+  // The group that buys it most says why the item is here. The API leaves rare purchases out of a small group.
+  const own = data.path ? shareIn(data.path, itemId) : 0;
+  const mains = data.mains ? shareIn(data.mains, itemId) : 0;
+  const group = own > 0 && own >= mains ? "build" : mains > 0 ? "mains" : "all";
   const shown = group === "build" ? data.path : group === "mains" ? data.mains : undefined;
   const players = shown ?? { stats: data.stats, matches: data.heroTotal.matches };
   return {

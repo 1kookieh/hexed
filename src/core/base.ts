@@ -1,4 +1,5 @@
 import {
+  COMMON_BUILD_SHARE,
   COMPUTED_PHASE_ITEMS,
   CORE_ITEMS,
   EFFECT_SCALE,
@@ -57,8 +58,7 @@ import type {
 } from "./types.ts";
 import { PHASES } from "./types.ts";
 
-/** Four abilities, one unlock and three upgrades each. */
-export const ABILITY_STEPS = 16;
+/** One unlock and three upgrades each. */
 const STEPS_PER_ABILITY = 4;
 
 const SITUATIONAL =
@@ -82,6 +82,20 @@ export function rankCandidates<T extends WinCount & { buildId: number }>(candida
     }))
     .sort(byValue)
     .map((entry) => entry.source);
+}
+
+/**
+ * Builds of the mains. The best result comes first, but only among the common ones: a few good players lift the win
+ * rate of a rare build. The rare ones follow, most played first.
+ */
+export function rankMainsBuilds<T extends WinCount & { buildId: number }>(candidates: readonly T[]): T[] {
+  const most = Math.max(0, ...candidates.map(({ matches }) => matches));
+  const isCommon = ({ matches }: T): boolean => matches >= most * COMMON_BUILD_SHARE;
+  const rare = candidates.filter((entry) => !isCommon(entry));
+  return [
+    ...rankCandidates(candidates.filter(isCommon)),
+    ...rare.sort((a, b) => b.matches - a.matches || b.wins - a.wins || a.buildId - b.buildId),
+  ];
 }
 
 /** Average win rate of the items of each tier, to compare items of similar cost. */
@@ -309,10 +323,11 @@ function protectedItems(data: HeroData, final: readonly BuildItem[]): number[] {
 }
 
 /**
- * Completes an ability order up to 16 steps: first the author's steps, then the path that most
- * players follow, then what is left (unlock everything, finish what is more advanced).
+ * Ability order of 16 steps: at each step, the one that most players took after the same steps. A list of an author is
+ * not a timeline (many unlock everything first, which almost nobody plays), so it only fills what the tree does
+ * not reach. What is still left unlocks everything, and then finishes what is more advanced.
  */
-export function completeAbilityOrder(hero: Hero, start: readonly number[], tree: readonly AbilityNode[]): number[] {
+export function completeAbilityOrder(hero: Hero, author: readonly number[], tree: readonly AbilityNode[]): number[] {
   const order: number[] = [];
   const steps = new Map(hero.abilities.map((ability) => [ability, 0]));
   const add = (ability: number): boolean => {
@@ -322,18 +337,25 @@ export function completeAbilityOrder(hero: Hero, start: readonly number[], tree:
     order.push(ability);
     return true;
   };
-  for (const ability of start) add(ability);
-  while (order.length < hero.abilities.length * STEPS_PER_ABILITY) {
+  const total = hero.abilities.length * STEPS_PER_ABILITY;
+  while (order.length < total) {
     const next = tree
       .filter((node) => node.abilities.length === order.length + 1 && order.every((id, i) => node.abilities[i] === id))
       .map((node) => ({ id: node.abilities[order.length] ?? 0, matches: node.matches, value: node.matches }))
       .sort(byValue)
       .find(({ id }) => add(id));
-    if (next) continue;
+    if (!next) break;
+  }
+  const seen = new Map<number, number>();
+  for (const ability of author) {
+    const count = (seen.get(ability) ?? 0) + 1;
+    seen.set(ability, count);
+    // The tree already took the first points of this ability.
+    if (count > (steps.get(ability) ?? 0)) add(ability);
+  }
+  while (order.length < total) {
     const open = [...steps].filter(([, done]) => done < STEPS_PER_ABILITY);
-    const locked = open.find(([, done]) => done === 0);
-    const advanced = open.sort(([, a], [, b]) => b - a)[0];
-    const choice = locked ?? advanced;
+    const choice = open.find(([, done]) => done === 0) ?? open.sort(([, a], [, b]) => b - a)[0];
     if (!choice || !add(choice[0])) break;
   }
   return order;
@@ -356,7 +378,13 @@ export function buildBase(
   const { list: clean, cleanup } = published ? cleanUp(data, chosen) : { list: chosen, cleanup: [] };
   const list = fill(data, clean, published ? MIN_PHASE_ITEMS : COMPUTED_PHASE_ITEMS, style);
   const ranked = rankItems(data, style);
-  const popular = [...left, ...ranked.map(({ entry }) => entry)];
+  // The players of one build can agree on so few late items that none is left for a long match: ask all the mains.
+  const usual = [...data.items.values()]
+    .map((item) => ({ item, id: item.id, value: mainShare(data, item.id), matches: 0 }))
+    .filter(({ item, value }) => value >= MIN_ADOPTION && suitsStyle(data, style, item))
+    .sort(byValue)
+    .flatMap(({ id }) => withTarget(data, { itemId: id }) ?? []);
+  const popular = [...left, ...ranked.map(({ entry }) => entry), ...usual];
   const path = arrange(data, list, extend(data, list, popular));
   if (PHASES.some((phase) => path[phase].length === 0)) return null;
 

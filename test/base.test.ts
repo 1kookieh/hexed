@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
-import { buildBase, completeAbilityOrder, rankCandidates } from "../src/core/base.ts";
+import { buildBase, completeAbilityOrder, rankCandidates, rankMainsBuilds } from "../src/core/base.ts";
 import { FINAL_SLOTS, MAX_ACTIVE } from "../src/core/config.ts";
-import { adoption, type HeroData } from "../src/core/heroData.ts";
+import { adoption, type HeroData, popularity } from "../src/core/heroData.ts";
 import { allItems, finalItems, walk } from "../src/core/path.ts";
 import { rate, wilson } from "../src/core/stats.ts";
 import type { Hero, Item, ItemStat, PublishedBuild, Sample } from "../src/core/types.ts";
@@ -202,15 +202,40 @@ test("adoption without matches is zero", () => {
   expect(adoption({ ...world(), heroTotal: { ...sample, matches: 0 } }, 100)).toBe(0);
 });
 
-test("the ability order follows the author, then the most played path, and ends with 16 steps", () => {
+test("the ability order follows most players, then the author, and ends with 16 steps", () => {
   const tree = [
-    { abilities: [11, 12, 13], wins: 50, matches: 100 },
-    { abilities: [11, 12, 14], wins: 10, matches: 20 },
+    { abilities: [13], wins: 60, matches: 100 },
+    { abilities: [11], wins: 30, matches: 40 },
+    { abilities: [13, 13], wins: 50, matches: 90 },
+    { abilities: [13, 13, 12], wins: 20, matches: 45 },
+    { abilities: [13, 13, 11], wins: 20, matches: 45 },
   ];
-  const order = completeAbilityOrder(hero, [11, 12, 99], tree);
-  expect(order.slice(0, 4)).toEqual([11, 12, 13, 14]);
+  // The author unlocks everything first. A tie goes to the smaller ID, and points already spent do not repeat.
+  const order = completeAbilityOrder(hero, [11, 12, 13, 14, 13, 13, 99], tree);
+  expect(order.slice(0, 6)).toEqual([13, 13, 11, 12, 14, 13]);
   expect(order).toHaveLength(16);
   for (const ability of hero.abilities) expect(order.filter((id) => id === ability)).toHaveLength(4);
+  expect(completeAbilityOrder(hero, [], [])).toHaveLength(16);
+});
+
+test("the best of the mains' common builds comes first, and a rare one never does", () => {
+  const rare = { buildId: 1, wins: 340, matches: 566 };
+  const common = { buildId: 2, wins: 2780, matches: 5328 };
+  const losing = { buildId: 3, wins: 2700, matches: 6000 };
+  expect(rankMainsBuilds([rare, losing, common]).map(({ buildId }) => buildId)).toEqual([2, 3, 1]);
+  const twin = { ...common, buildId: 4 };
+  expect(rankMainsBuilds([twin, common]).map(({ buildId }) => buildId)).toEqual([2, 4]);
+  expect(rankMainsBuilds([])).toEqual([]);
+});
+
+test("an item is common when the players of the build and all the mains buy it", () => {
+  const group = (matches: number, own: number) => ({ matches, stats: new Map([[100, stat(100, own, 0, 300)]]) });
+  const data = world();
+  expect(popularity({ ...data, mains: group(1000, 640), path: group(100, 25) }, 100)).toBeCloseTo(0.4);
+  expect(popularity({ ...data, mains: group(1000, 640), path: group(100, 0) }, 100)).toBe(0);
+  expect(popularity({ ...data, mains: group(1000, 640) }, 100)).toBeCloseTo(0.64);
+  // A second style has no mains of its own: its players are both groups.
+  expect(popularity({ ...data, mains: group(100, 10), path: group(100, 10) }, 100)).toBeCloseTo(0.1);
 });
 
 test("periods go from the patch to a rank below, and only then to 30 days", () => {
@@ -259,7 +284,7 @@ test("seasonal, Street Brawl and disabled items are not purchasable; a new hero 
   expect(assets.heroes).toMatchObject([{ id: 999, abilities: [50] }]);
 });
 
-test("an item of the other style needs the mains too, unless half of the players of the build buy it", () => {
+test("an item of the other style needs the mains, however many players of the build buy it", () => {
   // An ability build: item 210 is a weapon that the author likes and the mains do not.
   const spirit = [...world().items.values()].map((entry): Item => ({ ...entry, slot: "spirit" }));
   const data = world([...spirit, item(210, 3)], [stat(210, 170, 90, 1000)]);
@@ -281,5 +306,23 @@ test("an item of the other style needs the mains too, unless half of the players
     return ids([...allItems(base.path), ...Object.values(base.options).flat(), ...base.situational]);
   };
   expect(everywhere(0.44)).not.toContain(210);
-  expect(everywhere(0.6)).toContain(210);
+  expect(everywhere(0.6)).not.toContain(210);
+  const liked = { ...data, stats: new Map(data.stats).set(210, stat(210, 600, 300, 1000)) };
+  expect(ids(buildBase(liked, { published: build, sample })?.path.mid ?? [])).toContain(210);
+});
+
+test("Hyper Late asks all the mains when the players of the build buy no other late item", () => {
+  const data = world();
+  const rare = new Set([304, 305]);
+  const path = { matches: 1000, stats: new Map([...data.stats].filter(([id]) => !rare.has(id))) };
+  const build = published([
+    ["Early", [100, 101, 102, 103]],
+    ["Mid", [200, 201, 202, 203]],
+    ["Late", [300, 301, 302, 303]],
+  ]);
+  const hyper = (mains?: HeroData["mains"]): number[] =>
+    ids(buildBase({ ...data, path, ...(mains ? { mains } : {}) }, { published: build, sample })?.path.hyper ?? []);
+  expect(hyper()).toEqual(expect.arrayContaining([304, 305]));
+  const none = new Map([...data.stats].filter(([id]) => !rare.has(id)));
+  expect(hyper({ matches: 1000, stats: none })).toEqual([]);
 });

@@ -15,7 +15,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/scoreboards/players` | mains of a hero: `hero_id`, `sort_by=matches`, `min_matches` | 6 h |
 | `/v1/analytics/player-performance-curve` | average souls of a hero per minute, with `resolution=0` | 6 h |
 | `/v1/analytics/game-stats` | average match length | 6 h |
-| `/v1/analytics/ability-order-tree` | ability order | 6 h |
+| `/v1/analytics/ability-order-tree` | ability order, with `hero_build_id` and `account_ids` | 6 h |
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
 | `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
 | `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 10 min |
@@ -73,6 +73,7 @@ Measured on 2026-12-23 with real calls, badge 81 and up, 27 days, unless noted.
 | `hero-build-stats`, with `account_ids` | 186 | |
 | `item-stats`, with `account_ids` | 389 to 406 | |
 | `item-stats`, `hero_build_id` for everybody | 5 to 44 | |
+| `ability-order-tree`, with `account_ids` | 329 to 434 | one call per hero, also with `hero_build_id` |
 
 The cheap form (`hero_id` and `bucket=enemy_hero`) and the old form (`bucket=hero` with `enemy_hero_ids`) gave the same numbers: 122 items compared, 0 differences.
 
