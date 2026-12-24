@@ -7,7 +7,7 @@ Found a way to make Hexed run code, read files it should not, or damage a Steam 
 ## What Hexed touches
 
 - It reads `console.log` and `gameinfo.gi` of Deadlock, and the Steam files that say where the game is and which account is in use.
-- It writes the builds file of your account, and, with the shop mod, one add-on file and the lines of `gameinfo.gi` that load it. Each file gets a backup first. Settings, Backups puts it back.
+- It writes the builds file of your account, and, with the shop mod, one add-on file and the lines of `gameinfo.gi` that load it. Each file gets a backup first. Settings, Advanced puts it back.
 - It asks deadlock-api for statistics, players and pictures, Steam for the pictures of players, and GitHub for new versions. There is no tracking.
 - It never reads or writes the memory of the game, injects code, or presses keys.
 

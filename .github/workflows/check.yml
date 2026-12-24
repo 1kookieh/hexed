@@ -2,14 +2,21 @@ name: check
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# A new push makes the run of the one before it useless.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -18,3 +25,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run build
