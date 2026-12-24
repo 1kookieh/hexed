@@ -149,7 +149,7 @@ export async function withBuild(
   mains: MainsData | undefined,
   published: PublishedBuild | undefined,
   options: { daily: boolean; fresh?: boolean; also?: readonly number[] },
-): Promise<{ data: HeroData; mains?: Mains }> {
+): Promise<{ data: HeroData; mains?: Mains; joined: readonly number[] }> {
   const { daily, fresh = false, also = [] } = options;
   const extra = daily ? patient : optional;
   const heroId = data.hero.id;
@@ -200,5 +200,7 @@ export async function withBuild(
     ...(mains && everyMatch
       ? { mains: { players: mains.players.count, matches: mains.matches, buildMatches: uses?.matches ?? 0 } }
       : {}),
+    // The builds whose purchases arrived.
+    joined: together.length > 0 ? joined.filter((_, i) => groups[i]?.length) : [],
   };
 }

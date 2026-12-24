@@ -240,7 +240,7 @@
   let wanted = ""; // End of the name of the build that is going in.
   let first = ""; // The same for the first build of this match, the one the player starts from.
   let own = ""; // Name of the build that was selected before this import.
-  let owed = ""; // The same, when it could not be selected again: the next import tries it.
+  let owed = ""; // The same, when it could not be selected again.
   const isWanted = (name) => MATCH_BUILD.test(name) && name.endsWith(wanted);
   function finish(error) {
     if (!busySince) return; // It ended before, because it took too long.
@@ -286,6 +286,18 @@
     // Only a player who chose the match build gets it in Quick Buy.
     if (!error && isWanted(mine)) return queue(done);
     done();
+  }
+
+  /** One more try to give the build of the player back, unless the player chose another one meanwhile. */
+  function repay() {
+    const mine = owed;
+    owed = "";
+    if (!MATCH_BUILD.test(selected())) return;
+    busySince = Date.now();
+    const done = () => {
+      busySince = 0;
+    };
+    pick((name) => name === mine, done, done);
   }
 
   /** Only for an editor that this script opened. */
@@ -546,9 +558,9 @@
       tries = 0;
       request = null;
       first = "";
-      owed = "";
     }
     lastClock = clock;
+    if (owed && isOpen() && !isEditing()) return repay();
     readTeams(clock);
     ask();
   }

@@ -150,6 +150,25 @@ test("the share of the mains stays the same while a new patch gets more matches 
   }
 });
 
+test("a build whose purchases do not arrive is not counted, and without the first one no other speaks for it", async () => {
+  const period = { minBadge: 81, since: NOW_S - 20 * DAY_S, until: NOW_S, variant: "30d" };
+  const api = open();
+  const data = await dataOf(await loadPeriod(api, assets, period, true));
+  const published = (await api.publishedBuild(951864)) ?? undefined;
+  const joinedWithout = async (lost: number) => {
+    fail = ({ url }) => (url.searchParams.get("hero_build_id") === String(lost) ? 404 : null);
+    return withBuild(api, period, data, undefined, published, { daily: false, fresh: true, also: [2, 3] });
+  };
+  // An answer that arrived once stays on the disk and counts later.
+  const none = await joinedWithout(951864);
+  expect([none.joined, none.data.path]).toEqual([[], undefined]);
+  fail = () => null;
+  await rm(folder, { recursive: true });
+  const some = await joinedWithout(2);
+  expect([some.joined, some.data.path?.matches]).toEqual([[951864, 3], 23_000]);
+  expect((await joinedWithout(0)).joined).toEqual([951864, 2, 3]);
+});
+
 test("nothing about other people goes to the disk", async () => {
   await computeBases(open(), assets, request);
   const shown = await loadCommunity(open(), { heroId: 13, minBadge: 81, now: NOW_S });

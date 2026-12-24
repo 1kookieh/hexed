@@ -54,7 +54,6 @@ import { DIAGNOSIS_LINES, diagnosisOf } from "./diagnosis.ts";
 import { registerIpc } from "./ipc.ts";
 import { openLog } from "./log.ts";
 import { loadRecord } from "../data/player.ts";
-import { readOldLook } from "./oldLook.ts";
 import { PAGES_SCHEME, servePage } from "./pages.ts";
 import { createOrchestrator } from "./orchestrator.ts";
 import { historyRows, screenState, viewOf } from "./screen.ts";
@@ -178,13 +177,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const processes = processesOf(env);
   const find = (accountId: number | null): Promise<Installation> => findIn(env, settings.value.gameDir, accountId);
 
-  const oldLook = await readOldLook(env.dataDir, join(PAGES, "index.html"));
   const [settings, history, savedBases] = await Promise.all([
     openSettings(env.dataDir, log),
     openHistory(env.dataDir),
     readBases(env.dataDir),
   ]);
-  if (Object.keys(oldLook).length > 0) await settings.update(oldLook);
   if (settings.value.dailyDelay === null) await settings.update({ dailyDelay: randomInt(DAILY_SPREAD_MIN + 1) });
   const useLanguage = (): Promise<void> =>
     speak(languageFor(settings.value.language, app.getPreferredSystemLanguages())).catch((error: unknown) =>

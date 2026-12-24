@@ -57,7 +57,7 @@ async function finish(
   style?: StyleKey,
   also: readonly PublishedBuild[] = [],
 ): Promise<BaseBuild | null> {
-  const [{ data, mains }, tree] = await Promise.all([
+  const [{ data, mains, joined }, tree] = await Promise.all([
     withBuild(api, period, hero, mainsData, published, {
       daily: true,
       fresh,
@@ -72,7 +72,7 @@ async function finish(
     ...(mains ? { mains } : {}),
     ...(published ? { published } : {}),
     ...(style ? { style } : {}),
-    also,
+    also: also.filter(({ buildId }) => joined.includes(buildId)),
   });
 }
 

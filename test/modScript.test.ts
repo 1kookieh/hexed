@@ -350,18 +350,15 @@ test("the build of the player stays selected, and Quick Buy stays empty, unless 
   expect(refused.events().filter(({ type }) => type === "import-done")).toHaveLength(1);
 });
 
-test("a build of the player that could not be selected again comes back with the next import", () => {
+test("a build of the player that could not be selected again comes back a moment later", () => {
   const hud = game({ builds: ["My own build"], deaf: 3 });
   hud.run(3);
   hud.openShop(true);
   hud.run(1);
   hud.copy(code("Sample Match Gun | Hexed"));
-  hud.run(8);
-  expect(hud.selectedName()).toBe("Sample Match Gun | Hexed");
-  expect(hud.queue.GetChildCount()).toBe(0);
-  hud.copy(code("Sample Match Spirit | Hexed"));
-  hud.run(8);
+  hud.run(12);
   expect(hud.selectedName()).toBe("My own build");
+  expect(hud.events().filter(({ type }) => type === "import-done")).toHaveLength(1);
   expect(hud.queue.GetChildCount()).toBe(0);
 });
 
