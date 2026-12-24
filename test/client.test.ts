@@ -391,3 +391,11 @@ test("the cleaning takes out other people and old answers, and leaves the rest",
   expect(await cleanCache(cacheDir, Date.now(), true)).toBe(4);
   expect((await readdir(cacheDir)).sort()).toEqual(["assets-items-1.json", "budget.json", "v1-builds-2.json"]);
 });
+
+test("while the data is deleted, a late answer reaches the caller and writes no file", async () => {
+  let isClosed = false;
+  const late = client([ok([{ id: 1 }])], { isClosed: () => isClosed });
+  isClosed = true;
+  expect((await late.get(request)).data).toEqual([{ id: 1 }]);
+  expect(await readdir(cacheDir)).toEqual([]);
+});

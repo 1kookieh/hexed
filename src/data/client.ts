@@ -68,6 +68,8 @@ export interface Request<T> {
 export interface ClientOptions {
   /** Null keeps the answers in memory only: what the player looks up about other people leaves no file. */
   cacheDir: string | null;
+  /** True while the player deletes the data: a late answer must not write its file again. */
+  isClosed?: () => boolean;
   /** Clients that share it know each other's answers about people. */
   memory?: Memory;
   fetch?: typeof fetch;
@@ -237,7 +239,7 @@ export function createClient(options: ClientOptions): Client {
   }
 
   async function writeEntry(req: { personal?: boolean }, file: string, entry: Entry): Promise<void> {
-    if (!options.cacheDir || inMemory(req)) {
+    if (!options.cacheDir || inMemory(req) || options.isClosed?.()) {
       memory.delete(file);
       memory.set(file, entry);
       const [oldest] = memory.keys();

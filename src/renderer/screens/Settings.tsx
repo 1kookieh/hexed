@@ -53,7 +53,8 @@ export function Settings() {
   return (
     <div className="page settings" ref={page}>
       <nav className="marked" aria-label={t("Parts of the settings")}>
-        <h1>{t("Settings")}</h1>
+        {/* The column is narrow, and the word is long in some languages. */}
+        <h1 style={{ fontSize: Math.min(54, Math.floor(440 / t("Settings").length)) }}>{t("Settings")}</h1>
         {KEYS.map((key) => (
           <a
             key={key}

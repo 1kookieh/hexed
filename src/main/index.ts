@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
@@ -112,6 +112,9 @@ async function findIn(env: AppEnv, chosenDir: string | null, accountId: number |
 
 // The portable copy unpacks itself into a folder that goes away when it closes.
 const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
+const forgetPictures = (): Promise<void> =>
+  session.defaultSession.clearData({ dataTypes: ["cache"], origins: ["https://avatars.steamstatic.com"] });
+
 function startupOf(env: AppEnv): (on: boolean) => void {
   return (on) => {
     if (env.real) app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
@@ -202,6 +205,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
 
   // One count of what this computer spent, and two shares: the daily run always leaves room for a match.
   const cacheDir = join(env.dataDir, "cache");
+  /** The data goes away after the last write. */
+  let isWiping = false;
   const budget = openBudget(join(cacheDir, "budget.json"), env.now);
   const memory: Memory = new Map();
   const published = openPublished({ version: PUBLISHED_VERSION, now: env.now });
@@ -209,6 +214,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     createApi(
       createClient({
         cacheDir: folder,
+        isClosed: () => isWiping,
         memory,
         budget,
         published,
@@ -570,8 +576,6 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   }
 
   let isStopped = false;
-  /** The data goes away after the last write. */
-  let isWiping = false;
   /** The report as the player saw it: the file has the same text. */
   let report = "";
   const shown = createWindows(
@@ -739,6 +743,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   };
   next();
 
+  // The pictures of other players do not stay on the disk. Here too, for an app that did not close well.
+  await forgetPictures();
   app.on("before-quit", (event) => {
     if (isStopped) return;
     event.preventDefault(); // A write that has started ends first, and the clipboard goes back.
@@ -749,11 +755,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     void Promise.race([stopped, limit])
       .then(() => settings.settled())
       .then(async () => {
+        await forgetPictures();
         if (!isWiping) return updates.finish();
         log.close();
         await session.defaultSession.clearStorageData();
         await session.defaultSession.clearCache();
         await wipeData(env.dataDir, { browser: false });
+        // An answer that arrives now would write its file again.
+        rmSync(join(env.dataDir, "cache"), { recursive: true, force: true });
+        app.exit(0);
       })
       .finally(() => {
         shown.release();
