@@ -60,7 +60,7 @@ export function Match() {
             ))}
           </ul>
         )}
-        {profile && <Summary profile={profile} link />}
+        {profile && <Summary profile={profile} place="link" />}
         {best.length > 0 && (
           <section>
             <h3>Strongest heroes now</h3>

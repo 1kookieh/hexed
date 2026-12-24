@@ -1,6 +1,8 @@
 import { Component, type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { bridge, morph, useAction, useAppState, useLoaded } from "./bridge.ts";
+import { SEARCH_LENGTH } from "../core/config.ts";
 import type { HeroRow, Notice } from "../core/contract.ts";
+import type { PlayerView } from "../core/players.ts";
 import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Empty, Face, Picture, tint } from "./design/ui.tsx";
@@ -13,7 +15,7 @@ import { Lobby } from "./screens/Lobby.tsx";
 import { Match } from "./screens/Match.tsx";
 import { Planner } from "./screens/Planner.tsx";
 import { Avatar, useProfile } from "./screens/Person.tsx";
-import { Profile } from "./screens/Profile.tsx";
+import { Player, Profile } from "./screens/Profile.tsx";
 import { Settings } from "./screens/Settings.tsx";
 import { Setup } from "./screens/Setup.tsx";
 
@@ -63,12 +65,13 @@ export function App() {
   const isSnowing = useTheme() === "christmas";
   const heroId = Number(/^hero-(\d+)$/.exec(screen)?.[1]);
   const name = screen.replace(/-.*/, ""); // "settings-game" is a part of Settings.
-  const current = heroId ? "heroes" : Object.hasOwn(SCREENS, name) ? name : "match";
-  const place = heroId || current;
+  const playerId = Number(/^player-(\d+)$/.exec(screen)?.[1]);
+  const current = playerId ? "player" : heroId ? "heroes" : Object.hasOwn(SCREENS, name) ? name : "match";
+  const place = playerId ? screen : heroId || current;
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     const shown = heroId ? state.heroes.find(({ id }) => id === heroId)?.name : SCREENS[current]?.name;
-    document.title = `${shown ?? "Hero"} - Hexed`;
+    document.title = `${shown ?? (playerId ? "Player" : "Hero")} - Hexed`;
     // A new screen starts at its top, also for the keyboard and for a screen reader.
     main.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the place changes
@@ -92,7 +95,7 @@ export function App() {
           <Icon name="logo" size={34} />
           <Wordmark height={27} />
         </a>
-        <Finder heroes={heroes} />
+        <Finder heroes={heroes} me={state.settings.accountId} />
         <p className={`status ${match ? "live" : ""}`} role="status">
           {state.status}
         </p>
@@ -111,7 +114,7 @@ export function App() {
         {state.notices.map((notice) => (
           <Notified key={notice.id} notice={notice} />
         ))}
-        <Guard>{heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
+        <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
       {isSnowing && <Snow />}
       <footer>
@@ -262,9 +265,22 @@ function Gear({ isOpen }: { isOpen: boolean }) {
   );
 }
 
-/** Goes to any hero or item from any screen. Ctrl+K puts the cursor here, and Ctrl+1 to Ctrl+6 open the screens. */
-const FOUND = 7;
-function Finder({ heroes }: { heroes: HeroRow[] }) {
+/** Waits for a pause in the typing. "undefined" while the answer is on its way. */
+const PAUSE_MS = 300;
+function usePlayers(text: string): PlayerView[] | null | undefined {
+  const [asked, setAsked] = useState("");
+  const isShort = text.length < SEARCH_LENGTH.min;
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(isShort ? "" : text), PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [text, isShort]);
+  const found = useLoaded(async () => (asked ? bridge.players(asked) : []), asked, { name: "players" });
+  return isShort ? [] : asked === text ? found : undefined;
+}
+
+/** Goes to any hero, item or player from any screen. Ctrl+K puts the cursor here, and Ctrl+1 to Ctrl+6 open the screens. */
+const FOUND = 6;
+function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const box = useRef<HTMLInputElement>(null);
@@ -292,7 +308,7 @@ function Finder({ heroes }: { heroes: HeroRow[] }) {
   const wanted = text.trim().toLowerCase();
   const has = ({ name }: { name: string }): boolean => name.toLowerCase().includes(wanted);
   const starts = (name: string): boolean => ` ${name.toLowerCase()}`.includes(` ${wanted}`);
-  const found = wanted
+  const things = wanted
     ? [
         ...heroes.filter(has).map((hero) => ({
           href: `#hero-${hero.id}`,
@@ -307,6 +323,26 @@ function Finder({ heroes }: { heroes: HeroRow[] }) {
         .toSorted((one, two) => Number(starts(two.view.name)) - Number(starts(one.view.name)))
         .slice(0, FOUND)
     : [];
+  const players = usePlayers(wanted.slice(0, SEARCH_LENGTH.max));
+  const found = [
+    ...things,
+    ...(players ?? []).map((player) => ({
+      href: player.accountId === me ? "#profile" : `#player-${player.accountId}`,
+      player,
+    })),
+  ];
+  const note = !wanted
+    ? null
+    : players === undefined
+      ? "Looking for players"
+      : players === null
+        ? "The player search did not answer. Try again in a minute."
+        : found.length > 0
+          ? null
+          : wanted.length < SEARCH_LENGTH.min
+            ? "Write one more letter to find players"
+            : "Nothing with this name";
+  useEffect(() => document.getElementById(`found-${active}`)?.scrollIntoView({ block: "nearest" }), [active]);
   const close = (): void => {
     setText("");
     box.current?.blur();
@@ -321,13 +357,15 @@ function Finder({ heroes }: { heroes: HeroRow[] }) {
         id="finder"
         ref={box}
         value={text}
-        placeholder="Find a hero or an item"
-        aria-label="Find a hero or an item"
+        placeholder="Find a hero, item or player"
+        aria-label="Find a hero, item or player"
+        maxLength={SEARCH_LENGTH.max}
+        spellCheck={false}
         autoComplete="off"
         onFocus={() => setUsed(true)}
         role="combobox"
         aria-expanded={found.length > 0}
-        aria-controls="found"
+        aria-controls={wanted ? "found" : undefined}
         aria-activedescendant={found[active] && `found-${active}`}
         onChange={({ target }) => {
           setText(target.value);
@@ -344,26 +382,63 @@ function Finder({ heroes }: { heroes: HeroRow[] }) {
         }}
       />
       <kbd>Ctrl K</kbd>
-      {found.length > 0 && (
-        <div id="found" role="listbox" aria-label="Heroes and items">
-          {found.map(({ href, view, about }, index) => (
-            <a
-              key={href}
-              id={`found-${index}`}
-              role="option"
-              aria-selected={index === active}
-              tabIndex={-1}
-              href={href}
-              className={index === active ? "active" : ""}
-              onClick={close}
-            >
-              <Face hero={view} size={36} />
-              <span className="dim">{about}</span>
-            </a>
-          ))}
+      {wanted && (
+        <div className="found">
+          <div id="found" role="listbox" aria-label="Heroes, items and players">
+            {found.map((entry, index) => (
+              <a
+                key={entry.href}
+                id={`found-${index}`}
+                role="option"
+                aria-selected={index === active}
+                tabIndex={-1}
+                href={entry.href}
+                className={`${index === active ? "active" : ""} ${index === things.length && index > 0 ? "apart" : ""}`}
+                onClick={close}
+              >
+                {"player" in entry ? (
+                  <FoundPerson player={entry.player} />
+                ) : (
+                  <>
+                    <Face hero={entry.view} size={36} />
+                    <span className="dim">{entry.about}</span>
+                  </>
+                )}
+              </a>
+            ))}
+          </div>
+          {note && <p aria-hidden>{note}</p>}
         </div>
       )}
+      {/* Always there: a screen reader only reads the changes of a region that it already knows. */}
+      <p role="status" className="hidden">
+        {note ?? (players?.length ? `${players.length} players, the best rank first` : "")}
+      </p>
     </search>
+  );
+}
+
+function FoundPerson({ player: { name, image, rank, matches } }: { player: PlayerView }) {
+  return (
+    <>
+      <span className="face">
+        <span className="avatar" style={{ width: 36, height: 36 }}>
+          {image ? <Picture src={image} lazy /> : <Icon name="person" size={20} />}
+        </span>
+        <span className="face-name">{name}</span>
+      </span>
+      <span className="found-rank" title={`${matches} matches in the last 30 days`}>
+        {rank ? (
+          <>
+            {rank.name}
+            <Picture src={rank.image} lazy />
+          </>
+        ) : (
+          <span className="dim">No rank</span>
+        )}
+        <span className="hidden">, {matches} matches in the last 30 days</span>
+      </span>
+    </>
   );
 }
 

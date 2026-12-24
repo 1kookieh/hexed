@@ -7,6 +7,7 @@ import type { Action, BackupRow } from "../core/contract.ts";
 import { buildModPackage } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
 import { lobbyOf } from "../core/lobby.ts";
+import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { matchHeroBuild } from "../core/present.ts";
@@ -114,10 +115,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   // One count of what this computer spent, and two shares: the daily run always leaves room for a match.
   const cacheDir = join(env.dataDir, "cache");
   const budget = openBudget(join(cacheDir, "budget.json"), env.now);
-  const apiWith = (share: number) =>
+  const apiWith = (share: number, folder: string | null = cacheDir) =>
     createApi(
       createClient({
-        cacheDir,
+        cacheDir: folder,
         budget,
         share,
         now: env.now,
@@ -127,6 +128,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     );
   const api = apiWith(API_SHARE);
   const daily = apiWith(API_DAILY_SHARE);
+  /** For what the player looks up about other people. */
+  const others = apiWith(API_SHARE, null);
 
   const backups = createBackups(join(env.dataDir, "backups"), env.now);
   // The portable copy unpacks itself into a folder that goes away when it closes.
@@ -423,20 +426,22 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           insights = { key, value: insightsOf(assets, { meta, bases: bases?.results ?? [], pool }) };
         return insights.value;
       },
-      async profile(refresh) {
+      async profile({ accountId: other, refresh = false }) {
         const { assets } = orchestrator.state;
-        const accountId = orchestrator.installation?.accountId;
+        const me = orchestrator.installation?.accountId;
+        const accountId = other ?? me;
         if (!assets || !accountId) return null;
+        const source = accountId === me ? api : others;
         // Without the matches there is no profile. The rank and the name are extras.
         const missing = (error: unknown): null => {
           log(`profile: ${error instanceof ApiError ? error.kind : "failed"}`);
           return null;
         };
         const [history, rank, seasons, people] = await Promise.all([
-          api.played(accountId, refresh).catch(missing),
-          api.rank(accountId, refresh).catch(missing),
+          source.played(accountId, refresh && accountId === me).catch(missing),
+          source.rank(accountId, refresh && accountId === me).catch(missing),
           api.seasons().catch(missing),
-          api.profiles([accountId]).catch(missing),
+          source.profiles([accountId]).catch(missing),
         ]);
         const person = people?.get(accountId);
         return (
@@ -446,6 +451,21 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
             ...history,
           })
         );
+      },
+      async players(text) {
+        const { assets } = orchestrator.state;
+        if (!assets) return null;
+        // The text of the search stays out of the log.
+        const missing = (error: unknown): null => {
+          log(`players: ${error instanceof ApiError ? error.kind : "failed"}`);
+          return null;
+        };
+        const found = await others.findPlayers(text).catch(missing);
+        if (!found) return null;
+        const named = namedLike(text, found);
+        // Without the ranks there is no order, so the search did not work.
+        const badges = await others.badges(named.map(({ accountId }) => accountId)).catch(missing);
+        return badges && playersOf(assets, named, badges);
       },
       async lobby() {
         const { assets, players, party } = orchestrator.state;
@@ -457,7 +477,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           log(`lobby: ${error instanceof ApiError ? error.kind : "failed"}`);
           return null;
         };
-        const [people, badges] = await Promise.all([api.profiles(ids).catch(missing), api.badges(ids).catch(missing)]);
+        const [people, badges] = await Promise.all([
+          others.profiles(ids).catch(missing),
+          others.badges(ids).catch(missing),
+        ]);
         return lobbyOf(assets, { me, players, party, people, badges });
       },
       async plan({ heroId, enemies }) {

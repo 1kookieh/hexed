@@ -15,9 +15,11 @@ import {
   MIN_MAINS_BUILD_PLAYERS,
   MIN_STYLE_PLAYERS,
   POPULAR_BUILDS,
+  PLAYERS_FOUND,
 } from "../core/config.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import type { SteamPerson } from "../core/lobby.ts";
+import { accountIn, type FoundPlayer } from "../core/players.ts";
 import { cut } from "../core/present.ts";
 import type { LastRank, PlayedMatch, Season } from "../core/profile.ts";
 import type {
@@ -33,7 +35,7 @@ import type {
   Scope,
   WinCount,
 } from "../core/types.ts";
-import type { Client, Fetched, Params } from "./client.ts";
+import { ApiError, type Client, type Fetched, type Params } from "./client.ts";
 
 const HOUR_MS = 3_600_000;
 /**
@@ -222,6 +224,11 @@ export const wholeBuildSchema = z.array(
 const profileSchema = z.array(
   z.object({ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish() }).extend({
     friends: z.array(z.object({ account_id: id })).nullish(),
+  }),
+);
+const foundSchema = z.array(
+  z.object({
+    ...{ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish(), matches_played_last_30d: count },
   }),
 );
 /** Only the normal mode, unranked and ranked: no bots, private lobbies or Street Brawl. */
@@ -822,6 +829,32 @@ export function createApi(client: Client) {
         ttlMs: PLAYER_TTL,
       });
       return new Map(data.filter(({ badge }) => badge > 0).map((row) => [row.account_id, row.badge]));
+    },
+
+    /** Players whose Steam name looks like the text, and the one with this account. */
+    async findPlayers(text: string): Promise<FoundPlayer[]> {
+      const search = async (params: Params): Promise<FoundPlayer[]> => {
+        try {
+          const request = { path: "/v1/players/steam-search", params, schema: foundSchema, ttlMs: PLAYER_TTL };
+          return (await client.get(request)).data.map((row) => ({
+            ...{ accountId: row.account_id, name: row.personaname, matches: row.matches_played_last_30d },
+            image: row.avatarmedium && AVATAR.test(row.avatarmedium) ? row.avatarmedium : null,
+          }));
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) return [];
+          throw error;
+        }
+      };
+      const account = accountIn(text);
+      const found = await Promise.all([
+        // Somebody who does not play now is still found by the account.
+        account ? search({ search_query: account, limit: 1, min_matches_played_last_30d: 0 }) : [],
+        // A short number can also be a name.
+        account && !/^\d{1,16}$/.test(text.trim())
+          ? []
+          : search({ search_query: text.trim().toLowerCase(), limit: PLAYERS_FOUND }),
+      ]);
+      return [...new Map(found.flat().map((player) => [player.accountId, player])).values()];
     },
 
     /** Name, picture and Steam friends of players, by account. */

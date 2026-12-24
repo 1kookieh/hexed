@@ -18,10 +18,11 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/ability-order-tree` | ability order, with `hero_build_id` | 6 h |
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
 | `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
+| `/v1/players/steam-search` | players by name or account, for the search at the top. 100 at most, only with 5 matches or more in 30 days when it is a name | 5 min |
 | `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 5 min |
 | `/v1/players/{account_id}/rank` | badge and progress of one player, for the Profile | 5 min |
 | `/v1/assets/ranked-seasons` | seasons, and the points that each division takes | 24 h |
-| `/v1/players/rank?account_ids=` | current badges of several players, for the Lobby. Players without a badge are left out | 10 min |
+| `/v1/players/rank?account_ids=` | current badges of several players, for the Lobby. Players without a badge are left out | 5 min |
 | `/v1/players/steam?account_ids=` | name, picture and Steam friends of players, for the Lobby. Sent sorted | 72 h |
 
 ## Common filters
@@ -35,8 +36,9 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 
 **Player profile.** The Profile screen reads the three player endpoints above. Filters: `game_mode` 1, and `match_mode` 1 (unranked) or 4 (ranked). Other matches are left out.
 - Win or loss: `player_match_outcome` 1 is a win and 2 is a loss. 3 and above do not count. 0 is an old match: then the app compares `match_result` with `player_team`.
+- **Player search.** The API sorts by how much the name looks like the text, so the first 100 are not all the players with a common name. Nobody found is a 404. The ranks come from one call for all of them, and each account counts as one of the 100,000 per hour. Measured on 2026-12-24: 0.5 to 0.9 s with the ranks. The text goes only to deadlock-api, and never to the log.
 - The account ID goes only to deadlock-api. It is not written to logs, fixtures, docs or screens.
-- The Lobby sends the accounts of the 12 players of a match, or of the party, to the same API (`/v1/players/steam` and `/v1/players/rank`). It is the same rule: no log, no history, only the answers in the disk cache. Cost of these calls: not measured yet.
+- The Lobby sends the accounts of the 12 players of a match, or of the party, to the same API (`/v1/players/steam` and `/v1/players/rank`). It is the same rule: no log, no history, and the answers stay in memory until the app closes. The search and the pages of other players do the same. Cost of these calls: not measured yet.
 - `force_refetch=true` on the match history makes the API ask Steam. It takes 1 request per hour and IP, then answers 429. Hexed sends it only for Refresh, and falls back to the plain call. A 429 on a path outside the statistics budget does not stop the statistics.
 - `last_match.player_rank_final_flat_progress` counts the points of the whole ladder. `rank_info` of the season has the points of each division. Checked on 2026-12-24 with two accounts: badge 71 with 39,960 is 960 of 1,000, and badge 52 with 27,000 is 0.
 - Cost, checked on 2026-12-24: about 0.5 MB of the read budget, and an answer of 2.6 MB for a player with 4,323 matches.

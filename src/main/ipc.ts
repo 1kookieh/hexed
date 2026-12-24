@@ -14,9 +14,13 @@ import {
   type PlanResult,
   type HistoryRow,
   type ModRow,
+  type ProfileRequest,
+  profileSchema,
 } from "../core/contract.ts";
+import { SEARCH_LENGTH } from "../core/config.ts";
 import type { Insights } from "../core/insights.ts";
 import type { Lobby } from "../core/lobby.ts";
+import type { PlayerView } from "../core/players.ts";
 import type { Profile } from "../core/profile.ts";
 import type { BuildView, HeroPage } from "../core/view.ts";
 
@@ -28,7 +32,8 @@ export interface Handlers {
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
   insights(): Insights;
-  profile(refresh: boolean): Promise<Profile | null>;
+  profile(request: ProfileRequest): Promise<Profile | null>;
+  players(text: string): Promise<PlayerView[] | null>;
   lobby(): Promise<Lobby | null>;
   plan(plan: Plan): Promise<BuildView>;
   /** Returns what happened, in words. Throws with what to do when it did not work. */
@@ -36,6 +41,7 @@ export interface Handlers {
 }
 
 const heroId = z.number().int().positive();
+const search = z.string().trim().min(SEARCH_LENGTH.min).max(SEARCH_LENGTH.max);
 const matchId = z.string().regex(/^\d{1,20}$/);
 
 export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, name: CallName) => boolean): void {
@@ -53,7 +59,8 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   answer("backups", () => handlers.backups());
   answer("mods", () => handlers.mods());
   answer("insights", () => handlers.insights());
-  answer("profile", (request) => handlers.profile(z.boolean().default(false).parse(request)));
+  answer("profile", (request) => handlers.profile(profileSchema.parse(request ?? {})));
+  answer("players", (request) => handlers.players(search.parse(request)));
   answer("lobby", () => handlers.lobby());
   answer("plan", async (request): Promise<PlanResult> => {
     try {

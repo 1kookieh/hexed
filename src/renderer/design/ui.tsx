@@ -7,10 +7,19 @@ import { count, picture } from "../format.ts";
 import { Icon, type IconName } from "./icons.tsx";
 
 /** A picture that leaves its space empty instead of a broken icon when the network fails. */
-export function Picture({ src, className }: { src: string | null; className?: string }) {
+export function Picture({ src, className, lazy }: { src: string | null; className?: string; lazy?: boolean }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src) return <span className={className} />;
-  return <img className={className} src={picture(src)} alt="" draggable={false} onError={() => setFailed(src)} />;
+  return (
+    <img
+      className={className}
+      src={picture(src)}
+      loading={lazy ? "lazy" : undefined}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(src)}
+    />
+  );
 }
 
 /** Portrait of a hero. The name is always there for a screen reader, and on screen unless "bare". */

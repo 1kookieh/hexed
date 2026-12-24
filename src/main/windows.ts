@@ -8,6 +8,7 @@ const SIZE = { app: { width: 1280, height: 820 }, setup: { width: 480, height: 6
 const COLORS = { background: "#000000", menu: "#0b0a10" };
 /** Between the menu of the tray and the edges of the screen. */
 const MENU_GAP = 8;
+const MENU_WAIT_MS = 5000;
 const ICON = "icon.ico";
 const resource = (name: string): string => join(import.meta.dirname, "../../resources", name);
 
@@ -125,15 +126,21 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     });
     load(window, "tray");
     // The page says how large it is, with the text size of the player.
-    const size = (await window.webContents.executeJavaScript(`new Promise((done) => {
+    const size = (await window.webContents
+      .executeJavaScript(
+        `new Promise((done, fail) => {
+      setTimeout(() => fail(new Error("The menu did not load")), ${MENU_WAIT_MS});
       const look = () => {
         const box = document.querySelector(".tray")?.getBoundingClientRect();
         if (box) done([Math.ceil(box.right), Math.ceil(box.bottom)]);
         else setTimeout(look, 10);
       };
       look();
-    })`)) as [number, number];
+    })`,
+      )
+      .catch(() => null)) as [number, number] | null;
     if (window.isDestroyed()) return;
+    if (!size) return window.destroy();
     const [width, height] = size;
     const within = (at: number, start: number, end: number): number =>
       Math.round(Math.max(start + MENU_GAP, Math.min(at, end - MENU_GAP)));
@@ -147,7 +154,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     window.focus();
   }
   // Closing it while it loads ends the question about its size.
-  tray.on("right-click", () => void openMenu().catch(() => undefined));
+  tray.on("right-click", () => void openMenu());
 
   // A hidden window gets nothing, and the last state when it comes back.
   let latest: AppState | null = null;

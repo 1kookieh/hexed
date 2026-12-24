@@ -15,6 +15,8 @@ const TIMEOUT_MS = 60_000;
 const LOW_LIMIT = 0.1;
 /** Raise it when a schema changes shape: older cache entries are then ignored. */
 const SCHEMA_VERSION = 4;
+/** Answers that a client without a folder keeps. The oldest goes first. */
+const MAX_IN_MEMORY = 100;
 
 export type Params = Record<string, string | number | boolean | undefined>;
 export type ApiErrorKind = "offline" | "http" | "schema" | "limit";
@@ -56,7 +58,8 @@ export interface Request<T> {
 }
 
 export interface ClientOptions {
-  cacheDir: string;
+  /** Null keeps the answers in memory only: what the player looks up about other people leaves no file. */
+  cacheDir: string | null;
   fetch?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -99,6 +102,7 @@ export function createClient(options: ClientOptions): Client {
   const sleep = options.sleep ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const inFlight = new Map<string, Promise<Fetched<unknown>>>();
   const waiting: (() => void)[] = [];
+  const memory = new Map<string, Entry>();
   let running = 0;
   const budget = options.budget ?? openBudget(null, now);
   const share = options.share ?? 1;
@@ -207,7 +211,8 @@ export function createClient(options: ClientOptions): Client {
 
   async function readEntry<T>(req: Request<T>, file: string): Promise<Fetched<T> | null> {
     try {
-      const { at, sent, data } = entrySchema.parse(JSON.parse(await readFile(file, "utf8")));
+      const kept = options.cacheDir ? (JSON.parse(await readFile(file, "utf8")) as unknown) : memory.get(file);
+      const { at, sent, data } = entrySchema.parse(kept);
       return { data: req.schema.parse(data), at, sent, stale: false };
     } catch {
       return null; // Missing or corrupt: fetch again.
@@ -215,6 +220,13 @@ export function createClient(options: ClientOptions): Client {
   }
 
   async function writeEntry(file: string, entry: Entry): Promise<void> {
+    if (!options.cacheDir) {
+      memory.delete(file);
+      memory.set(file, entry);
+      const [oldest] = memory.keys();
+      if (memory.size > MAX_IN_MEMORY && oldest) memory.delete(oldest);
+      return;
+    }
     const temp = `${file}.${randomUUID()}.tmp`;
     try {
       await mkdir(options.cacheDir, { recursive: true });
@@ -235,7 +247,7 @@ export function createClient(options: ClientOptions): Client {
       .digest("hex")
       .slice(0, 16);
     const label = path.split("/").slice(-2).join("-").replace(/\W+/g, "-");
-    return join(options.cacheDir, `${label}-${hash}.json`);
+    return join(options.cacheDir ?? "", `${label}-${hash}.json`);
   }
 
   function refresh<T>(req: Request<T>, file: string): Promise<Fetched<T>> {

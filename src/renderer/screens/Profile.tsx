@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { HistoryRow } from "../../core/contract.ts";
-import type { Profile as Player, Stats } from "../../core/profile.ts";
+import type { Profile as Data, Stats } from "../../core/profile.ts";
 import { isIn, statsOf } from "../../core/record.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
@@ -37,8 +37,29 @@ export function Profile() {
   );
 }
 
-/** The matches of one season, mode and hero, and what they say. */
-function Record({ profile, builds }: { profile: Player; builds: readonly HistoryRow[] }) {
+/** Somebody else, from the search. */
+export function Player({ accountId }: { accountId: number }) {
+  const profile = useProfile(accountId);
+  if (profile === undefined) return <div className="page" aria-busy="true" />;
+  return (
+    <div className="page profile">
+      <h1 className="hidden">{profile?.person?.name ?? "Player"}</h1>
+      {profile && <Summary profile={profile} place="other" />}
+      {profile && profile.list.length > 0 ? (
+        <Record key={accountId} profile={profile} builds={null} />
+      ) : (
+        <Empty title={profile ? "No matches here" : "These matches did not load"}>
+          <p className="dim">
+            {profile ? "The statistics service knows no match of this player." : "Try again in a minute."}
+          </p>
+        </Empty>
+      )}
+    </div>
+  );
+}
+
+/** The matches of one season, mode and hero, and what they say. The builds are only known for the own matches. */
+function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRow[] | null }) {
   const [season, setSeason] = useState("all");
   const [mode, setMode] = useState("all");
   const [heroId, setHeroId] = useState(0);
@@ -91,7 +112,7 @@ function Record({ profile, builds }: { profile: Player; builds: readonly History
           <Numbers stats={stats} />
           {heroId === 0 && (
             <section>
-              <h2>Your heroes</h2>
+              <h2>{builds ? "Your heroes" : "Heroes"}</h2>
               <ol className="mine strips">
                 {stats.heroes.slice(0, HEROES_SHOWN).map((own) => (
                   <Mine key={own.hero.id} own={own} />
@@ -106,7 +127,7 @@ function Record({ profile, builds }: { profile: Player; builds: readonly History
       <Matches
         key={`${season} ${mode} ${heroId}`}
         list={chosen}
-        builds={builds.filter((row) => wanted?.has(row.matchId) || isPending(row))}
+        builds={(builds ?? []).filter((row) => wanted?.has(row.matchId) || isPending(row))}
       />
     </>
   );

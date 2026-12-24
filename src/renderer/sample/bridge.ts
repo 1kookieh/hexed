@@ -2,6 +2,7 @@
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
 import type { Insights } from "../../core/insights.ts";
 import type { Lobby } from "../../core/lobby.ts";
+import type { PlayerView } from "../../core/players.ts";
 import type { Profile } from "../../core/profile.ts";
 import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
 import sample from "./state.json";
@@ -143,7 +144,16 @@ export function openSample(): Bridge {
         { file: "pak99_dir.vpk", changes: ["Interface"], state: "ours" },
       ]),
     insights: async () => (await import("./insights.json")).default as unknown as Insights,
-    profile: async () => owner ?? ((await import("./profile.json")).default as unknown as Profile),
+    async profile({ accountId } = {}) {
+      const profile = (await import("./profile.json")).default as unknown as Profile;
+      if (!accountId) return owner ?? profile;
+      const found = (await samplePlayers()).find((player) => player.accountId === accountId);
+      return found ? { ...profile, person: found, rank: found.rank && { ...found.rank, points: null } } : null;
+    },
+    async players(text) {
+      await wait(300);
+      return (await samplePlayers()).filter(({ name }) => name.toLowerCase().includes(text.toLowerCase()));
+    },
     lobby: async () => {
       const lobbies = (await import("./lobby.json")).default as unknown as { match: Lobby; party: Lobby };
       return state.lobby ? (state.match ? lobbies.match : lobbies.party) : null;
@@ -211,4 +221,9 @@ export function openSample(): Bridge {
       }
     },
   };
+}
+
+/** The invented players of the sample lobby. */
+async function samplePlayers(): Promise<PlayerView[]> {
+  return (await import("./players.json")).default;
 }

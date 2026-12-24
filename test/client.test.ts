@@ -312,3 +312,26 @@ test("the message of an error has no ID of a player", () => {
     "No response from /v1/players/ID/rank: ENOTFOUND",
   );
 });
+
+test("without a folder the answers stay in memory", async () => {
+  const api = client([ok([{ id: 1 }])], { cacheDir: null });
+  await api.get(request);
+  expect((await api.get(request)).data).toEqual([{ id: 1 }]);
+  expect(urls).toHaveLength(1);
+  expect(await readdir(cacheDir)).toEqual([]);
+});
+
+test("the memory keeps the newest answers, and an old one when the refresh fails", async () => {
+  const api = client([ok([{ id: 1 }])], { cacheDir: null });
+  for (let id = 0; id <= 100; id++) await api.get({ ...request, params: { id } });
+  await api.get({ ...request, params: { id: 1 } });
+  expect(urls).toHaveLength(101);
+  await api.get({ ...request, params: { id: 0 } });
+  expect(urls).toHaveLength(102);
+
+  const failing = client([ok([{ id: 1 }]), status(400)], { cacheDir: null });
+  urls = [];
+  await failing.get(request);
+  clock += request.ttlMs + 1;
+  expect(await failing.get({ ...request, fresh: true })).toMatchObject({ data: [{ id: 1 }], stale: true });
+});

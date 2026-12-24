@@ -44,7 +44,7 @@ Every screen and option has one emblem, on a grid of 48. All of them follow the 
 - **Settings parts:** a spell book for Builds, an eye for Look, a shield for Backups.
 - **Signs:** check, back, down, up, table and close are single lines on a grid of 24.
 - **Logo:** a mask cut in red facets lit from the left, with light eyes and nothing behind it (`resources/icon.svg`, and `icon.ico` for the window, the installer and the tray). The hat is added only in the Christmas theme. Not tested in the game.
-- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.jpg`. Not tested in the game.
+- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.webp`. Not tested in the game.
 
 The icons were drawn in code. Not tested in the game.
 
@@ -67,6 +67,6 @@ Elements with the same name travel to their new place when the screen changes. O
 ## Components
 In `src/renderer/design/ui.tsx`: item icon, hero face, button, switch, notice, answer of an action, empty state. The rail is fixed at 92 px, with an icon and a label on each screen. It does not fold. See `INTERFACE.md`, "Navigation".
 
-- **Search.** A line with an icon, not a pill. A line in the hero's color grows under it when the field has focus (`.seek` in `ui.css`). Used in Heroes, Items, Planner and the header search (Ctrl+K). Not tested in the game.
+- **Search.** A field with an icon and rounded corners (`--r`), not a pill. Its border takes the hero's color when the field has focus (`.seek` in `ui.css`). Used in Heroes, Items, Planner and the header search (Ctrl+K). Not tested in the game.
 - **Scrollbar.** A thin line in the color of the hero, a little thicker under the pointer, and in the color of the hero on hover (`src/renderer/design/tokens.css`). Not tested in the game.
 

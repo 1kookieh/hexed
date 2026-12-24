@@ -59,13 +59,13 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
   - The query stops once the 12 players are known. It is tried again after 30 s when it fails (`RETRY_MS.live`), until 480 s after the clock. A query waits at most 60 s.
   - A match that is not known to the query yet answers with an error, and the app tries again.
   - Without a key the app asks for 6 new matches per hour (`FACTS.md`, A6). Whether a failed query uses up that count was not checked.
-- **Names, pictures, friends and ranks** come from `/v1/players/steam` and `/v1/players/rank`, with the accounts of the 12 players, or of the party. Both are cached on disk for 72 h (names and friends) and 10 min (rank). A failure leaves the heroes on screen, without names and ranks.
+- **Names, pictures, friends and ranks** come from `/v1/players/steam` and `/v1/players/rank`, with the accounts of the 12 players, or of the party. Both are kept in memory, for 72 h (names and friends) and 5 min (rank). A failure leaves the heroes on screen, without names and ranks.
 - **Outside a match**, the party comes from two lines of `console.log` (`src/core/logParser.ts`, `party`):
   - `CMsgGCToClientPartyEvent` with `k_eJoinedParty`, `k_eLeftParty` or `k_ePlayerKicked`. The account in `initiator_account_id` joins or leaves. For a kick, the account in `target_account_id` is the one that leaves.
   - `[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:...>)` closes the party.
   - When the local account joins, the party is only that account. When it leaves, the party is empty. When the game is known to be closed, the party is empty too (`snapshot` in `src/main/orchestrator.ts`).
   - A friend who joins later gives the same line, and the code adds him. No such line was seen in the local log of 2026-12-23 (`FACTS.md`, P3). The players who were already in the party when the local account joined are not written by the game, so they are not known. The party panel of the interface has no ID (checked 2026-12-24). See `FACTS.md`, P1 to P4.
-- **Privacy.** Account IDs and names of other players are not written to logs, to history or to fixtures. Only the API's answers are kept in the disk cache. The screen holds the lobby in memory only, and it is rebuilt when the window reads it.
+- **Privacy.** Account IDs and names of other players are not written to logs, to history or to fixtures. The answers of the API about them stay in memory (a client without a cache folder). The screen holds the lobby in memory only, and it is rebuilt when the window reads it.
 
 ## Finding Steam and the game
 `src/game/steam.ts`. Read only, on the player's computer. The app looks for Steam in this order: the registry key `HKCU\Software\Valve\Steam` (`SteamPath`), then `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` (`InstallPath`), then `Program Files (x86)\Steam`. The first of these folders that holds `steamapps` is used. If none does, the first one found is used.

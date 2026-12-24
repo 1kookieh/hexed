@@ -10,7 +10,7 @@
   gap: 14px;
   align-items: center;
   /* Room for the window buttons. */
-  padding: 0 150px 0 0;
+  padding: 0 146px 0 0;
   background: var(--rail);
   -webkit-app-region: drag;
 }
@@ -117,27 +117,71 @@
 .finder kbd {
   position: absolute;
   top: 10px;
-  right: 20px;
+  right: 14px;
   color: var(--dim);
   font: 600 12px/18px var(--text);
   pointer-events: none;
 }
-.finder [role="listbox"] {
+.found {
   position: absolute;
-  inset: 42px 0 auto;
-  z-index: 20;
-  overflow: hidden;
+  inset: 46px auto auto 0;
+  z-index: 31; /* Over the snow. */
+  width: max(100%, 340px);
+  padding: 6px;
   background: var(--panel);
-  border-radius: 0 0 var(--r) var(--r);
+  border-radius: 18px;
   box-shadow: 0 18px 44px #000;
   animation: drop 180ms var(--out);
 }
+.found > div {
+  max-height: min(520px, 68vh);
+  overflow: hidden auto;
+  border-radius: 12px;
+}
+.found > p {
+  padding: 9px 10px;
+  color: var(--dim);
+}
 .finder a {
+  position: relative;
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 14px 7px 7px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 12px;
   text-decoration: none;
+}
+.finder a > :last-child {
+  flex: none;
+}
+.finder .face,
+.finder .face-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The players start here. */
+.finder .apart {
+  margin-top: 13px;
+}
+.finder .apart::before {
+  content: "";
+  position: absolute;
+  inset: -7px 6px auto;
+  height: 1px;
+  background: var(--line);
+}
+.found-rank {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.found-rank img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
 }
 .finder a:hover,
 .finder .active {
@@ -255,6 +299,10 @@
   transform-origin: left;
   transition: scale 400ms var(--out);
 }
+/* It takes the focus when a screen opens, and nobody reaches it with Tab. */
+main:focus-visible {
+  outline: 0;
+}
 main {
   position: relative;
   grid-area: 3 / 2;
@@ -315,9 +363,6 @@ main {
 @media (max-width: 900px) {
   .shell {
     grid-template: var(--bar) auto minmax(0, 1fr) auto 64px / minmax(0, 1fr);
-  }
-  .bar {
-    padding-right: 14px;
   }
   .brand {
     width: auto;

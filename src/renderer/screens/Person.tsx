@@ -25,20 +25,28 @@ const subscribe = (listener: () => void): (() => void) => {
   reload.listeners.add(listener);
   return () => reload.listeners.delete(listener);
 };
-let last: { account: number | null; profile: Profile } | null = null;
+/** Last answer for each player, so that a reload does not empty the screen. */
+const last = new Map<number, Profile>();
+const KEPT = 20;
 
-/** Loads again after each match and when the player asks. Meanwhile the last one stays on the screen. */
-export function useProfile(): Profile | null | undefined {
+/** Loads again after each match and when the player asks. Without an account, the player of this computer. */
+export function useProfile(other?: number): Profile | null | undefined {
   const { match, loaded, settings } = useAppState();
-  const account = settings.accountId;
+  const account = other ?? settings.accountId ?? 0;
   const round = useSyncExternalStore(subscribe, () => reload.round);
   const load = async (): Promise<Profile | null> => {
-    const profile = await bridge.profile();
-    if (profile) last = { account, profile };
+    const profile = await bridge.profile({ accountId: other });
+    if (profile) {
+      last.delete(account);
+      last.set(account, profile);
+      const [oldest] = last.keys();
+      if (last.size > KEPT && oldest !== undefined) last.delete(oldest);
+    }
     return profile;
   };
-  const answer = useLoaded(load, `${loaded} ${account} ${match?.matchId} ${round}`, { name: "profile" });
-  return answer ?? (last?.account === account ? last.profile : answer);
+  const key = other ? `${loaded} ${other} ${round}` : `${loaded} ${account} ${match?.matchId} ${round}`;
+  const answer = useLoaded(load, key, { name: "profile" });
+  return answer ?? last.get(account) ?? answer;
 }
 
 export const result = (won: boolean | null): string => (won === null ? "Not counted" : won ? "Won" : "Lost");
@@ -96,7 +104,7 @@ function Refresh({ profile, size, onDone }: { profile: Profile; size: number; on
   async function run(): Promise<void> {
     setBusy(true);
     try {
-      const next = await bridge.profile(true);
+      const next = await bridge.profile({ refresh: true });
       const known = new Set(profile.list.map(({ matchId }) => matchId));
       const fresh = next?.list.filter(({ matchId }) => !known.has(matchId)).length ?? 0;
       onDone(!next ? "Did not update. Try again." : fresh ? `${fresh} new` : "No new matches");
@@ -118,14 +126,22 @@ function Refresh({ profile, size, onDone }: { profile: Profile; size: number; on
   );
 }
 
-function Person({ profile, size, isLink }: { profile: Profile; size: number; isLink: boolean }) {
+/** The own page can ask for new data, the summary on Match opens that page, and anybody else is only shown. */
+type Place = "own" | "link" | "other";
+
+function Person({ profile, place }: { profile: Profile; place: Place }) {
+  const size = place === "link" ? 64 : 96;
   const { person, rank } = profile;
   const [news, setNews] = useState("");
   return (
     <div className="person">
-      {isLink ? <Avatar profile={profile} size={size} /> : <Refresh profile={profile} size={size} onDone={setNews} />}
+      {place === "own" ? (
+        <Refresh profile={profile} size={size} onDone={setNews} />
+      ) : (
+        <Avatar profile={profile} size={size} />
+      )}
       <div>
-        <strong>{person?.name ?? "You"}</strong>
+        <strong>{person?.name ?? (place === "other" ? "Player" : "You")}</strong>
         <span>
           {rank && <Picture src={rank.image} />}
           {rank?.name ?? "No rank yet"}
@@ -135,23 +151,23 @@ function Person({ profile, size, isLink }: { profile: Profile; size: number; isL
             </b>
           )}
         </span>
-        {!isLink && <small role="status">{`Updated ${when(profile.at)}${news && `. ${news}`}`}</small>}
+        {place !== "link" && <small role="status">{`Updated ${when(profile.at)}${news && `. ${news}`}`}</small>}
       </div>
     </div>
   );
 }
 
 /** Who the player is and how the last matches went. On the first screen it opens the profile. */
-export function Summary({ profile, link = false }: { profile: Profile; link?: boolean }) {
+export function Summary({ profile, place = "own" }: { profile: Profile; place?: Place }) {
   const recent = profile.list.filter(({ won }) => won !== null).slice(0, PROFILE_FORM);
   const form = formOf(recent);
-  if (!form) return null;
-  const who = <Person profile={profile} size={link ? 64 : 96} isLink={link} />;
+  if (!form && place === "link") return null;
+  const who = <Person profile={profile} place={place} />;
   return (
-    <section className="summary" aria-label="Your last matches">
-      {link ? <a href="#profile">{who}</a> : who}
+    <section className="summary" aria-label="Last matches">
+      {place === "link" ? <a href="#profile">{who}</a> : who}
       <FormLine list={recent} />
-      <Numbers form={form} />
+      {form && <Numbers form={form} />}
     </section>
   );
 }

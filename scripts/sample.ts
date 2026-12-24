@@ -9,6 +9,7 @@ import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
 import { insightsOf } from "../src/core/insights.ts";
 import { lobbyOf } from "../src/core/lobby.ts";
+import { playersOf } from "../src/core/players.ts";
 import { type PlayedMatch, profileOf } from "../src/core/profile.ts";
 import { type BuildView, buildView, heroPage, heroView, scopeText } from "../src/core/view.ts";
 import { createApi } from "../src/data/api.ts";
@@ -169,6 +170,19 @@ await save("lobby.json", {
   match: lobbyOf(assets, { ...shared, players }),
   party: lobbyOf(assets, { ...shared, players: null }),
 });
+// More people for the search, some with almost the same name.
+const others = "MOTH,mothwing,Lost Moth,moth in a lamp,The Moth King,mothball".split(",").map((name, index) => ({
+  id: 101 + index,
+  name,
+}));
+[92, 85, 81, 76, 64, 0].forEach((badge, index) => badges.set(101 + index, badge));
+const found = [...known, ...others].map(({ id: accountId, name }) => ({
+  accountId,
+  name,
+  image: null,
+  matches: (accountId * 37) % 90,
+}));
+await save("players.json", playersOf(assets, found, badges));
 await save(
   "profile.json",
   profileOf(assets, {

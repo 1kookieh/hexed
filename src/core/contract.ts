@@ -4,6 +4,7 @@ import type { Delivery, MatchStatus } from "./matchState.ts";
 import type { HeroArt, StyleKey } from "./types.ts";
 import type { Insights } from "./insights.ts";
 import type { Lobby } from "./lobby.ts";
+import type { PlayerView } from "./players.ts";
 import type { Profile } from "./profile.ts";
 import type { BuildView, HeroPage, HeroView } from "./view.ts";
 
@@ -185,6 +186,14 @@ export const planSchema = z.object({
 export type Plan = z.infer<typeof planSchema>;
 export type PlanResult = { build: BuildView } | { error: string };
 
+export const profileSchema = z.object({
+  /** Without one, the player of this computer. */
+  accountId: z.number().int().positive().max(4_294_967_295).optional(),
+  /** Asks Steam again. Only for the player of this computer. */
+  refresh: z.boolean().optional(),
+});
+export type ProfileRequest = z.infer<typeof profileSchema>;
+
 /** What the preload offers to the screens. */
 export interface Bridge {
   state(): Promise<AppState>;
@@ -195,8 +204,10 @@ export interface Bridge {
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
   insights(): Promise<Insights>;
-  /** The player and the matches. Null when the account or its data is not known. "refresh" asks Steam again. */
-  profile(refresh?: boolean): Promise<Profile | null>;
+  /** A player and the matches. Null when the data is not known. */
+  profile(request?: ProfileRequest): Promise<Profile | null>;
+  /** Players with this name, the best rank first. Null when the search did not work. */
+  players(text: string): Promise<PlayerView[] | null>;
   /** The players of the match, or the party outside one. Null when nobody is known. */
   lobby(): Promise<Lobby | null>;
   /** The build of a hero against any team, or why there is none. */
@@ -217,6 +228,7 @@ export const CALLS = [
   "mods",
   "insights",
   "profile",
+  "players",
   "lobby",
   "plan",
   "act",

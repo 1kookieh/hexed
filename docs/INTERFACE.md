@@ -5,7 +5,7 @@ Nothing here was tested in the real game unless a line says so.
 ## Navigation
 The rail is fixed at 92 px wide. It has three groups, in the order of use: Match, Lobby and Planner (to play), Heroes and Items (to look things up), and Profile (the player). Each one has an icon and a label. The Profile icon is the player's Steam picture, when it has loaded. The rail has no button to collapse it. A dot on Match shows that a match is running. Below the screens, the rail shows the last four heroes the player used. Settings is not in the rail. It opens from the gear at the top right, on every screen, and the same gear goes back to the screen the player came from.
 
-Keys: Ctrl+1 to Ctrl+6 open the six screens in the order of the rail, Ctrl+K finds a hero or an item, and Ctrl+, opens Settings. Hero pages open from Heroes, from the search (Ctrl+K) and from the rail. An item found by the search opens in Items, at the address `#items-<id>`.
+Keys: Ctrl+1 to Ctrl+6 open the six screens in the order of the rail, Ctrl+K finds a hero, an item or a player, and Ctrl+, opens Settings. Hero pages open from Heroes, from the search (Ctrl+K) and from the rail. An item found by the search opens in Items, at the address `#items-<id>`.
 
 If one screen fails, it shows "This screen did not open" with "Reload". The rest of the app keeps working, and the message goes away when another screen opens. The setup screen has the same guard.
 
@@ -21,6 +21,8 @@ The first launch opens a small window, 480 x 650, like the last step of the inst
 How the app finds Steam and the game: `ARCHITECTURE.md`, "Finding Steam and the game".
 
 Launch options are stored in `userdata/<account>/config/localconfig.vdf`, which Steam rewrites on exit: change it with Steam closed, with a backup, preserving existing options.
+
+The search lists at most 6 heroes and items, then every player found, the best rank first. A player opens a page like the Profile, without the refresh and without builds. The own account opens the Profile.
 
 The header holds the logo, the drawn name (see `DESIGN.md`, "Icons"), the search (Ctrl+K) and the gear. The Play button is described above.
 
@@ -91,4 +93,4 @@ Updates: "Automatic updates" (`autoUpdate`, on by default) downloads new version
 The app lives in the tray. With "Close to tray" on (the default), closing the window keeps the app running. Without it, closing the window quits the app, and the builds of your matches stop. A right click on the icon opens the menu of the app, a small window near the pointer that closes when it loses the focus. It has the state, Open Hexed, Play Deadlock (while the game is closed), Copy the match build (when there is one), Restart to update (when one is ready), Settings, Pause and Quit.
 
 ## Window buttons
-Minimize, maximize and close are drawn by the app, as slanted strips. Close turns red under the pointer. Windows does not show its snap layouts on them: use Win+Z or drag the window to an edge.
+Minimize, maximize and close are drawn by the app, as three rounded buttons. Close turns red under the pointer. Windows does not show its snap layouts on them: use Win+Z or drag the window to an edge.

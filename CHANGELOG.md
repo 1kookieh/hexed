@@ -2,6 +2,13 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## 1.3.0 - 2026-12-24
+
+- The search at the top also finds players, by Steam name, account number or profile address. The best rank comes first, then who played the most in the last 30 days.
+- Any player has a page like your profile: rank with points, statistics by season, mode and hero, and the matches.
+- Rounded window buttons, and rounded search bars with a clear edge while you type.
+- What you look up about other players is kept in memory only. Before, the names and ranks of a lobby were saved in the cache folder.
+
 ## 1.2.0 - 2026-12-24
 
 - Builds: closer to what the players who main a hero really buy. Among the builds they use the most, the base starts from the one closest to what they buy since the last patch, unless it clearly wins less. An item needs both the players of that build and the mains in general. Haze now gets Active Reload, Fortitude, Slowing Hex and Ricochet, and no longer Spiritual Overflow.

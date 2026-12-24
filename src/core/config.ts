@@ -202,3 +202,7 @@ export const MAX_CLOUD_STRIKES = 2;
 /** Matches in the form of the player, and on each page of the list below it. */
 export const PROFILE_FORM = 20;
 export const PROFILE_PAGE = 10;
+/** Players that one search asks for. Each one also counts as one question about a rank. */
+export const PLAYERS_FOUND = 100;
+/** Letters of a player search. */
+export const SEARCH_LENGTH = { min: 2, max: 80 };

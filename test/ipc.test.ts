@@ -18,6 +18,8 @@ const handlers = {
   history: () => [],
   past: () => null,
   backups: () => Promise.resolve([]),
+  profile: (request: unknown) => Promise.resolve(request),
+  players: (text: string) => Promise.resolve(text),
   act,
 } as unknown as Handlers;
 registerIpc(handlers, (page) => (page as unknown) === main);
@@ -39,5 +41,13 @@ test("a wrong value never reaches the app", async () => {
   await expect(call(main, "act", { type: "restore", id: "../settings.json" })).resolves.toMatchObject({ ok: false });
   await expect(call(main, "act", { type: "copy-community", buildId: "1" })).resolves.toMatchObject({ ok: false });
   await expect(call(main, "hero", "16; drop")).rejects.toThrow();
+  await expect(call(main, "profile", { accountId: "1/../2" })).rejects.toThrow();
+  await expect(call(main, "players", " a ")).rejects.toThrow();
+  await expect(call(main, "players", "a".repeat(81))).rejects.toThrow();
   expect(act).not.toHaveBeenCalled();
+});
+
+test("a search arrives without spaces around it, and a profile without a request is the own one", async () => {
+  await expect(call(main, "players", " owl ")).resolves.toBe("owl");
+  await expect(call(main, "profile")).resolves.toEqual({});
 });
