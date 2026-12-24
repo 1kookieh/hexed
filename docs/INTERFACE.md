@@ -12,7 +12,7 @@ If one screen fails, it shows "This screen did not open" with "Reload". The rest
 The Play button shows in the header on every screen while the game is closed, Match included. On the Match screen, it is also the main button of the waiting panel. It waits for the builds to be written, then opens the game through `steam://` (`play` action). Nothing is drawn over the game.
 
 ## First launch
-One button, **Set up everything**, with the list of what will be done, in this order: find the game and the account, add `-condebug` to the launch options, install the mod, install the Base builds and start with Windows. It warns that Steam will be closed and reopened and that the mod carries risk. Each step shows its result and can be redone. The bases do not need the log or the mod, so they go in even when one of those steps fails (`setup.ts`).
+A list with a check box for each change, in this order: the log of the game (`-condebug`), the shop mod, the Base builds and the start with Windows. Each one says what it writes and where. The mod starts unchecked, with its risk beside it. Finding the game and the account changes nothing, so it has no box. Below, one paragraph says what leaves the computer, with a link to the policy. **Make these changes** does only what is checked (`runSetup` in `setup.ts`), and nothing is written before it. Each step shows its result and can be done again. The bases do not need the log or the mod, so they go in even when one of those steps fails.
 
 The step "Find the game" also holds the choice of the game folder. If Deadlock is not found, the setup and the window offer "Choose" or "Change" for the game folder. The player picks the folder in the Windows dialog. The app accepts the Deadlock folder, any folder inside it, or the Steam library that holds it. Any other folder is refused. The path comes only from the dialog, never from the screen.
 
@@ -81,13 +81,14 @@ Opened from the rail (Ctrl+6). The Profile is the one place for the player and f
 The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API.md`, "Player profile". The merge of the two lists is in `ARCHITECTURE.md`, "Profile flow".
 
 ## Settings
-One page with six parts, in this order: Builds, Matches, Game and mods, Look, App and Advanced. The list on the left goes to a part, and follows the scroll. Each part has its own address (`#settings-<part>`), which jumps straight to it.
+One page with seven parts, in this order: Builds, Matches, Game and mods, Look, App, Privacy and Advanced. The list on the left goes to a part, and follows the scroll. Each part has its own address (`#settings-<part>`), which jumps straight to it.
 
 - **Builds**: "Rank of the builds" (one tile per rank with its emblem, in the order of the API; tier 0 is "All ranks"), "Start matches on the Hexed build" (`keepSelected`) and the daily update.
 - **Matches**: "Tell me when the build is ready" (`notify`), "Copy the match build for me" (`autoCopy`, only shown without the shop mod) and "Pause Hexed" (`paused`).
 - **Game and mods**: the game folder, the shop mod, the mods in the folder (closed list, open when one conflicts, see `MOD.md`) and the Steam account when there is more than one.
 - **Look**: the theme (by season, Christmas or Classic, see `DESIGN.md`), the text size and stronger contrast.
 - **App**: the version, automatic updates, "Start with Windows", "Keep running when I close the window" (`closeToTray`) and "Hardware acceleration".
+- **Privacy**: what leaves the computer (closed list, with the policy and the page of deadlock-api to take matches out), the folder with the data, the report for support (shown before it can be saved, and never sent), "Undo everything in the game" and "Delete my data", which waits until nothing of Hexed is in the game.
 - **Advanced**: the API key, the first setup again, "Remove the Hexed builds" and the backups (closed list).
 
 **Saving.** Every choice saves itself, without a button and without a message. The control moves at the click, and the app sends its new state right after each action instead of in the next round of the engine, which can be 2 seconds away. Everything is in `settings.json`, the look too: versions up to 1.3.0 kept the look in the window, and it moves over on the first start. When Windows does not let the file change, the choice counts, the app tries again every 5 seconds and once more when it closes, and the log says so.

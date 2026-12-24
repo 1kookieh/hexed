@@ -78,11 +78,16 @@ While the match build has not arrived, the base already installed is available i
 
 ## Electron processes
 - **main**: orchestration, files, network, clipboard.
-- **window renderer**: main interface (screens in `INTERFACE.md`). The window is 480 x 650 until the setup ends, then 1280 x 820. `createWindows` in `src/main/windows.ts` sets the size from the saved setup state (`INTERFACE.md`, "First launch").
+- **window renderer**: main interface (screens in `INTERFACE.md`). The window is 540 x 800 until the setup ends, then 1280 x 820. `createWindows` in `src/main/windows.ts` sets the size from the saved setup state (`INTERFACE.md`, "First launch").
 - **CLI**: uses `core`, `data` and `game` without Electron, to demonstrate and test.
 
 ## Local data
-In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the player chose one), `bases.json`, `pool.json` (what all heroes buy against each enemy, see `CALCULATION.md`), `cache/` (with `budget.json`, see `API.md`), `history/` (with `halfwayAt`, the time of the first import, for a match that had two builds), `backups/`, `logs/`. The API key uses Electron's secure storage (`safeStorage`). The look choices (theme, text size, stronger contrast, less motion) are kept by the window, not in `settings.json` (`src/renderer/preferences.ts`).
+In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the player chose one), `bases.json`, `pool.json` (what all heroes buy against each enemy, see `CALCULATION.md`), `cache/` (with `budget.json`, see `API.md`), `history/` (with `halfwayAt`, the time of the first import, for a match that had two builds), `backups/`, `logs/`. The API key uses Electron's secure storage (`safeStorage`).
+
+- **Limits of time and size**: statistics 14 days (`src/data/cleanup.ts`), copies of game files 5 of each kind and 30 days, with the oldest kept up to 90 (`src/game/files.ts`), log 30 days and 512 KB (`src/main/log.ts`). Answers about other people stay in memory.
+- **One log**: `logs/hexed.log`. Every line goes through `src/main/mask.ts`, which hides account numbers, known names, the folder of the user and keys. The report for support uses the same mask.
+- **Undo** (`src/main/undo.ts`): builds of every account, the mod, the lines in `gameinfo.gi`, the launch option and the start with Windows. Each step runs alone, so one that fails can be tried again. What the player changed later stays, and the addons line stays while another mod is there.
+- **Delete** (`src/main/wipe.ts`): only the names that the app uses. The uninstaller (`resources/installer.nsh`) opens the app with `--uninstall`, which asks both questions. An update and a silent uninstall ask nothing and leave everything.
 
 ## Updates and releases
 `src/main/updates.ts` uses `electron-updater`. The feed is the GitHub Releases of `1kookieh/hexed` (`publish` in `electron-builder.yml`).
@@ -90,7 +95,8 @@ In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the playe
 - Restarting into the new version is refused while a match runs. Before the app closes, the install waits for a write to the game files to end, and the clipboard goes back. If the install does not start, the app says so.
 - The installed copy downloads a new version by itself. The installed copy is the one with the uninstaller next to the program. The portable and zip copies do not replace themselves: "Get the new version" opens the release page in the browser.
 - Settings shows "Version X is downloading.", "Version X is ready." with "Restart and update", or "Version X is out.". Restarting stops the orchestrator first, then installs silently.
-- `.github/workflows/release.yml` runs on a `v*` tag. It stops when the tag is not `v` plus the version in `package.json`. Then it runs the checks and `npm run dist`, and creates a **draft** release with the installers and `latest.yml`. Publishing the draft is what sends it to users.
+- `.github/workflows/release.yml` runs on a `v*` tag. It stops when the tag is not `v` plus the version in `package.json`. Then it runs the checks and `npm run dist`. A second job, which runs no code of the project, creates a **draft** release. The owner signs it (`docs/RELEASE.md`). Publishing the draft is what sends it to users.
+- Before an update is installed, the app checks the Ed25519 signature in `hexed-release.txt` against `RELEASE_KEYS`, the version and the hash of the installer.
 - Not tested against a real release.
 
 ## Speed of the screens
@@ -112,6 +118,8 @@ What was fixed, and the rules that keep it:
 - The `restart` action is refused while a match runs, and waits for a write to the game files to end (`canClose`). Then it relaunches with the same arguments, without `--hidden`, and quits. Tested on 2026-12-24 in the packaged app, with a temporary data folder. The copy used is not recorded. The restart worked, and the page was drawn without the graphics card. Details in `FACTS.md`, E2. The portable copy relaunches from its own file (`PORTABLE_EXECUTABLE_FILE`).
 
 ## Page security
+The pages are on `hexed://app/`, which only reads the folder of the built pages (`src/main/pages.ts`). Versions up to 1.5.0 used `file://`. The look that versions up to 1.3.0 kept there moves over once (`src/main/oldLook.ts`). Every permission of the page is refused. The fuses in `electron-builder.yml` stop the program from running as Node, from taking `NODE_OPTIONS` or an inspector, and from opening with an `app.asar` that is not its own. The installed app also takes no remote debugging port. A copy on test folders does, for the tests.
+
 The built page has a Content Security Policy (`electron.vite.config.ts`). Scripts come only from the app. Images come only from the API's asset host and Steam's avatar host. The development server does not get the policy, because it needs scripts inside the page.
 
 ## Environment variables

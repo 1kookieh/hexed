@@ -86,10 +86,11 @@ Measured on 2026-12-23 with real calls, badge 81 and up, 27 days, unless noted.
 The cheap form (`hero_id` and `bucket=enemy_hero`) and the old form (`bucket=hero` with `enemy_hero_ids`) gave the same numbers: 122 items compared, 0 differences.
 
 **How the app stays inside the limit.** Not tested in the game: this is API behaviour only.
-- Each installation calls the API directly, with the limit of its own network. There is no server and no shared key.
+- The project publishes the daily bases once a day (`.github/workflows/builds.yml`, `src/data/published.ts`). They come first. Without them, or for another rank, the installation calls the API directly, with the limit of its own network. There is no server and no shared key.
+- The daily run starts up to `DAILY_SPREAD_MIN` minutes later on each computer, so they do not all ask at once.
 - `src/data/budget.ts` books the expected cost of each call before it is sent, then settles it with the real cost. It keeps the spend of the last hour in `budget.json`, in the cache folder. The CLI keeps it in `.cache/budget.json`.
 - A call that was never made costs `UNKNOWN_COST` (500 MB) until its answer tells the real cost.
-- `src/data/client.ts` uses only a `share` of each limit. `API_SHARE` (0.85) is the share for everything. `API_DAILY_SHARE` (0.6) is the share of the daily run in the app, so there is always room for a match. The CLI uses `API_SHARE`.
+- `src/data/client.ts` uses only a `share` of each limit. `API_SHARE` (0.85) is the share for everything. `API_DAILY_SHARE` (0.75) is the share of the daily run in the app, so there is always room for a match. The CLI uses `API_SHARE`.
 - When less than 10% of a window is left, the client waits for its reset.
 - A call waits for room for up to 90 s. A longer wait fails, and the caller tries again later.
 - Constants are in `src/core/config.ts`.

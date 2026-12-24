@@ -161,7 +161,7 @@ Then get a file from the [latest release](https://github.com/1kookieh/hexed/rele
 | `Hexed-1.5.0-portable.exe` | A single file that runs from anywhere.                                        |
 | `Hexed-1.5.0.zip`          | The same app in a folder.                                                     |
 
-Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds the game by itself, puts the builds in your account and adds a small shop mod. Then play as usual.
+Close Deadlock, open Hexed and choose what it may change: the builds in your account, the launch option that lets it see your match, a small shop mod and the start with Windows. Then click **Make these changes** and play as usual. The mod starts unchecked, because Valve has no published rules about mods.
 
 > [!NOTE]
 > The files are not signed, so Windows SmartScreen may stop the first launch. Click **More info**, then **Run anyway**.
@@ -198,6 +198,12 @@ No. It only changes builds that it made. To take those out, go to Settings, Adva
 </details>
 
 <details>
+<summary><b>How do I take everything out?</b></summary>
+
+Settings, Privacy, Undo everything in the game. It takes out the builds, the mod and the launch option, and leaves what you or other mods changed. The uninstaller asks the same, and if you want to delete the data of Hexed too.
+</details>
+
+<details>
 <summary><b>I already use other mods</b></summary>
 
 Hexed looks at the mods in the game folder and takes a file name that is free. Settings, Game and mods lists what it found.
@@ -206,7 +212,7 @@ Hexed looks at the mods in the game folder and takes a file name that is free. S
 <details>
 <summary><b>What does it send, and to whom?</b></summary>
 
-It asks [deadlock-api](https://deadlock-api.com) for statistics. Your profile needs the ID of your Steam account, and the lobby needs the IDs of the players in it, to get names, pictures and ranks. What you type in the search goes there too. The pictures of players come from Steam. It asks GitHub for new versions. There is no account and no tracking.
+It asks [deadlock-api](https://deadlock-api.com) for statistics. Your profile needs the ID of your Steam account, and the lobby needs the IDs of the players in it, to get names, pictures and ranks. What you type in the search goes there too. The pictures of players come from Steam. It asks GitHub for new versions and for the builds of the day. There is no account and no tracking. More in the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)).
 </details>
 
 <details>
@@ -263,6 +269,6 @@ More in [architecture](docs/ARCHITECTURE.md), [the mod](docs/MOD.md) and [how bu
 
 To [deadlock-api](https://deadlock-api.com) for the match data and images, and to [deadlock-build-sync](https://github.com/sxndmxn/deadlock-build-sync), [Deadlock Stats](https://github.com/PharellJay/deadlock-stats) and [Grimoire](https://github.com/Slush97/grimoire), which worked out parts of this first. Details in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Hexed is a fan project under [GPL-3.0](LICENSE). It is not made or endorsed by Valve. Deadlock, Steam and the hero art belong to Valve Corporation.
+Hexed is a fan project under [GPL-3.0](LICENSE). [Terms](TERMS.md), [privacy](PRIVACY.md) and [security](SECURITY.md), with how to check a download. It is not made or endorsed by Valve. Deadlock, Steam and the hero art belong to Valve Corporation.
 
 <p align="right"><a href="#top">Back to the top</a></p>
