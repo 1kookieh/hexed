@@ -26,7 +26,7 @@ export const LATE_EXTRA_S = 600;
 /** Items for when the Late Game is complete. */
 export const MAX_HYPER = 8;
 /** Answers to the enemy team that may go to the start of Hyper Late, when the match has no souls for them before. */
-export const MAX_HYPER_ANSWERS = 1;
+export const MAX_HYPER_ANSWERS = 2;
 /** Optional items shown next to each phase. */
 export const MAX_OPTIONS = 4;
 

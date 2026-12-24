@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/1kookieh/hexed/releases/latest"><img src="docs/images/download.svg" alt="Download for Windows" height="44"></a>
-  <a href="CHANGELOG.md"><img src="docs/images/whats-new.svg" alt="What's new in 1.1" height="44"></a>
+  <a href="CHANGELOG.md"><img src="docs/images/whats-new.svg" alt="What's new in 1.2" height="44"></a>
 </p>
 <p align="center">
   Windows 10 and 11, free, <a href="LICENSE">GPL-3.0</a><br>

@@ -134,7 +134,8 @@ export function itemNote({ itemId, against, team, facts }: BuildItem, assets: As
   const parts: string[] = [];
   if (team) parts.push(teamText(team, assets.heroes));
   else if (against?.length) parts.push(liftText(against, assets.heroes));
-  if (facts) {
+  // An answer to an enemy is rare in the other matches, so its usual share would say the opposite.
+  else if (facts) {
     const share = facts.share < 0.01 ? "Under 1%" : `${Math.round(facts.share * 100)}%`;
     // The description of the build already has the number of its matches.
     if (facts.group === "build") parts.push(`${share} of matches with this build have it.`);

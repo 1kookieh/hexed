@@ -42,7 +42,7 @@ The order must work with the game's auto-buy, which follows the queue without th
 - **Slots**: the whole queue is simulated with `LANE_SLOTS`, `MID_SLOTS` and `FINAL_SLOTS` slots and `MAX_ACTIVE` active items. Nothing is sold in the lane. An order that gets stuck is refused.
 - **Selling**: only items below `KEEP_TIER` that no later upgrade consumes, cheapest first, and then the ones that players really sell most. Late Game and Hyper Late each have their own sell priority in the description, as "A > B > C", and no item is in both. The one of Late Game has the sales that finish that phase, and then the cheap items that nothing else replaces, for a player whose extra slots are still locked. The one of Hyper Late has the sales that make room for its items (`sellIn` in `present.ts`). The `sell_priority` field stays empty.
 - **Options**: each phase has up to `MAX_OPTIONS` alternatives beside it, and the build ends with up to `MAX_SITUATIONAL` for the whole match. These categories are optional, so the game does not queue them.
-- **Notes**: only why the item is there: the enemies that call for it, how many matches have it (of the players of the build or of all the mains, the larger share), and its effect when the 95% interval is above zero. The game already shows what an item does, and imbues by itself.
+- **Notes**: only why the item is there: the enemies that call for it, how many matches have it (of the players of the build or of all the mains, the larger share), and its effect when the 95% interval is above zero. An answer to an enemy shows only the enemy part, because it is rare in other matches. The game already shows what an item does, and imbues by itself.
 
 ## Match
 
@@ -115,7 +115,7 @@ An answer that still found no place is the first option of its phase. If nothing
 | `POPULAR_BUILDS` | 100 | builds that vote on imbue targets |
 | `LATE_EXTRA_S` | 600 | how much longer than the average the match is that pays for the late game |
 | `MAX_HYPER` | 8 | items of Hyper Late |
-| `MAX_HYPER_ANSWERS` | 1 | answers to the enemies that may go to the start of Hyper Late |
+| `MAX_HYPER_ANSWERS` | 2 | answers to the enemies that may go to the start of Hyper Late |
 | `MAX_OPTIONS` | 4 | options beside each phase |
 | `MAX_SITUATIONAL` | 14 | options for the whole match |
 | `LANE_SLOTS` | 9 | slots in the lane |

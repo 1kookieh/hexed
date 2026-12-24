@@ -6,6 +6,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 - Builds: closer to what the players who main a hero really buy. The base starts from the best of the builds they use the most, and an item needs both the players of that build and the mains in general. Haze now gets Active Reload and Ricochet.
 - Builds: the abilities follow the order that most of those players take, step by step. Before, they followed the list of one author, which often unlocks everything first.
+- Match: up to two answers to the enemy team go to the start of Hyper Late when they do not fit before it. It was one.
 - Builds: Late Game and Hyper Late each have a sell priority, as "A > B > C". The first one finishes the late game, the second one finishes the build.
 - Builds: shorter notes. They only say why an item is there, and the changes for a match name the enemies behind them.
 - Heroes: the community builds are the most played ones at your rank, and not the most favorited.
