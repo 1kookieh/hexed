@@ -56,7 +56,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | ID | Fact | Source | Status |
 |---|---|---|---|
 | C1 | `Steam/userdata/<account>/1422450/remote/cfg/cached_hero_builds.kv3` stores the local builds | deadlock-build-sync, deadlock-stats | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
-| C2 | Binary KV3, version 5 with LZ4 as of December 2026. Root with `LastUsedBuilds`, `Favorites`, `Unpublished`, `SavedLastUsed` | deadlock-stats | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
+| C2 | Binary KV3, version 5. The game wrote LZ4 until December 2026, and Zstandard since the patch of 2026-12-24. It was seen to read LZ4 too. Root with `LastUsedBuilds`, `Favorites`, `Unpublished`, `SavedLastUsed` | deadlock-stats | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
 | C3 | Each item in `Unpublished` is a blob that wraps `CMsgHeroBuild` in field 1. Local IDs from 1 to 1000. The envelope also carries empty fields 2, 3 and 8 | deadlock-stats, deadlock-build-sync | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
 | C4 | A build inserted with the game closed appears in "My Builds" when the game opens. With the game open, it does not appear and is lost | deadlock-stats, test of 2026-12-16 | to confirm |
 | C5 | The file is in a folder synced by Steam Cloud, which may replace the local version | morrowshore.com | to confirm |
