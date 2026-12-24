@@ -805,5 +805,7 @@
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Игра не приняла следующую сборку. Используйте «Копировать в игру» и вставьте её в «Мои сборки».",
   "{name} is in the game. The next style follows while the shop is open.": "{name} уже в игре. Следующий стиль подтянется, пока открыт магазин.",
   "Broker in the game": "Делец в игре",
-  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Оценка и частота выбора под каждым предметом, который он предлагает, от красного к зелёному. Изменение вступает в силу, когда Deadlock закрыт."
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Оценка и частота выбора под каждым предметом, который он предлагает, от красного к зелёному. Изменение вступает в силу, когда Deadlock закрыт.",
+  "Based on {count} published builds, starting with {id}.": "Основано на опубликованных сборках ({count}), начиная с {id}.",
+  "Based on {count} published builds, starting with \"{name}\".": "Основано на опубликованных сборках ({count}), начиная с «{name}»."
 }

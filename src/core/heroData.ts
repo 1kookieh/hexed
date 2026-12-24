@@ -40,6 +40,34 @@ export interface Matchup {
 export interface Purchases {
   matches: number;
   stats: ReadonlyMap<number, ItemStat>;
+  /** How many published builds are in it, when there is more than one. */
+  builds?: number;
+}
+
+/**
+ * The purchases of several builds as one group. Each build weighs the square root of its matches, so that the most
+ * famous one speaks louder without speaking alone. The counts add up to the matches of all of them.
+ */
+export function joinPurchases(groups: readonly Purchases[]): Purchases {
+  const matches = groups.reduce((sum, group) => sum + group.matches, 0);
+  const weights = groups.reduce((sum, group) => sum + Math.sqrt(group.matches), 0);
+  const stats = new Map<number, ItemStat>();
+  for (const group of groups) {
+    const scale = matches / (Math.sqrt(group.matches) * weights);
+    for (const stat of group.stats.values()) {
+      const old = stats.get(stat.itemId);
+      const [before, added] = [old?.matches ?? 0, stat.matches * scale];
+      const sold = (old?.sold ?? 0) + (stat.sold ?? 0) * scale;
+      stats.set(stat.itemId, {
+        itemId: stat.itemId,
+        wins: (old?.wins ?? 0) + stat.wins * scale,
+        matches: before + added,
+        buyTime: before + added > 0 ? ((old?.buyTime ?? 0) * before + stat.buyTime * added) / (before + added) : 0,
+        ...(old?.sold === undefined && stat.sold === undefined ? {} : { sold }),
+      });
+    }
+  }
+  return { matches, stats, builds: groups.length };
 }
 
 export interface HeroData {
@@ -97,8 +125,11 @@ export const popularity = (data: HeroData, itemId: number): number =>
 export const topShare = (data: HeroData, itemId: number): number =>
   Math.max(buildShare(data, itemId), mainShare(data, itemId));
 
-/** True for an item that the style is about. A tank takes damage of any kind, and a melee build uses its abilities. */
-function belongs(style: StyleKey, { melee, slot }: Item): boolean {
+/**
+ * True for an item that the style is about. A tank takes damage of any kind, and a melee build uses its abilities. The
+ * melee items that the store sells as spirit ones belong to a spirit build too.
+ */
+export function belongs(style: StyleKey, { melee, slot }: Item): boolean {
   if (style === "tank") return true;
   if (style === "gun") return !melee && slot !== "spirit";
   if (style === "melee") return melee === true || slot !== "weapon";
@@ -106,15 +137,17 @@ function belongs(style: StyleKey, { melee, slot }: Item): boolean {
 }
 
 /**
- * False for an item of another style that is not a habit: a weapon item in a build of abilities, or a spirit or melee
- * item in a gun build. One popular author can bring it to all the players of a build, so the mains must buy it too.
- * In another style both groups are the same object, the players of the build, so most of them must have it.
+ * False for an item of another kind that is not a habit of this style. Many good builds are mixed, so what decides is
+ * how many players of the style buy it. When all of them follow one author, that may only be the taste of this author,
+ * so the mains must buy it too.
  */
 export function suitsStyle(data: HeroData, style: StyleKey, item: Item): boolean {
   if (belongs(style, item)) return true;
-  const share = mainShare(data, item.id);
-  if (share >= STAPLE_SHARE) return true;
-  return data.mains !== data.path && Math.min(share, buildShare(data, item.id)) >= MIN_CROSS_SHARE[phaseOf(data, item)];
+  const needed = MIN_CROSS_SHARE[phaseOf(data, item)];
+  const [own, mains] = [buildShare(data, item.id), mainShare(data, item.id)];
+  if (data.path && own < needed) return false;
+  const isAgreed = (data.path?.builds ?? 1) > 1;
+  return isAgreed || mains >= STAPLE_SHARE || (data.path !== undefined && data.mains !== data.path && mains >= needed);
 }
 
 /** Souls earned up to a moment, or null without data. After the last point, the income goes on at the same pace. */

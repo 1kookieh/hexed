@@ -13,6 +13,9 @@ import {
   MAX_HYPER,
   MIN_ADOPTION,
   MIN_CANDIDATE_ITEMS,
+  MAX_JOINED_BUILDS,
+  MIN_JOINED_LIKENESS,
+  MIN_BUILD_MATCHES,
   MIN_LIFT,
   MIN_PATH_SHARE,
   MIN_PHASE_ITEMS,
@@ -234,6 +237,29 @@ export function otherStyles<T extends WinCount & { buildId: number; published: P
     });
 }
 
+/**
+ * Builds that join the one that a base starts from, most played first. They are clear examples of the same style, play
+ * it in the same way, and their results are not clearly worse. What only one author likes loses weight, and what they
+ * agree on stays.
+ */
+export function companions<T extends WinCount & { buildId: number; published: PublishedBuild }>(
+  data: HeroData,
+  style: StyleKey,
+  lead: WinCount & { buildId: number; stats: ReadonlyMap<number, WinCount> },
+  candidates: readonly T[],
+): T[] {
+  return candidates
+    .filter((candidate) => {
+      if (candidate.buildId === lead.buildId || candidate.matches < MIN_BUILD_MATCHES) return false;
+      const { main } = classify(data.items, candidate.published);
+      const { key, isClear } = readStyle(itemsOf(data, main));
+      if (main.length < MIN_CANDIDATE_ITEMS || !isClear || key !== style || isWorse(candidate, lead)) return false;
+      return likeness(candidate.published, lead, data.items) >= MIN_JOINED_LIKENESS;
+    })
+    .sort((a, b) => b.matches - a.matches || a.buildId - b.buildId)
+    .slice(0, MAX_JOINED_BUILDS - 1);
+}
+
 /** Style of the players behind this data, from what each item takes of their souls. */
 const playedStyle = (data: HeroData): StyleKey =>
   styleOf(
@@ -435,6 +461,8 @@ export function buildBase(
   data: HeroData,
   options: {
     published?: PublishedBuild;
+    /** Other builds of the same style, already counted in the purchases. */
+    also?: readonly PublishedBuild[];
     sample: Sample;
     mains?: Mains;
     tree?: readonly AbilityNode[];
@@ -442,9 +470,10 @@ export function buildBase(
     style?: StyleKey;
   },
 ): BaseBuild | null {
-  const { published } = options;
+  const { published, also = [] } = options;
   const authored = published ? classify(data.items, published) : { main: [], situational: [] };
-  const [main, situational] = [authored.main, authored.situational].map((list) =>
+  const extra = [...authored.situational, ...also.flatMap((build) => classify(data.items, build).situational)];
+  const [main, situational] = [authored.main, extra].map((list) =>
     list.flatMap((entry) => withTarget(data, entry) ?? []),
   ) as [BuildItem[], BuildItem[]];
   if (published && main.length < MIN_CANDIDATE_ITEMS) return null;
@@ -489,6 +518,7 @@ export function buildBase(
           buildId: published.buildId,
           name: published.name,
           isBlitz: /blitz\.gg/i.test(published.name),
+          ...(also.length > 0 ? { also: also.map(({ buildId }) => buildId) } : {}),
         }
       : { kind: "computed" },
     path: mapGroups(path, withFacts),

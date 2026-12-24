@@ -709,5 +709,7 @@
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "ゲームが次のビルドを受け取りませんでした。ゲームへコピーを使い、マイビルドに貼り付けてください。",
   "{name} is in the game. The next style follows while the shop is open.": "{name}はゲームに入りました。ショップを開いている間、次のスタイルも続きます。",
   "Broker in the game": "ゲーム内のブローカー",
-  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "提示される各アイテムの下に、評価と選択率を赤から緑の色で表示します。変更はDeadlockを閉じると反映されます。"
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "提示される各アイテムの下に、評価と選択率を赤から緑の色で表示します。変更はDeadlockを閉じると反映されます。",
+  "Based on {count} published builds, starting with {id}.": "公開ビルド{count}件に基づいています（起点は{id}）。",
+  "Based on {count} published builds, starting with \"{name}\".": "公開ビルド{count}件に基づいています（起点は「{name}」）。"
 }

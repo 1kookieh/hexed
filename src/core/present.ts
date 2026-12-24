@@ -305,9 +305,13 @@ function describe(text: string, marker: string): string {
 
 export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
   const hero = heroOf(assets, base.heroId);
+  const id = String(base.source.buildId);
+  const { also = [] } = base.source;
   const source =
     base.source.kind === "published"
-      ? t("Based on published build {id}.", { id: String(base.source.buildId) })
+      ? also.length > 0
+        ? t("Based on {count} published builds, starting with {id}.", { count: also.length + 1, id })
+        : t("Based on published build {id}.", { id })
       : t("Based on item results, because no published build has enough matches.");
   const mains = base.mains ? ` ${mainsText(base.mains, hero.name)}` : "";
   const text = `${t("{style} build, updated every day.", { style: t(base.style.name) })} ${sampleText(assets, base.sample)}. ${source}${mains}`;

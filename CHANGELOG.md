@@ -6,7 +6,9 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 - The app speaks 12 languages: English, Portuguese, Spanish (Latin America and Spain), French, German, Polish, Turkish, Russian, Chinese, Korean and Japanese. It follows Windows, and Settings has the choice. The names of heroes and items and the notes of the builds in the game change too.
 - The builds of the day come ready from the project, once a day, for every player. Your computer only calculates them when they are missing, so the limit of deadlock-api lasts much longer.
-- A hero that people play in more than one way has up to three builds, one for each way, such as Drifter with melee, guns or spirit. Each build keeps to its own items: a gun build only has a melee item when most of its players buy it.
+- A hero that people play in more than one way has up to three builds, one for each way, such as Drifter with melee, guns or spirit.
+- A build follows a single author only when no other good build plays in the same way. Usually it joins up to five good builds that play in the same way, and keeps what their players agree on. A gun build is about guns, and still has a melee or spirit item when enough of its players buy it.
+- The game keeps the build that you chose. Hexed only selects its own build when "Start matches on the Hexed build" is on in Settings, also with the shop mod.
 - Broker in the game: the grade and the pick rate are right under each item, from red for the least picked to green for the most. Settings turns them off. Not tested in a live match yet.
 - The zip and portable copies update from inside the app too. They download the installer, check it and run it.
 - Builds: an item that the players of a hero keep until the end is not in the sell order any more, like Split Shot on Vyper.

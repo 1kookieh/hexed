@@ -178,11 +178,17 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
 
   const hero = heroView(assets, build.heroId);
   const { source, mains } = base;
+  const id = String(source.buildId);
+  const count = (source.also?.length ?? 0) + 1;
   const origin =
     source.kind === "published"
-      ? source.name
-        ? t('Based on published build {id}, "{name}".', { id: String(source.buildId), name: source.name })
-        : t("Based on published build {id}.", { id: String(source.buildId) })
+      ? count > 1
+        ? source.name
+          ? t('Based on {count} published builds, starting with "{name}".', { count, name: source.name })
+          : t("Based on {count} published builds, starting with {id}.", { count, id })
+        : source.name
+          ? t('Based on published build {id}, "{name}".', { id, name: source.name })
+          : t("Based on published build {id}.", { id })
       : t("Based on item results, because no published build has enough matches.");
   const people = mains ? ` ${mainsText(mains, hero.name)}` : "";
   const owner = assets.heroes.find(({ id }) => id === base.heroId);

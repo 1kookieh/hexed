@@ -709,5 +709,7 @@
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "游戏未能接收下一套出装。请使用复制到游戏，并粘贴到我的出装中。",
   "{name} is in the game. The next style follows while the shop is open.": "{name} 已放入游戏。商店打开时，下一种风格会随之放入。",
   "Broker in the game": "游戏中的经纪商",
-  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "在他提供的每件物品下方显示评级和选取率，颜色由红到绿。更改会在 Deadlock 关闭后生效。"
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "在他提供的每件物品下方显示评级和选取率，颜色由红到绿。更改会在 Deadlock 关闭后生效。",
+  "Based on {count} published builds, starting with {id}.": "基于 {count} 套已发布的出装，以 {id} 为起点。",
+  "Based on {count} published builds, starting with \"{name}\".": "基于 {count} 套已发布的出装，以“{name}”为起点。"
 }

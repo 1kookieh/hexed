@@ -741,5 +741,7 @@
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Oyun sonraki sürümü almadı. “Oyuna kopyala” kullanıp Planlarım'a yapıştırın.",
   "{name} is in the game. The next style follows while the shop is open.": "{name} oyunda. Mağaza açıkken sıradaki tarz gelir.",
   "Broker in the game": "Oyundaki Simsar",
-  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Sunduğu her eşyanın altında not ve seçilme oranı, kırmızıdan yeşile. Değişiklik Deadlock kapalıyken uygulanır."
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Sunduğu her eşyanın altında not ve seçilme oranı, kırmızıdan yeşile. Değişiklik Deadlock kapalıyken uygulanır.",
+  "Based on {count} published builds, starting with {id}.": "Yayımlanan {count} sürüme göre, {id} numaralı olandan başlayarak.",
+  "Based on {count} published builds, starting with \"{name}\".": "Yayımlanan {count} sürüme göre, “{name}” ile başlayarak."
 }

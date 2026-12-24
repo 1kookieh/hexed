@@ -106,12 +106,16 @@ export const MIN_BUILD_PLAYERS = 100;
 export const MIN_MATCHUP_MATCHES = 2000;
 /** Share of the souls for damage that makes a melee build. The store has few items for it. */
 export const MELEE_SHARE = 0.3;
+/** And the share of all the souls that they need. With less, it is a tank with one or two melee items. */
+export const MIN_MELEE_SOULS = 0.12;
 /** Share of all the souls that makes a tank, when guns and spirit stay under the share of a clear style. */
 export const TANK_SHARE = 0.55;
 /** Share of the souls for damage in one kind that makes a build a clear example of its style. */
 export const MIN_CLEAR_SHARE = 0.55;
+/** And share of all the souls. With less, it is a tank with a few items of that kind. */
+export const MIN_STYLE_SOULS = 0.25;
 /** Two bases that share more of their souls than this are the same build. */
-export const MAX_SHARED_SOULS = 0.6;
+export const MAX_SHARED_SOULS = 0.55;
 /** Bases of a hero, the main one included. */
 export const MAX_STYLES = 3;
 /** Share of the players of the build, and of the mains, that must buy an item of the other style. Few matches reach the late items. */
@@ -123,6 +127,10 @@ export const MIN_STYLE_PLAYERS = 30;
 export const MIN_STYLE_WIN_RATE = 0.45;
 /** How many published builds of a hero to open when looking for other styles, most used first. */
 export const MAX_STYLE_CANDIDATES = 40;
+/** Published builds of one style that a base joins. */
+export const MAX_JOINED_BUILDS = 5;
+/** How close the list of another build is to what the players of the first one buy (cosine), to join it. */
+export const MIN_JOINED_LIKENESS = 0.5;
 /** The base of another style stays this long without a new one, so that it does not come and go with the sample. */
 export const KEEP_STYLE_MS = 7 * 86_400_000;
 /** Matches that halve the effect of an item on the win rate. */

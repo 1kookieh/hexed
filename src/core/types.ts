@@ -195,6 +195,8 @@ export interface BuildSource {
   buildId?: number;
   name?: string;
   isBlitz?: boolean;
+  /** Other published builds of the same style, whose players count too. */
+  also?: number[];
 }
 
 /** Players who main the hero, behind the choice of the build and the purchase order. */
@@ -232,7 +234,7 @@ export interface BaseBuild extends BuildContent {
   abilityOrder: number[];
   /** Items that the match build never swaps. */
   core: number[];
-  /** Result of the published build. With "mains", only in their matches. */
+  /** Result of the published builds together. With "mains" and only one build, only in their matches. */
   sample: Sample;
   mains?: Mains;
   /** Replacements made during cleanup. */

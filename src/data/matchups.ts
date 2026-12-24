@@ -71,7 +71,7 @@ export async function computeMatch(api: Api, assets: Assets, request: MatchReque
   const { heroTotal, stats, matchups, power, period } = best;
   const items = new Map(assets.items.map((item) => [item.id, item]));
   const month = list.find((entry) => entry.minBadge === period.minBadge && entry.variant === "30d") ?? period;
-  const { buildId } = base.source;
+  const { buildId, also } = base.source;
   const published = buildId === undefined ? null : await optional(api.publishedBuild(buildId));
   const plain: HeroData = {
     hero,
@@ -86,7 +86,10 @@ export async function computeMatch(api: Api, assets: Assets, request: MatchReque
   const { data } = await sameRun(api, async (each) => {
     // A base without mains is a second style, or a hero that few people play: its own players decide.
     const mains = base.mains ? await optional(loadMains(each, period, month, hero.id)) : null;
-    return withBuild(each, period, plain, mains ?? undefined, published ?? undefined, { daily: false });
+    return withBuild(each, period, plain, mains ?? undefined, published ?? undefined, {
+      daily: false,
+      ...(also ? { also } : {}),
+    });
   });
   return buildMatch({ ...request, data });
 }

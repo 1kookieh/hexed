@@ -1,6 +1,6 @@
 /** Loads what the builds need about a hero: totals, items, effects, mains, imbue votes and matchups. */
 import { DAY_S, MIN_MAINS_TOTAL, SHORT_PERIOD_DAYS } from "../core/config.ts";
-import type { HeroData, Matchup } from "../core/heroData.ts";
+import { type HeroData, joinPurchases, type Matchup, type Purchases } from "../core/heroData.ts";
 import { imbueTargets } from "../core/imbue.ts";
 import type { Assets, Mains, MissingData, PublishedBuild } from "../core/types.ts";
 import { type Api, type BuildCandidate, createApi, DAILY_TTL, type Period, type Players } from "./api.ts";
@@ -148,30 +148,44 @@ export async function withBuild(
   data: HeroData,
   mains: MainsData | undefined,
   published: PublishedBuild | undefined,
-  options: { daily: boolean; fresh?: boolean },
+  options: { daily: boolean; fresh?: boolean; also?: readonly number[] },
 ): Promise<{ data: HeroData; mains?: Mains }> {
-  const { daily, fresh = false } = options;
+  const { daily, fresh = false, also = [] } = options;
   const extra = daily ? patient : optional;
   const heroId = data.hero.id;
   const uses = published && mains?.candidates.find(({ buildId }) => buildId === published.buildId);
-  const followers = published && !uses ? await followersOf(api, period, published) : undefined;
-  const [everyMatch, withPublished, voters, income, matchLength] = await Promise.all([
+  const joined = published && also.length > 0 ? [published.buildId, ...also] : [];
+  const followers = published && !uses && joined.length === 0 ? await followersOf(api, period, published) : undefined;
+  const [everyMatch, withPublished, voters, income, matchLength, groups] = await Promise.all([
     mains && extra(api.itemStatsOf(period, heroId, mains.players, { fresh })),
-    mains && uses
-      ? extra(api.itemStatsOf(period, heroId, mains.players, { buildId: published.buildId, fresh }))
-      : published && followers
-        ? extra(api.itemStatsWith(period, heroId, published.buildId, fresh))
-        : null,
+    joined.length > 0
+      ? null
+      : mains && uses
+        ? extra(api.itemStatsOf(period, heroId, mains.players, { buildId: published.buildId, fresh }))
+        : published && followers
+          ? extra(api.itemStatsWith(period, heroId, published.buildId, fresh))
+          : null,
     extra(api.popularBuilds(heroId)),
     daily ? extra(api.income(period, heroId)) : null,
     daily ? extra(api.matchLength(period)) : null,
+    // Everybody with each build: the same for the mains only costs 16 times more.
+    Promise.all(
+      joined.map(async (buildId): Promise<Purchases[]> => {
+        const row = (await extra(api.buildStats(period, fresh)))?.find((entry) => entry.buildId === buildId);
+        const stats = row && (await extra(api.itemStatsWith(period, heroId, buildId, fresh)));
+        return stats ? [{ matches: row.matches, stats }] : [];
+      }),
+    ),
   ]);
   const missing = [...(data.missing ?? [])];
   if (mains && !everyMatch) missing.push("mains");
   if (!voters) missing.push("imbue");
   if (daily && (!income || !matchLength)) missing.push("income");
   const buildMatches = (uses ?? followers)?.matches;
-  const path = buildMatches && withPublished ? { matches: buildMatches, stats: withPublished } : undefined;
+  // Without the build that the base starts from, the others would tell another story: the mains speak alone then.
+  const together = groups[0]?.length ? groups.flat() : [];
+  const single = buildMatches && withPublished ? { matches: buildMatches, stats: withPublished } : undefined;
+  const path = together.length > 0 ? joinPurchases(together) : single;
   const own = mains ? everyMatch && { matches: mains.matches, stats: everyMatch } : path;
   return {
     data: {

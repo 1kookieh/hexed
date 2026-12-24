@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
-import { otherStyles, rankCandidates } from "../src/core/base.ts";
+import { companions, otherStyles, rankCandidates } from "../src/core/base.ts";
 import { MIN_BUILD_PLAYERS } from "../src/core/config.ts";
-import { type HeroData, suitsStyle } from "../src/core/heroData.ts";
-import { chosenBase, isTwin, readStyle, styleOf } from "../src/core/style.ts";
+import { type HeroData, joinPurchases, suitsStyle } from "../src/core/heroData.ts";
+import { chosenBase, isClearBase, isTwin, readStyle, styleOf } from "../src/core/style.ts";
 import type { BaseBuild, Item, ItemStat, PublishedBuild, Style, StyleKey } from "../src/core/types.ts";
 import { mergeBases } from "../src/main/store.ts";
 
@@ -214,14 +214,45 @@ const base = (key: StyleKey, day: number, ids: number[] = [1, 2, 3, 4, 5, 6, 7, 
   sample: { wins: 1, matches: 2, minBadge: 81, since: 0, until: day * DAY_S },
 });
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const costs = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
 
-test("two bases are twins when more than 60% of the souls of the smaller one are shared", () => {
-  const gun = base("gun", 10);
-  // 6 of 10 items shared is exactly 60%, and that is not a twin.
-  expect(isTwin(gun, base("spirit", 10, [...range(1, 6), 11, 12, 13, 14]), costs)).toBe(false);
-  expect(isTwin(gun, base("spirit", 10, [...range(1, 7), 11, 12, 13]), costs)).toBe(true);
-  expect(isTwin(base("spirit", 10, [...range(1, 7), 11, 12, 13]), gun, costs)).toBe(true);
+test("two bases are twins when more than 55% of the souls of the smaller one are shared", () => {
+  const items = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
+  const first = base("gun", 10, range(1, 20));
+  const atLimit = base("spirit", 10, range(10, 29)); // 11 of 20.
+  const above = base("spirit", 10, range(9, 28)); // 12 of 20.
+  expect(isTwin(first, atLimit, items)).toBe(false);
+  expect(isTwin(first, above, items)).toBe(true);
+  expect(isTwin(above, first, items)).toBe(true);
+});
+
+test("an item of another kind enters when the players of the style buy it, and one author alone is not enough", () => {
+  const [melee, gun] = [item(1, "weapon", 1600, true), item(3, "weapon", 800)];
+  const kept = (own: number, mains: number, builds?: number): number[] => {
+    const group = (share: number) => ({ matches: 100, stats: new Map([1, 3].map((id) => [id, statOf(id, share)])) });
+    const data: HeroData = {
+      ...dataOf({ id: 1, name: "Hero", abilities: [], builds: [] }),
+      items: new Map([melee, gun].map((kind) => [kind.id, kind])),
+      mains: group(mains),
+      path: { ...group(own), ...(builds ? { builds } : {}) },
+    };
+    return [melee, gun].filter((kind) => suitsStyle(data, "gun", kind)).map(({ id }) => id);
+  };
+  // Most mains play melee, and the players of the gun builds do not buy the item.
+  expect(kept(20, 90)).toEqual([3]);
+  expect(kept(20, 90, 3)).toEqual([3]);
+  // A mixed build: several authors agree, or the mains buy it too.
+  expect(kept(40, 10, 3)).toEqual([1, 3]);
+  expect(kept(40, 30)).toEqual([1, 3]);
+  expect(kept(40, 10)).toEqual([3]);
+});
+
+test("a tank with one or two melee items is not a melee build, and a finished build needs a quarter of its kind", () => {
+  expect(styleOf([item(1, "vitality", 700, true), item(2, "weapon", 800), item(3, "vitality", 8500)]).key).toBe("tank");
+  const kinds = [item(1, "spirit", 2400), item(2, "spirit", 100), item(3, "weapon", 500), item(4, "vitality", 7000)];
+  const items = new Map(kinds.map((kind) => [kind.id, kind]));
+  expect(isClearBase(base("spirit", 10, [1, 2, 3, 4]), items)).toBe(true);
+  expect(isClearBase(base("spirit", 10, [1, 3, 4]), items)).toBe(false);
+  expect(isClearBase(base("gun", 10, [1, 2, 3, 4]), items)).toBe(false);
 });
 
 test("the base for a style the player asked for, or the main one when nothing is asked", () => {
@@ -278,4 +309,41 @@ test("a hero keeps at most three styles, without a repeated style, a twin, or a 
     items,
   );
   expect(aged[0]).toMatchObject({ others: [{ style: { key: "spirit" } }] });
+});
+
+test("a base joins the builds that play in the same way, and each one weighs the root of its matches", () => {
+  const hero = { id: 1, name: "Hero", abilities: [], builds: [] };
+  const data = dataOf(hero);
+  const guns = items.filter(({ slot, melee }) => slot === "weapon" && !melee).map(({ id }) => id);
+  const spirit = items.filter(({ slot, melee }) => slot === "spirit" && !melee).map(({ id }) => id);
+  const built = (buildId: number, ids: readonly number[], matches: number, wins = matches / 2) => ({
+    buildId,
+    matches,
+    wins,
+    published: {
+      heroId: hero.id,
+      buildId,
+      name: "",
+      abilityOrder: [],
+      categories: [{ name: "Early", optional: false, mods: ids.map((itemId) => ({ itemId })) }],
+    } as PublishedBuild,
+  });
+  const lead = built(1, guns.slice(0, 10), 1000);
+  const stats = new Map(guns.slice(0, 10).map((id) => [id, statOf(id, 900)]));
+  const others = [
+    built(2, guns.slice(0, 11), 500),
+    built(3, guns.slice(1, 10), 2000),
+    built(4, guns.slice(10, 20), 3000), // Another way to play with guns.
+    built(5, spirit.slice(0, 10), 3000),
+    built(6, guns.slice(0, 10), 2000, 700), // Clearly loses.
+    built(7, guns.slice(0, 10), 50),
+  ];
+  expect(companions(data, "gun", { ...lead, stats }, [lead, ...others]).map(({ buildId }) => buildId)).toEqual([3, 2]);
+
+  const group = (matches: number, id: number) => ({ matches, stats: new Map([[id, statOf(id, matches)]]) });
+  const both = joinPurchases([group(900, 1), group(100, 2)]);
+  expect(both).toMatchObject({ matches: 1000, builds: 2 });
+  // 30 to 10, and not 900 to 100.
+  expect(both.stats.get(1)?.matches).toBeCloseTo(750);
+  expect(both.stats.get(2)?.matches).toBeCloseTo(250);
 });

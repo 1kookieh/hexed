@@ -93,9 +93,10 @@ Every hero has a base build, and a hero that people play in up to three ways, su
 
 1. Find the people who know the hero. Up to 500 players at Oracle or above, or the rank you choose, with at least 20 matches on the hero in the last 30 days.
 2. Choose a starting build. Hexed takes the published builds that those players use the most, and leaves out the ones that clearly win less. Of the others, it picks the one closest to what those players buy since the last patch, because many builds were written before it.
-3. Keep what they buy. Authors list more than anybody has time to buy. An item stays when both the players of that build and the rest of those players buy it, and items that help more than others of the same price come first.
-4. Put it in order. Items follow the time when players buy them. Hexed then plays the queue against the souls and the slots that you have at each minute, so auto-buy does not get stuck. Components come before upgrades, and imbues already have their ability. The ability points follow the order that most players of the build take, and no point waits for an unlock.
-5. Split it into phases. Early is the lane, mid goes to minute 25, and late fills your slots. Hyper Late is for long matches and replaces weaker items. Next to each phase are a few options that auto-buy leaves alone, and Late and Hyper Late each list what to sell, in order.
+3. Join the others. Up to four more good builds that play in the same way count too, so the taste of one author weighs less.
+4. Keep what they buy. Authors list more than anybody has time to buy. An item stays when enough of the players of those builds and of the people who know the hero buy it, and items that help more than others of the same price come first.
+5. Put it in order. Items follow the time when players buy them. Hexed then plays the queue against the souls and the slots that you have at each minute, so auto-buy does not get stuck. Components come before upgrades, and imbues already have their ability. The ability points follow the order that most players of the build take, and no point waits for an unlock.
+6. Split it into phases. Early is the lane, mid goes to minute 25, and late fills your slots. Hyper Late is for long matches and replaces weaker items. Next to each phase are a few options that auto-buy leaves alone, and Late and Hyper Late each list what to sell, in order.
 
 Matches count from the last big balance patch, so an item that was nerfed does not live off its old numbers. If a hero has too few matches since then, Hexed looks one rank lower before it looks at older matches. The app always shows the rank, the dates and the number of matches.
 

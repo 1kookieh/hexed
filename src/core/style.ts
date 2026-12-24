@@ -1,5 +1,12 @@
 /** How a build plays. Some heroes are played in more than one way, and each one deserves its own base. */
-import { MAX_SHARED_SOULS, MELEE_SHARE, MIN_CLEAR_SHARE, TANK_SHARE } from "./config.ts";
+import {
+  MAX_SHARED_SOULS,
+  MELEE_SHARE,
+  MIN_CLEAR_SHARE,
+  MIN_MELEE_SOULS,
+  MIN_STYLE_SOULS,
+  TANK_SHARE,
+} from "./config.ts";
 import { type Item, STEPS, type BaseResult, type BaseBuild, type Style, type StyleKey } from "./types.ts";
 
 const NAMES = { gun: "Gun", spirit: "Spirit", melee: "Melee", tank: "Tank" } as const;
@@ -20,11 +27,12 @@ function soulsOf(list: Iterable<Item>): Record<StyleKey, number> {
 export function readStyle(list: Iterable<Item>): Style & { isClear: boolean } {
   const { gun, spirit, melee, tank } = soulsOf(list);
   const damage = gun + spirit + melee || 1;
+  const all = damage + tank;
   const top = Math.max(gun, spirit) / damage;
   const key: StyleKey =
-    melee / damage >= MELEE_SHARE
+    melee / damage >= MELEE_SHARE && melee / all >= MIN_MELEE_SOULS
       ? "melee"
-      : tank / (damage + tank) >= TANK_SHARE && top < MIN_CLEAR_SHARE
+      : tank / all >= TANK_SHARE && top < MIN_CLEAR_SHARE
         ? "tank"
         : gun >= spirit
           ? "gun"
@@ -39,6 +47,14 @@ export function styleOf(list: Iterable<Item>): Style {
 /** Items that the player ends a normal match with, or passed through. */
 const pathIds = ({ path }: BaseBuild): Set<number> =>
   new Set(STEPS.flatMap((step) => (step === "hyper" ? [] : path[step].map(({ itemId }) => itemId))));
+
+/** True when the finished base is about its style: a clear example of it, with enough souls in that kind of item. */
+export function isClearBase(base: BaseBuild, items: ReadonlyMap<number, Item>): boolean {
+  const list = [...pathIds(base)].flatMap((id) => items.get(id) ?? []);
+  const { key, isClear } = readStyle(list);
+  const all = list.reduce((sum, { cost }) => sum + cost, 0);
+  return isClear && key === base.style.key && soulsOf(list)[key] >= MIN_STYLE_SOULS * all;
+}
 
 /** True when two bases have so much in common that they are the same build with two names. */
 export function isTwin(a: BaseBuild, b: BaseBuild, costs: ReadonlyMap<number, { cost: number }>): boolean {

@@ -805,5 +805,7 @@
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Gra nie przyjęła następnego buildu. Użyj „Kopiuj do gry” i wklej go w Moje schematy.",
   "{name} is in the game. The next style follows while the shop is open.": "{name} jest w grze. Następny styl pojawi się, gdy sklep jest otwarty.",
   "Broker in the game": "Pośrednik w grze",
-  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Ocena i częstość wyboru pod każdym przedmiotem, który oferuje, od czerwieni do zieleni. Zmiana działa po zamknięciu Deadlocka."
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Ocena i częstość wyboru pod każdym przedmiotem, który oferuje, od czerwieni do zieleni. Zmiana działa po zamknięciu Deadlocka.",
+  "Based on {count} published builds, starting with {id}.": "Oparte na opublikowanych buildach ({count}), począwszy od {id}.",
+  "Based on {count} published builds, starting with \"{name}\".": "Oparte na opublikowanych buildach ({count}), począwszy od „{name}”."
 }

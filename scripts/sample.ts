@@ -43,7 +43,9 @@ const basesFor = (heroId: number) => basesOf(results.find((result) => result.her
 const unsigned = (view: BuildView): BuildView => ({
   ...view,
   ...(view.others ? { others: view.others.map(unsigned) } : {}),
-  source: view.source.replace(/published build (\d+), ".*?"\.(?= |$)/s, "published build $1."),
+  source: view.source
+    .replace(/published build (\d+), ".*?"\.(?= |$)/s, "published build $1.")
+    .replace(/published builds, starting with ".*?"\.(?= |$)/s, "published builds."),
 });
 const save = (name: string, value: unknown): Promise<void> => writeFile(join(folder, name), JSON.stringify(value));
 await mkdir(folder, { recursive: true });
