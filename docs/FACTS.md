@@ -41,7 +41,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | P4 | `[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:...>)` closes the party | app code (`src/core/logParser.ts`) | to confirm in game |
 | P5 | The party panel of the interface (`citadel_party.xml`) has no account ID. The players who were already in the party when the local account joins are not written by the game | game files, checked 2026-12-24 | confirmed in the game files; the log behaviour was not seen beyond P1 |
 | P6 | The picture of a party member is a `CitadelAvatarImage`, which only has `SetAccountID`: a script cannot read the account back. deadlock-api has no query for a party. Steam serves pictures of at most 184 px | game files and `client.dll`, API specification, 2026-12-24 | confirmed |
-| P7 | In a real match, the import of the mod ended with `done ok` for the first and the second build, and the live roster gave the 12 players in 2.3 s after one timeout | `console.log` and history of the owner, 2026-12-24 | confirmed |
+| P7 | In a real match with 1.6.0, the import of the mod ended with `done ok` for the first and the second build, and the live roster gave the 12 players in 2.3 s after one timeout | `console.log` and history of the owner, 2026-12-24 | confirmed |
 
 ## Steam
 | ID | Fact | Source | Status |

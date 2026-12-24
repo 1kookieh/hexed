@@ -2,14 +2,17 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.7.0 - 2026-12-24
 
-- Broker in the game: the grade, the pick rate and the win rate now show up under the name of each item. The mod looked for them on a window that the game no longer uses.
-- The second and third build of a hero change with the enemy team too. Some of them, such as Shiv with spirit, always went in the same as in the menu.
+- Broker in the game: the grade, the pick rate and the win rate now show up under the name of each item. The mod looked for them on the wrong window.
+- The second and third build of a hero adapt to the enemy team as well as the first one. Some of them, such as Shiv with spirit, found no room for the answers and stayed the same as in the menu.
 - New ways to play show up before anybody publishes a good build of them, such as Rem with guns or Abrams with spirit. They come from what the players buy in the last 7 days.
 - Openings from the gun page are next to the path of the mages that buy them: High-Velocity Rounds and Opening Rounds on Dynamo, Kelvin, Sinclair and Victor.
 - Lobby: after a match, the Steam friends of your team are in your party, also when you joined the party of somebody else. Deadlock does not tell who was there before you.
 - Lobby: the Steam pictures are sharp, at the largest size that Steam has.
+- Updates go in by themselves. From this version on, Hexed installs a new version while Deadlock is closed, and opens again. "Automatic updates" in Settings turns this off.
+- The builds come from Oracle or higher. The lower ranks are gone from the choice, and who used one of them goes to Oracle.
+- The Broker in the game, the changes in the second builds and the Lobby were not tested in a live match yet.
 
 ## 1.6.0 - 2026-12-24
 
