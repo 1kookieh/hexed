@@ -572,6 +572,10 @@ option::checkmark {
 .strips :focus-visible {
   outline-offset: -4px;
 }
+/* The cut also takes a part of the inner outline, so the whole strip lights up. */
+.strips > li:has(:focus-visible) {
+  filter: brightness(1.4);
+}
 
 /* A search is a line to write on. It lights up in the color of the hero. */
 .seek {

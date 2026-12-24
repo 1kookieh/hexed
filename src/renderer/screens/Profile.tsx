@@ -10,7 +10,7 @@ import "./profile.css";
 export function Profile() {
   const { match } = useAppState();
   const profile = useProfile();
-  const builds = useLoaded(() => bridge.history(), match?.matchId ?? "", { name: "history" });
+  const builds = useLoaded(() => bridge.history(), `${match?.matchId} ${match?.delivery}`, { name: "history" });
   if (profile === undefined || builds === undefined) return <div className="page" aria-busy="true" />;
   const list = profile?.list ?? [];
   if (list.length + (builds?.length ?? 0) === 0)

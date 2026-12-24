@@ -2,6 +2,11 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- The Lobby loads again when a player joins late, and the matches in Profile when a build arrives.
+- The strip with the keyboard focus is easier to see.
+
 ## 1.1.0 - 2026-12-24
 
 - The screens follow the order of use: Match and Planner, Heroes and Items, and Profile. History is now part of Profile: each match shows its result and opens the build that Hexed made for it.

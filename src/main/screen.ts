@@ -193,7 +193,11 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     },
     status: statusText(core, match, core.modVersion !== null),
     match,
-    lobby: core.players ? `match ${core.match.matchId}` : core.party.length > 0 ? `party ${core.party.join()}` : null,
+    lobby: core.players
+      ? `match ${core.match.matchId} ${core.players.map(({ heroId }) => heroId).join()}`
+      : core.party.length > 0
+        ? `party ${core.party.join()}`
+        : null,
     paused: core.paused,
     gameOpen: core.gameRunning,
     mod: core.gameRunning && core.modVersion !== null ? "active" : settings.modWanted ? "installed" : "missing",
