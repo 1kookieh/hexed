@@ -13,7 +13,7 @@ Initial values live in `src/core/config.ts` and must be adjusted with real data.
 7. **No candidate**: the items come from the score alone, up to `COMPUTED_PHASE_ITEMS`.
 8. **Items of the other style**: a weapon item in a build of abilities, or a spirit item in a gun build, only enters when it is a staple of the mains (`STAPLE_SHARE`), or when both the players of the build and the mains buy it (`MIN_CROSS_SHARE`: 25% early and mid, 10% late). Below that, it is the taste of one author: it stays out of the path, Hyper Late and the options. Melee and vitality items belong to every style. The style here is where the players of the build spend their souls. Example: 44% of the players of one Calico build buy Fleetfoot, and only 17% of the mains.
 9. **Imbue**: the target in the chosen build. If it has none, the target that most authors of the `POPULAR_BUILDS` most favorited builds use, with one vote per author. The ultimate is left out when the item does not accept it. An imbue item without a target does not enter.
-10. **Abilities**: at each step, the one that most players of the build at this rank took after the same steps, from `ability-order-tree`. When the API cannot answer, the author's list is used. An answer that is only late makes the hero wait for the next try. Ties go to the smaller ID. The author's list only fills what the tree does not reach, because it is not a timeline: many authors unlock everything first, and almost nobody plays that. The win rate does not decide: it grows with the length of the match, and correcting the order by it did not bring it closer to the real one.
+10. **Abilities**: at each step, the one that most players of the build at this rank took after the same steps, from `ability-order-tree`. When the API cannot answer, the author's list is used. An answer that is only late makes the hero wait for the next try. Ties go to the smaller ID. The author's list only fills what the tree does not reach, because it is not a timeline: many authors unlock everything first, and almost nobody plays that. The win rate does not decide: it grows with the length of the match, and correcting the order by it did not bring it closer to the real one. Then `withoutWaiting` (`src/core/abilities.ts`) plays the order against the levels of the game (`level_info` of the hero): an unlock at some levels, one point at the others. When the next step is an unlock that has not come yet, the next upgrade of an ability that is already open goes first. Points still wait to pay for that upgrade when it costs more than they have, as the players do.
 
 ## Styles
 
@@ -171,13 +171,13 @@ The 30-day periods bring matches from before the patch, which is why they come l
 
 ## Profile numbers
 
-`src/core/profile.ts`, with `PROFILE_FORM` (20) and `PROFILE_LIST` (50) in `src/core/config.ts`. Only matches that counted (a win or a loss) enter the numbers.
+`src/core/profile.ts` and `src/core/record.ts`, with `PROFILE_FORM` (20) and `PROFILE_PAGE` (10) in `src/core/config.ts`. Only matches that counted (a win or a loss) enter the numbers.
 - **Form**: the last 20 counted matches, newest first. Win rate is wins divided by matches.
 - **KDA**: (kills + assists) divided by deaths. Deaths are at least 1.
 - **Souls per minute**: all souls divided by all minutes of the matches. Minutes are at least 1.
-- **All matches**: the same numbers over every match the API returned.
+- **Statistics**: the same numbers over the matches that the filters leave, plus means per match, the longest run of wins, and the run that the newest match is in. A match that did not count does not break a run.
 - **Heroes**: each hero with its own numbers, most matches first.
-- **Rank**: the tier of the badge, its name and its division, such as "Oracle 3".
+- **Rank**: the tier of the badge, its name and its division, such as "Oracle 3". Points: the progress on the whole ladder, minus the points of the tiers and divisions below. The size of each division comes from the season of the last ranked match. Eternus has no points, and neither has a number outside its division.
 
 Not tested in the game. The API rules are in `API.md`, "Player profile".
 

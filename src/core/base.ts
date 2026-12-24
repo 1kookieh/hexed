@@ -1,3 +1,4 @@
+import { withoutWaiting } from "./abilities.ts";
 import {
   COMMON_BUILD_SHARE,
   COMPUTED_PHASE_ITEMS,
@@ -466,7 +467,10 @@ export function buildBase(
     path: mapGroups(path, withFacts),
     options: mapGroups(aside.options, withReason),
     situational: aside.situational.map(withReason),
-    abilityOrder: completeAbilityOrder(data.hero, published?.abilityOrder ?? [], options.tree ?? []),
+    abilityOrder: withoutWaiting(
+      completeAbilityOrder(data.hero, published?.abilityOrder ?? [], options.tree ?? []),
+      data.hero.levels ?? [],
+    ),
     core: protectedItems(data, finalItems(data, path)),
     ...sellOrder(data, path),
     sample: options.sample,

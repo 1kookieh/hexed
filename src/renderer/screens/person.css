@@ -104,3 +104,54 @@
   margin: 0;
   font: 800 34px/1 var(--display);
 }
+
+.person b {
+  color: var(--bone);
+  font-weight: 600;
+}
+.person small {
+  color: var(--dim);
+  font-size: 13px;
+}
+.refresh {
+  position: relative;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 28%;
+}
+.refresh > :last-child {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 4px;
+  place-content: center;
+  justify-items: center;
+  background: #000c;
+  border-radius: 28%;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--fast);
+}
+.refresh:is(:hover, :focus-visible, [aria-busy="true"]) > :last-child {
+  opacity: 1;
+}
+.refresh:disabled {
+  opacity: 1;
+}
+.refresh svg {
+  color: var(--hero);
+  transition: rotate 420ms var(--out);
+}
+.refresh:hover svg {
+  rotate: 60deg;
+}
+.refresh[aria-busy="true"] svg {
+  animation: turn 900ms linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}

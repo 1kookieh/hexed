@@ -374,6 +374,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "pause":
         await orchestrator.setPaused(action.paused);
         return action.paused ? "Paused." : "Working again.";
+      case "window":
+        shown.control(action.step);
+        return "";
+      case "open":
+        shown.open(action.place);
+        return "";
+      case "quit":
+        app.quit();
+        return "";
       case "dismiss":
         orchestrator.dismiss(action.id);
         return "";
@@ -382,7 +391,6 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
 
   const shown = createWindows(
     {
-      setPaused: (on) => void orchestrator.setPaused(on),
       staysOpen: () => settings.value.closeToTray,
     },
     { hidden: process.argv.includes("--hidden"), setup: !settings.value.setupClosed },
@@ -415,7 +423,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           insights = { key, value: insightsOf(assets, { meta, bases: bases?.results ?? [], pool }) };
         return insights.value;
       },
-      async profile() {
+      async profile(refresh) {
         const { assets } = orchestrator.state;
         const accountId = orchestrator.installation?.accountId;
         if (!assets || !accountId) return null;
@@ -424,15 +432,19 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           log(`profile: ${error instanceof ApiError ? error.kind : "failed"}`);
           return null;
         };
-        const [matches, badge, people] = await Promise.all([
-          api.played(accountId).catch(missing),
-          api.badge(accountId).catch(missing),
+        const [history, rank, seasons, people] = await Promise.all([
+          api.played(accountId, refresh).catch(missing),
+          api.rank(accountId, refresh).catch(missing),
+          api.seasons().catch(missing),
           api.profiles([accountId]).catch(missing),
         ]);
         const person = people?.get(accountId);
         return (
-          matches &&
-          profileOf(assets, { person: person ? { name: person.name, image: person.image } : null, badge, matches })
+          history &&
+          profileOf(assets, {
+            ...{ person: person ? { name: person.name, image: person.image } : null, rank, seasons: seasons ?? [] },
+            ...history,
+          })
         );
       },
       async lobby() {
@@ -472,7 +484,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       },
       act,
     },
-    () => (shown.main.isDestroyed() ? null : shown.main.webContents),
+    (page, name) => shown.isAllowed(page, name),
   );
 
   let isStopped = false;

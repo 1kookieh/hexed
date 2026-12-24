@@ -18,8 +18,9 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/ability-order-tree` | ability order, with `hero_build_id` | 6 h |
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
 | `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
-| `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 10 min |
-| `/v1/players/{account_id}/rank` | current badge of one player, for the Profile | 10 min |
+| `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 5 min |
+| `/v1/players/{account_id}/rank` | badge and progress of one player, for the Profile | 5 min |
+| `/v1/assets/ranked-seasons` | seasons, and the points that each division takes | 24 h |
 | `/v1/players/rank?account_ids=` | current badges of several players, for the Lobby. Players without a badge are left out | 10 min |
 | `/v1/players/steam?account_ids=` | name, picture and Steam friends of players, for the Lobby. Sent sorted | 72 h |
 
@@ -36,6 +37,8 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 - Win or loss: `player_match_outcome` 1 is a win and 2 is a loss. 3 and above do not count. 0 is an old match: then the app compares `match_result` with `player_team`.
 - The account ID goes only to deadlock-api. It is not written to logs, fixtures, docs or screens.
 - The Lobby sends the accounts of the 12 players of a match, or of the party, to the same API (`/v1/players/steam` and `/v1/players/rank`). It is the same rule: no log, no history, only the answers in the disk cache. Cost of these calls: not measured yet.
+- `force_refetch=true` on the match history makes the API ask Steam. It takes 1 request per hour and IP, then answers 429. Hexed sends it only for Refresh, and falls back to the plain call. A 429 on a path outside the statistics budget does not stop the statistics.
+- `last_match.player_rank_final_flat_progress` counts the points of the whole ladder. `rank_info` of the season has the points of each division. Checked on 2026-12-24 with two accounts: badge 71 with 39,960 is 960 of 1,000, and badge 52 with 27,000 is 0.
 - Cost, checked on 2026-12-24: about 0.5 MB of the read budget, and an answer of 2.6 MB for a player with 4,323 matches.
 - Not tested in the game. Calculation: `CALCULATION.md`, "Profile numbers".
 

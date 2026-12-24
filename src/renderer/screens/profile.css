@@ -33,3 +33,45 @@
   color: var(--dim);
   font-size: 13px;
 }
+
+.record-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.record {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 26px 24px;
+  margin-top: 18px;
+}
+.record dt {
+  color: var(--dim);
+  font-size: 14px;
+}
+.record dd {
+  margin-top: 4px;
+  font: 800 38px/1 var(--display);
+}
+.record small {
+  margin-left: 9px;
+  color: var(--dim);
+  font: 400 14px/1 var(--text);
+}
+@media (max-width: 1160px) {
+  .record {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.record-filter select {
+  min-height: 46px;
+  padding: 0 16px;
+  background: var(--panel);
+  border: 0;
+  color: var(--dim);
+  font-weight: 600;
+}
+.record-filter select:hover {
+  color: var(--bone);
+}

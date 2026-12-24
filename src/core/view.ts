@@ -1,4 +1,5 @@
 /** What the screens show about a build: names, images, prices and texts, ready to draw. */
+import { levelsOf } from "./abilities.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import {
   baseName,
@@ -51,6 +52,12 @@ export interface HeroView {
   image: string | null;
 }
 
+export interface AbilityView extends HeroView {
+  /** Place in the ability bar of the game, from 1 to 4. 0 when the hero no longer has it. */
+  slot: number;
+  level: number | null;
+}
+
 export interface SwapView {
   in: ItemView;
   /** Phase in which the item is bought. */
@@ -71,7 +78,8 @@ export interface BuildView {
   hero: HeroView;
   steps: { step: Step; title: string; text: string; items: ItemView[]; options: ItemView[]; sell: ItemView[] }[];
   situational: ItemView[];
-  abilities: HeroView[];
+  /** One entry for each step, with the level that pays for it. */
+  abilities: AbilityView[];
   swaps: SwapView[];
   /** Win rate with sample, rank and period. */
   sample: string;
@@ -179,6 +187,9 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
   const people = mains
     ? ` Items and order from ${count(mains.players)} players who main ${hero.name}, in ${count(mains.matches)} matches.`
     : "";
+  const owner = assets.heroes.find(({ id }) => id === base.heroId);
+  const table = owner?.levels ?? [];
+  const levels = levelsOf(base.abilityOrder, table);
   return {
     kind: match ? "match" : "base",
     title: match ? matchName(hero, base) : baseName(hero, base),
@@ -193,9 +204,15 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       sell: sellIn(step, content).map(single),
     })),
     situational: content.situational.map(itemView),
-    abilities: base.abilityOrder.map((id) => {
+    abilities: base.abilityOrder.map((id, index) => {
       const ability = assets.abilities.find((entry) => entry.id === id);
-      return { id, name: ability?.name ?? `Ability ${id}`, image: ability?.image ?? null };
+      return {
+        id,
+        name: ability?.name ?? `Ability ${id}`,
+        image: ability?.image ?? null,
+        slot: (owner?.abilities.indexOf(id) ?? -1) + 1,
+        level: levels[index] ?? null,
+      };
     }),
     swaps: (match?.swaps ?? []).map((swap) => ({
       in: single(swap.inItemId),

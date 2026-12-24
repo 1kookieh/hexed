@@ -180,6 +180,43 @@ const EMBLEMS = {
     [0.52, "M31 9L35.5 20L29.6 20L26.8 13.2ZM35.5 20L31 31L26.8 26.8L29.6 20ZM34.5 30L32.2 32.2L43.5 43.5L45 40Z"],
     ["eye", "M13.5 19L19 13.5L17.5 17.5Z"],
   ],
+  // The window: a blade, a cut frame, two frames, and four blades that meet.
+  minimize: [
+    [1, "M3 19L24 19L24 29L12 29Z"],
+    [0.62, "M24 19L45 19L36 29L24 29Z"],
+  ],
+  maximize: [
+    [1, "M5 5L43 5L34 14L14 14L14 34L5 43Z"],
+    [0.62, "M43 5L43 43L5 43L14 34L34 34L34 14Z"],
+  ],
+  restore: [
+    [1, "M3 14L34 14L27 21L10 21L10 38L3 45Z"],
+    [0.62, "M34 14L34 45L3 45L10 38L27 38L27 21Z"],
+    [0.5, "M14 3L45 3L45 34L39 34L39 9L14 9Z"],
+  ],
+  shut: [
+    [1, "M2 2L28 20L20 28Z"],
+    [0.78, "M46 2L28 28L20 20ZM2 46L20 20L28 28Z"],
+    [0.56, "M46 46L20 28L28 20Z"],
+  ],
+  // A window with its bar.
+  window: [
+    [1, "M4 6L44 6L36 15L4 15Z"],
+    [0.74, "M4 18L36 18L4 42Z"],
+    [0.52, "M44 6L44 42L4 42L36 18L36 15Z"],
+  ],
+  pause: [
+    [1, "M10 5L20 5L10 43Z"],
+    [0.62, "M20 5L20 43L10 43Z"],
+    [0.9, "M28 5L38 5L28 43Z"],
+    [0.52, "M38 5L38 43L28 43Z"],
+  ],
+  // An open door and the way out.
+  quit: [
+    [1, "M5 4L24 10L24 38L5 44Z"],
+    [0.52, "M24 10L30 10L30 16L24 16ZM24 32L30 32L30 38L24 38Z"],
+    [0.74, "M29 21L36 21L36 14L46 24L36 34L36 27L29 27Z"],
+  ],
 } as const satisfies Record<string, Facets>;
 const SIGNS = {
   check: "M4 13l5 5L20 6",
@@ -188,6 +225,7 @@ const SIGNS = {
   up: "M5 15l7-7 7 7",
   table: "M4 6h16M4 12h16M4 18h16",
   close: "M5 5l14 14M19 5L5 19",
+  refresh: "M20 11a8 8 0 00-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0014.5 3.5L20 15M20 20v-5h-5",
 } as const;
 export type IconName = "logo" | keyof typeof EMBLEMS | keyof typeof SIGNS;
 

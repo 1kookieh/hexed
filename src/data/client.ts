@@ -198,7 +198,8 @@ export function createClient(options: ClientOptions): Client {
           await sleep(seconds * 1000);
           continue;
         }
-        if (status === 429) budget.block(now() + seconds * 1000);
+        // The limit of a free path is its own, and does not stop the statistics.
+        if (status === 429 && !isFree(path)) budget.block(now() + seconds * 1000);
       }
       throw new ApiError(status === 429 ? "limit" : "http", path, `${path} answered ${status}`, status);
     }

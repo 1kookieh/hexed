@@ -1,7 +1,8 @@
 /** The pieces that every screen uses. */
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "../../core/contract.ts";
-import type { BuildView, HeroView, ItemView } from "../../core/view.ts";
+import { UPGRADE_COSTS } from "../../core/abilities.ts";
+import type { AbilityView, BuildView, HeroView, ItemView } from "../../core/view.ts";
 import { count, picture } from "../format.ts";
 import { Icon, type IconName } from "./icons.tsx";
 
@@ -254,11 +255,11 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
 
 const POINTS = 16;
 /**
- * Which ability takes each point, as a line that travels between the abilities. A tile with the picture opens the
- * ability, and the others grow with their cost: 1, 2 or 5 points.
+ * What to take at each level, as a line that travels between the abilities. A tile with the picture opens the ability,
+ * and the others grow with their cost: 1, 2 or 5 points.
  */
-export function AbilityOrder({ abilities }: { abilities: HeroView[] }) {
-  const rows = [...new Map(abilities.map((ability) => [ability.id, ability])).values()];
+export function AbilityOrder({ abilities }: { abilities: AbilityView[] }) {
+  const rows = [...new Map(abilities.map((ability) => [ability.id, ability])).values()].sort((a, b) => a.slot - b.slot);
   const row = (id: number): number => rows.findIndex((ability) => ability.id === id);
   const line = abilities.map(({ id }, index) => `${index ? "L" : "M"}${index + 0.5} ${row(id) + 0.5}`).join("");
   return (
@@ -271,20 +272,24 @@ export function AbilityOrder({ abilities }: { abilities: HeroView[] }) {
           {rows.map((ability) => {
             let taken = 0;
             const last = abilities.findLastIndex(({ id }) => id === ability.id);
-            const isFull = abilities.filter(({ id }) => id === ability.id).length === 4;
+            const full = abilities[last]?.level;
             return (
               <tr key={ability.id}>
                 <th scope="row">
-                  <Picture src={ability.image} />
+                  <span className="ability">
+                    <Picture src={ability.image} />
+                    {ability.slot > 0 && <kbd>{ability.slot}</kbd>}
+                  </span>
                   <span>
                     {ability.name}
-                    <small>{isFull ? `Full at point ${last + 1}` : "Not full"}</small>
+                    <small>{full ? `Full at level ${full}` : ""}</small>
                   </span>
                 </th>
-                {abilities.map(({ id }, index) => {
+                {abilities.map(({ id, level }, index) => {
                   if (id !== ability.id) return <td key={index} />;
-                  const cost = [0, 1, 2, 5][taken++] ?? 0;
-                  const text = cost ? `Point ${index + 1}: upgrade for ${cost}` : `Point ${index + 1}: unlock`;
+                  const cost = [0, ...UPGRADE_COSTS][taken++] ?? 0;
+                  const what = !cost ? "unlock" : `upgrade for ${cost} ${cost === 1 ? "point" : "points"}`;
+                  const text = level ? `Level ${level}: ${what}` : what;
                   return (
                     <td key={index} title={text}>
                       <span className={`point cost-${cost}`} style={{ "--deal": index } as CSSProperties}>
@@ -300,9 +305,9 @@ export function AbilityOrder({ abilities }: { abilities: HeroView[] }) {
         </tbody>
         <tfoot>
           <tr>
-            <td />
-            {abilities.map((_, index) => (
-              <td key={index}>{index + 1}</td>
+            <th scope="row">Level</th>
+            {abilities.map(({ level }, index) => (
+              <td key={index}>{level}</td>
             ))}
           </tr>
         </tfoot>

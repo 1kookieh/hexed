@@ -435,6 +435,21 @@ option::checkmark {
   line-height: 1.2;
   text-align: left;
 }
+.ability {
+  position: relative;
+  flex: none;
+}
+.ability kbd {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 18px;
+  background: var(--bone);
+  border-radius: 6px;
+  color: #000;
+  font: 700 12px/18px var(--text);
+  text-align: center;
+}
 .abilities small {
   display: block;
   margin-top: 3px;
@@ -459,8 +474,13 @@ option::checkmark {
   color: var(--dim);
   font-size: 13px;
 }
-.abilities tfoot td:first-child {
-  width: var(--name);
+.abilities tfoot th {
+  justify-content: end;
+  height: auto;
+  padding: 8px 14px 0 0;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
 }
 .point {
   border-radius: var(--r-s);

@@ -7,6 +7,11 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Builds: closer to what the players who main a hero really buy. Among the builds they use the most, the base starts from the one closest to what they buy since the last patch, unless it clearly wins less. An item needs both the players of that build and the mains in general. Haze now gets Active Reload, Fortitude, Slowing Hex and Ricochet, and no longer Spiritual Overflow.
 - Builds: the 6,400 items that many mains buy, like Ricochet on Haze and Mystic Reverb on Lady Geist, enter before the cheap ones. When one does not fit in the mid game, it waits for the late game. Before, it could leave the build.
 - Builds: the abilities follow the order that most players of the build take, step by step. Before, they followed the list of one author, which often unlocks everything first.
+- Builds: no ability point waits for an unlock. While the next step needs a level that you do not have yet, the points go to the upgrade that comes next. The table shows the level of each step, and the abilities are in the order of the bar in the game, 1 to 4.
+- Profile: the points of your rank, like "960 / 1,000". Point at your picture and click Refresh to get your newest matches from Steam. The page also loads again when you come back to the window.
+- Profile: more statistics, with a choice of season, mode and hero. The matches come in pages of 10.
+- The icon is only the mask, without the square behind it, and larger. The same in the tray.
+- New window buttons and a new tray menu, with Play Deadlock, Copy the match build and Settings.
 - After this update, Hexed calculates the bases again when it opens. The old ones stay until then.
 - Match: up to two answers to the enemy team go to the start of Hyper Late when they do not fit before it. It was one.
 - Builds: Late Game and Hyper Late each have a sell priority, as "A > B > C". The first one finishes the late game, the second one finishes the build.

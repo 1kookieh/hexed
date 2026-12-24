@@ -86,7 +86,7 @@ Your party while you wait in the Hideout, then both teams with rank and hero onc
     <td width="50%"><img src="docs/images/items.jpg" alt="An item and the heroes that use it"><br>Pick an item and see which heroes build it, and when they buy it.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/profile.jpg" alt="Rank, recent matches and heroes of a player"><br>Your rank, your last 20 matches, your heroes, and the build that Hexed made for each match.</td>
+    <td><img src="docs/images/profile.jpg" alt="Rank, recent matches and heroes of a player"><br>Your rank with its points, your statistics by season, mode and hero, and every match with the build that Hexed made for it.</td>
     <td><img src="docs/images/christmas.jpg" alt="The Christmas theme"><br>It snows until January 6. If that is not your thing, Settings has the Classic look.</td>
   </tr>
 </table>

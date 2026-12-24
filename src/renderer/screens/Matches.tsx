@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { PROFILE_PAGE } from "../../core/config.ts";
 import type { HistoryRow } from "../../core/contract.ts";
 import type { PlayedView } from "../../core/profile.ts";
 import type { HeroView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Choice, Face, Picture, tint } from "../design/ui.tsx";
+import { Button, Choice, Face, Picture, tint } from "../design/ui.tsx";
 import { count, when } from "../format.ts";
 import { Build, useStyles } from "./Match.tsx";
 import { result } from "./Person.tsx";
@@ -43,7 +44,12 @@ function join(list: readonly PlayedView[], builds: readonly HistoryRow[]): Entry
 export function Matches({ list, builds }: { list: readonly PlayedView[]; builds: readonly HistoryRow[] }) {
   const [shown, setShown] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const all = join(list, builds);
+  const rows = all.filter(({ build }) => shown === "all" || build);
+  // A shorter list can end before the page that was open.
+  const last = Math.max(0, Math.ceil(rows.length / PROFILE_PAGE) - 1);
+  const start = Math.min(page, last) * PROFILE_PAGE;
   const isMixed = builds.length > 0 && builds.length < all.length;
   return (
     <section>
@@ -52,22 +58,33 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
         {isMixed && <Choice options={SHOWN} value={shown} onChange={setShown} label="Matches to show" />}
       </header>
       <ol className="played">
-        {all
-          .filter(({ build }) => shown === "all" || build)
-          .map((entry) => (
-            <Row
-              key={entry.id}
-              entry={entry}
-              isOpen={open === entry.id}
-              onToggle={() => setOpen(open === entry.id ? null : entry.id)}
-            />
-          ))}
+        {rows.slice(start, start + PROFILE_PAGE).map((entry) => (
+          <Row
+            key={entry.id}
+            entry={entry}
+            isOpen={open === entry.id}
+            onToggle={() => setOpen(open === entry.id ? null : entry.id)}
+          />
+        ))}
       </ol>
+      {last > 0 && (
+        <nav className="pages" aria-label="Pages of matches">
+          <Button disabled={start === 0} onClick={() => setPage(start / PROFILE_PAGE - 1)}>
+            Newer
+          </Button>
+          <span role="status">
+            {`${start + 1} to ${Math.min(start + PROFILE_PAGE, rows.length)} of ${count(rows.length)}`}
+          </span>
+          <Button disabled={start / PROFILE_PAGE === last} onClick={() => setPage(start / PROFILE_PAGE + 1)}>
+            Older
+          </Button>
+        </nav>
+      )}
     </section>
   );
 }
 
-const length = (seconds: number): string =>
+export const length = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const changes = (swaps: number): string =>
   swaps === 0 ? "Same as the base" : swaps === 1 ? "1 item changed" : `${swaps} items changed`;

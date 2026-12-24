@@ -62,11 +62,12 @@ Grid with all heroes, search, order, and the numbers of each hero. A hero page h
 
 ## Profile
 Opened from the rail (Ctrl+6). The Profile is the one place for the player and for the matches. It shows:
-- name, Steam picture and rank;
+- name, Steam picture, rank, and the points inside the division ("960 / 1,000"). Pointing at the picture, or giving it the keyboard focus, shows Refresh. It asks for new data and says how many matches are new. The page also loads again when the window gets the focus after 5 minutes;
 - the form of the last 20 matches. A win stands above the line and a loss hangs below it;
-- KDA and souls per minute, for the form and for all matches;
-- the heroes played, with wins and matches for each;
-- the matches, newest first. Each row shows the hero's picture with a slanted edge, how the match ended (won, lost or not counted), the KDA ratio, the souls and the souls per minute, and the rank change of ranked matches. A lost match is dimmed, so a row of wins shows from far. A match with a Hexed build opens that build in place: its enemies, how many items changed, and how Hexed gave it to the game. A match that the API does not know yet shows "The result comes some minutes later".
+- three filters: season (only the ones the player was in), mode and hero. They change everything below them;
+- the statistics of the matches that the filters leave: won, KDA with its means, souls per minute, average match, time, ranked won, current and best streak, most kills and most souls;
+- the 6 most played heroes, with wins and matches for each. Hidden when one hero is chosen;
+- the matches, newest first, 10 per page, with Newer and Older. Each row shows the hero's picture with a slanted edge, how the match ended (won, lost or not counted), the KDA ratio, the souls and the souls per minute, and the rank change of ranked matches. A lost match is dimmed, so a row of wins shows from far. A match with a Hexed build opens that build in place: its enemies, how many items changed, and how Hexed gave it to the game. A match that the API does not know yet shows "The result comes some minutes later".
 - a choice above the list, "All" or "With a Hexed build". It shows only when some matches have a build and some do not.
 
 The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API.md`, "Player profile". The merge of the two lists is in `ARCHITECTURE.md`, "Profile flow".
@@ -87,4 +88,7 @@ Hardware acceleration: "The graphics card draws the window." It counts after a r
 Updates: "Automatic updates" (`autoUpdate`, on by default) downloads new versions in the background, never during a match, and they go in when the app restarts. The install waits for a write to the game files to end, and it is refused during a match. If the install does not start, the app says so and asks to look again. "Check for updates" checks at any time. The button says "Get the new version" when the copy cannot replace itself, and it opens the release page. See `ARCHITECTURE.md`, "Updates and releases". Not tested against a real release.
 
 ## Tray
-The app lives in the tray. With "Close to tray" on (the default), closing the window keeps the app running. Without it, closing the window quits the app, and the builds of your matches stop. The tray menu has Open, Pause and Quit.
+The app lives in the tray. With "Close to tray" on (the default), closing the window keeps the app running. Without it, closing the window quits the app, and the builds of your matches stop. A right click on the icon opens the menu of the app, a small window near the pointer that closes when it loses the focus. It has the state, Open Hexed, Play Deadlock (while the game is closed), Copy the match build (when there is one), Restart to update (when one is ready), Settings, Pause and Quit.
+
+## Window buttons
+Minimize, maximize and close are drawn by the app, as slanted strips. Close turns red under the pointer. Windows does not show its snap layouts on them: use Win+Z or drag the window to an edge.

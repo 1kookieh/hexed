@@ -1,5 +1,7 @@
 /** Types shared by calculation, data, game, main process and interface. */
 
+import type { Level } from "./abilities.ts";
+
 export type SlotType = "weapon" | "vitality" | "spirit";
 export type Phase = "early" | "mid" | "late";
 export const PHASES: readonly Phase[] = ["early", "mid", "late"];
@@ -28,6 +30,8 @@ export interface Hero {
   art: HeroArt;
   /** IDs of the four abilities, in bar order. */
   abilities: number[];
+  /** What each level gives. Without it, no step of the ability order has a level. */
+  levels?: Level[];
 }
 
 export interface Item {

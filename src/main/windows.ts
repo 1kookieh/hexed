@@ -1,20 +1,23 @@
 /** Main window and tray. They only show the state. */
 import { join } from "node:path";
-import { app, BrowserWindow, Menu, nativeImage, Tray } from "electron";
-import { type AppState, STATE_CHANNEL } from "../core/contract.ts";
+import { app, BrowserWindow, screen, Tray, type WebContents } from "electron";
+import { type AppState, type CallName, STATE_CHANNEL } from "../core/contract.ts";
 
 /** The first launch is a small window, like the last step of the installer. */
 const SIZE = { app: { width: 1280, height: 820 }, setup: { width: 480, height: 650 } };
-const COLORS = { background: "#000000", text: "#f4f1ea" };
+const COLORS = { background: "#000000", menu: "#0b0a10" };
+/** Between the menu of the tray and the edges of the screen. */
+const MENU_GAP = 8;
+const ICON = "icon.ico";
 const resource = (name: string): string => join(import.meta.dirname, "../../resources", name);
 
-function load(window: BrowserWindow, sample: boolean): void {
+function load(window: BrowserWindow, search: "" | "sample" | "tray"): void {
   // Our page never navigate and never open windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   const devUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
-  if (devUrl) void window.loadURL(`${devUrl}/index.html${sample ? "?sample" : ""}`);
-  else void window.loadFile(join(import.meta.dirname, "../renderer/index.html"));
+  if (devUrl) void window.loadURL(`${devUrl}/index.html${search && `?${search}`}`);
+  else void window.loadFile(join(import.meta.dirname, "../renderer/index.html"), { search });
 }
 
 const preferences = (sample: boolean) => ({
@@ -33,13 +36,12 @@ function createMain(sample: boolean): BrowserWindow {
     show: false,
     backgroundColor: COLORS.background,
     title: "Hexed",
-    icon: resource("icon.png"),
+    icon: resource(ICON),
     autoHideMenuBar: true,
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#00000000", symbolColor: COLORS.text, height: 54 },
     webPreferences: preferences(sample),
   });
-  load(window, sample);
+  load(window, sample ? "sample" : "");
   return window;
 }
 
@@ -51,14 +53,17 @@ export function openSample(): void {
 }
 
 export interface WindowsDeps {
-  setPaused(on: boolean): void;
   /** Closing the window only hides it. */
   staysOpen(): boolean;
 }
 
 export interface Windows {
   readonly main: BrowserWindow;
-  open(): void;
+  open(place?: "settings"): void;
+  /** The buttons of the main window. */
+  control(step: "minimize" | "maximize" | "close"): void;
+  /** Which page may ask what. The menu of the tray only shows the state and starts actions. */
+  isAllowed(page: WebContents, name: CallName): boolean;
   apply(state: AppState): void;
   /** After this, closing a window really closes it. */
   release(): void;
@@ -88,13 +93,61 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     else app.quit();
   });
 
-  const tray = new Tray(nativeImage.createFromPath(resource("tray.png")));
-  const open = (): void => {
+  const tray = new Tray(resource(ICON));
+  const open = (place?: "settings"): void => {
     if (main.isMinimized()) main.restore();
     main.show();
     main.focus();
+    if (place) void main.webContents.executeJavaScript(`location.hash = "#${place}"`);
   };
-  tray.on("click", open);
+  tray.on("click", () => open());
+
+  let menu: BrowserWindow | null = null;
+  /** Made on each opening: a hidden window would hold memory all day. */
+  async function openMenu(): Promise<void> {
+    menu?.destroy();
+    const { x, y } = screen.getCursorScreenPoint();
+    const area = screen.getDisplayNearestPoint({ x, y }).workArea;
+    const window = new BrowserWindow({
+      show: false,
+      frame: false,
+      resizable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      backgroundColor: COLORS.menu,
+      title: "Hexed",
+      webPreferences: preferences(false),
+    });
+    menu = window;
+    window.on("blur", () => window.close());
+    window.on("closed", () => {
+      if (menu === window) menu = null;
+    });
+    load(window, "tray");
+    // The page says how large it is, with the text size of the player.
+    const size = (await window.webContents.executeJavaScript(`new Promise((done) => {
+      const look = () => {
+        const box = document.querySelector(".tray")?.getBoundingClientRect();
+        if (box) done([Math.ceil(box.right), Math.ceil(box.bottom)]);
+        else setTimeout(look, 10);
+      };
+      look();
+    })`)) as [number, number];
+    if (window.isDestroyed()) return;
+    const [width, height] = size;
+    const within = (at: number, start: number, end: number): number =>
+      Math.round(Math.max(start + MENU_GAP, Math.min(at, end - MENU_GAP)));
+    window.setBounds({
+      x: within(x - width / 2, area.x, area.x + area.width - width),
+      y: within(y - height, area.y, area.y + area.height - height),
+      width,
+      height,
+    });
+    window.show();
+    window.focus();
+  }
+  // Closing it while it loads ends the question about its size.
+  tray.on("right-click", () => void openMenu().catch(() => undefined));
 
   // A hidden window gets nothing, and the last state when it comes back.
   let latest: AppState | null = null;
@@ -105,39 +158,33 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   main.on("show", send);
   main.on("restore", send);
 
-  let menuFor: boolean | null = null;
   let tip = "";
 
   return {
     main,
     open,
+    control(step) {
+      if (step === "close") main.close();
+      else if (step === "minimize") main.minimize();
+      else if (main.isMaximized()) main.unmaximize();
+      else main.maximize();
+    },
+    isAllowed: (page, name) =>
+      (!main.isDestroyed() && page === main.webContents) ||
+      (menu !== null && !menu.isDestroyed() && page === menu.webContents && (name === "state" || name === "act")),
     apply(state) {
       fit(!state.setup.done);
       latest = state;
       if (!main.isDestroyed() && main.isVisible() && !main.isMinimized()) send();
+      if (menu && !menu.isDestroyed()) menu.webContents.send(STATE_CHANNEL, state);
       if (tip !== state.status) {
         tip = state.status;
         tray.setToolTip(`Hexed\n${tip}`.slice(0, 127)); // Windows cuts it there.
       }
-      if (menuFor !== state.paused) {
-        menuFor = state.paused;
-        tray.setContextMenu(
-          Menu.buildFromTemplate([
-            { label: "Open", click: open },
-            {
-              label: "Pause",
-              type: "checkbox",
-              checked: state.paused,
-              click: ({ checked }) => deps.setPaused(checked),
-            },
-            { type: "separator" },
-            { label: "Quit", click: () => app.quit() },
-          ]),
-        );
-      }
     },
     release() {
       quitting = true;
+      menu?.destroy();
       tray.destroy();
     },
   };

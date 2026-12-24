@@ -164,6 +164,10 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("open-folder"), folder: z.enum(["game", "backups"]) }),
   z.object({ type: z.literal("pause"), paused: z.boolean() }),
   z.object({ type: z.literal("dismiss"), id: z.string().max(40) }),
+  z.object({ type: z.literal("window"), step: z.enum(["minimize", "maximize", "close"]) }),
+  /** Brings the main window to the front, on a screen when there is one. */
+  z.object({ type: z.literal("open"), place: z.enum(["settings"]).optional() }),
+  z.object({ type: z.literal("quit") }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 
@@ -191,8 +195,8 @@ export interface Bridge {
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
   insights(): Promise<Insights>;
-  /** The player and the last matches. Null when the account or its data is not known. */
-  profile(): Promise<Profile | null>;
+  /** The player and the matches. Null when the account or its data is not known. "refresh" asks Steam again. */
+  profile(refresh?: boolean): Promise<Profile | null>;
   /** The players of the match, or the party outside one. Null when nobody is known. */
   lobby(): Promise<Lobby | null>;
   /** The build of a hero against any team, or why there is none. */

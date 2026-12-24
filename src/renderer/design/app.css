@@ -9,8 +9,8 @@
   grid-column: 1 / -1;
   gap: 14px;
   align-items: center;
-  /* Room for the window buttons that Windows draws. */
-  padding: 0 156px 0 0;
+  /* Room for the window buttons. */
+  padding: 0 150px 0 0;
   background: var(--rail);
   -webkit-app-region: drag;
 }

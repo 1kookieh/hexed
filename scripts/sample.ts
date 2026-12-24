@@ -146,7 +146,7 @@ const played = Array.from({ length: 64 }, (_, index): PlayedMatch => {
     ...{
       matchId: kept ? Number(kept.matchId) : 900 - index,
       heroId,
-      at: now - index * 5400 - 600,
+      at: now - (index * index + index) * 1200 - 600,
       duration: 1500 + roll * 14,
     },
     ...{ kills: roll % 17, deaths: 2 + (roll % 9), assists: 4 + (roll % 15), souls: 21_000 + roll * 330 },
@@ -169,7 +169,16 @@ await save("lobby.json", {
   match: lobbyOf(assets, { ...shared, players }),
   party: lobbyOf(assets, { ...shared, players: null }),
 });
-await save("profile.json", profileOf(assets, { person: null, badge: 82, matches: played }));
+await save(
+  "profile.json",
+  profileOf(assets, {
+    person: null,
+    rank: { badge: 82, progress: 46_890, at: now },
+    seasons: await api.seasons(),
+    matches: played,
+    at: Date.now(),
+  }),
+);
 await save("insights.json", insightsOf(assets, { meta, bases: results, pool }));
 
 const names: Record<string, { name: string; author: Author | null; groups: string[] }> = {};

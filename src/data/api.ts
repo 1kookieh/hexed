@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Level } from "../core/abilities.ts";
 import {
   API_MIN_PURCHASES,
   DAY_S,
@@ -18,7 +19,7 @@ import {
 import type { HeroBuild } from "../core/heroBuild.ts";
 import type { SteamPerson } from "../core/lobby.ts";
 import { cut } from "../core/present.ts";
-import type { PlayedMatch } from "../core/profile.ts";
+import type { LastRank, PlayedMatch, Season } from "../core/profile.ts";
 import type {
   AbilityNode,
   Assets,
@@ -43,8 +44,8 @@ const STATS_TTL = 30 * HOUR_MS;
 /** The daily run accepts what it already has from this long ago: a run that the limit stopped goes on for free. */
 export const DAILY_TTL = 6 * HOUR_MS;
 const ASSETS_TTL = 24 * HOUR_MS;
-/** The API refreshes a player at most every five minutes. */
-const PLAYER_TTL = HOUR_MS / 6;
+/** The API itself keeps these answers for five minutes. */
+const PLAYER_TTL = HOUR_MS / 12;
 /** Expensive answers that a day more or less does not change: a month of souls, or of purchases of the mains. */
 const SLOW_TTL = 72 * HOUR_MS;
 
@@ -72,6 +73,9 @@ const heroSchema = z.array(
       .nullish(),
     colors: z.object({ style_hex: text }).nullish(),
     items: z.record(z.string(), z.string().nullable()).nullish(),
+    level_info: z
+      .record(z.string(), z.object({ required_gold: z.number(), bonus_currencies: z.array(z.string()).nullish() }))
+      .nullish(),
   }),
 );
 
@@ -230,7 +234,23 @@ const playedSchema = z.array(
     ...{ game_mode: id, match_mode: id, player_match_outcome: id.nullish(), ranked_delta: z.number().nullish() },
   }),
 );
-const badgeSchema = z.object({ badge: count });
+const lastRankSchema = z.object({
+  badge: count,
+  last_match: z.object({ start_time: count, player_rank_final_flat_progress: count.nullish() }).nullish(),
+});
+const seasonSchema = z.array(
+  z.object({
+    class_name: z.string(),
+    name: z.string(),
+    intervals: z.array(
+      z.object({
+        start_timestamp: count,
+        end_timestamp: count,
+      }),
+    ),
+    rank_info: z.array(z.object({ sub_rank_xp: z.array(count).nullish() })).nullish(),
+  }),
+);
 const badgesSchema = z.array(z.object({ account_id: id, badge: count }));
 type RawPlayed = z.infer<typeof playedSchema>[number];
 /** 0 is a match from before the API knew the outcome. From 3 on, the match did not count for the player. */
@@ -268,6 +288,21 @@ const isMelee = (raw: RawItem): boolean =>
       /melee/i.test(name) && !/resist|armor/i.test(name) && Number.parseFloat(String(property?.value ?? 0)) > 0,
   );
 
+/** The API lists what each level adds. The table holds the totals. */
+function levelTable(info: NonNullable<RawHero["level_info"]>): Level[] {
+  let [unlocks, points] = [0, 0];
+  return Object.entries(info)
+    .map(([level, row]) => ({ level: Number(level), row }))
+    .sort((a, b) => a.level - b.level)
+    .map(({ level, row }) => {
+      for (const kind of row.bonus_currencies ?? []) {
+        if (kind === "EAbilityUnlocks") unlocks++;
+        if (kind === "EAbilityPoints") points++;
+      }
+      return { level, souls: row.required_gold, unlocks, points };
+    });
+}
+
 export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks"]): Assets {
   const byClass = new Map(raw.map((entry) => [entry.class_name, entry]));
   const items: Item[] = [];
@@ -304,6 +339,7 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
         color: /^#[0-9a-f]{6}$/i.exec(hero.colors?.style_hex ?? "")?.[0] ?? null,
       },
       abilities: [1, 2, 3, 4].flatMap((slot) => byClass.get(hero.items?.[`signature${slot}`] ?? "")?.id ?? []),
+      levels: levelTable(hero.level_info ?? {}),
     }));
   const used = new Set(playable.flatMap((hero) => hero.abilities));
   const abilities = raw
@@ -474,6 +510,7 @@ export function createApi(client: Client) {
           path: "/v1/assets/heroes",
           params: { only_active: true, language },
           schema: heroSchema,
+          variant: "levels", // An answer that 1.1 kept has no levels.
           ttlMs: ASSETS_TTL,
           fresh,
         }),
@@ -725,27 +762,53 @@ export function createApi(client: Client) {
     },
 
     /** Every match of a player in the normal mode, in no order. */
-    async played(accountId: number): Promise<PlayedMatch[]> {
-      const { data } = await client.get({
+    async played(accountId: number, refresh = false): Promise<{ matches: PlayedMatch[]; at: number }> {
+      const request = {
         path: `/v1/players/${accountId}/match-history`,
-        params: {},
         schema: playedSchema,
-        ttlMs: PLAYER_TTL,
+        ttlMs: refresh ? 0 : PLAYER_TTL,
         fresh: true, // The match that just ended is what the player looks for.
-      });
-      return data
+      };
+      // Steam answers this once an hour. The rest of the time the API tells what it already has.
+      const forced = refresh
+        ? await client.get({ ...request, unkeyed: { force_refetch: true } }).catch(() => null)
+        : null;
+      const { data, at } = forced && !forced.stale ? forced : await client.get(request);
+      const matches = data
         .filter((row) => row.game_mode === NORMAL_MODE && [UNRANKED, RANKED].includes(row.match_mode))
         .map((row) => ({
           ...{ matchId: row.match_id, heroId: row.hero_id, at: row.start_time, duration: row.match_duration_s },
           ...{ kills: row.player_kills, deaths: row.player_deaths, assists: row.player_assists, souls: row.net_worth },
           ...{ won: wonOf(row), ranked: row.match_mode === RANKED, change: row.ranked_delta ?? null },
         }));
+      return { matches, at };
     },
 
-    /** Rank of a player as tier and division, such as 85. */
-    async badge(accountId: number): Promise<number> {
-      const path = `/v1/players/${accountId}/rank`;
-      return (await client.get({ path, params: {}, schema: badgeSchema, ttlMs: PLAYER_TTL, fresh: true })).data.badge;
+    /** Rank of a player after the last ranked match. Null without one. */
+    async rank(accountId: number, refresh = false): Promise<LastRank | null> {
+      const { data } = await client.get({
+        path: `/v1/players/${accountId}/rank`,
+        schema: lastRankSchema,
+        ttlMs: refresh ? 0 : PLAYER_TTL,
+        fresh: true,
+      });
+      const { badge, last_match: last } = data;
+      if (!badge) return null;
+      return { badge, progress: last?.player_rank_final_flat_progress ?? null, at: last?.start_time ?? 0 };
+    },
+
+    /** The ranked seasons of the game. */
+    async seasons(): Promise<Season[]> {
+      const request = { path: "/v1/assets/ranked-seasons", schema: seasonSchema, ttlMs: ASSETS_TTL };
+      return (await client.get(request)).data.flatMap(({ class_name, name, intervals, rank_info: info }) => {
+        if (intervals.length === 0) return [];
+        return {
+          ...{ id: class_name, name },
+          since: Math.min(...intervals.map((part) => part.start_timestamp)),
+          until: Math.max(...intervals.map((part) => part.end_timestamp)),
+          steps: info?.find((part) => part.sub_rank_xp)?.sub_rank_xp ?? [],
+        };
+      });
     },
 
     /** Rank of several players, by account. Those without one are left out. */

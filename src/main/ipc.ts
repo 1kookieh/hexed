@@ -28,7 +28,7 @@ export interface Handlers {
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
   insights(): Insights;
-  profile(): Promise<Profile | null>;
+  profile(refresh: boolean): Promise<Profile | null>;
   lobby(): Promise<Lobby | null>;
   plan(plan: Plan): Promise<BuildView>;
   /** Returns what happened, in words. Throws with what to do when it did not work. */
@@ -38,10 +38,11 @@ export interface Handlers {
 const heroId = z.number().int().positive();
 const matchId = z.string().regex(/^\d{1,20}$/);
 
-export function registerIpc(handlers: Handlers, main: () => WebContents | null): void {
+export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, name: CallName) => boolean): void {
   function answer(name: CallName, work: (request: unknown) => unknown): void {
     ipcMain.handle(channelOf(name), async (event: IpcMainInvokeEvent, request: unknown): Promise<unknown> => {
-      if (event.sender !== main() || event.senderFrame !== event.sender.mainFrame) throw new Error("Not allowed");
+      if (!isAllowed(event.sender, name) || event.senderFrame !== event.sender.mainFrame)
+        throw new Error("Not allowed");
       return work(request);
     });
   }
@@ -52,7 +53,7 @@ export function registerIpc(handlers: Handlers, main: () => WebContents | null):
   answer("backups", () => handlers.backups());
   answer("mods", () => handlers.mods());
   answer("insights", () => handlers.insights());
-  answer("profile", () => handlers.profile());
+  answer("profile", (request) => handlers.profile(z.boolean().default(false).parse(request)));
   answer("lobby", () => handlers.lobby());
   answer("plan", async (request): Promise<PlanResult> => {
     try {

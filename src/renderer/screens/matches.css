@@ -17,7 +17,7 @@
 }
 .played-row {
   display: grid;
-  grid-template-columns: 96px minmax(120px, 1.2fr) 74px repeat(3, minmax(104px, 1fr)) 168px;
+  grid-template-columns: 96px minmax(120px, 1.2fr) 92px repeat(3, minmax(104px, 1fr)) 168px;
   gap: 16px;
   align-items: center;
   width: 100%;
@@ -97,10 +97,19 @@
 }
 @media (max-width: 1160px) {
   .played-row {
-    grid-template-columns: 84px minmax(100px, 1.2fr) 50px repeat(3, minmax(84px, 1fr)) 150px;
+    grid-template-columns: 84px minmax(100px, 1.2fr) 84px repeat(3, minmax(84px, 1fr)) 150px;
     gap: 12px;
   }
   .played-row > img {
     width: 84px;
   }
+}
+
+.pages {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  color: var(--dim);
 }

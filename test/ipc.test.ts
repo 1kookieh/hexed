@@ -20,7 +20,7 @@ const handlers = {
   backups: () => Promise.resolve([]),
   act,
 } as unknown as Handlers;
-registerIpc(handlers, () => main as unknown as ReturnType<Parameters<typeof registerIpc>[1]>);
+registerIpc(handlers, (page) => (page as unknown) === main);
 
 function call(from: { mainFrame: object }, name: string, request?: unknown, frame: object = from.mainFrame) {
   const channel = [...listeners.keys()].find((key) => key.endsWith(name));

@@ -1,0 +1,69 @@
+/* Three strips cut on the slant of the app. The button is larger than its strip, up to the corner of the screen. */
+.window-buttons {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 40; /* Over the opening and the snow. */
+  display: flex;
+  height: var(--bar);
+  padding-right: 6px;
+  -webkit-app-region: no-drag;
+}
+.window-buttons button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  isolation: isolate;
+}
+.window-buttons button::before {
+  content: "";
+  position: absolute;
+  inset: 12px -3px;
+  z-index: -1;
+  background: var(--raised);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  transition: background var(--fast);
+}
+.window-buttons .close {
+  width: 49px;
+  margin-right: -6px;
+  padding-right: 6px;
+}
+.window-buttons .close::before {
+  right: 3px;
+}
+.window-buttons svg {
+  transition: scale 220ms var(--out);
+}
+.window-buttons button:hover {
+  color: #000;
+}
+.window-buttons button:hover::before {
+  background: var(--hero);
+}
+.window-buttons .close:hover {
+  color: #fff;
+}
+.window-buttons .close:hover::before {
+  background: #e3232c;
+}
+.window-buttons button:hover svg {
+  scale: 1.18;
+}
+.window-buttons button:active svg {
+  scale: 0.9;
+}
+.window-buttons button:focus-visible {
+  outline-offset: -4px;
+}
+/* The setup window has one size. */
+@media (max-width: 600px) {
+  .window-buttons .maximize {
+    display: none;
+  }
+}

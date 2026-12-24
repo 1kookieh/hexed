@@ -199,6 +199,6 @@ export const RETRY_MS = {
 } as const;
 /** Times in a row that every base disappears before the app stops writing. */
 export const MAX_CLOUD_STRIKES = 2;
-/** Matches in the form of the player, and in the list below it. */
+/** Matches in the form of the player, and on each page of the list below it. */
 export const PROFILE_FORM = 20;
-export const PROFILE_LIST = 50;
+export const PROFILE_PAGE = 10;

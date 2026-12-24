@@ -49,7 +49,7 @@ idle -> found -> roster -> calculating -> ready -> imported -> ended
 **Restored match.** When the app restarts or the game log is read again in the middle of a match, the history gives back its builds. The time of the first import is kept as `halfwayAt`. A replayed answer from the log that is not after `halfwayAt` is ignored, so it cannot change the second build.
 
 ## Profile flow
-The Profile screen and the summary on Match read three player endpoints through the client, with a cache of 10 minutes (see `API.md`, "Player profile"). `src/core/profile.ts` makes the numbers, and the screens only show them. The account ID goes only to deadlock-api. The answers stay in the disk cache under `cache/`, as every other API answer.
+The Profile screen and the summary on Match read three player endpoints through the client, with a cache of 5 minutes (see `API.md`, "Player profile"). `src/core/profile.ts` makes the list and the rank, and `src/core/record.ts` the numbers of the matches that the filters leave. The screens use `record.ts` directly, so it imports nothing that needs Node. The account ID goes only to deadlock-api. The answers stay in the disk cache under `cache/`, as every other API answer.
 
 ## Lobby flow
 The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src/core/lobby.ts`, and the handler is in `src/main/index.ts`.
@@ -72,7 +72,7 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
 
 For Deadlock, it reads the library list of Steam (`libraryfolders.vdf`), then the usual library folders on every drive: `SteamLibrary`, `Steam`, `Games\SteamLibrary` and `Games\Steam`, from C to Z. The game is in `steamapps\common\<install folder>\game\citadel`. A library that has the game's manifest wins over a leftover folder. Checked read-only on a real computer on 2026-12-24: found by itself in 76 ms. Not tested on other computers.
 
-The Profile screen has one list of matches. It joins the player's last 50 matches from the API with every Hexed build in `history/`, by match ID. A build whose match is not in the API list is still shown, also when it is older than the 50. A match the API does not know yet has its build only, with no result. The screen is in `INTERFACE.md`, "Profile".
+The Profile screen has one list of matches. It joins all matches of the player from the API with every Hexed build in `history/`, by match ID. A build whose match is not in the API list is still shown. A match the API does not know yet has its build only, with no result. The screen is in `INTERFACE.md`, "Profile".
 
 While the match build has not arrived, the base already installed is available in the game.
 

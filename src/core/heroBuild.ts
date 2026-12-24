@@ -1,4 +1,5 @@
 /** CMsgHeroBuild, the protobuf message of a build in the game (citadel_gcmessages_common.proto). */
+import { UPGRADE_COSTS } from "./abilities.ts";
 import { MAX_BUILD_BYTES, MAX_COPIED_NOTE_BYTES } from "./config.ts";
 
 export interface BuildMod {
@@ -311,9 +312,4 @@ export function abilitySteps(order: readonly number[]): AbilityStep[] {
     return { abilityId, currency: cost.currency, delta: -cost.points };
   });
 }
-const ABILITY_COSTS = [
-  { currency: 2, points: 1 },
-  { currency: 1, points: 1 },
-  { currency: 1, points: 2 },
-  { currency: 1, points: 5 },
-] as const;
+const ABILITY_COSTS = [{ currency: 2, points: 1 }, ...UPGRADE_COSTS.map((points) => ({ currency: 1, points }))];
