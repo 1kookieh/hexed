@@ -2,8 +2,12 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.1.1 - 2026-12-24
 
+- **Important fix.** On a game file that no mod manager had changed before, the shop mod could stop Deadlock from starting. Hexed now adds the `Mod` and `Write` paths that the game needs, and repairs a file that an older version changed.
+- Removing the shop mod also removes a copy that a mod manager had turned off.
+- Hexed now sees every mod that changes the same shop page, also one packed in a less usual way.
+- "Start with Windows" works with the portable version. Turn it off and on once.
 - The Lobby loads again when a player joins late, and the matches in Profile when a build arrives.
 - The strip with the keyboard focus is easier to see.
 

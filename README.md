@@ -99,9 +99,9 @@ Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/
 
 | File                       |                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| `Hexed-1.1.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
-| `Hexed-1.1.0-portable.exe` | A single file that runs from anywhere.                                        |
-| `Hexed-1.1.0.zip`          | The same app in a folder.                                                     |
+| `Hexed-1.1.1-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
+| `Hexed-1.1.1-portable.exe` | A single file that runs from anywhere.                                        |
+| `Hexed-1.1.1.zip`          | The same app in a folder.                                                     |
 
 Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds the game by itself, puts the builds in your account and adds a small shop mod. Then play as usual.
 
@@ -109,7 +109,7 @@ Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds t
 > The files are not signed, so Windows SmartScreen may stop the first launch. Click **More info**, then **Run anyway**.
 
 > [!IMPORTANT]
-> Version 1.1 is young. It was tested with a simulated game and copies of the game files, and not yet in live matches. Hexed saves a backup of each game file before it writes, and Settings, Backups puts it back.
+> Hexed is young. It was tested with a simulated game and copies of the game files, and not yet in live matches. Hexed saves a backup of each game file before it writes, and Settings, Backups puts it back.
 
 ### Keys
 
@@ -202,6 +202,6 @@ More in [architecture](docs/ARCHITECTURE.md), [the mod](docs/MOD.md) and [how bu
 
 ## Thanks
 
-To [deadlock-api](https://deadlock-api.com) for the match data and images, and to [deadlock-build-sync](https://github.com/sxndmxn/deadlock-build-sync) and [Deadlock Stats](https://github.com/PharellJay/deadlock-stats), which worked out parts of this first. Details in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [deadlock-api](https://deadlock-api.com) for the match data and images, and to [deadlock-build-sync](https://github.com/sxndmxn/deadlock-build-sync), [Deadlock Stats](https://github.com/PharellJay/deadlock-stats) and [Grimoire](https://github.com/Slush97/grimoire), which worked out parts of this first. Details in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Hexed is a fan project under [GPL-3.0](LICENSE). It is not made or endorsed by Valve. Deadlock, Steam and the hero art belong to Valve Corporation.
