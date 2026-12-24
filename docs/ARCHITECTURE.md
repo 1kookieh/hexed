@@ -78,7 +78,7 @@ While the match build has not arrived, the base already installed is available i
 
 ## Electron processes
 - **main**: orchestration, files, network, clipboard.
-- **window renderer**: main interface (screens in `INTERFACE.md`). The window is 540 x 800 until the setup ends, then 1280 x 820. `createWindows` in `src/main/windows.ts` sets the size from the saved setup state (`INTERFACE.md`, "First launch").
+- **window renderer**: main interface (screens in `INTERFACE.md`). The window is 540 x 820 until the setup ends, then 1280 x 820. `createWindows` in `src/main/windows.ts` sets the size from the saved setup state (`INTERFACE.md`, "First launch").
 - **CLI**: uses `core`, `data` and `game` without Electron, to demonstrate and test.
 
 ## Local data

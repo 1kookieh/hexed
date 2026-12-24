@@ -5,7 +5,7 @@ import { PAGES_URL } from "./pages.ts";
 import { type AppState, type CallName, STATE_CHANNEL } from "../core/contract.ts";
 
 /** The first launch is a small window, like the last step of the installer. */
-const SIZE = { app: { width: 1280, height: 820 }, setup: { width: 540, height: 800 } };
+const SIZE = { app: { width: 1280, height: 820 }, setup: { width: 540, height: 820 } };
 const COLORS = { background: "#000000", menu: "#0b0a10" };
 /** Between the menu of the tray and the edges of the screen. */
 const MENU_GAP = 8;
