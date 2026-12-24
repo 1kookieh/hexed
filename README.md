@@ -3,13 +3,13 @@
 <p align="center"><img src="docs/images/cover.webp" alt="Hexed. Deadlock builds that know who you are up against"></p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.5.0/Hexed-1.5.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.5.0/Hexed-1.5.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.5.1/Hexed-1.5.1-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.5.1/Hexed-1.5.1-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
   <a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new" height="56"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.5.0"></a>
+  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.5.1"></a>
   <a href="#install"><img src="docs/images/readme/windows.svg" alt="Windows 10 and 11"></a>
   <a href="https://github.com/1kookieh/hexed/actions/workflows/check.yml"><img src="https://github.com/1kookieh/hexed/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks" height="28"></a>
   <a href="LICENSE"><img src="docs/images/readme/license.svg" alt="License GPL-3.0"></a>
@@ -157,9 +157,9 @@ Then get a file from the [latest release](https://github.com/1kookieh/hexed/rele
 
 | File                       |                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| `Hexed-1.5.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
-| `Hexed-1.5.0-portable.exe` | A single file that runs from anywhere.                                        |
-| `Hexed-1.5.0.zip`          | The same app in a folder.                                                     |
+| `Hexed-1.5.1-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
+| `Hexed-1.5.1-portable.exe` | A single file that runs from anywhere.                                        |
+| `Hexed-1.5.1.zip`          | The same app in a folder.                                                     |
 
 Close Deadlock, open Hexed and choose what it may change: the builds in your account, the launch option that lets it see your match, a small shop mod and the start with Windows. Then click **Make these changes** and play as usual. The mod starts unchecked, because Valve has no published rules about mods.
 
