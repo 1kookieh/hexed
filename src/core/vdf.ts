@@ -16,13 +16,19 @@ interface Token {
   end: number;
 }
 
+/** The largest one, localconfig.vdf, has some hundred KB. */
+const MAX_LENGTH = 32 * 1024 * 1024;
+
 function* tokens(text: string): Generator<Token> {
+  if (text.length > MAX_LENGTH) throw new Error("A Valve text file is too large");
   // Comments and conditions such as [$WIN32] are skipped, like white space.
-  const pattern = /\/\/[^\n]*|\[[^\]\n]*\]|"((?:\\[\s\S]|[^"\\])*)"|([{}])|[^\s{}"]+/g;
+  const pattern = /\/\/[^\n]*|\[[^\]\n]*\]|"((?:\\[\s\S]|[^"\\])*)"|([{}])|[^\s{}"]+|"/g;
   for (const match of text.matchAll(pattern)) {
     const [whole, quoted, brace] = match;
     const start = match.index;
     const end = start + whole.length;
+    // Without this, a quote that never closes would be looked for again from every other quote.
+    if (whole === '"') throw new Error("A Valve text file ends too early");
     if (brace) yield { kind: brace === "{" ? "open" : "close", text: brace, start, end };
     else if (quoted !== undefined) yield { kind: "text", text: unescape(quoted), start, end };
     else if (!whole.startsWith("//") && !whole.startsWith("[")) yield { kind: "text", text: whole, start, end };

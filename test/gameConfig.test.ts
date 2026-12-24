@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { addAddons, addCondebug, hasAddons, launchOptions, removeAddons } from "../src/core/gameConfig.ts";
+import {
+  addAddons,
+  addCondebug,
+  hasAddons,
+  launchOptions,
+  removeAddons,
+  removeCondebug,
+} from "../src/core/gameConfig.ts";
 import { findVdf, parseVdf } from "../src/core/vdf.ts";
 
 const config = (app: string): string =>
@@ -56,4 +63,28 @@ test("keeps the Mod and Write paths that are already there", () => {
 test("refuses text that is cut or unbalanced", () => {
   for (const text of ['"a" {', '"a" { "b" }', "}", '{ "a" "b" }', '"a"']) expect(() => parseVdf(text)).toThrow();
   expect(findVdf(parseVdf('A { "b" "c\\\\d" }'), "a", "B")?.value).toBe("c\\d");
+});
+
+test("a hostile text file ends in an error, and quickly", () => {
+  const start = performance.now();
+  expect(() => parseVdf(`"${'\\"'.repeat(200_000)}`)).toThrow("ends too early");
+  expect(() => parseVdf('"a" {'.repeat(100_000))).toThrow("ends too early");
+  expect(() => parseVdf(" ".repeat(32 * 1024 * 1024 + 1))).toThrow("too large");
+  expect(performance.now() - start).toBeLessThan(3000);
+});
+
+test("undoing -condebug leaves what the player wrote before and after it, and a line that did not exist leaves", () => {
+  const file = (options: string | null): string =>
+    [
+      '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"apps"\n\t\t\t\t{',
+      '\t\t\t\t\t"1422450"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"',
+      ...(options === null ? [] : [`\t\t\t\t\t\t"LaunchOptions"\t\t"${options}"`]),
+      "\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    ].join("\n");
+  const undo = (text: string): string => removeCondebug(text, "1422450");
+  for (const before of [null, "-novid", '-novid +exec \\"my file.cfg\\"'])
+    expect(undo(addCondebug(file(before), "1422450"))).toBe(file(before));
+  // Changed after Hexed: only our word goes.
+  expect(undo(file("-novid -condebug -high"))).toBe(file("-novid -high"));
+  expect(undo(file("-condebugger"))).toBe(file("-condebugger"));
 });

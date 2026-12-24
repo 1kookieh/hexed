@@ -206,13 +206,14 @@ test("a failed check after the write puts the original back", async () => {
   expect(await readFile(file, "utf8")).toBe("old");
 });
 
-test("keeps the oldest backup and the 20 most recent ones of each kind, and refuses damaged ones", async () => {
-  let at = 0;
+test("keeps the oldest backup and the 5 most recent ones of each kind, and refuses damaged ones", async () => {
+  let at = Date.now();
   const backups = createBackups(join(folder, "backups"), () => ++at);
   const first = await backups.save("gameinfo", Buffer.from("x"));
   for (let index = 0; index < 25; index++) await backups.save("builds-1", Buffer.from(`${index}`));
-  const kept = (await backups.list("builds-1")).map((backup) => backup.at);
-  expect([kept.length, kept[0], kept[19], kept[20]]).toEqual([21, 26, 7, 2]);
+  const list = await backups.list("builds-1");
+  const kept = await Promise.all(list.map(async ({ id }) => String(await backups.read(id))));
+  expect(kept).toEqual(["24", "23", "22", "21", "20", "0"]);
   expect((await backups.read(first.id)).toString()).toBe("x");
   await writeFile(join(folder, "backups", first.id), "y");
   await expect(backups.read(first.id)).rejects.toThrow("damaged");

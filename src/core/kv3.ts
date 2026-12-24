@@ -29,6 +29,8 @@ const FRAME_SIZE = 16_384;
 const DICTIONARY = 65_536;
 const MAX_DEPTH = 64;
 const MAX_BYTES = 128 * 1024 * 1024;
+/** A file with 200 builds has some thousands. Many types take no byte at all, so the size alone does not stop them. */
+const MAX_VALUES = 1_000_000;
 
 /** Values that the tag alone defines. */
 const CONSTANTS = new Map<number, Kv3Value["value"]>([
@@ -117,14 +119,17 @@ export function decodeKv3(file: Buffer): Kv3Document {
   const frames = Array.from({ length: frameCount }, () => second.u16());
   second.end("the KV3 value buffer");
 
-  let blobData: Buffer = Buffer.alloc(0);
+  let blobData: Buffer;
   if (compression) {
+    blobData = Buffer.alloc(blobSize);
+    let at = 0;
     for (const size of frames) {
-      const decoded = lz4Decode(input.take(size), FRAME_SIZE, blobData.subarray(-DICTIONARY));
-      blobData = Buffer.concat([blobData, decoded]);
+      const dictionary = blobData.subarray(Math.max(0, at - DICTIONARY), at);
+      const decoded = lz4Decode(input.take(size), Math.min(FRAME_SIZE, blobSize - at), dictionary);
+      at += decoded.copy(blobData, at);
     }
+    if (at !== blobSize) throw new Error("KV3 binary values have the wrong size");
   } else blobData = input.take(blobSize);
-  if (blobData.length !== blobSize) throw new Error("KV3 binary values have the wrong size");
   if (blobCount > 0 && input.u32() !== TRAILER) throw new Error("KV3 file trailer is invalid");
   input.end("the KV3 file");
   const blobs = new ByteReader(blobData);
@@ -144,7 +149,9 @@ export function decodeKv3(file: Buffer): Kv3Document {
       ...(byte & 0x40 ? { extension: types.u8() } : {}),
     };
   };
+  let values = 0;
   const readValue = (type: Kv3Type, source: Lanes<ByteReader>, depth: number): Kv3Value => {
+    if (++values > MAX_VALUES) throw new Error("KV3 file has too many values");
     if (depth > MAX_DEPTH) throw new Error("KV3 values are nested too deeply");
     const { tag } = type;
     const constant = CONSTANTS.get(tag);

@@ -4,7 +4,11 @@ import { mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/p
 import { basename, dirname, join } from "node:path";
 
 /** Per kind, besides the oldest one: it is the copy from before Hexed. */
-const KEEP = 20;
+const KEEP = 5;
+const DAY_MS = 24 * 3_600_000;
+/** The newest copy of a kind has no limit, so there is always one to go back to. */
+const KEEP_MS = 30 * DAY_MS;
+const KEEP_FIRST_MS = 90 * DAY_MS;
 
 /** The write did not happen because a program is open. It can be tried again later. */
 export class BusyError extends Error {
@@ -22,6 +26,10 @@ export interface Backups {
   save(kind: string, data: Buffer): Promise<Backup>;
   list(kind?: string): Promise<Backup[]>;
   read(id: string): Promise<Buffer>;
+  /** Deletes the copies that are over their time. */
+  prune(): Promise<void>;
+  /** Writes each copy of a kind again with less in it. The ones that cannot be read leave. */
+  shrink(kind: string, change: (data: Buffer) => Buffer): Promise<void>;
 }
 
 const NAME = /^(\d+)_([a-z]+(?:-\d+)?)_([0-9a-f]{16})\.bak$/;
@@ -44,17 +52,45 @@ export function createBackups(folder: string, now: () => number = Date.now): Bac
     if (hashOf(data) !== hash) throw new Error("This backup is damaged");
     return data;
   };
+  const write = async (kind: string, data: Buffer, at: number): Promise<Backup> => {
+    await mkdir(folder, { recursive: true });
+    const id = `${at}_${kind}_${hashOf(data)}.bak`;
+    await writeFile(join(folder, id), data);
+    await read(id);
+    return { id, kind, at };
+  };
+  const remove = (id: string): Promise<void> => rm(join(folder, id), { force: true });
+  const pruneKind = async (kind: string): Promise<void> => {
+    const [, ...older] = await list(kind);
+    const first = older.pop();
+    const age = ({ at }: Backup): number => now() - at;
+    for (const [index, old] of older.entries()) if (index + 1 >= KEEP || age(old) > KEEP_MS) await remove(old.id);
+    if (first && age(first) > KEEP_FIRST_MS) await remove(first.id);
+  };
   return {
     list,
     read,
     async save(kind, data) {
-      await mkdir(folder, { recursive: true });
-      const at = now();
-      const id = `${at}_${kind}_${hashOf(data)}.bak`;
-      await writeFile(join(folder, id), data);
-      await read(id);
-      for (const old of (await list(kind)).slice(KEEP, -1)) await rm(join(folder, old.id), { force: true });
-      return { id, kind, at };
+      const backup = await write(kind, data, now());
+      await pruneKind(kind);
+      return backup;
+    },
+    async prune() {
+      for (const kind of new Set((await list()).map((backup) => backup.kind))) await pruneKind(kind);
+    },
+    async shrink(kind, change) {
+      for (const old of await list(kind)) {
+        let next: Buffer | null = null;
+        try {
+          const data = await read(old.id);
+          next = change(data);
+          if (next.equals(data)) continue;
+          await write(kind, next, old.at);
+        } catch (error) {
+          if (next) throw error; // The disk refused the new one, so the old one stays.
+        }
+        await remove(old.id);
+      }
     },
   };
 }
@@ -66,6 +102,8 @@ export interface Replacement {
   next: Buffer;
   backups: Backups;
   kind: string;
+  /** What the copy holds, when undoing needs less than the whole file. */
+  saved?: Buffer;
   /** Returns the program that blocks the write, if any. */
   blockedBy: () => Promise<string | null>;
   /** Extra check on the bytes that were read back. */
@@ -84,7 +122,7 @@ async function writeDurably(file: string, data: Buffer): Promise<void> {
 
 /** Backs up, writes next to the file, renames, reads again and compares. A mismatch restores the original. */
 export async function replaceFile(request: Replacement): Promise<Backup> {
-  const { file, expected, next, backups, kind, blockedBy, verify } = request;
+  const { file, expected, next, backups, kind, saved = expected, blockedBy, verify } = request;
   const ensureFree = async (): Promise<void> => {
     const program = await blockedBy();
     if (program) throw new BusyError(`${program} is open`);
@@ -92,7 +130,7 @@ export async function replaceFile(request: Replacement): Promise<Backup> {
       throw new BusyError(`${basename(file)} changed while it was being read`);
   };
   await ensureFree();
-  const backup = await backups.save(kind, expected);
+  const backup = await backups.save(kind, saved);
   const temp = join(dirname(file), `.${basename(file)}.${randomUUID()}.hexed`);
   try {
     await writeDurably(temp, next);

@@ -4,7 +4,18 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
-import { addAddons, addCondebug, hasAddons, namesAddons, removeAddons } from "../core/gameConfig.ts";
+import {
+  addAddons,
+  addCondebug,
+  hasAddons,
+  hasCondebug,
+  launchOptions,
+  namesAddons,
+  removeAddons,
+  removeCondebug,
+  setLaunchOptions,
+} from "../core/gameConfig.ts";
+import { z } from "zod";
 import { type Backups, replaceFile, restoreBackup } from "./files.ts";
 import { APP_ID, type Installation, launchOptionsFile, type Processes } from "./steam.ts";
 
@@ -24,9 +35,12 @@ async function edit(
   kind: string,
   programs: readonly ("deadlock.exe" | "steam.exe")[],
   change: (text: string) => string,
+  /** What undoing needs. Without it, the copy is the whole file. */
+  saved?: (text: string) => Buffer,
 ): Promise<boolean> {
   const expected = await readFile(file);
-  const next = Buffer.from(change(expected.toString(RAW)), RAW);
+  const text = expected.toString(RAW);
+  const next = Buffer.from(change(text), RAW);
   if (next.equals(expected)) return false;
   await replaceFile({
     file,
@@ -34,6 +48,7 @@ async function edit(
     next,
     backups: context.backups,
     kind,
+    ...(saved ? { saved: saved(text) } : {}),
     blockedBy: () => openProgram(context.processes, programs),
   });
   return true;
@@ -49,12 +64,40 @@ async function openProgram(
   return null;
 }
 
+const launchKind = (accountId: number): string => `launch-${accountId}`;
+/** The file of Steam also has friends and other games, so the copy only has the launch options of Deadlock. */
+const launchCopySchema = z.strictObject({ launchOptions: z.string().nullable() });
+const launchCopy = (text: string): Buffer =>
+  Buffer.from(JSON.stringify({ launchOptions: launchOptions(text, APP_ID) }), RAW);
+const readLaunchCopy = (data: Buffer): string | null =>
+  launchCopySchema.parse(JSON.parse(data.toString(RAW))).launchOptions;
+
 /** Requires Steam closed: Steam writes this file again when it exits. */
-export function enableCondebug(context: SettingsContext): Promise<boolean> {
+function editLaunch(context: SettingsContext, change: (text: string) => string): Promise<boolean> {
   const { installation } = context;
-  const kind = `launch-${installation.accountId}`;
-  const change = (text: string): string => addCondebug(text, APP_ID);
-  return edit(context, launchOptionsFile(installation), kind, ["deadlock.exe", "steam.exe"], change);
+  const kind = launchKind(installation.accountId);
+  return edit(context, launchOptionsFile(installation), kind, ["deadlock.exe", "steam.exe"], change, launchCopy);
+}
+export const enableCondebug = (context: SettingsContext): Promise<boolean> =>
+  editLaunch(context, (text) => addCondebug(text, APP_ID));
+/** Call it only when enableCondebug returned true before: the player may have written the option. */
+export const disableCondebug = (context: SettingsContext): Promise<boolean> =>
+  editLaunch(context, (text) => removeCondebug(text, APP_ID));
+
+/**
+ * Versions up to 1.5.0 kept the whole file of Steam. Leaves only the launch options in those copies, and returns the
+ * accounts where a copy shows that Hexed added -condebug: it was made right before.
+ */
+export async function shrinkLaunchCopies(backups: Backups): Promise<number[]> {
+  const accounts = new Set<number>();
+  for (const { kind } of await backups.list()) {
+    const account = Number(/^launch-(\d+)$/.exec(kind)?.[1]);
+    if (!account || accounts.has(account)) continue;
+    await backups.shrink(kind, (data) => (data[0] === 0x7b ? data : launchCopy(data.toString(RAW))));
+    const [newest] = await backups.list(kind);
+    if (newest && !hasCondebug(readLaunchCopy(await backups.read(newest.id)) ?? "")) accounts.add(account);
+  }
+  return [...accounts];
 }
 
 export async function addonsEnabled({ installation }: SettingsContext): Promise<boolean> {
@@ -78,16 +121,22 @@ export function disableAddons(context: SettingsContext): Promise<boolean> {
   return edit(context, gameinfoFile(context.installation), "gameinfo", ["deadlock.exe"], removeAddons);
 }
 
-export function restoreSettings(context: SettingsContext, kind: string, id: string): Promise<void> {
+export async function restoreSettings(context: SettingsContext, kind: string, id: string): Promise<void> {
   const { installation, backups, processes } = context;
-  const isLaunch = kind === `launch-${installation.accountId}`;
-  if (!isLaunch && kind !== "gameinfo") throw new Error("Unknown backup");
-  return restoreBackup({
-    file: isLaunch ? launchOptionsFile(installation) : gameinfoFile(installation),
+  if (kind === launchKind(installation.accountId)) {
+    const [copy] = (await backups.list(kind)).filter((backup) => backup.id === id);
+    if (!copy) throw new Error("Unknown backup");
+    const options = readLaunchCopy(await backups.read(id));
+    await editLaunch(context, (text) => setLaunchOptions(text, APP_ID, options));
+    return;
+  }
+  if (kind !== "gameinfo") throw new Error("Unknown backup");
+  await restoreBackup({
+    file: gameinfoFile(installation),
     id,
     backups,
     kind,
-    blockedBy: () => openProgram(processes, isLaunch ? ["deadlock.exe", "steam.exe"] : ["deadlock.exe"]),
+    blockedBy: () => openProgram(processes, ["deadlock.exe"]),
   });
 }
 

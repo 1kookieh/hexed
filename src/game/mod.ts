@@ -33,7 +33,7 @@ async function entriesOf(file: string): Promise<VpkEntry[]> {
     const start = Buffer.alloc(12);
     await handle.read(start, 0, 12, 0);
     const { header, tree } = vpkSizes(start);
-    if (tree > MAX_TREE_BYTES) throw new Error("The VPK package is damaged");
+    if (tree > MAX_TREE_BYTES || tree > (await handle.stat()).size) throw new Error("The VPK package is damaged");
     const bytes = Buffer.alloc(tree);
     const { bytesRead } = await handle.read(bytes, 0, tree, header);
     return readVpkTree(bytes.subarray(0, bytesRead));

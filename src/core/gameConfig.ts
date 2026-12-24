@@ -15,28 +15,43 @@ function appBlock(text: string, appId: string): VdfNode {
   return block;
 }
 
-export function launchOptions(text: string, appId: string): string {
-  return findVdf(appBlock(text, appId).children ?? [], "LaunchOptions")?.value ?? "";
-}
+/** Null when the game has no launch options at all. */
+export const launchOptions = (text: string, appId: string): string | null =>
+  findVdf(appBlock(text, appId).children ?? [], "LaunchOptions")?.value ?? null;
 
 export const hasCondebug = (options: string): boolean => options.toLowerCase().split(/\s+/).includes(FLAG);
 
-/** Adds -condebug to the launch options and keeps the existing ones. */
-export function addCondebug(text: string, appId: string): string {
+/** Changes the launch options of the game and nothing else. Null takes the line out. */
+export function setLaunchOptions(text: string, appId: string, options: string | null): string {
   const block = appBlock(text, appId);
   const option = findVdf(block.children ?? [], "LaunchOptions");
-  if (option) {
-    const current = option.value ?? "";
-    if (hasCondebug(current)) return text;
-    const next = `"${escapeVdf(`${current.trimEnd()} ${FLAG}`.trimStart())}"`;
-    return text.slice(0, option.start) + next + text.slice(option.end);
+  if (option && options === null) {
+    const next = text.indexOf("\n", option.end);
+    return text.slice(0, lineStart(text, option.start)) + (next < 0 ? "" : text.slice(next + 1));
   }
+  if (options === null) return text;
+  if (option) return `${text.slice(0, option.start)}"${escapeVdf(options)}"${text.slice(option.end)}`;
   // Right before the line of the closing brace, with one more level of indentation.
   const closing = lineStart(text, block.end);
   const indent = text.slice(closing, block.end);
-  const line = `${indent}\t"LaunchOptions"\t\t"${FLAG}"${newlineOf(text)}`;
+  const line = `${indent}\t"LaunchOptions"\t\t"${escapeVdf(options)}"${newlineOf(text)}`;
   if (indent.trim() !== "") throw new Error(t("localconfig.vdf has an unknown layout"));
   return insert(text, closing, line);
+}
+
+/** Adds -condebug to the launch options and keeps the existing ones. */
+export function addCondebug(text: string, appId: string): string {
+  const current = launchOptions(text, appId) ?? "";
+  if (hasCondebug(current)) return text;
+  return setLaunchOptions(text, appId, `${current.trimEnd()} ${FLAG}`.trimStart());
+}
+
+/** Undoes addCondebug. What the player wrote before or after it stays. */
+export function removeCondebug(text: string, appId: string): string {
+  const current = launchOptions(text, appId);
+  if (current === null || !hasCondebug(current)) return text;
+  const rest = current.replace(/(^|\s+)-condebug(?=\s|$)/gi, "").trimStart();
+  return setLaunchOptions(text, appId, rest || null);
 }
 
 function searchPaths(text: string): VdfNode {

@@ -9,6 +9,9 @@ import { t } from "../core/text.ts";
 
 export const APP_ID = "1422450";
 const STEAM_ID_BASE = 76561197960265728n;
+/** By the whole path: a program with the same name next to the app, or in the folder it started from, never runs. */
+export const windowsTool = (name: "reg.exe" | "tasklist.exe"): string =>
+  join(process.env.SystemRoot ?? "C:\\Windows", "System32", name);
 const run = promisify(execFile);
 
 export interface Installation {
@@ -31,7 +34,7 @@ export const consoleLogFile = ({ citadel }: Installation): string => join(citade
 
 async function registry(key: string, name: string): Promise<string | null> {
   try {
-    const { stdout } = await run("reg", ["query", key, "/v", name], { windowsHide: true });
+    const { stdout } = await run(windowsTool("reg.exe"), ["query", key, "/v", name], { windowsHide: true });
     return /REG_\w+\s+(.+?)\s*$/m.exec(stdout)?.[1] ?? null;
   } catch {
     return null;
@@ -84,7 +87,9 @@ async function findGame(steam: string, more: () => string[]): Promise<string | n
   let leftover: string | null = null;
   for (const library of [steam, ...libraries, ...more()]) {
     const manifest = await readVdf(join(library, "steamapps", `appmanifest_${APP_ID}.acf`));
-    const folder = findVdf(manifest, "AppState", "installdir")?.value ?? "Deadlock";
+    const named = findVdf(manifest, "AppState", "installdir")?.value ?? "Deadlock";
+    // Only the name of a folder: a path would leave the library.
+    const folder = /^[^\\/:]+$/.test(named) && !/^\.+$/.test(named) ? named : "Deadlock";
     const citadel = join(library, "steamapps", "common", folder, "game", "citadel");
     if (!existsSync(citadel)) continue;
     if (manifest.length > 0) return resolve(citadel);
@@ -148,7 +153,7 @@ export interface Processes {
 export const windowsProcesses: Processes = {
   async isRunning(name) {
     try {
-      const { stdout } = await run("tasklist", ["/FI", `IMAGENAME eq ${name}`, "/FO", "CSV", "/NH"], {
+      const { stdout } = await run(windowsTool("tasklist.exe"), ["/FI", `IMAGENAME eq ${name}`, "/FO", "CSV", "/NH"], {
         windowsHide: true,
       });
       return stdout.toLowerCase().includes(`"${name}"`);

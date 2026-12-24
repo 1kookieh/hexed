@@ -197,3 +197,27 @@ test("damaged or unknown KV3 files are refused, never half read", () => {
   newer[0] = 6;
   expect(() => decodeKv3(newer)).toThrow("Unsupported KV3 version");
 });
+
+test("a small KV3 file cannot ask for millions of values", () => {
+  // Members without bytes of their own: the count is the only thing that grows.
+  const list = (length: number): Kv3Document => ({
+    format: Buffer.alloc(16),
+    root: { tag: 10, element: { tag: 13 }, value: Array.from({ length }, () => ({ tag: 13, value: true })) },
+  });
+  const small = list(3);
+  expect(decodeKv3(encodeKv3(small))).toEqual(small);
+  const file = encodeKv3(list(1_000_001));
+  expect(file.length).toBeLessThan(200);
+  expect(() => decodeKv3(file)).toThrow("too many values");
+});
+
+test("a large binary value opens in a time that follows its size, and a file cut anywhere is refused", () => {
+  const value = Buffer.alloc(24 * 1024 * 1024, "hexed");
+  const large: Kv3Document = { format: Buffer.alloc(16), root: { tag: 7, value } };
+  const file = encodeKv3(large);
+  const start = performance.now();
+  expect((decodeKv3(file).root.value as Buffer).equals(value)).toBe(true);
+  expect(performance.now() - start).toBeLessThan(4000);
+  const tiny = encodeKv3({ format: Buffer.alloc(16), root: { tag: 7, value: Buffer.alloc(40, 1) } });
+  for (let size = 0; size < tiny.length; size++) expect(() => decodeKv3(tiny.subarray(0, size))).toThrow();
+});
