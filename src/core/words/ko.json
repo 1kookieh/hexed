@@ -432,7 +432,7 @@
   "Parts of the settings": "설정 항목",
   "Rank of the builds": "빌드 랭크",
   "The builds come from matches of this rank and higher.": "빌드는 이 랭크 이상의 경기에서 만들어져요.",
-  "Start matches on the Hexed build": "Hexed 빌드로 경기 시작",
+  "Start on the Hexed build when none is selected": "선택한 빌드가 없으면 Hexed 빌드로 시작",
   "Daily update": "매일 업데이트",
   "New builds for every hero, each day after 04:00. Last one {when}.": "매일 04:00 이후 모든 영웅의 새 빌드가 만들어져요. 마지막 업데이트는 {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "매일 04:00 이후 모든 영웅의 새 빌드가 만들어져요. 아직 실행되지 않았어요.",
@@ -714,5 +714,5 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "그가 제안하는 아이템마다 아래에 등급과 선택률을 빨간색에서 초록색으로 보여줘요. 변경은 Deadlock을 닫으면 적용돼요.",
   "Based on {count} published builds, starting with {id}.": "발행된 빌드 {count}개 기준이며, {id}에서 시작했어요.",
   "Based on {count} published builds, starting with \"{name}\".": "발행된 빌드 {count}개 기준이며, “{name}”에서 시작했어요.",
-  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed가 모든 영웅에 자신의 빌드를 선택하고, 상점 모드가 있으면 매 경기에서도 선택해요. 끄면 게임이 직접 고른 빌드를 유지해요."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "선택한 빌드가 없는 영웅에만 적용돼요. 직접 고른 빌드는 항상 그대로 있어요. Hexed 기본 빌드를 골랐다면 경기에서는 적 팀에 맞춘 버전을 써요."
 }

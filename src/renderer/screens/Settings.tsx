@@ -117,9 +117,9 @@ function Builds() {
     <>
       <Ranks />
       <Toggle
-        name={t("Start matches on the Hexed build")}
+        name={t("Start on the Hexed build when none is selected")}
         text={t(
-          "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.",
+          "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.",
         )}
         on={settings.keepSelected}
         set={(keepSelected) => change({ keepSelected })}

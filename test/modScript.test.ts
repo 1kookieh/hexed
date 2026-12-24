@@ -56,11 +56,12 @@ const label = (text: string, classes = ""): Panel => Object.assign(new Panel("",
 function game(
   options: {
     builds?: string[];
+    /** The first of "builds" without it. */
+    selected?: string;
     refuses?: boolean;
     me?: "TeamFriendly" | "TeamEnemy";
     labels?: boolean;
     hero?: number;
-    select?: boolean;
     /** Clicks in the list of builds that the game ignores. */
     deaf?: number;
   } = {},
@@ -87,7 +88,7 @@ function game(
     side("TeamEnemy", options.me === "TeamEnemy" ? mine : theirs),
   );
 
-  const selected = label(saved[0] ?? "", "SelectedBuildName");
+  const selected = label(options.selected ?? saved[0] ?? "", "SelectedBuildName");
   const list = Object.assign(new Panel("FavoriteBuildList"), { visible: false });
   const queue = new Panel("QuickbuyQueue");
   const store = new Panel("", "shopModsBuild").add(
@@ -105,6 +106,7 @@ function game(
   new Panel("Hud").add(draftScreen, clock, top, shop, queue);
 
   let draft: string | null = null;
+  let before = "";
   const events: Record<string, (panel: Panel) => void> = {
     TextEntryInsertFromClipboard: (panel) => (panel.text = clipboard),
     CitadelHudHeroBuildsToggleFavoriteSelector() {
@@ -119,6 +121,7 @@ function game(
     },
     CitadelHudHeroBuildsEditSelectedBuild: () => (draft = selected.text),
     CitadelHudHeroBuildsCreateNewBuild() {
+      before = selected.text;
       draft = "";
       selected.text = "New build";
     },
@@ -135,7 +138,10 @@ function game(
       draft = null;
     },
     CitadelHudHeroBuildsDiscardEdits: () => undefined,
-    CitadelHudHeroBuildsDiscardEditsConfirmed: () => (draft = null),
+    CitadelHudHeroBuildsDiscardEditsConfirmed() {
+      draft = null;
+      if (!saved.includes(selected.text)) selected.text = before; // A new build is gone with its edits.
+    },
     CitadelHudHeroBuildsQuickbuyQueueFullBuild: () => queue.add(new Panel()),
   };
   const $ = {
@@ -156,9 +162,7 @@ function game(
       if (draft !== null) shop.classes.add("gEditingBuilds");
     },
   };
-  const code = source
-    .replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null")
-    .replace("__SELECT__", String(options.select ?? false));
+  const code = source.replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null");
   vm.runInNewContext(code, {
     $,
     Date: { now: () => now },
@@ -211,7 +215,7 @@ test("tells the teams once they are stable, without the names of the players", (
 });
 
 test("creates the match build, saves it and fills an empty Quick Buy", () => {
-  const hud = game({ builds: ["My own build"], select: true });
+  const hud = game({ builds: ["Sample Base Gun | Hexed"] });
   hud.run(3);
   hud.openShop(true);
   hud.run(1);
@@ -233,7 +237,8 @@ test("creates the match build, saves it and fills an empty Quick Buy", () => {
     "SaveEdits",
     "QuickbuyQueueFullBuild",
   ]);
-  expect(hud.saved).toEqual(["My own build", "Sample Match Gun | Hexed"]);
+  expect(hud.saved).toEqual(["Sample Base Gun | Hexed", "Sample Match Gun | Hexed"]);
+  expect(hud.selectedName()).toBe("Sample Match Gun | Hexed");
   expect(hud.queue.GetChildCount()).toBe(1);
 });
 
@@ -293,31 +298,36 @@ test("one broken round does not stop the script, and is told once", () => {
   expect(typesOf(hud.events())).toContain("team");
 });
 
-test("two builds of one hero are imported in one shop opening, the first one ends selected and Quick Buy is filled once", () => {
-  const first = "Sample Match Gun | Hexed";
-  const second = "Sample Match Spirit | Hexed";
-  const hud = game({ builds: ["My own build"], select: true });
-  hud.run(3);
-  hud.openShop(true);
-  hud.run(1);
-  hud.copy(code(first));
-  hud.run(8);
-  expect(typesOf(hud.events()).filter((type) => type === "import-done")).toHaveLength(1);
-  // The first build is in; the mod asks again for the second one in the same opening.
-  hud.copy(code(second));
-  hud.run(8);
-  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
-    { type: "import-done", ok: true, reason: "" },
-    { type: "import-done", ok: true, reason: "" },
-  ]);
-  expect(typesOf(hud.events())).toContain("want-match");
-  expect(hud.saved).toEqual(["My own build", first, second]);
-  expect(hud.selectedName()).toBe(first);
-  expect(hud.fired.filter((event) => event === "QuickbuyQueueFullBuild")).toHaveLength(1);
-  expect(hud.queue.GetChildCount()).toBe(1);
-});
+test.each(["Gun", "Spirit"])(
+  "two builds come in one shop opening, and the base of %s gives its place to its match build",
+  (style) => {
+    const first = "Sample Match Gun | Hexed";
+    const second = "Sample Match Spirit | Hexed";
+    const base = `Sample Base ${style} | Hexed`;
+    // The match build of the other language is the same build: the game takes the new name from the code.
+    const hud = game({ builds: [base] });
+    hud.run(3);
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(first));
+    hud.run(8);
+    expect(typesOf(hud.events()).filter((type) => type === "import-done")).toHaveLength(1);
+    // The first build is in; the mod asks again for the second one in the same opening.
+    hud.copy(code(second));
+    hud.run(8);
+    expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
+      { type: "import-done", ok: true, reason: "" },
+      { type: "import-done", ok: true, reason: "" },
+    ]);
+    expect(typesOf(hud.events())).toContain("want-match");
+    expect(hud.saved).toEqual([base, first, second]);
+    expect(hud.selectedName()).toBe(`Sample Match ${style} | Hexed`);
+    expect(hud.fired.filter((event) => event === "QuickbuyQueueFullBuild")).toHaveLength(1);
+    expect(hud.queue.GetChildCount()).toBe(1);
+  },
+);
 
-test("the build of the player stays selected, and Quick Buy stays empty, unless the player asks for ours", () => {
+test("the build of the player stays selected, and Quick Buy stays empty, unless it is one of ours", () => {
   const [first, second] = ["Sample Match Gun | Hexed", "Sample Match Spirit | Hexed"] as const;
   const importBoth = (builds: string[], refuses = false) => {
     const hud = game({ builds, refuses });
@@ -339,7 +349,8 @@ test("the build of the player stays selected, and Quick Buy stays empty, unless 
   const chosen = importBoth([second, "My own build"]);
   expect(chosen.selectedName()).toBe(second);
   expect(chosen.queue.GetChildCount()).toBe(1);
-  // An import that the game refuses gives the build back too.
+  // An import that the game refuses gives the build back too, also the base.
+  expect(importBoth(["Sample Base Gun | Hexed"], true).selectedName()).toBe("Sample Base Gun | Hexed");
   const refused = importBoth(["My own build", first], true);
   expect(refused.saved).toHaveLength(2);
   expect(refused.selectedName()).toBe("My own build");
@@ -356,6 +367,20 @@ test("a build of the player that could not be selected again comes back a moment
   expect(hud.selectedName()).toBe("My own build");
   expect(hud.events().filter(({ type }) => type === "import-done")).toHaveLength(1);
   expect(hud.queue.GetChildCount()).toBe(0);
+});
+
+test("a build of the player that is not in the list is never left", () => {
+  const hud = game({ builds: ["Another"], selected: "Build of a streamer" });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code("Sample Match Gun | Hexed"));
+  hud.run(8);
+  expect(hud.selectedName()).toBe("Build of a streamer");
+  expect(hud.saved).toEqual(["Another"]);
+  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
+    { type: "import-done", ok: false, reason: "the build of the player is not in the list" },
+  ]);
 });
 
 /** A card as in citadel_item_draft_option.vxml of the game. */

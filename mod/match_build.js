@@ -21,11 +21,11 @@
   const MIN_TEAM = 4; // The Hideout also has a clock, a store and a scoreboard, with a bot.
   /** The end of the name of a match build. A hero that is played in two ways has one per style. */
   const MATCH_BUILD = / Match [A-Z][a-z]+ \| Hexed$/;
+  /** A build of Hexed, with the end of its name. The base gives its place to the match build of its style. */
+  const OURS = / (?:Base|Match) ([A-Z][a-z]+ \| Hexed)$/;
 
   /** Items and heroes by name, and what to write on the cards of the Broker. Null without an event. */
   const LABELS = __LABELS__;
-  /** True when the player asked Hexed to select its build. Otherwise the build of the player stays selected. */
-  const SELECT = __SELECT__;
 
   const here = $.GetContextPanel();
   const me = String(Math.random()).slice(2);
@@ -237,7 +237,6 @@
   let busySince = 0; // An import that stopped halfway must not block the next ones.
   let tries = 0;
   let wanted = ""; // End of the name of the build that is going in.
-  let first = ""; // The same for the first build of this match, the one the player starts from.
   let own = ""; // Name of the build that was selected before this import.
   let owed = ""; // The same, when it could not be selected again.
   const isWanted = (name) => MATCH_BUILD.test(name) && name.endsWith(wanted);
@@ -251,22 +250,17 @@
       tries = 0;
       request = null; // The app may have the builds of the other styles too.
     };
-    if (!SELECT) return giveBack(error, done);
-    if (error) return done();
-    if (!first || first === wanted) {
-      first = wanted;
-      return queue(done);
-    }
-    // The other builds are there to be chosen, but the first one stays selected.
-    wanted = first;
-    pick(isWanted, done, done);
-  }
-
-  /** The game only edits the selected build, so the one of the player comes back at the end. */
-  function giveBack(error, done) {
     // Once per import: the time limit can come here again while the list is still opening.
     const mine = own;
     own = "";
+    const ours = OURS.exec(mine);
+    // Who had the base or the match build of this style stays on what just came in, with it in Quick Buy.
+    if (!error && ours && wanted === ` Match ${ours[1]}`) return queue(done);
+    giveBack(mine, done);
+  }
+
+  /** The game only edits the selected build, so the one of the player comes back at the end. */
+  function giveBack(mine, done) {
     if (mine && selected() !== mine) {
       owed = mine;
       if (!isEditing())
@@ -282,8 +276,6 @@
           },
         );
     }
-    // Only a player who chose the match build gets it in Quick Buy.
-    if (!error && isWanted(mine)) return queue(done);
     done();
   }
 
@@ -337,6 +329,11 @@
       () => {
         const list = inStore("FavoriteBuildList");
         if (!list || !list.visible) return failed("the build list did not open");
+        // A build that is not in the list could not be selected again, so it is not left for another one.
+        if (own && !OURS.test(own) && !rows().some(({ name }) => name === own)) {
+          if (!wasOpen || rows().length > 0) toggle();
+          return failed("the build of the player is not in the list");
+        }
         const row = rows().find(({ name }) => isIt(name));
         if (!row) {
           // An empty list also has to close again.
@@ -559,7 +556,6 @@
       team = { line: "", seen: "", at: 0, done: false };
       tries = 0;
       request = null;
-      first = "";
     }
     lastClock = clock;
     if (owed && isOpen() && !isEditing()) return repay();

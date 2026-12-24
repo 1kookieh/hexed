@@ -432,7 +432,7 @@
   "Parts of the settings": "Teile der Einstellungen",
   "Rank of the builds": "Rang der Builds",
   "The builds come from matches of this rank and higher.": "Die Builds stammen aus Partien dieses Rangs und höher.",
-  "Start matches on the Hexed build": "Partien mit dem Hexed-Build starten",
+  "Start on the Hexed build when none is selected": "Mit dem Hexed-Build starten, wenn keiner gewählt ist",
   "Daily update": "Tägliches Update",
   "New builds for every hero, each day after 04:00. Last one {when}.": "Neue Builds für jeden Helden, jeden Tag nach 04:00. Zuletzt {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "Neue Builds für jeden Helden, jeden Tag nach 04:00. Es ist noch nicht gelaufen.",
@@ -746,5 +746,5 @@
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Die Note und die Auswahlrate unter jedem Item, das er anbietet, von Rot bis Grün. Eine Änderung gilt, sobald Deadlock geschlossen ist.",
   "Based on {count} published builds, starting with {id}.": "Basiert auf {count} veröffentlichten Builds, ausgehend von {id}.",
   "Based on {count} published builds, starting with \"{name}\".": "Basiert auf {count} veröffentlichten Builds, ausgehend von „{name}“.",
-  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed wählt seinen Build für jeden Helden aus und mit dem Shop-Mod auch in jedem Match. Ist das aus, behält das Spiel den Build, den du gewählt hast."
+  "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.": "Nur für Helden ohne gewählten Build. Ein Build, den du gewählt hast, bleibt immer. Ist es eine Basis von Hexed, nutzt das Match ihre Version für das gegnerische Team."
 }
