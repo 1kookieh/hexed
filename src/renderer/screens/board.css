@@ -136,3 +136,9 @@
 .scoreboard .spirit {
   --slot: var(--spirit);
 }
+@media (max-width: 1160px) {
+  .scoreboard td ul {
+    grid-template-columns: repeat(6, 26px);
+    width: 171px;
+  }
+}
