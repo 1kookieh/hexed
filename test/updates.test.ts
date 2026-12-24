@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -136,6 +136,29 @@ describe("the installed app", () => {
       allowDowngrade: false,
       disableWebInstaller: true,
     });
+  });
+
+  it("runs the installer for a copy that came without it, and only after a click", async () => {
+    rmSync(join(fake.folder, "Uninstall Hexed.exe"));
+    const { updates, updater } = open({});
+    await updates.check();
+    expect(updates.view).toMatchObject({ status: "available", next: "1.7.0", automatic: false });
+    await updates.finish();
+    expect(updater.downloadUpdate).not.toHaveBeenCalled();
+    await updates.apply();
+    await settled(updates);
+    expect(updates.view.status).toBe("ready");
+    await updates.apply();
+    expect(updater.quitAndInstall).toHaveBeenCalledWith(true, true);
+    expect(fake.openExternal).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unsigned release in a copy that came without the installer", async () => {
+    rmSync(join(fake.folder, "Uninstall Hexed.exe"));
+    const { updates, updater } = open({ proof: proofOf("1.7.0", stranger.key) });
+    await updates.check();
+    expect(updates.view.status).toBe("refused");
+    expect(updater.downloadUpdate).not.toHaveBeenCalled();
   });
 
   it("only opens the page of the release while there is no key", async () => {

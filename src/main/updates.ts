@@ -1,4 +1,7 @@
-/** New versions of the app, from the releases of the repository. Only the installed app can replace itself. */
+/**
+ * New versions of the app, from the releases of the repository. The installed app downloads them by itself. A copy that
+ * came as a zip or as one file waits for a click, and then runs the same installer: from there on it is installed.
+ */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, shell } from "electron";
@@ -30,7 +33,7 @@ const PROOF_TIMEOUT_MS = 30_000;
 export interface Updates {
   readonly view: UpdateView;
   check(): Promise<string>;
-  /** Restarts into the new version, or opens the page of the release for a copy that cannot replace itself. */
+  /** Restarts into the new version, or downloads it. Without a key there is no proof, and only the page opens. */
   apply(): Promise<string>;
   /** Installs a version that is ready while the app closes. */
   finish(): Promise<void>;
@@ -77,6 +80,8 @@ export function createUpdates(deps: {
   };
   /** The installer that is ready, and what the owner signed about it. */
   let ready: { path: string; signed: SignedFile } | null = null;
+  /** What the owner signed about a version that waits for a click. */
+  let offer: SignedFile | null = null;
   const set = (next: Partial<UpdateView>): void => {
     view = { ...view, ...next };
     deps.onChange();
@@ -98,6 +103,7 @@ export function createUpdates(deps: {
 
   const refuse = (version: string, error: unknown): string => {
     ready = null;
+    offer = null;
     deps.log(`update ${version}: ${String(error)}`);
     set({ status: "refused", next: version });
     return t("Version {version} has no valid signature, so Hexed did not take it.", { version });
@@ -156,6 +162,7 @@ export function createUpdates(deps: {
           void download(signed, version);
           return t("Version {version} is out.", { version });
         }
+        offer = signed;
       } catch (error) {
         return refuse(version, error);
       }
@@ -177,6 +184,10 @@ export function createUpdates(deps: {
     },
     check,
     async apply() {
+      if (view.status === "available" && view.next && offer) {
+        void download(offer, view.next);
+        return t("Version {version} is downloading.", { version: view.next });
+      }
       if (view.status === "available") {
         await shell.openExternal(PAGE);
         return t("The page with the new version is open in your browser.");
