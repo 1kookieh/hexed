@@ -188,7 +188,7 @@ const MOD_STATE: Record<ModRow["state"], string> = {
 };
 
 function Game() {
-  const { settings, mod, folders, gameOpen, setup } = useAppState();
+  const { settings, mod, folders, gameOpen, setup, hasBroker } = useAppState();
   const [changes, setChanges] = useState(0);
   const changed = (): void => setChanges((times) => times + 1);
   const mods = useLoaded(() => bridge.mods(), `${folders.game} ${mod} ${changes}`);
@@ -241,6 +241,16 @@ function Game() {
           </Button>
         )}
       </Line>
+      {hasBroker && mod !== "missing" && (
+        <Toggle
+          name={t("Broker in the game")}
+          text={t(
+            "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.",
+          )}
+          on={settings.brokerLabels}
+          set={(brokerLabels) => change({ brokerLabels })}
+        />
+      )}
       {mods && mods.length > 0 && <Mods mods={mods} />}
       {setup.accounts.length > 1 && <Account id={settings.accountId} accounts={setup.accounts} />}
     </>

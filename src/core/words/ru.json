@@ -115,9 +115,7 @@
   "Both builds are in the game.": "Обе сборки в игре.",
   "The build is in the game.": "Сборка в игре.",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "Сборка скопирована. В магазине откройте «{name}», вставьте и сохраните.",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "Игра не приняла вторую сборку. Используйте «Копировать в игру» и вставьте её в «Мои сборки».",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "Игра не приняла сборку. Используйте «Копировать в игру» и вставьте её в «Мои сборки».",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} уже в игре. Другой стиль подтянется, пока открыт магазин.",
   "The first build": "Первая сборка",
   "Build ready. Open the shop to install it.": "Сборка готова. Откройте магазин, чтобы установить её.",
   "Build ready to copy.": "Сборка готова к копированию.",
@@ -801,5 +799,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Всё отменено, кроме строки в gameinfo.gi, которая загружает папку addons: она нужна другим модам.",
   "The statistics service does not share this player.": "Сервис статистики не показывает этого игрока.",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Билды не попали в Deadlock. Hexed продолжает попытки. Если это не пройдёт, поищите новую версию Hexed.",
-  "Hexed tries again in a minute.": "Hexed попробует снова через минуту."
+  "Hexed tries again in a minute.": "Hexed попробует снова через минуту.",
+  "Tank": "Танк",
+  "All the builds are in the game.": "Все сборки в игре.",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Игра не приняла следующую сборку. Используйте «Копировать в игру» и вставьте её в «Мои сборки».",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} уже в игре. Следующий стиль подтянется, пока открыт магазин.",
+  "Broker in the game": "Делец в игре",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Оценка и частота выбора под каждым предметом, который он предлагает, от красного к зелёному. Изменение вступает в силу, когда Deadlock закрыт."
 }

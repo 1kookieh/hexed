@@ -115,9 +115,7 @@
   "Both builds are in the game.": "두 빌드가 모두 게임에 들어갔어요.",
   "The build is in the game.": "빌드가 게임에 들어갔어요.",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "빌드를 복사했어요. 상점에서 “{name}”을 편집하고, 붙여넣은 후 저장하세요.",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "게임이 두 번째 빌드를 받지 못했어요. 게임으로 복사를 사용해 내 빌드에 붙여넣으세요.",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "게임이 빌드를 받지 못했어요. 게임으로 복사를 사용해 내 빌드에 붙여넣으세요.",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} 빌드가 게임에 들어갔어요. 상점이 열려 있으면 다른 스타일도 이어서 들어가요.",
   "The first build": "첫 번째 빌드",
   "Build ready. Open the shop to install it.": "빌드가 준비됐어요. 상점을 열어 설치하세요.",
   "Build ready to copy.": "빌드를 복사할 준비가 됐어요.",
@@ -705,5 +703,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "addons 폴더를 불러오는 gameinfo.gi의 줄을 빼고 모두 되돌렸습니다. 다른 모드에 필요한 줄입니다.",
   "The statistics service does not share this player.": "통계 서비스가 이 플레이어를 공유하지 않습니다.",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "빌드가 Deadlock에 들어가지 못했습니다. Hexed가 계속 시도합니다. 계속되면 Hexed 새 버전을 확인하세요.",
-  "Hexed tries again in a minute.": "Hexed가 1분 뒤에 다시 시도합니다."
+  "Hexed tries again in a minute.": "Hexed가 1분 뒤에 다시 시도합니다.",
+  "Tank": "탱커",
+  "All the builds are in the game.": "모든 빌드가 게임에 들어갔어요.",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "게임이 다음 빌드를 받지 못했어요. 게임으로 복사를 사용해 내 빌드에 붙여넣으세요.",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} 빌드가 게임에 들어갔어요. 상점이 열려 있으면 다음 스타일도 이어서 들어가요.",
+  "Broker in the game": "게임 속 브로커",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "그가 제안하는 아이템마다 아래에 등급과 선택률을 빨간색에서 초록색으로 보여줘요. 변경은 Deadlock을 닫으면 적용돼요."
 }

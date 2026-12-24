@@ -30,7 +30,7 @@ The header holds the logo, the drawn name (see `DESIGN.md`, "Icons"), the search
 - When no match runs, the screen shows a summary of the Profile: form, KDA and the last matches.
 - Status in one sentence, for example "Reading the enemy team.", "Calculating the build for this match.", "Build ready. It goes in when you open the shop." (with the mod) or "Build ready. Copy it, and paste it in the shop." (without it), "Build copied. In the shop, edit ..., paste and save." and "The build for this match is in the game."
 - My hero, the 6 enemies and my lane when known.
-- When the hero is played in two ways, two buttons next to "Changed for this team" show each style with its number of changes. They only switch the view. "Copy to game" copies the style that is shown.
+- When the hero has more than one base, one button per style, next to "Changed for this team", shows each style with its number of changes. They only switch the view. "Copy to game" copies the style that is shown.
 - Build by phase. Swapped items are highlighted, with the original item and the reason. An answer that found no place is the first option of its phase.
 - "Changed for this team" lists the swaps. When nothing changed, it says so.
 - Actions: Copy to game, Calculate again.
@@ -85,7 +85,7 @@ One page with seven parts, in this order: Builds, Matches, Game and mods, Look, 
 
 - **Builds**: "Rank of the builds" (one tile per rank with its emblem, in the order of the API; tier 0 is "All ranks"), "Start matches on the Hexed build" (`keepSelected`) and the daily update.
 - **Matches**: "Tell me when the build is ready" (`notify`), "Copy the match build for me" (`autoCopy`, only shown without the shop mod) and "Pause Hexed" (`paused`).
-- **Game and mods**: the game folder, the shop mod, the mods in the folder (closed list, open when one conflicts, see `MOD.md`) and the Steam account when there is more than one.
+- **Game and mods**: the game folder, the shop mod, the mods in the folder (closed list, open when one conflicts, see `MOD.md`) and the Steam account when there is more than one. With the shop mod installed and an event running, "Broker in the game" (`brokerLabels`, on by default) shows the grade and the pick rate under each Broker item, from red to green. Off, the mod is made without the labels. A change goes in when Deadlock is closed. Not tested in the game.
 - **Look**: the theme (by season, Christmas or Classic, see `DESIGN.md`), the text size and stronger contrast.
 - **App**: the version, automatic updates, "Start with Windows", "Keep running when I close the window" (`closeToTray`) and "Hardware acceleration".
 - **Privacy**: what leaves the computer (closed list, with the policy and the page of deadlock-api to take matches out), the folder with the data, the report for support (shown before it can be saved, and never sent), "Undo everything in the game" and "Delete my data", which waits until nothing of Hexed is in the game.

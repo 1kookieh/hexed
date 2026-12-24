@@ -104,18 +104,26 @@ export const MIN_BUILD_MATCHES = 100;
 export const MIN_BUILD_PLAYERS = 100;
 /** Minimum matches against each enemy before widening the period and then the rank. */
 export const MIN_MATCHUP_MATCHES = 2000;
-/** Difference in the share of souls spent on guns that makes another way to play the hero. */
-export const STYLE_GAP = 0.25;
+/** Share of the souls for damage that makes a melee build. The store has few items for it. */
+export const MELEE_SHARE = 0.3;
+/** Share of all the souls that makes a tank, when guns and spirit stay under the share of a clear style. */
+export const TANK_SHARE = 0.55;
+/** Share of the souls for damage in one kind that makes a build a clear example of its style. */
+export const MIN_CLEAR_SHARE = 0.55;
+/** Two bases that share more of their souls than this are the same build. */
+export const MAX_SHARED_SOULS = 0.6;
+/** Bases of a hero, the main one included. */
+export const MAX_STYLES = 3;
 /** Share of the players of the build, and of the mains, that must buy an item of the other style. Few matches reach the late items. */
 export const MIN_CROSS_SHARE = { early: 0.25, mid: 0.25, late: 0.1 } as const;
-/** What the second style needs: matches of all its builds together. */
+/** What another style needs: matches of all its clear builds together. */
 export const MIN_STYLE_MATCHES = 300;
 /** And the build that it starts from: players, and a win rate that is not a clear loss. */
 export const MIN_STYLE_PLAYERS = 30;
 export const MIN_STYLE_WIN_RATE = 0.45;
-/** How many published builds of a hero to open when looking for a second style, most used first. */
+/** How many published builds of a hero to open when looking for other styles, most used first. */
 export const MAX_STYLE_CANDIDATES = 40;
-/** A second base stays this long without a new one, so that it does not come and go with the sample. */
+/** The base of another style stays this long without a new one, so that it does not come and go with the sample. */
 export const KEEP_STYLE_MS = 7 * 86_400_000;
 /** Matches that halve the effect of an item on the win rate. */
 export const K = 500;

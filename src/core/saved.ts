@@ -1,11 +1,11 @@
 /** Schemas of what the app saves on disk. A file from an older version that does not fit is ignored and made again. */
 import { z } from "zod";
-import type { BaseBuild, MatchBuild } from "./types.ts";
+import { type BaseBuild, type MatchBuild, type Style, STYLE_KEYS } from "./types.ts";
 
 /** Raise it when BaseBuild or MatchBuild changes meaning. Older bases are calculated again, older matches leave the list. */
 export const BUILD_SHAPE = 4;
 /** Raise it when the same data gives other bases. The saved ones stay in use until the new run replaces them. */
-export const BASE_RULES = 3;
+export const BASE_RULES = 4;
 /** Folder of the published files that this version reads. */
 export const PUBLISHED_VERSION = `${BUILD_SHAPE}-${BASE_RULES}`;
 
@@ -42,10 +42,22 @@ const content = {
 };
 const scope = { minBadge: z.number(), since: z.number(), until: z.number() };
 
+/** The name says the key, because versions up to 1.5 called every style without guns "other". */
+const style = z
+  .object({ name: z.enum(["Gun", "Spirit", "Melee", "Tank"]) })
+  .transform(({ name }): Style => ({ key: STYLE_KEYS.find((key) => key === name.toLowerCase()) ?? "gun", name }));
+
+/** Versions up to 1.5 knew one more style at most, in "alt". */
+export function withOthers(value: unknown): unknown {
+  if (typeof value !== "object" || value === null || !("alt" in value)) return value;
+  const { alt, ...rest } = value;
+  return { others: [alt], ...rest };
+}
+
 export const baseBuildSchema: z.ZodType<BaseBuild> = z.object({
   ...content,
   heroId: id,
-  style: z.object({ key: z.enum(["gun", "other"]), name: z.enum(["Gun", "Spirit", "Melee"]), gun: z.number() }),
+  style,
   source: z.object({
     kind: z.enum(["published", "computed"]),
     buildId: id.optional(),
@@ -80,4 +92,7 @@ const matchBuild = z.object({
   partial: z.boolean(),
   scope: z.object(scope),
 });
-export const matchBuildSchema: z.ZodType<MatchBuild> = matchBuild.extend({ alt: matchBuild.optional() });
+export const matchBuildSchema: z.ZodType<MatchBuild> = z.preprocess(
+  withOthers,
+  matchBuild.extend({ others: z.array(matchBuild).optional() }),
+);

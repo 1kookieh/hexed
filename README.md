@@ -87,7 +87,7 @@ These numbers show what good players buy. They do not prove that an item wins ga
 
 ## How a build is made
 
-Every hero has a base build, and a hero that people play in two ways, such as Lash with spirit or with guns, has two. Hexed makes them again every day at 04:00, or when you open it later that day.
+Every hero has a base build, and a hero that people play in up to three ways, such as Drifter with guns, spirit or melee, has one for each way. Hexed makes them again every day at 04:00, or when you open it later that day.
 
 <p align="center"><img src="docs/images/build.webp" alt="The whole gun build of Haze, from the lane to Hyper Late"></p>
 

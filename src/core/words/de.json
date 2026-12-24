@@ -115,9 +115,7 @@
   "Both builds are in the game.": "Beide Builds sind im Spiel.",
   "The build is in the game.": "Der Build ist im Spiel.",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "Build kopiert. Bearbeite im Shop „{name}“, füge ein und speichere.",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "Das Spiel hat den zweiten Build nicht übernommen. Nutze „In Spiel kopieren“ und füge ihn unter Meine Builds ein.",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "Das Spiel hat den Build nicht übernommen. Nutze „In Spiel kopieren“ und füge ihn unter Meine Builds ein.",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} ist im Spiel. Der andere Stil folgt, solange der Shop offen ist.",
   "The first build": "Der erste Build",
   "Build ready. Open the shop to install it.": "Build bereit. Öffne den Shop, um ihn zu installieren.",
   "Build ready to copy.": "Build bereit zum Kopieren.",
@@ -737,5 +735,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Alles ist rückgängig gemacht, außer der Zeile in gameinfo.gi, die den Ordner addons lädt: Deine anderen Mods brauchen sie.",
   "The statistics service does not share this player.": "Der Statistikdienst gibt diesen Spieler nicht weiter.",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Die Builds kamen nicht in Deadlock an. Hexed versucht es weiter. Wenn das so bleibt, such nach einer neuen Version von Hexed.",
-  "Hexed tries again in a minute.": "Hexed versucht es in einer Minute noch einmal."
+  "Hexed tries again in a minute.": "Hexed versucht es in einer Minute noch einmal.",
+  "Tank": "Tank",
+  "All the builds are in the game.": "Alle Builds sind im Spiel.",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Das Spiel hat den nächsten Build nicht übernommen. Nutze „In Spiel kopieren“ und füge ihn unter Meine Builds ein.",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} ist im Spiel. Der nächste Stil folgt, solange der Shop offen ist.",
+  "Broker in the game": "Schattenhändler im Spiel",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Die Note und die Auswahlrate unter jedem Item, das er anbietet, von Rot bis Grün. Eine Änderung gilt, sobald Deadlock geschlossen ist."
 }

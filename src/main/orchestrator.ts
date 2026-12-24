@@ -37,7 +37,8 @@ import {
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import { baseHeroBuild, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
-import type { Assets, BaseBuild, BaseResult, MatchBuild, Meta, Roster, StyleKey } from "../core/types.ts";
+import { allOf, basesOf, chosenBase } from "../core/style.ts";
+import type { Assets, BaseBuild, BaseResult, Item, MatchBuild, Meta, Roster, StyleKey } from "../core/types.ts";
 import type { BaseRequest } from "../data/bases.ts";
 import type { LiveTeams } from "../data/live.ts";
 import type { MatchRequest } from "../data/matchups.ts";
@@ -240,6 +241,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     dirty = true;
   }
 
+  const itemsById = ({ items }: Assets): Map<number, Item> => new Map(items.map((item) => [item.id, item]));
+
   // ---- match
 
   function dispatch(event: MatchEvent, at: number): void {
@@ -254,15 +257,15 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       matchAbort = new AbortController();
     }
     if (match.build !== before.build && event.type !== "restored") builtAt = at;
-    if (!match.isHalfway) halfwayAt = 0;
-    else if (!before.isHalfway && event.type !== "restored") halfwayAt = at;
+    if (match.placed === 0) halfwayAt = 0;
+    else if (match.placed !== before.placed && event.type !== "restored") halfwayAt = at;
     if (!isActive(match)) matchAbort.abort();
     record(match.status === "ended" && before.status !== "ended" ? at : null);
   }
 
   /** The file exists from the moment there is a build, so a crash in the middle of a match loses nothing. */
   function record(endedAt: number | null): void {
-    const { matchId, build, delivery } = match;
+    const { matchId, build, delivery, placed } = match;
     if (!matchId || !build) return;
     const entry: MatchRecord = {
       matchId,
@@ -270,7 +273,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       builtAt,
       endedAt: endedAt ?? (isActive(match) ? null : (history.get(matchId)?.endedAt ?? null)),
       delivery,
-      ...(halfwayAt ? { halfwayAt } : {}),
+      ...(placed > 0 ? { halfwayAt, placed } : {}),
       build,
     };
     lastSave = history.save(entry).catch((error: unknown) => {
@@ -303,12 +306,12 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         ({ startedAt, builtAt } = saved);
         halfwayAt = saved.halfwayAt ?? 0;
         const { build, delivery } = saved;
-        dispatch({ type: "restored", build, delivery, isHalfway: halfwayAt > 0 }, at);
+        dispatch({ type: "restored", build, delivery, placed: saved.placed ?? (halfwayAt > 0 ? 1 : 0) }, at);
       }
     } else if (event.type === "import-done") {
       void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
-      // In a replay, an answer from before "Rebuild" speaks of the build that was replaced, and the one that made the
-      // match halfway already counted. The log has whole seconds.
+      // In a replay, an answer from before "Rebuild" speaks of the build that was replaced, and the ones up to the last
+      // build that the game took already counted. The log has whole seconds.
       if (at >= Math.floor(builtAt / 1000) * 1000 && at > halfwayAt) dispatch(event, at);
     } else dispatch(event, at);
     dirty = true;
@@ -375,11 +378,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   ): Promise<MatchBuild> {
     const base = pick(result, result.heroId);
     if (!base || !("build" in result)) throw new Error(say("This hero has no build yet"));
-    const other = result.alt && base === result.alt ? result.build : result.alt;
     const build = await data.match(list, { ...request, base });
-    // Both read the same saved numbers. When the second one fails, the first is still worth it.
-    const alt = other && (await data.match(list, { ...request, base: other }).catch(() => undefined));
-    return alt ? { ...build, alt } : build;
+    const others: MatchBuild[] = [];
+    // They all read the same saved numbers. When another one fails, the first is still worth it.
+    for (const other of allOf(result).filter((entry) => entry !== base)) {
+      const own = await data.match(list, { ...request, base: other }).catch(() => null);
+      if (own) others.push(own);
+    }
+    return others.length > 0 ? { ...build, others } : build;
   }
 
   /** The game refuses the ID 0. It gives the build its own local ID when it saves. */
@@ -389,10 +395,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   // ---- bases
 
   const pick = (result: BaseResult | undefined, heroId: number, style?: StyleKey): BaseBuild | null => {
-    if (!result || !("build" in result)) return null;
-    const wanted = style ?? settings.value.styles[heroId];
-    if (result.alt && result.alt.style.key === wanted) return result.alt;
-    return style === undefined || result.build.style.key === style ? result.build : null;
+    const all = basesOf(result);
+    if (style) return all.find((base) => base.style.key === style) ?? null;
+    return chosenBase(all, settings.value.styles[heroId]) ?? null;
   };
   const baseOf = (heroId: number, style?: StyleKey): BaseBuild | null =>
     pick(
@@ -428,7 +433,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const list = (await data.assets(true)).assets;
     assets = list;
     const before = bases?.minBadge === minBadge ? bases.results : [];
-    const results = mergeBases(before, ready.results);
+    const results = mergeBases(before, ready.results, itemsById(list));
     const taken: BasesFile = {
       ...{ schema: BUILD_SHAPE, rules: BASE_RULES, published: true, todo: [] },
       ...{ day: dayOf(ready.at), updatedAt: ready.at, minBadge, results },
@@ -489,7 +494,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     stalled = resumes && todo.length === heroIds.length ? stalled + 1 : 0;
     const before = sameRank ? (bases?.results ?? []) : [];
     const others = resumes ? before.filter(({ heroId }) => !heroIds.includes(heroId)) : [];
-    const merged = [...others, ...mergeBases(before, results)];
+    const merged = [...others, ...mergeBases(before, results, itemsById(list))];
     // The first run of a new installation without network: there is nothing to keep.
     if (!merged.some((entry) => "build" in entry)) throw new Error(say("No base could be calculated"));
     bases = { schema: BUILD_SHAPE, rules: BASE_RULES, day, updatedAt: t, minBadge, todo, results: merged };
@@ -521,8 +526,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const playable = new Map(list.heroes.map((hero) => [hero.id, hero.className]));
     const builds = current.results.flatMap((entry) => {
       if (!("build" in entry) || !playable.has(entry.heroId)) return [];
-      const { build, alt } = entry;
-      const own = alt ? [build, alt] : [build];
+      const own = allOf(entry);
       return [...own.map((base) => baseHeroBuild(base, list)), ...own.map((base) => seedHeroBuild(base, list))];
     });
     const result = await installBases(target, builds, {
@@ -768,7 +772,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     baseOf,
     async copyMatch(style) {
       const { build } = match;
-      const wanted = build?.alt && build.alt.base.style.key === style ? build.alt : build;
+      const all = build ? [build, ...(build.others ?? [])] : [];
+      const wanted = all.find(({ base }) => base.style.key === style) ?? build;
       if (!wanted || !assets) throw new Error(say("There is no match build yet"));
       if (clipboard.active) throw new Error(say("The game is taking the build right now"));
       await clipboard.copy(codeOf(wanted, assets));
@@ -789,10 +794,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       if (!baseOf(heroId, style)) throw new Error(say("This hero has no base of that style"));
       await settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
       dirty = true;
-      const { roster, matchId, build, delivery, isHalfway } = match;
+      const { roster, matchId, build, delivery, placed } = match;
       if (!isActive(match) || roster?.heroId !== heroId || build?.base.style.key === style) return;
-      // Both styles are already on their way to the game, so there is nothing to make again.
-      if (build?.alt && (isHalfway || delivery !== "none")) return;
+      // Every style is already on its way to the game, so there is nothing to make again.
+      if (build?.others && (placed > 0 || delivery !== "none")) return;
       if (clipboard.active)
         throw new Error(say("The game is taking the build right now. The next match uses this style."));
       waitUntil.delete(`match ${matchId}`);

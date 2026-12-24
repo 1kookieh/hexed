@@ -4,9 +4,15 @@ import { type MatchEvent, type MatchState, idle, nextBuild, nextState } from "..
 import type { BaseBuild, MatchBuild, Roster, StyleKey } from "../src/core/types.ts";
 
 const ROSTER: Roster = { heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [2] };
+const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank"> = {
+  gun: "Gun",
+  spirit: "Spirit",
+  melee: "Melee",
+  tank: "Tank",
+};
 const baseOf = (style: StyleKey): BaseBuild => ({
   heroId: 1,
-  style: { key: style, name: style === "gun" ? "Gun" : "Spirit", gun: style === "gun" ? 1 : 0 },
+  style: { key: style, name: NAMES[style] },
   source: { kind: "computed" },
   path: { early: [], mid: [], late: [], hyper: [] },
   options: { early: [], mid: [], late: [] },
@@ -18,8 +24,8 @@ const baseOf = (style: StyleKey): BaseBuild => ({
   sample: { wins: 1, matches: 2, minBadge: 81, since: 0, until: 1 },
   cleanup: [],
 });
-/** A match build of one style. The second style of the hero comes as `alt`. */
-const build = (style: StyleKey, alt?: MatchBuild): MatchBuild => ({
+/** A match build of one style. The other styles of the hero come as `others`, in the order the game takes them. */
+const build = (style: StyleKey, others: MatchBuild[] = []): MatchBuild => ({
   matchId: "7",
   heroId: ROSTER.heroId,
   enemies: ROSTER.enemies,
@@ -32,9 +38,12 @@ const build = (style: StyleKey, alt?: MatchBuild): MatchBuild => ({
   swaps: [],
   partial: false,
   scope: { minBadge: 81, since: 0, until: 1 },
-  ...(alt ? { alt } : {}),
+  ...(others.length > 0 ? { others } : {}),
 });
-const gun = build("gun", build("other"));
+const spirit = build("spirit");
+const melee = build("melee");
+const gun = build("gun", [spirit]);
+const trio = build("gun", [spirit, melee]);
 const ok: MatchEvent = { type: "import-done", ok: true, reason: "" };
 const failed: MatchEvent = { type: "import-done", ok: false, reason: "the game did not accept the build" };
 
@@ -54,10 +63,36 @@ test("a hero with two styles is imported in two steps, and only the second one e
   const first = ready(gun);
   expect(nextBuild(first)).toBe(gun);
   const middle = nextState(first, ok, 10);
-  expect(middle).toMatchObject({ status: "ready", delivery: "none", isHalfway: true, wantedAt: null });
-  expect(nextBuild(middle)).toBe(gun.alt);
+  expect(middle).toMatchObject({ status: "ready", delivery: "none", placed: 1, wantedAt: null });
+  expect(nextBuild(middle)).toBe(spirit);
   const last = nextState(middle, ok, 11);
   expect(last).toMatchObject({ status: "imported", delivery: "imported" });
+});
+
+test("a hero with three builds is imported one after the other, in the order of its styles", () => {
+  let state = ready(trio);
+  expect(nextBuild(state)).toBe(trio);
+  state = nextState(state, ok, 10);
+  expect(state).toMatchObject({ status: "ready", delivery: "none", placed: 1 });
+  expect(nextBuild(state)).toBe(spirit);
+  state = nextState(state, ok, 11);
+  expect(state).toMatchObject({ status: "ready", delivery: "none", placed: 2 });
+  expect(nextBuild(state)).toBe(melee);
+  state = nextState(state, ok, 12);
+  expect(state).toMatchObject({ status: "imported", delivery: "imported" });
+});
+
+test("a refused third build is asked for again, and a restart after two builds asks for the third", () => {
+  const refused = play([...found, { type: "built", build: trio }, ok, ok, failed], idle);
+  expect(refused).toMatchObject({ placed: 2, delivery: "none", attempts: 1 });
+  expect(nextBuild(refused)).toBe(melee);
+  expect(nextState(refused, ok, 20)).toMatchObject({ status: "imported", delivery: "imported" });
+
+  const restarted = play([
+    { type: "match-created", matchId: "7" },
+    { type: "restored", build: trio, delivery: "none", placed: 2 },
+  ]);
+  expect(nextBuild(restarted)).toBe(melee);
 });
 
 test("a roster change is ignored while the second build is still to come", () => {
@@ -70,37 +105,37 @@ test("a second build that is refused is asked for again, and three refusals stop
   let state = nextState(halfway(), { type: "want-match" }, 20);
   expect(state.wantedAt).toBe(20);
   state = nextState(state, failed, 21);
-  expect(state).toMatchObject({ isHalfway: true, delivery: "none", attempts: 1, wantedAt: null });
-  expect(nextBuild(state)).toBe(gun.alt);
+  expect(state).toMatchObject({ placed: 1, delivery: "none", attempts: 1, wantedAt: null });
+  expect(nextBuild(state)).toBe(spirit);
   for (let index = 1; index < MAX_IMPORT_ATTEMPTS; index++) state = nextState(state, failed, 30 + index);
-  expect(state).toMatchObject({ delivery: "failed", attempts: MAX_IMPORT_ATTEMPTS, isHalfway: true });
+  expect(state).toMatchObject({ delivery: "failed", attempts: MAX_IMPORT_ATTEMPTS, placed: 1 });
 });
 
-test("a first build that is refused is retried, and it does not count as halfway", () => {
+test("a first build that is refused is retried, and it does not count as placed", () => {
   const state = nextState(ready(gun), failed, 10);
-  expect(state).toMatchObject({ isHalfway: false, delivery: "none", attempts: 1 });
+  expect(state).toMatchObject({ placed: 0, delivery: "none", attempts: 1 });
   expect(nextBuild(state)).toBe(gun);
-  expect(nextBuild(nextState(state, ok, 11))).toBe(gun.alt);
+  expect(nextBuild(nextState(state, ok, 11))).toBe(spirit);
 });
 
-test("rebuild starts again from the first build, and forgets that it was halfway", () => {
+test("rebuild starts again from the first build, and forgets what was placed", () => {
   const state = nextState(halfway(), { type: "rebuild" }, 20);
-  expect(state).toMatchObject({ status: "roster", build: null, delivery: "none", isHalfway: false, attempts: 0 });
+  expect(state).toMatchObject({ status: "roster", build: null, delivery: "none", placed: 0, attempts: 0 });
 });
 
-test("reconnecting to the same match after it ended keeps the halfway state", () => {
+test("reconnecting to the same match after it ended keeps the placed state", () => {
   const ended = play([{ type: "match-destroyed", matchId: "7" }], halfway());
   expect(ended.status).toBe("ended");
   const back = nextState(ended, { type: "match-created", matchId: "7" }, 40);
-  expect(back).toMatchObject({ status: "ready", isHalfway: true });
-  expect(nextBuild(back)).toBe(gun.alt);
+  expect(back).toMatchObject({ status: "ready", placed: 1 });
+  expect(nextBuild(back)).toBe(spirit);
 });
 
 test("a restart after the first build is in the game asks for the second one", () => {
-  // The saved match keeps the delivery, and the halfway state must come back with it.
+  // The saved match keeps the delivery, and the number of builds placed must come back with it.
   const restarted = play([
     { type: "match-created", matchId: "7" },
-    { type: "restored", build: gun, delivery: "none", isHalfway: true },
+    { type: "restored", build: gun, delivery: "none", placed: 1 },
   ]);
-  expect(nextBuild(restarted)).toBe(gun.alt);
+  expect(nextBuild(restarted)).toBe(spirit);
 });

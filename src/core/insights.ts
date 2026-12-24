@@ -5,6 +5,7 @@
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import { pooledLift } from "./heroData.ts";
 import type { Pool } from "./pool.ts";
+import { allOf } from "./style.ts";
 import { type Assets, type BaseResult, type Meta, type Step, STEPS } from "./types.ts";
 import { type ItemView, scopeText } from "./view.ts";
 
@@ -39,7 +40,7 @@ export function insightsOf(
   const usedBy = new Map<number, ItemRow["usedBy"]>();
   for (const entry of bases) {
     if (!("build" in entry)) continue;
-    for (const { heroId, style, path } of [entry.build, ...(entry.alt ? [entry.alt] : [])]) {
+    for (const { heroId, style, path } of allOf(entry)) {
       for (const step of STEPS) {
         for (const { itemId } of path[step]) {
           usedBy.set(itemId, [...(usedBy.get(itemId) ?? []), { heroId, style: style.name, step }]);

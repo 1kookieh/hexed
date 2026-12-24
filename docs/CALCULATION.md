@@ -11,22 +11,24 @@ Initial values live in `src/core/config.ts` and must be adjusted with real data.
 5. **Item score**: `ln(share / MIN_ADOPTION) + effect / EFFECT_SCALE` (idea from deadlock-build-sync, MIT). The effect counts at most `MAX_EFFECT`, as much as being bought e times as often: a rare item looks strong because only the matches that call for it have it. The effect is the API's win probability added (`item-wpa-stats`), which compares items of the same tier bought by the same hero at a similar moment and chance to win. It needs `MIN_POWER_PURCHASES`. Without it, the win rate minus the average of the tier is used.
 6. **Cleanup**: replace the item that almost nobody buys (`MIN_ADOPTION`), or whose best case loses to the worst case of another item of the same tier, slot and phase. At most `MAX_CLEANUP` replacements, and never a staple, a key item, a component or a started upgrade. Unless the item is abandoned, the new one must be at least half as common.
 7. **No candidate**: the items come from the score alone, up to `COMPUTED_PHASE_ITEMS`.
-8. **Items of the other style**: a weapon item in a build of abilities, or a spirit item in a gun build, only enters when it is a staple of the mains (`STAPLE_SHARE`), or when both the players of the build and the mains buy it (`MIN_CROSS_SHARE`: 25% early and mid, 10% late). Below that, it is the taste of one author: it stays out of the path, Hyper Late and the options. Melee and vitality items belong to every style. The style here is where the players of the build spend their souls. Example: 44% of the players of one Calico build buy Fleetfoot, and only 17% of the mains.
+8. **Items of the other style**: a weapon item in a build of abilities, or a spirit item in a gun build, only enters when it is a staple of the mains (`STAPLE_SHARE`), or when both the players of the build and the mains buy it (`MIN_CROSS_SHARE`: 25% early and mid, 10% late). Below that, it is the taste of one author: it stays out of the path, Hyper Late and the options. Melee and vitality items belong to every style, and every item belongs to a tank. The style here is the one that is wanted for another base, and for the main one it is where the players of the build spend their souls. Example: 44% of the players of one Calico build buy Fleetfoot, and only 17% of the mains.
 9. **Imbue**: the target in the chosen build. If it has none, the target that most authors of the `POPULAR_BUILDS` most favorited builds use, with one vote per author. The ultimate is left out when the item does not accept it. An imbue item without a target does not enter.
 10. **Abilities**: at each step, the one that most players of the build at this rank took after the same steps, from `ability-order-tree`. When the API cannot answer, the author's list is used. An answer that is only late makes the hero wait for the next try. Ties go to the smaller ID. The author's list only fills what the tree does not reach, because it is not a timeline: many authors unlock everything first, and almost nobody plays that. The win rate does not decide: it grows with the length of the match, and correcting the order by it did not bring it closer to the real one. Then `withoutWaiting` (`src/core/abilities.ts`) plays the order against the levels of the game (`level_info` of the hero): an unlock at some levels, one point at the others. When the next step is an unlock that has not come yet, the next upgrade of an ability that is already open goes first. Points still wait to pay for that upgrade when it costs more than they have, as the players do.
 
 ## Styles
 
-Some heroes are played in two ways. Each way gets its own base when the data shows it. No list of heroes is fixed. Not tested in the game.
+Some heroes are played in more than one way. Each way gets its own base when the data shows it: up to `MAX_STYLES` (3) bases per hero, the main one included. No list of heroes is fixed. Not tested in the game.
 
-1. **Souls by group.** The souls of the items of a build go to three groups: weapon (gun), spirit and melee. Vitality is not counted. The gun share is the gun souls over the total of the three.
-2. **Main style.** The style of the first base. It is gun when gun souls are the largest group. Otherwise it is spirit or melee, whichever has more souls. Gun and the other two are the two keys.
-3. **Other style.** A build of the other key whose gun share is at least `STYLE_GAP` (0.25) away from the main style. A build of the same key with a few different items is not another style.
-4. **Enough matches.** All published builds of the other style together need at least `MIN_STYLE_MATCHES` (300) matches. With fewer, it is an experiment, and not a way that people play the hero.
-5. **Candidate.** A published build with at least `MIN_STYLE_PLAYERS` (30) players and `MIN_BUILD_MATCHES` (100) matches. The app opens the `MAX_STYLE_CANDIDATES` (40) most used ones. Those that win less than `MIN_STYLE_WIN_RATE` (0.45) are left out. The others are ranked by the Wilson score, and the first one that gives a base is used.
-6. **Items and order.** The mains mostly play the first style, so their purchases would bring its items back. The purchases of the players of the candidate decide its items and order.
-7. **Build that the mains do not use.** When the mains do not use the candidate, the purchases of everybody who uses it decide its items and order.
-8. **Keeping it.** A second base stays for `KEEP_STYLE_MS` (7 days) when a later run does not find it again, so that it does not come and go with the sample. A hero whose calculation fails keeps its previous bases.
+1. **Souls by group.** The souls of the items of a build go to four groups: gun (weapon items), spirit, melee and tank (vitality). A melee item counts as melee, although the store sells it as a gun item. The damage souls are gun, spirit and melee together.
+2. **Style of a build.** Melee when melee is at least `MELEE_SHARE` (0.3) of the damage souls. Otherwise tank when tank is at least `TANK_SHARE` (0.55) of all souls, and the larger of gun and spirit is under `MIN_CLEAR_SHARE` (0.55) of the damage souls. Otherwise gun or spirit, whichever has more souls. A build is a clear example of its style when it is melee, when it is tank, or when the larger of gun and spirit is at least `MIN_CLEAR_SHARE` of the damage souls.
+3. **Main style.** The style of the first base, from the same reading. It can be tank. A tank is only ever the main base.
+4. **Other style.** A clear example of a style other than the main one, and never tank. A build of the same style with a few different items is not another style.
+5. **Enough matches.** All published builds of the other style together need at least `MIN_STYLE_MATCHES` (300) matches. With fewer, it is an experiment, and not a way that people play the hero.
+6. **Candidate.** A published build with at least `MIN_STYLE_PLAYERS` (30) players (filter of the API query) and `MIN_BUILD_MATCHES` (100) matches. The app opens the `MAX_STYLE_CANDIDATES` (40) most used ones. Those that win less than `MIN_STYLE_WIN_RATE` (0.45) are left out. The common builds come first, then the rarer ones, and each group is ranked by the Wilson score. The first candidate that gives a base is used.
+7. **Items and order.** The mains mostly play the first style, so their purchases would bring its items back. The purchases of the players of the candidate decide its items and order.
+8. **Build that the mains do not use.** When the mains do not use the candidate, the purchases of everybody who uses it decide its items and order.
+9. **Refused.** A base is refused when it ends in a style other than the one it was made for. It is also refused when it is a twin of a base already there: the two share more than `MAX_SHARED_SOULS` (0.6) of the souls of the smaller one.
+10. **Keeping it.** A base of the previous run stays for `KEEP_STYLE_MS` (7 days) when a later run does not find it again, so that it does not come and go with the sample. It stays only when its style is not in the new set, it is not a twin of a new base, and the total stays within `MAX_STYLES`. A hero whose calculation fails keeps its previous bases.
 
 The hero page chooses the style that the match build starts from (see `IMPORT.md`).
 
@@ -158,11 +160,16 @@ An answer that still found no place is the first option of its phase. If nothing
 | `MIN_MATCHUP_MATCHES` | 2000 | matches against each enemy before widening the period |
 | `MAX_SWAPS` | 6 | swap limit |
 | `LANE_WEIGHT` | 2 | weight of the lane enemy in the early game |
-| `STYLE_GAP` | 0.25 | gun share difference that makes another style |
+| `MELEE_SHARE` | 0.3 | share of the damage souls that makes a melee build |
+| `TANK_SHARE` | 0.55 | share of all souls in vitality that makes a tank build |
+| `MIN_CLEAR_SHARE` | 0.55 | share of the damage souls of one kind that makes a clear example of its style |
+| `MAX_SHARED_SOULS` | 0.6 | souls two bases may share, as a share of the smaller one |
+| `MAX_STYLES` | 3 | bases of a hero, the main one included |
 | `MIN_STYLE_MATCHES` | 300 | matches of all builds of the other style together |
 | `MIN_STYLE_PLAYERS` | 30 | players of a candidate of the other style |
-| `MAX_STYLE_CANDIDATES` | 40 | published builds opened for a second style |
-| `KEEP_STYLE_MS` | 7 days | time a second base stays without new data |
+| `MIN_STYLE_WIN_RATE` | 0.45 | lowest win rate of a candidate of the other style |
+| `MAX_STYLE_CANDIDATES` | 40 | published builds opened for the other styles |
+| `KEEP_STYLE_MS` | 7 days | time a base of another style stays without new data |
 
 ## Assembly rules
 

@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { BADGE_ORACLE, DAILY_SPREAD_MIN, KEEP_STYLE_MS, SAVE_AGAIN_MS } from "../core/config.ts";
+import { BADGE_ORACLE, DAILY_SPREAD_MIN, KEEP_STYLE_MS, MAX_STYLES, SAVE_AGAIN_MS } from "../core/config.ts";
 import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
 import type { Delivery } from "../core/matchState.ts";
-import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
-import { isOtherStyle } from "../core/style.ts";
-import type { BaseResult, MatchBuild } from "../core/types.ts";
+import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema, withOthers } from "../core/saved.ts";
+import { allOf, isTwin } from "../core/style.ts";
+import { type BaseResult, type MatchBuild, STYLE_KEYS } from "../core/types.ts";
 
 /** An antivirus or a backup program holds a file for a moment, and Windows then refuses to replace it. */
 const HELD = new Set(["EPERM", "EACCES", "EBUSY"]);
@@ -92,7 +92,7 @@ const settingsSchema = z.strictObject({
   /** Times in a row that every installed base disappeared. */
   cloudStrikes: z.number().int().nonnegative(),
   /** Style that the match build starts from, by hero. Without one, it is the main base. */
-  styles: z.record(z.string(), z.enum(["gun", "other"])),
+  styles: z.record(z.string(), z.enum([...STYLE_KEYS, "other"])),
   /** Encrypted by Windows for this user, in base64. */
   apiKey: z.string().nullable(),
 });
@@ -113,6 +113,7 @@ const defaultSettings: Settings = {
   language: "auto",
   textSize: 100,
   strongContrast: false,
+  brokerLabels: true,
   heroesTable: false,
   paused: false,
   setupSteps: [],
@@ -220,11 +221,10 @@ const basesSchema = z.object({
   todo: z.array(int),
   results: z.array(
     z.union([
-      z.object({
-        heroId: int,
-        build: baseBuildSchema,
-        alt: baseBuildSchema.optional(),
-      }),
+      z.preprocess(
+        withOthers,
+        z.object({ heroId: int, build: baseBuildSchema, others: z.array(baseBuildSchema).optional() }),
+      ),
       z.object({ heroId: int, reason: z.string() }),
     ]),
   ),
@@ -237,21 +237,26 @@ export const writeBases = (dataDir: string, bases: BasesFile): Promise<void> =>
   writeJson(join(dataDir, "bases.json"), bases);
 
 /**
- * A hero whose calculation failed today keeps the bases it had, with their own dates. A second style that is missing
+ * A hero whose calculation failed today keeps the bases it had, with their own dates. Another style that is missing
  * today stays for some days: right after a patch there are too few matches to find it again.
  */
-export function mergeBases(old: readonly BaseResult[], fresh: readonly BaseResult[]): BaseResult[] {
+export function mergeBases(
+  old: readonly BaseResult[],
+  fresh: readonly BaseResult[],
+  items: ReadonlyMap<number, { cost: number }>,
+): BaseResult[] {
   const before = new Map(old.map((entry) => [entry.heroId, entry]));
   return fresh.map((entry) => {
     const kept = before.get(entry.heroId);
     if (!kept || !("build" in kept)) return entry;
     if (!("build" in entry)) return kept;
-    if (entry.alt) return entry;
     const oldest = entry.build.sample.until - KEEP_STYLE_MS / 1000;
-    const alt = [kept.alt, kept.build].find(
-      (build) => build && isOtherStyle(build.style, entry.build.style) && build.sample.until > oldest,
-    );
-    return alt ? { ...entry, alt } : entry;
+    const all = allOf(entry);
+    for (const build of allOf(kept)) {
+      const isNew = all.every((other) => other.style.key !== build.style.key && !isTwin(other, build, items));
+      if (isNew && all.length < MAX_STYLES && build.sample.until > oldest) all.push(build);
+    }
+    return all.length > 1 ? { ...entry, others: all.slice(1) } : entry;
   });
 }
 
@@ -264,8 +269,9 @@ export interface MatchRecord {
   builtAt: number;
   endedAt: number | null;
   delivery: Delivery;
-  /** When the game took the first build, if it still waits for the one of the other style. */
+  /** When the game took the last build, if it still waits for the ones of the other styles, and how many it has. */
   halfwayAt?: number;
+  placed?: number;
   build: MatchBuild;
 }
 
@@ -278,6 +284,7 @@ const recordSchema: z.ZodType<MatchRecord & { schema: typeof BUILD_SHAPE }> = z.
   endedAt: z.number().nullable(),
   delivery: z.enum(["none", "copied", "imported", "failed"]),
   halfwayAt: z.number().optional(),
+  placed: z.number().int().positive().optional(),
   build: matchBuildSchema,
 });
 

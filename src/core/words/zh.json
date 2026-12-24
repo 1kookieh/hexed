@@ -115,9 +115,7 @@
   "Both builds are in the game.": "两套出装都已放入游戏。",
   "The build is in the game.": "出装已放入游戏。",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "出装已复制。在商店中编辑“{name}”，粘贴并保存。",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "游戏未能接收第二套出装。请使用复制到游戏，并粘贴到我的出装中。",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "游戏未能接收出装。请使用复制到游戏，并粘贴到我的出装中。",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} 已放入游戏。商店打开时，另一种风格会随之更新。",
   "The first build": "第一套出装",
   "Build ready. Open the shop to install it.": "出装已就绪。打开商店进行安装。",
   "Build ready to copy.": "出装已可复制。",
@@ -705,5 +703,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "已全部撤销，只保留了 gameinfo.gi 中加载 addons 文件夹的那一行：你的其他模组需要它。",
   "The statistics service does not share this player.": "统计服务不共享这名玩家的数据。",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "出装未能写入 Deadlock。Hexed 会继续尝试。如果一直这样，请查找 Hexed 的新版本。",
-  "Hexed tries again in a minute.": "Hexed 将在一分钟后重试。"
+  "Hexed tries again in a minute.": "Hexed 将在一分钟后重试。",
+  "Tank": "坦克",
+  "All the builds are in the game.": "所有出装都已放入游戏。",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "游戏未能接收下一套出装。请使用复制到游戏，并粘贴到我的出装中。",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} 已放入游戏。商店打开时，下一种风格会随之放入。",
+  "Broker in the game": "游戏中的经纪商",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "在他提供的每件物品下方显示评级和选取率，颜色由红到绿。更改会在 Deadlock 关闭后生效。"
 }

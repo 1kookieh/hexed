@@ -115,9 +115,7 @@
   "Both builds are in the game.": "Les deux builds sont dans le jeu.",
   "The build is in the game.": "Le build est dans le jeu.",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "Build copié. Dans la boutique, modifie « {name} », colle et enregistre.",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "Le jeu n’a pas pris le second build. Utilise Copier vers le jeu et colle-le dans Mes builds.",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "Le jeu n’a pas pris le build. Utilise Copier vers le jeu et colle-le dans Mes builds.",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} est dans le jeu. L’autre style suit pendant que la boutique est ouverte.",
   "The first build": "Le premier build",
   "Build ready. Open the shop to install it.": "Build prêt. Ouvre la boutique pour l’installer.",
   "Build ready to copy.": "Build prêt à être copié.",
@@ -769,5 +767,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Tout est défait, sauf la ligne de gameinfo.gi qui charge le dossier addons : vos autres mods en ont besoin.",
   "The statistics service does not share this player.": "Le service de statistiques ne partage pas ce joueur.",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Les builds ne sont pas entrés dans Deadlock. Hexed continue d'essayer. Si cela persiste, cherchez une nouvelle version de Hexed.",
-  "Hexed tries again in a minute.": "Hexed réessaie dans une minute."
+  "Hexed tries again in a minute.": "Hexed réessaie dans une minute.",
+  "Tank": "Tank",
+  "All the builds are in the game.": "Tous les builds sont dans le jeu.",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Le jeu n’a pas pris le build suivant. Utilise Copier vers le jeu et colle-le dans Mes builds.",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} est dans le jeu. Le style suivant arrive pendant que la boutique est ouverte.",
+  "Broker in the game": "Courtier dans le jeu",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "La note et le taux de sélection sous chaque objet qu’il propose, du rouge au vert. Un changement s’applique quand Deadlock est fermé."
 }

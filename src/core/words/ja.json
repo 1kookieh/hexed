@@ -115,9 +115,7 @@
   "Both builds are in the game.": "両方のビルドがゲームに入りました。",
   "The build is in the game.": "ビルドがゲームに入りました。",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "ビルドをコピーしました。ショップで「{name}」を編集し、貼り付けて保存してください。",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "ゲームが2つ目のビルドを受け取りませんでした。ゲームへコピーを使い、マイビルドに貼り付けてください。",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "ゲームがビルドを受け取りませんでした。ゲームへコピーを使い、マイビルドに貼り付けてください。",
-  "{name} is in the game. The other style follows while the shop is open.": "{name}はゲームに入りました。ショップを開いている間、もう一方のスタイルも続きます。",
   "The first build": "1つ目のビルド",
   "Build ready. Open the shop to install it.": "ビルドの準備ができました。ショップを開いてインストールしてください。",
   "Build ready to copy.": "ビルドをコピーする準備ができました。",
@@ -705,5 +703,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "addons フォルダーを読み込む gameinfo.gi の行を除き、すべて取り消しました。ほかの Mod に必要な行です。",
   "The statistics service does not share this player.": "統計サービスはこのプレイヤーの情報を公開していません。",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "ビルドを Deadlock に入れられませんでした。Hexed は再試行を続けます。直らない場合は Hexed の新しいバージョンを探してください。",
-  "Hexed tries again in a minute.": "Hexed は1分後に再試行します。"
+  "Hexed tries again in a minute.": "Hexed は1分後に再試行します。",
+  "Tank": "タンク",
+  "All the builds are in the game.": "すべてのビルドがゲームに入りました。",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "ゲームが次のビルドを受け取りませんでした。ゲームへコピーを使い、マイビルドに貼り付けてください。",
+  "{name} is in the game. The next style follows while the shop is open.": "{name}はゲームに入りました。ショップを開いている間、次のスタイルも続きます。",
+  "Broker in the game": "ゲーム内のブローカー",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "提示される各アイテムの下に、評価と選択率を赤から緑の色で表示します。変更はDeadlockを閉じると反映されます。"
 }

@@ -185,11 +185,11 @@ const Reading = () => (
   </div>
 );
 
-/** The builds of one match: the one to show, and the buttons that change it when the hero is played in two ways. */
+/** The builds of one match: the one to show, and the buttons that change it when the hero is played in more than one way. */
 export function useStyles(build: BuildView | null): [BuildView | null, ReactNode] {
   const [wanted, setWanted] = useState<string | null>(null);
-  if (!build?.alt) return [build, null];
-  const all = [build, build.alt];
+  if (!build?.others) return [build, null];
+  const all = [build, ...build.others];
   const shown = all.find(({ style }) => style.key === wanted) ?? build;
   const buttons = (
     <div className="pair" role="group" aria-label={t("Ways to play this match")}>

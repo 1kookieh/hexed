@@ -97,14 +97,24 @@ export const popularity = (data: HeroData, itemId: number): number =>
 export const topShare = (data: HeroData, itemId: number): number =>
   Math.max(buildShare(data, itemId), mainShare(data, itemId));
 
+/** True for an item that the style is about. A tank takes damage of any kind, and a melee build uses its abilities. */
+function belongs(style: StyleKey, { melee, slot }: Item): boolean {
+  if (style === "tank") return true;
+  if (style === "gun") return !melee && slot !== "spirit";
+  if (style === "melee") return melee === true || slot !== "weapon";
+  return slot === "spirit" || (slot === "vitality" && !melee);
+}
+
 /**
- * False for an item of the other style that is not a habit: a weapon item in a build of abilities, or a spirit item
- * in a gun build. One popular author can bring it to all the players of a build, so the mains must buy it too.
+ * False for an item of another style that is not a habit: a weapon item in a build of abilities, or a spirit or melee
+ * item in a gun build. One popular author can bring it to all the players of a build, so the mains must buy it too.
+ * In another style both groups are the same object, the players of the build, so most of them must have it.
  */
 export function suitsStyle(data: HeroData, style: StyleKey, item: Item): boolean {
-  if (item.melee || item.slot === "vitality" || item.slot === (style === "gun" ? "weapon" : "spirit")) return true;
+  if (belongs(style, item)) return true;
   const share = mainShare(data, item.id);
-  return share >= STAPLE_SHARE || Math.min(share, buildShare(data, item.id)) >= MIN_CROSS_SHARE[phaseOf(data, item)];
+  if (share >= STAPLE_SHARE) return true;
+  return data.mains !== data.path && Math.min(share, buildShare(data, item.id)) >= MIN_CROSS_SHARE[phaseOf(data, item)];
 }
 
 /** Souls earned up to a moment, or null without data. After the last point, the income goes on at the same pace. */

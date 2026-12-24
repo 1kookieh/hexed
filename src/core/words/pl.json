@@ -115,9 +115,7 @@
   "Both builds are in the game.": "Oba buildy są w grze.",
   "The build is in the game.": "Build jest w grze.",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "Skopiowano build. W sklepie edytuj „{name}”, wklej i zapisz.",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "Gra nie przyjęła drugiego buildu. Użyj „Kopiuj do gry” i wklej go w Moje schematy.",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "Gra nie przyjęła buildu. Użyj „Kopiuj do gry” i wklej go w Moje schematy.",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} jest w grze. Drugi styl pojawi się, gdy sklep jest otwarty.",
   "The first build": "Pierwszy build",
   "Build ready. Open the shop to install it.": "Build gotowy. Otwórz sklep, aby go zainstalować.",
   "Build ready to copy.": "Build gotowy do skopiowania.",
@@ -801,5 +799,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Wszystko cofnięto oprócz wiersza w gameinfo.gi, który wczytuje folder addons: potrzebują go twoje inne mody.",
   "The statistics service does not share this player.": "Serwis statystyk nie udostępnia tego gracza.",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Buildy nie trafiły do Deadlocka. Hexed próbuje dalej. Jeśli to nie minie, poszukaj nowej wersji Hexed.",
-  "Hexed tries again in a minute.": "Hexed spróbuje ponownie za minutę."
+  "Hexed tries again in a minute.": "Hexed spróbuje ponownie za minutę.",
+  "Tank": "Tank",
+  "All the builds are in the game.": "Wszystkie buildy są w grze.",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Gra nie przyjęła następnego buildu. Użyj „Kopiuj do gry” i wklej go w Moje schematy.",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} jest w grze. Następny styl pojawi się, gdy sklep jest otwarty.",
+  "Broker in the game": "Pośrednik w grze",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Ocena i częstość wyboru pod każdym przedmiotem, który oferuje, od czerwieni do zieleni. Zmiana działa po zamknięciu Deadlocka."
 }

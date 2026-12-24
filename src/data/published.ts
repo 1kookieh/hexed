@@ -28,7 +28,7 @@ const basesSchema = z.object({
   at: z.number(),
   results: z.array(
     z.union([
-      z.object({ heroId, build: baseBuildSchema, alt: baseBuildSchema.optional() }),
+      z.object({ heroId, build: baseBuildSchema, others: z.array(baseBuildSchema).optional() }),
       z.object({ heroId, reason: z.string().max(200) }),
     ]),
   ),

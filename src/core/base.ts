@@ -46,7 +46,7 @@ import {
   withTarget,
 } from "./path.ts";
 import { rate, shrink, wilson } from "./stats.ts";
-import { isOtherStyle, styleOf } from "./style.ts";
+import { readStyle, styleOf } from "./style.ts";
 import type {
   AbilityNode,
   BaseBuild,
@@ -57,7 +57,6 @@ import type {
   Phase,
   PublishedBuild,
   Sample,
-  Style,
   StyleKey,
   WinCount,
 } from "./types.ts";
@@ -180,7 +179,7 @@ function rankItems(data: HeroData, style: StyleKey): { item: Item; entry: BuildI
 }
 
 /** Splits the author's categories into the path and the situational items. */
-export function classify(items: HeroData["items"], build: PublishedBuild): { main: BuildItem[]; situational: BuildItem[] } {
+function classify(items: HeroData["items"], build: PublishedBuild): { main: BuildItem[]; situational: BuildItem[] } {
   const main: BuildItem[] = [];
   const situational: BuildItem[] = [];
   const seen = new Set<number>();
@@ -204,21 +203,35 @@ const itemsOf = (data: Pick<HeroData, "items">, list: readonly BuildItem[]): Ite
   list.flatMap(({ itemId }) => data.items.get(itemId) ?? []);
 
 /**
- * Published builds that play the hero in another way than the given style, best first. Empty when all of them
- * together have too few matches: then it is an experiment, and not a way that people play the hero.
+ * The other ways to play the hero, the most played first, with the published builds that are a clear example of each
+ * one: the common ones by result, and then the rest. A style is left out when all its builds together have too few
+ * matches: then it is an experiment, and not a way that people play the hero.
  */
-export function otherStyle<T extends WinCount & { buildId: number; published: PublishedBuild }>(
+export function otherStyles<T extends WinCount & { buildId: number; published: PublishedBuild }>(
   data: HeroData,
-  first: Style,
+  first: StyleKey,
   candidates: readonly T[],
-): T[] {
-  const group = candidates.filter(({ published }) => {
-    const { main } = classify(data.items, published);
-    return main.length >= MIN_CANDIDATE_ITEMS && isOtherStyle(first, styleOf(itemsOf(data, main)));
-  });
-  const matches = group.reduce((sum, candidate) => sum + candidate.matches, 0);
-  if (matches < MIN_STYLE_MATCHES) return [];
-  return rankCandidates(group.filter((candidate) => candidate.wins / candidate.matches >= MIN_STYLE_WIN_RATE));
+): { key: StyleKey; candidates: T[] }[] {
+  const groups = new Map<StyleKey, T[]>();
+  for (const candidate of candidates) {
+    const { main } = classify(data.items, candidate.published);
+    const { key, isClear } = readStyle(itemsOf(data, main));
+    // A tank is only a base when it is how the mains play: next to a gun and a spirit build it has nothing new.
+    if (main.length < MIN_CANDIDATE_ITEMS || !isClear || key === first || key === "tank") continue;
+    groups.set(key, [...(groups.get(key) ?? []), candidate]);
+  }
+  const played = (list: readonly T[]): number => list.reduce((sum, { matches }) => sum + matches, 0);
+  return [...groups]
+    .filter(([, list]) => played(list) >= MIN_STYLE_MATCHES)
+    .sort(([, a], [, b]) => played(b) - played(a))
+    .map(([key, list]) => {
+      const good = list.filter(({ wins, matches }) => wins / matches >= MIN_STYLE_WIN_RATE);
+      const common = commonBuilds(good);
+      return {
+        key,
+        candidates: [...rankCandidates(common), ...rankCandidates(good.filter((c) => !common.includes(c)))],
+      };
+    });
 }
 
 /** Style of the players behind this data, from what each item takes of their souls. */
@@ -420,7 +433,14 @@ export function completeAbilityOrder(hero: Hero, author: readonly number[], tree
 /** Builds the base from a published build, or only from item results when there is none. Null when it cannot. */
 export function buildBase(
   data: HeroData,
-  options: { published?: PublishedBuild; sample: Sample; mains?: Mains; tree?: readonly AbilityNode[] },
+  options: {
+    published?: PublishedBuild;
+    sample: Sample;
+    mains?: Mains;
+    tree?: readonly AbilityNode[];
+    /** The way to play that is wanted. Without one, it is the way of the players in the data. */
+    style?: StyleKey;
+  },
 ): BaseBuild | null {
   const { published } = options;
   const authored = published ? classify(data.items, published) : { main: [], situational: [] };
@@ -429,7 +449,7 @@ export function buildBase(
   ) as [BuildItem[], BuildItem[]];
   if (published && main.length < MIN_CANDIDATE_ITEMS) return null;
 
-  const style = playedStyle(data);
+  const style = options.style ?? playedStyle(data);
   const { list: chosen, left } = choose(data, main, style);
   const { list: clean, cleanup } = published ? cleanUp(data, chosen) : { list: chosen, cleanup: [] };
   const list = fill(data, clean, published ? MIN_PHASE_ITEMS : COMPUTED_PHASE_ITEMS, style);

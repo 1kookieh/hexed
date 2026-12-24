@@ -181,13 +181,12 @@ export interface BuildItem {
 /** Extra data that the API did not deliver. The build works without it, with less precision. */
 export type MissingData = "mains" | "income" | "power" | "imbue" | "matchups";
 
-/** Way to play a hero. The key names the slot in "My Builds", so it stays the same when the name changes. */
-export type StyleKey = "gun" | "other";
+/** Way to play a hero. The key names the slot in "My Builds". */
+export const STYLE_KEYS = ["gun", "spirit", "melee", "tank"] as const;
+export type StyleKey = (typeof STYLE_KEYS)[number];
 export interface Style {
   key: StyleKey;
-  name: "Gun" | "Spirit" | "Melee";
-  /** Share of the souls for damage that go to guns. */
-  gun: number;
+  name: "Gun" | "Spirit" | "Melee" | "Tank";
 }
 
 export interface BuildSource {
@@ -243,8 +242,8 @@ export interface BaseBuild extends BuildContent {
 
 /** The bases of a hero, or the reason why there is none. */
 export type BaseResult =
-  /** "alt" is the base of the other style, for a hero that is played in two ways. */
-  | { heroId: number; build: BaseBuild; alt?: BaseBuild; temporary?: boolean }
+  /** "others" are the bases of the other styles, for a hero that is played in more than one way. */
+  | { heroId: number; build: BaseBuild; others?: BaseBuild[]; temporary?: boolean }
   /** Temporary: the network or the hourly limit failed, so something is missing that may come later today. */
   | { heroId: number; reason: string; temporary?: boolean };
 
@@ -299,6 +298,6 @@ export interface MatchBuild extends Roster, BuildContent {
   partial: boolean;
   /** Rank and period of the results against the enemies. */
   scope: Scope;
-  /** The build of the other style against the same team, for a hero that is played in two ways. */
-  alt?: MatchBuild;
+  /** The builds of the other styles against the same team, for a hero that is played in more than one way. */
+  others?: MatchBuild[];
 }

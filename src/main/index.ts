@@ -14,6 +14,7 @@ import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { matchHeroBuild } from "../core/present.ts";
+import { basesOf } from "../core/style.ts";
 import type { Assets, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
@@ -268,8 +269,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     const assets = await eventAssets();
     const citadel = orchestrator.installation?.citadel;
     if (!assets || !citadel || !settings.value.modWanted) return;
-    const marks = await loadMarks(daily, assets, request);
-    if (!marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
+    const isOn = settings.value.brokerLabels;
+    const marks = isOn ? await loadMarks(daily, assets, request) : null;
+    if (isOn && !marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
     const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
     const next = modWith(labels);
     if (isDeepStrictEqual(next, mod)) return;
@@ -418,6 +420,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         if (action.settings.language !== undefined) await changeLanguage();
         orchestrator.settingsChanged();
+        if (action.settings.brokerLabels !== undefined) {
+          const { minBadge } = orchestrator.state.bases ?? settings.value;
+          const request = { minBadge, now: Math.floor(env.now() / 1000) };
+          void refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
+        }
         return t("Saved.");
       case "restart":
         // Both at once would start the old program while the installer replaces it.
@@ -440,8 +447,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "copy-plan": {
         const { assets } = orchestrator.state;
         if (!planned || !assets) throw new Error(t("Choose a hero and a team first."));
-        const { alt } = planned;
-        const wanted = alt && alt.base.style.key === action.style ? alt : planned;
+        const all = [planned, ...(planned.others ?? [])];
+        const wanted = all.find(({ base }) => base.style.key === action.style) ?? planned;
         await orchestrator.copyBuild(matchHeroBuild(wanted, assets));
         return copied();
       }
@@ -609,8 +616,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       async hero(heroId) {
         const { assets, bases, meta } = orchestrator.state;
         if (!assets?.heroes.some(({ id }) => id === heroId)) return null;
-        const entry = bases?.results.find((result) => result.heroId === heroId);
-        const builds = entry && "build" in entry ? [entry.build, ...(entry.alt ? [entry.alt] : [])] : [];
+        const builds = basesOf(bases?.results.find((result) => result.heroId === heroId));
         const { minBadge } = orchestrator.state.bases ?? settings.value;
         const request = { heroId, minBadge, now: Math.floor(env.now() / 1000) };
         const community = await loadCommunity(api, request).catch((error: unknown) => {

@@ -109,7 +109,7 @@ async function dataOf(loaded: Awaited<ReturnType<typeof loadPeriod>>): Promise<H
 }
 const smallBase = {
   heroId: 1,
-  style: { key: "gun", name: "Gun", gun: 1 },
+  style: { key: "gun", name: "Gun" },
   source: { kind: "computed" },
   path: { early: [{ itemId: 100 }], mid: [{ itemId: 107 }], late: [{ itemId: 114 }], hyper: [] },
   options: { early: [], mid: [], late: [] },

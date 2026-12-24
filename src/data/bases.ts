@@ -1,9 +1,10 @@
-import { buildBase, commonBuilds, likeness, otherStyle, rankCandidates, rankMainsBuilds } from "../core/base.ts";
+import { buildBase, commonBuilds, likeness, otherStyles, rankCandidates, rankMainsBuilds } from "../core/base.ts";
 import {
   BADGE_FALLBACK,
   DAY_S,
   MAX_CANDIDATES,
   MAX_STYLE_CANDIDATES,
+  MAX_STYLES,
   MIN_BUILD_MATCHES,
   MIN_BUILD_PLAYERS,
   MIN_POOL_HEROES,
@@ -11,8 +12,8 @@ import {
 } from "../core/config.ts";
 import { type HeroData } from "../core/heroData.ts";
 import { type Pool, poolOf } from "../core/pool.ts";
-import { isOtherStyle } from "../core/style.ts";
-import type { Assets, BaseBuild, BaseResult, PublishedBuild, Sample } from "../core/types.ts";
+import { isTwin } from "../core/style.ts";
+import type { Assets, BaseBuild, BaseResult, PublishedBuild, Sample, StyleKey } from "../core/types.ts";
 import { type Api, type BuildCandidate, type Period, periods } from "./api.ts";
 import { ApiError } from "./client.ts";
 import { isTemporary, loadMains, loadPeriod, type MainsData, orShorter, patient, withBuild } from "./heroes.ts";
@@ -45,6 +46,7 @@ async function finish(
   mainsData: MainsData | undefined,
   sample: Sample,
   published?: PublishedBuild,
+  style?: StyleKey,
 ): Promise<BaseBuild | null> {
   const [{ data, mains }, tree] = await Promise.all([
     withBuild(api, period, hero, mainsData, published, { daily: true, fresh }),
@@ -56,6 +58,7 @@ async function finish(
     tree: tree ?? [],
     ...(mains ? { mains } : {}),
     ...(published ? { published } : {}),
+    ...(style ? { style } : {}),
   });
 }
 
@@ -109,12 +112,8 @@ async function open(api: Api, { buildId, heroId }: BuildCandidate): Promise<Publ
   }
 }
 
-/** Base of the other way to play the hero, when enough matches of this rank are played like that. */
-async function secondStyle(
-  job: Job,
-  everybody: readonly BuildCandidate[],
-  first: BaseBuild,
-): Promise<BaseBuild | null> {
+/** Bases of the other ways to play the hero, when enough matches of this rank are played like that. */
+async function moreStyles(job: Job, everybody: readonly BuildCandidate[], first: BaseBuild): Promise<BaseBuild[]> {
   const common = everybody.toSorted((a, b) => b.matches - a.matches || a.buildId - b.buildId);
   const opened = await Promise.all(
     common.slice(0, MAX_STYLE_CANDIDATES).map(async (candidate) => {
@@ -122,12 +121,18 @@ async function secondStyle(
       return published ? [{ ...candidate, published }] : [];
     }),
   );
-  for (const candidate of otherStyle(job.data, first.style, opened.flat()).slice(0, MAX_CANDIDATES)) {
-    // Without mains: most of them play the other style, and their purchases would bring its items back.
-    const base = await finish(job, undefined, sampleOf(candidate), candidate.published);
-    if (base && isOtherStyle(first.style, base.style)) return base;
+  const bases = [first];
+  for (const { key, candidates } of otherStyles(job.data, first.style.key, opened.flat())) {
+    if (bases.length >= MAX_STYLES) break;
+    for (const candidate of candidates.slice(0, MAX_CANDIDATES)) {
+      // Without mains: most of them play the first style, and their purchases would bring its items back.
+      const base = await finish(job, undefined, sampleOf(candidate), candidate.published, key);
+      if (base?.style.key !== key || bases.some((other) => isTwin(base, other, job.data.items))) continue;
+      bases.push(base);
+      break;
+    }
   }
-  return null;
+  return bases.slice(1);
 }
 
 /**
@@ -143,7 +148,7 @@ export async function computeBases(
   // Without the date of the patch, the period would mix matches from before it.
   const patchStart = await patient(api.patchStart(fresh));
   const list = periods(request.minBadge, patchStart, request.now, BADGE_FALLBACK);
-  const done = new Map<number, { build: BaseBuild; alt?: BaseBuild }>();
+  const done = new Map<number, { build: BaseBuild; others?: BaseBuild[] }>();
   const failures = new Map<number, ApiError>();
   const loadedHeroes = new Map<number, HeroData>();
   let pending = request.heroIds ? [...request.heroIds] : assets.heroes.map((hero) => hero.id);
@@ -192,8 +197,8 @@ export async function computeBases(
         }
         if (!base) return;
         done.set(heroId, { build: base });
-        const alt = await patient(secondStyle(job, own, base));
-        if (alt) done.set(heroId, { build: base, alt });
+        const others = await patient(moreStyles(job, own, base));
+        if (others?.length) done.set(heroId, { build: base, others });
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
         failures.set(heroId, error);
@@ -212,7 +217,7 @@ export async function computeBases(
   const results = ids.map((heroId): BaseResult => {
     const bases = done.get(heroId);
     const failure = failures.get(heroId);
-    // The second style can be the part that failed.
+    // Another style can be the part that failed.
     if (bases) return { heroId, ...bases, ...(failure && isTemporary(failure) ? { temporary: true } : {}) };
     if (failure) return { heroId, reason: failure.message, temporary: isTemporary(failure) };
     return { heroId, reason: "Not enough matches at any rank in the last 30 days." };

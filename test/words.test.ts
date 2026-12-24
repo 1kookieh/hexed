@@ -18,7 +18,7 @@ import { itemNote } from "../src/core/present.ts";
 import type { Assets } from "../src/core/types.ts";
 
 /** Texts that reach t() as data. */
-const FROM_DATA = ["Gun", "Spirit", "Melee", "Not enough matches at any rank in the last 30 days."];
+const FROM_DATA = ["Gun", "Spirit", "Melee", "Tank", "Not enough matches at any rank in the last 30 days."];
 
 /** Every sentence of the code: the first argument of t() and say(), and the last sentence of plural(). */
 function phrases(): { texts: Set<string>; plurals: Set<string>; odd: string[] } {

@@ -115,9 +115,7 @@
   "Both builds are in the game.": "Las dos guías están en el juego.",
   "The build is in the game.": "La guía está en el juego.",
   "Build copied. In the shop, edit \"{name}\", paste and save.": "Guía copiada. En la tienda, edita «{name}», pega y guarda.",
-  "The game did not take the second build. Use Copy to game and paste it in My Builds.": "El juego no aceptó la segunda guía. Usa Copiar al juego y pégala en Mis guías.",
   "The game did not take the build. Use Copy to game and paste it in My Builds.": "El juego no aceptó la guía. Usa Copiar al juego y pégala en Mis guías.",
-  "{name} is in the game. The other style follows while the shop is open.": "{name} está en el juego. El otro estilo se añade mientras la tienda esté abierta.",
   "The first build": "La primera guía",
   "Build ready. Open the shop to install it.": "Guía lista. Abre la tienda para instalarla.",
   "Build ready to copy.": "Guía lista para copiar.",
@@ -769,5 +767,11 @@
   "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Se ha deshecho todo, menos la línea de gameinfo.gi que carga la carpeta addons: tus otros mods la necesitan.",
   "The statistics service does not share this player.": "El servicio de estadísticas no comparte este jugador.",
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Las builds no entraron en Deadlock. Hexed sigue intentándolo. Si esto no se resuelve, busca una versión nueva de Hexed.",
-  "Hexed tries again in a minute.": "Hexed vuelve a intentarlo en un minuto."
+  "Hexed tries again in a minute.": "Hexed vuelve a intentarlo en un minuto.",
+  "Tank": "Tanque",
+  "All the builds are in the game.": "Todas las guías están en el juego.",
+  "The game did not take the next build. Use Copy to game and paste it in My Builds.": "El juego no aceptó la siguiente guía. Usa Copiar al juego y pégala en Mis guías.",
+  "{name} is in the game. The next style follows while the shop is open.": "{name} está en el juego. El siguiente estilo se añade mientras la tienda esté abierta.",
+  "Broker in the game": "Agente en el juego",
+  "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "La nota y la tasa de elección debajo de cada objeto que ofrece, del rojo al verde. El cambio se aplica con Deadlock cerrado."
 }

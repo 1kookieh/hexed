@@ -8,6 +8,7 @@ import { decodeBuildCode, encodeBuildCode } from "../core/buildCode.ts";
 import { crowdOf } from "../core/crowd.ts";
 import { decodeKv3 } from "../core/kv3.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
+import { basesOf } from "../core/style.ts";
 import { baseHeroBuild, itemNote, sampleText, seedHeroBuild, stepText, teamText } from "../core/present.ts";
 import {
   type Assets,
@@ -47,7 +48,7 @@ const USAGE = `Usage: npm run cli -- <command>
   crowd <file>                numbers of a random group of players, to compare a profile with
   cache <copy> [action]       install | remove | backups | restore <id>, on a copy of cached_hero_builds.kv3
 Options: --account <id> and --game-open to check for the game (cache), --badge <n> (default ${BADGE_ORACLE}, Oracle), --json,
-  --style <gun|spirit|melee> for a hero with two bases (match, encode)`;
+  --style <gun|spirit|melee|tank> for a hero with more than one base (match, encode)`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -111,13 +112,9 @@ function printContent(assets: Assets, build: BuildContent & Pick<BaseBuild, "abi
   }
 }
 
-/** Every base of a hero, the main one first. */
-const basesOf = (result: BaseResult): BaseBuild[] =>
-  "build" in result ? [result.build, ...(result.alt ? [result.alt] : [])] : [];
-
 /** Base that --style asks for, or the main one. */
 function chosen(result: BaseResult | undefined): BaseBuild {
-  const [main, ...others] = result ? basesOf(result) : [];
+  const [main, ...others] = basesOf(result);
   if (!result || !main) throw new Error(result && "reason" in result ? result.reason : "No base");
   if (!values.style) return main;
   const build = [main, ...others].find(({ style }) => style.name.toLowerCase() === values.style.toLowerCase());

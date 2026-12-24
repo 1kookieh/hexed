@@ -26,6 +26,7 @@ import type {
   Step,
   StyleKey,
 } from "./types.ts";
+import { STYLE_KEYS } from "./types.ts";
 import { count, list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout changes, so installed bases are written again. */
@@ -64,16 +65,19 @@ export const matchMarker = (style: StyleKey, matchId: string): string => `[mf:ma
 
 export interface Marker {
   kind: "base" | "match";
-  style: StyleKey;
+  /** Versions up to 1.5 called every style without guns "other". */
+  style: StyleKey | "other";
   /** Match that filled a match build. */
   matchId?: string;
 }
 export function readMarker(description: string | undefined): Marker | null {
   const text = description?.trimEnd() ?? "";
-  const match = /(?:^|\n)\[mf:(?:base:\d+:(gun|other):\d+|match:(gun|other):(\w+))\]$/.exec(text);
+  const match = /(?:^|\n)\[mf:(?:base:\d+:(\w+):\d+|match:(\w+):(\w+))\]$/.exec(text);
   if (!match) return null;
-  const [, base, style, matchId] = match;
-  return base ? { kind: "base", style: base as StyleKey } : { kind: "match", style: style as StyleKey, matchId };
+  const [, base, own, matchId] = match;
+  const style = [...STYLE_KEYS, "other" as const].find((key) => key === (base ?? own));
+  if (!style) return null;
+  return base ? { kind: "base", style } : { kind: "match", style, matchId };
 }
 
 /** Cuts text to a byte limit without breaking a character. */
@@ -314,7 +318,7 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
 const named = (hero: string, ending: string): string => hero.slice(0, MAX_NAME_CHARS - ending.length) + ending;
 export const baseName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
   named(hero.name, ` Base ${style.name}${NAME_SUFFIX}`);
-/** One name per style, so a hero that is played in two ways has two match builds. The mod looks for this ending. */
+/** One name per style, so a hero that is played in more than one way has more than one match build. The mod looks for this ending. */
 export const matchName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
   named(hero.name, ` Match ${style.name}${NAME_SUFFIX}`);
 

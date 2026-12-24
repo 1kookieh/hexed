@@ -27,8 +27,8 @@ export interface MatchState {
   partial: boolean;
   build: MatchBuild | null;
   delivery: Delivery;
-  /** The first build is in the game, and the one of the other style is still missing. */
-  isHalfway: boolean;
+  /** How many builds the game already took, while the ones of the other styles are still missing. */
+  placed: number;
   attempts: number;
   /** The mod asked for the build at this time. */
   wantedAt: number | null;
@@ -50,7 +50,7 @@ export type MatchEvent =
   | { type: "copied" }
   | { type: "rebuild" }
   /** The history already has this match: the app was restarted, or the player reconnected. */
-  | { type: "restored"; build: MatchBuild; delivery: Delivery; isHalfway?: boolean };
+  | { type: "restored"; build: MatchBuild; delivery: Delivery; placed?: number };
 
 export const idle: MatchState = {
   status: "idle",
@@ -61,7 +61,7 @@ export const idle: MatchState = {
   partial: false,
   build: null,
   delivery: "none",
-  isHalfway: false,
+  placed: 0,
   attempts: 0,
   wantedAt: null,
   error: null,
@@ -69,8 +69,8 @@ export const idle: MatchState = {
 
 export const isComplete = (roster: Roster | null): boolean => roster?.enemies.length === TEAM_SIZE;
 /** After the build is in the game, only the "Rebuild" button changes it. */
-const isFrozen = ({ delivery, isHalfway }: MatchState): boolean =>
-  isHalfway || delivery === "imported" || delivery === "copied";
+const isFrozen = ({ delivery, placed }: MatchState): boolean =>
+  placed > 0 || delivery === "imported" || delivery === "copied";
 /** Same for two readings of the same teams, in any order. */
 function key({ heroId, enemies, laneEnemies }: Roster): string {
   const lane = laneEnemies.filter((id) => enemies.includes(id));
@@ -136,8 +136,8 @@ export function nextState(state: MatchState, event: MatchEvent, at: number): Mat
       return { ...state, wantedAt: at };
     case "import-done": {
       if (state.status !== "ready" || state.delivery === "copied") return state;
-      if (event.ok && state.build?.alt && !state.isHalfway)
-        return { ...state, isHalfway: true, attempts: 0, wantedAt: null, error: null };
+      if (event.ok && state.placed < (state.build?.others?.length ?? 0))
+        return { ...state, placed: state.placed + 1, attempts: 0, wantedAt: null, error: null };
       if (event.ok) return { ...state, status: "imported", delivery: "imported", error: null };
       const attempts = state.attempts + 1;
       const delivery = attempts >= MAX_IMPORT_ATTEMPTS ? "failed" : "none";
@@ -152,7 +152,7 @@ export function nextState(state: MatchState, event: MatchEvent, at: number): Mat
             status: "roster",
             build: null,
             delivery: "none",
-            isHalfway: false,
+            placed: 0,
             attempts: 0,
             wantedAt: null,
             error: null,
@@ -160,7 +160,7 @@ export function nextState(state: MatchState, event: MatchEvent, at: number): Mat
         : state;
     case "restored":
       return event.build.matchId === state.matchId && !state.build
-        ? withBuild({ ...state, isHalfway: event.isHalfway ?? false }, event.build, event.delivery)
+        ? withBuild({ ...state, placed: event.placed ?? 0 }, event.build, event.delivery)
         : state;
   }
 }
@@ -177,8 +177,8 @@ function withBuild(state: MatchState, build: MatchBuild, delivery: Delivery): Ma
 }
 
 /** The build that the game takes next. */
-export const nextBuild = ({ build, isHalfway }: MatchState): MatchBuild | null =>
-  isHalfway ? (build?.alt ?? null) : build;
+export const nextBuild = ({ build, placed }: MatchState): MatchBuild | null =>
+  placed > 0 ? (build?.others?.[placed - 1] ?? null) : build;
 
 export function shouldPaste(state: MatchState, at: number): boolean {
   return (

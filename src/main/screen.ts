@@ -4,6 +4,7 @@ import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText } from "../core/present.ts";
+import { basesOf, chosenBase } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView, scopeText } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
@@ -50,19 +51,20 @@ function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): s
       if (error) return t("Calculation failed, trying again: {error}", { error });
       return view.status === "roster" ? t("Reading the enemy team.") : t("Calculating the build for this match.");
     case "imported":
-      return view.build?.alt ? t("Both builds are in the game.") : t("The build is in the game.");
+      if (view.build?.others?.length === 1) return t("Both builds are in the game.");
+      return view.build?.others ? t("All the builds are in the game.") : t("The build is in the game.");
     default:
   }
   if (view.delivery === "copied")
     return t('Build copied. In the shop, edit "{name}", paste and save.', { name: view.build?.title ?? "Match" });
   if (view.delivery === "failed") {
-    return core.match.isHalfway
-      ? t("The game did not take the second build. Use Copy to game and paste it in My Builds.")
+    return core.match.placed > 0
+      ? t("The game did not take the next build. Use Copy to game and paste it in My Builds.")
       : t("The game did not take the build. Use Copy to game and paste it in My Builds.");
   }
-  if (core.match.isHalfway)
-    return t("{name} is in the game. The other style follows while the shop is open.", {
-      name: view.build?.title ?? t("The first build"),
+  if (core.match.placed > 0)
+    return t("{name} is in the game. The next style follows while the shop is open.", {
+      name: [view.build, ...(view.build?.others ?? [])][core.match.placed - 1]?.title ?? t("The first build"),
     });
   return hasMod ? t("Build ready. Open the shop to install it.") : t("Build ready to copy.");
 }
@@ -147,15 +149,14 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
   return assets.heroes
     .map((hero): HeroRow => {
       const entry = results.get(hero.id);
-      const build = entry && "build" in entry ? entry.build : null;
-      const list = entry && "build" in entry ? [entry.build, ...(entry.alt ? [entry.alt] : [])] : [];
-      const chosen = list.find(({ style }) => style.key === styles[hero.id]) ?? build;
+      const list = basesOf(entry);
+      const chosen = chosenBase(list, styles[hero.id]);
       const own = core.meta?.heroes.get(hero.id);
       return {
         ...heroView(assets, hero.id),
         art: hero.art,
         numbers: own ? { winRate: own.wins / own.matches, matches: own.matches, pick: own.pick } : null,
-        base: build ? BASE[core.install] : "none",
+        base: chosen ? BASE[core.install] : "none",
         styles: list.map((base) => ({
           key: base.style.key,
           name: base.style.name,

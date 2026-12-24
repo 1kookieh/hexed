@@ -1,13 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
-import { otherStyle, rankCandidates } from "../src/core/base.ts";
+import { otherStyles, rankCandidates } from "../src/core/base.ts";
 import { MIN_BUILD_PLAYERS } from "../src/core/config.ts";
-import type { HeroData } from "../src/core/heroData.ts";
-import { styleOf } from "../src/core/style.ts";
-import type { Item, PublishedBuild } from "../src/core/types.ts";
+import { type HeroData, suitsStyle } from "../src/core/heroData.ts";
+import { chosenBase, isTwin, readStyle, styleOf } from "../src/core/style.ts";
+import type { BaseBuild, Item, ItemStat, PublishedBuild, Style, StyleKey } from "../src/core/types.ts";
 import { mergeBases } from "../src/main/store.ts";
-import type { BaseBuild, Style } from "../src/core/types.ts";
 
 interface Fixture {
   items: Omit<Item, "className" | "active" | "image">[];
@@ -28,15 +27,28 @@ const { items, heroes } = JSON.parse(
   await readFile(new URL("./fixtures/styles.json", import.meta.url), "utf8"),
 ) as Fixture;
 
-function styles(name: string): { first: Style; others: { buildId: number; style: Style }[] } {
-  const hero = heroes.find((entry) => entry.name === name);
-  if (!hero) throw new Error(name);
-  const data: HeroData = {
-    hero: { id: hero.id, name, className: name, image: null, art: NO_ART, abilities: hero.abilities },
+const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank"> = {
+  gun: "Gun",
+  spirit: "Spirit",
+  melee: "Melee",
+  tank: "Tank",
+};
+const DAY_S = 86_400;
+
+function dataOf(hero: Fixture["heroes"][number]): HeroData {
+  return {
+    hero: { id: hero.id, name: hero.name, className: hero.name, image: null, art: NO_ART, abilities: hero.abilities },
     items: new Map(items.map((item) => [item.id, { ...item, className: "", active: false, image: null }])),
     stats: new Map(),
     heroTotal: { wins: 0, matches: 0, minBadge: 81, since: 0, until: 0 },
   };
+}
+
+/** Styles of a hero in the fixture: the first one, and the first build of each other style, most played first. */
+function styles(name: string): { first: Style; others: { key: StyleKey; buildId: number; style: Style }[] } {
+  const hero = heroes.find((entry) => entry.name === name);
+  if (!hero) throw new Error(name);
+  const data = dataOf(hero);
   const candidates = hero.builds.map(({ categories, ...build }) => {
     const published: PublishedBuild = {
       heroId: hero.id,
@@ -58,14 +70,18 @@ function styles(name: string): { first: Style; others: { buildId: number; style:
   const first = style(best);
   return {
     first,
-    others: otherStyle(data, first, candidates).map((entry) => ({ buildId: entry.buildId, style: style(entry) })),
+    others: otherStyles(data, first.key, candidates).map(({ key, candidates: group }) => {
+      const [top] = group;
+      if (!top) throw new Error("an empty style");
+      return { key, buildId: top.buildId, style: style(top) };
+    }),
   };
 }
 
 test("heroes played with guns and without them have both styles, in real data", () => {
   const calico = styles("Calico");
   expect(calico.first.name).toBe("Melee");
-  expect(calico.others[0]?.style.name).toBe("Gun");
+  expect(calico.others.map(({ style }) => style.name)).toContain("Gun");
   const rem = styles("Rem");
   expect(rem.first.name).toBe("Spirit");
   // The best result among the gun builds, and not the most used one, which loses 60% of its matches.
@@ -76,44 +92,190 @@ test("a hero that everybody plays in one way has one style", () => {
   expect(styles("Seven").others).toEqual([]);
 });
 
-test("vitality does not count, and melee items are not guns", () => {
-  const make = (slot: Item["slot"], cost: number, melee = false): Item => ({
-    id: 1,
-    className: "",
-    name: "",
-    tier: 1,
-    cost,
-    slot,
-    active: false,
-    melee,
-    imbue: false,
-    components: [],
-    image: null,
-  });
-  expect(styleOf([make("weapon", 800), make("spirit", 200), make("vitality", 9000)])).toEqual({
-    key: "gun",
-    name: "Gun",
-    gun: 0.8,
-  });
-  expect(styleOf([make("weapon", 6400, true), make("weapon", 3200)]).name).toBe("Melee");
-  expect(styleOf([]).gun).toBe(0);
+const statOf = (itemId: number, matches: number): ItemStat => ({
+  itemId,
+  wins: 0,
+  matches,
+  buyTime: 0,
+});
+const item = (id: number, slot: Item["slot"], cost: number, melee = false): Item => ({
+  id,
+  className: "",
+  name: "",
+  tier: 1,
+  cost,
+  slot,
+  active: false,
+  melee,
+  imbue: false,
+  components: [],
+  image: null,
 });
 
-test("a second style without new data stays for a week, and then leaves", () => {
-  const base = (key: Style["key"], day: number) =>
-    ({
-      heroId: 1,
-      style: { key, gun: key === "gun" ? 0.9 : 0.1 },
-      sample: { until: day * 86_400 },
-    }) as unknown as BaseBuild;
-  const [gun, other] = [base("gun", 10), base("other", 10)];
-  const old = [{ heroId: 1, build: gun, alt: other }];
-  expect(mergeBases(old, [{ heroId: 1, build: base("gun", 12) }])[0]).toMatchObject({ alt: other });
-  // The main style changed: the old main one is the second one now.
-  expect(mergeBases(old, [{ heroId: 1, build: base("other", 12) }])[0]).toMatchObject({ alt: gun });
-  expect(mergeBases(old, [{ heroId: 1, build: base("gun", 18) }])[0]).not.toHaveProperty("alt");
-  // From 51% to 49% guns is the same build with another name, and not a second way to play.
-  const near = (key: Style["key"], share: number): BaseBuild => ({ ...gun, style: { key, name: "Gun", gun: share } });
-  const [flipped] = mergeBases([{ heroId: 1, build: near("gun", 0.51) }], [{ heroId: 1, build: near("other", 0.49) }]);
-  expect(flipped).not.toHaveProperty("alt");
+test("a build of another style takes an item of a foreign kind only when most of its players buy it", () => {
+  const kinds = [
+    item(1, "weapon", 800),
+    item(2, "spirit", 800),
+    item(3, "vitality", 800, true),
+    item(4, "vitality", 800),
+    item(5, "weapon", 1600, true),
+  ];
+  const data = (share: number, isOther: boolean): HeroData => {
+    const bought = { matches: 100, stats: new Map(kinds.map(({ id }) => [id, statOf(id, share)])) };
+    const base = dataOf({ id: 1, name: "Hero", abilities: [], builds: [] });
+    // Without mains, the players of the build are both groups.
+    return {
+      ...base,
+      items: new Map(kinds.map((kind) => [kind.id, kind])),
+      mains: isOther ? bought : { ...bought },
+      path: bought,
+    };
+  };
+  const kept = (style: StyleKey, share: number, isOther = true): number[] =>
+    kinds.filter((kind) => suitsStyle(data(share, isOther), style, kind)).map(({ id }) => id);
+  expect(kept("gun", 29)).toEqual([1, 4]);
+  expect(kept("spirit", 29)).toEqual([2, 4]);
+  expect(kept("melee", 29)).toEqual([2, 3, 4, 5]);
+  expect(kept("tank", 29)).toEqual([1, 2, 3, 4, 5]);
+  expect(kept("gun", 50)).toEqual([1, 2, 3, 4, 5]);
+  // The mains of a hero and the players of the build are two groups that agree.
+  expect(kept("gun", 29, false)).toEqual([1, 2, 3, 4, 5]);
+});
+
+test("gun, spirit, melee and tank are read from where the souls go", () => {
+  expect(styleOf([item(1, "weapon", 800), item(2, "spirit", 200)])).toEqual({ key: "gun", name: "Gun" });
+  expect(styleOf([item(1, "weapon", 200), item(2, "spirit", 800)])).toEqual({ key: "spirit", name: "Spirit" });
+  // A melee item is a melee build from a third of the damage souls, although the store sells it as a gun.
+  expect(styleOf([item(1, "weapon", 300, true), item(2, "weapon", 700)]).key).toBe("melee");
+  expect(styleOf([item(1, "weapon", 290, true), item(2, "weapon", 710)]).key).toBe("gun");
+  // A tank buys vitality: 55% of the souls, and no kind of damage stands out.
+  expect(readStyle([item(1, "weapon", 400), item(2, "spirit", 400), item(3, "vitality", 1000)])).toMatchObject({
+    key: "tank",
+    name: "Tank",
+    isClear: true,
+  });
+  expect(readStyle([item(1, "weapon", 400), item(2, "spirit", 400), item(3, "vitality", 900)])).toMatchObject({
+    key: "gun",
+    isClear: false,
+  });
+  expect(styleOf([item(1, "weapon", 800), item(2, "spirit", 200), item(3, "vitality", 9000)])).toEqual({
+    key: "gun",
+    name: "Gun",
+  });
+  expect(styleOf([])).toEqual({ key: "gun", name: "Gun" });
+});
+
+test("a tank is never offered as another style, and a style with under 300 matches is not offered", () => {
+  const hero = heroes[0];
+  if (!hero) throw new Error("no hero");
+  const data = dataOf(hero);
+  const ofSlot = (slot: Item["slot"], count: number): number[] =>
+    items
+      .filter((entry) => entry.slot === slot && !entry.melee)
+      .slice(0, count)
+      .map(({ id }) => id);
+  const built = (buildId: number, ids: number[], matches: number) => ({
+    buildId,
+    matches,
+    wins: matches / 2,
+    published: {
+      heroId: hero.id,
+      buildId,
+      name: "",
+      abilityOrder: [],
+      categories: [{ name: "Early", optional: false, mods: ids.map((itemId) => ({ itemId })) }],
+    } as PublishedBuild,
+  });
+  expect(otherStyles(data, "gun", [built(1, ofSlot("vitality", 8), 500)])).toEqual([]);
+  expect(otherStyles(data, "gun", [built(2, ofSlot("spirit", 8), 200)])).toEqual([]);
+  const spirit = otherStyles(data, "gun", [built(2, ofSlot("spirit", 8), 200), built(3, ofSlot("spirit", 8), 200)]);
+  expect(spirit.map(({ key }) => key)).toEqual(["spirit"]);
+});
+
+const pathOf = (ids: number[]): BaseBuild["path"] => ({
+  early: ids.map((itemId) => ({ itemId })),
+  mid: [],
+  late: [],
+  hyper: [],
+});
+/** A base of one style, with a sample that ends on the given day. */
+const base = (key: StyleKey, day: number, ids: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]): BaseBuild => ({
+  heroId: 1,
+  style: { key, name: NAMES[key] },
+  source: { kind: "computed" },
+  path: pathOf(ids),
+  options: { early: [], mid: [], late: [] },
+  situational: [],
+  sell: [],
+  missing: [],
+  abilityOrder: [],
+  core: [],
+  cleanup: [],
+  sample: { wins: 1, matches: 2, minBadge: 81, since: 0, until: day * DAY_S },
+});
+const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const costs = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
+
+test("two bases are twins when more than 60% of the souls of the smaller one are shared", () => {
+  const gun = base("gun", 10);
+  // 6 of 10 items shared is exactly 60%, and that is not a twin.
+  expect(isTwin(gun, base("spirit", 10, [...range(1, 6), 11, 12, 13, 14]), costs)).toBe(false);
+  expect(isTwin(gun, base("spirit", 10, [...range(1, 7), 11, 12, 13]), costs)).toBe(true);
+  expect(isTwin(base("spirit", 10, [...range(1, 7), 11, 12, 13]), gun, costs)).toBe(true);
+});
+
+test("the base for a style the player asked for, or the main one when nothing is asked", () => {
+  const [gun, spirit, melee] = [base("gun", 10), base("spirit", 10), base("melee", 10)];
+  const all = [gun, spirit, melee];
+  expect(chosenBase(all, undefined)).toBe(gun);
+  expect(chosenBase(all, "gun")).toBe(gun);
+  expect(chosenBase(all, "melee")).toBe(melee);
+  // Versions up to 1.5 asked for "other": the first style without guns.
+  expect(chosenBase(all, "other")).toBe(spirit);
+  // A style that is gone gives the first style without guns, and a gun build when there is none.
+  expect(chosenBase([gun, spirit], "tank")).toBe(spirit);
+  expect(chosenBase([gun], "spirit")).toBe(gun);
+  expect(chosenBase([gun], "other")).toBe(gun);
+  expect(chosenBase([], "gun")).toBeUndefined();
+});
+
+test("a hero keeps at most three styles, without a repeated style, a twin, or a base older than seven days", () => {
+  const gun = base("gun", 10, range(1, 10));
+  const spirit = base("spirit", 10, range(11, 20));
+  const melee = base("melee", 10, range(21, 30));
+  const tank = base("tank", 10, range(31, 40));
+  const items = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
+
+  // At most three: the tank of the old result does not fit next to the gun, the spirit and the melee.
+  const full = mergeBases(
+    [{ heroId: 1, build: gun, others: [tank] }],
+    [{ heroId: 1, build: gun, others: [spirit, melee] }],
+    items,
+  );
+  expect(full[0]).toMatchObject({ others: [spirit, melee] });
+
+  // No repeated style: the spirit of the new run replaces the old one.
+  const fresh = base("spirit", 12, range(11, 20));
+  const repeated = mergeBases(
+    [{ heroId: 1, build: gun, others: [spirit] }],
+    [{ heroId: 1, build: gun, others: [fresh] }],
+    items,
+  );
+  expect(repeated[0]).toMatchObject({ others: [fresh] });
+
+  // No twin: a melee that shares every item with the gun is the same build with another name.
+  const twin = mergeBases(
+    [{ heroId: 1, build: gun, others: [base("melee", 10, range(1, 10))] }],
+    [{ heroId: 1, build: gun }],
+    items,
+  );
+  expect(twin[0]).not.toHaveProperty("others");
+
+  // Seven days: the spirit from four days ago stays, and the melee from two days ago leaves.
+  const aged = mergeBases(
+    [{ heroId: 1, build: gun, others: [base("spirit", 4, range(11, 20)), base("melee", 2, range(21, 30))] }],
+    [{ heroId: 1, build: base("gun", 10, range(1, 10)) }],
+    items,
+  );
+  expect(aged[0]).toMatchObject({ others: [{ style: { key: "spirit" } }] });
 });

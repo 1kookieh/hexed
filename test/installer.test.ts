@@ -96,10 +96,10 @@ test("installs, updates only what changed, and keeps other builds and local IDs"
 });
 
 test("a hero with two styles has two bases, and one that loses a style loses its base", async () => {
-  const both = [base(2, 100, "other"), base(2, 200, "gun")];
+  const both = [base(2, 100, "spirit"), base(2, 200, "gun")];
   const keepSelected = new Map([[2, "hero_two"]]);
   const first = await installBases(target, both, { now: 1, keepSelected });
-  expect(first).toMatchObject({ created: 2, ids: { "2:other": 4, "2:gun": 5 } });
+  expect(first).toMatchObject({ created: 2, ids: { "2:spirit": 4, "2:gun": 5 } });
   expect((await section("LastUsedBuilds")).value).toContainEqual(["hero_two", { tag: 11, value: 4 }]);
 
   // The user prefers the other style: the app leaves it like that, whichever comes first today.
@@ -109,7 +109,7 @@ test("a hero with two styles has two bases, and one that loses a style loses its
   await writeFile(target.file, encodeKv3(file));
   expect(await installBases(target, both, { now: 2, keepSelected })).toMatchObject({ status: "unchanged" });
 
-  expect(await installBases(target, [base(2, 100, "other")], { now: 3 })).toMatchObject({ removed: 1 });
+  expect(await installBases(target, [base(2, 100, "spirit")], { now: 3 })).toMatchObject({ removed: 1 });
   expect((await installed()).map(({ id }) => id)).toEqual([1, 2, 4]);
   expect((await section("LastUsedBuilds")).value).toContainEqual(["hero_two", { tag: 11, value: 4 }]);
 });
@@ -318,9 +318,9 @@ const styled = (heroId: number, style: StyleKey, item: number, matchId?: string)
 test("a hero with two styles keeps a base and a match build of each style, and foreign builds stay", async () => {
   const both = [
     styled(1, "gun", 100),
-    styled(1, "other", 200),
+    styled(1, "spirit", 200),
     styled(1, "gun", 100, "none"),
-    styled(1, "other", 200, "none"),
+    styled(1, "spirit", 200, "none"),
   ];
   expect(await installBases(target, both, { now: 1 })).toMatchObject({ status: "installed", created: 4, removed: 0 });
   expect((await installed()).map(({ name }) => name)).toEqual([
@@ -336,9 +336,48 @@ test("a hero with two styles keeps a base and a match build of each style, and f
 
 test("a style the hero no longer has takes its base and its match build, and nothing else", async () => {
   await installBases(target, [styled(1, "gun", 100), styled(1, "gun", 100, "none")], { now: 1 });
-  const result = await installBases(target, [styled(1, "other", 200)], { now: 2 });
+  const result = await installBases(target, [styled(1, "spirit", 200)], { now: 2 });
   expect(result).toMatchObject({ created: 1, removed: 2 });
   const after = await installed();
   expect(after.slice(0, 2)).toEqual([mine, pretender]);
-  expect(after.slice(2).map(({ description }) => description)).toEqual([`Text\n${baseMarker(1, "other")}`]);
+  expect(after.slice(2).map(({ description }) => description)).toEqual([`Text\n${baseMarker(1, "spirit")}`]);
+});
+
+test("an old other base and match build are replaced by the new spirit and melee ones, and the player's build stays byte for byte", async () => {
+  // Versions up to 1.5 wrote "other" for every style without guns, in the markers of the builds that Hexed made.
+  const oldBase: HeroBuild = { ...base(1, 100), id: 6, authorId: ACCOUNT, description: "Text\n[mf:base:1:other:1]" };
+  const oldMatch: HeroBuild = {
+    ...match(1, "none", 100),
+    id: 7,
+    authorId: ACCOUNT,
+    description: "Text\n[mf:match:other:none]",
+  };
+  await writeFile(target.file, encodeKv3(cache([blob(mine), blob(pretender), blob(oldBase), blob(oldMatch)])));
+  const before = ((await section("Unpublished")).value as Kv3Value[]).map(({ value }) => value as Buffer);
+
+  const result = await installBases(
+    target,
+    [
+      styled(1, "spirit", 200),
+      styled(1, "melee", 300),
+      styled(1, "spirit", 200, "none"),
+      styled(1, "melee", 300, "none"),
+    ],
+    { now: 5 },
+  );
+  expect(result).toMatchObject({ created: 4, removed: 2 });
+
+  const after = ((await section("Unpublished")).value as Kv3Value[]).map(({ value }) => value as Buffer);
+  expect(after[0]).toEqual(before[0]);
+  expect(after[1]).toEqual(before[1]);
+  const descriptions = (await installed()).map(({ description }) => description);
+  expect(descriptions.slice(0, 2)).toEqual([mine.description, pretender.description]);
+  expect(descriptions.slice(2).sort()).toEqual(
+    [
+      `Text\n${baseMarker(1, "spirit")}`,
+      `Text\n${baseMarker(1, "melee")}`,
+      `Text\n${matchMarker("spirit", "none")}`,
+      `Text\n${matchMarker("melee", "none")}`,
+    ].sort(),
+  );
 });

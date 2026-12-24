@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { API_SHARE, BADGE_ORACLE } from "../src/core/config.ts";
 import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
+import { basesOf } from "../src/core/style.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
 import { insightsOf } from "../src/core/insights.ts";
 import { lobbyOf } from "../src/core/lobby.ts";
@@ -37,14 +38,11 @@ const idOf = (name: string): number => {
   if (!hero) throw new Error(`There is no hero called ${name}`);
   return hero.id;
 };
-const basesOf = (heroId: number) => {
-  const entry = results.find((result) => result.heroId === heroId);
-  return entry && "build" in entry ? [entry.build, ...(entry.alt ? [entry.alt] : [])] : [];
-};
+const basesFor = (heroId: number) => basesOf(results.find((result) => result.heroId === heroId));
 /** Authors sign their builds and name the groups as they like, so the sample leaves every such text out. */
 const unsigned = (view: BuildView): BuildView => ({
   ...view,
-  ...(view.alt ? { alt: unsigned(view.alt) } : {}),
+  ...(view.others ? { others: view.others.map(unsigned) } : {}),
   source: view.source.replace(/published build (\d+), ".*?"\.(?= |$)/s, "published build $1."),
 });
 const save = (name: string, value: unknown): Promise<void> => writeFile(join(folder, name), JSON.stringify(value));
@@ -54,7 +52,7 @@ await mkdir(folder, { recursive: true });
 const teams = [
   ["Seven", "Vindicta,Infernus,Lash,Venator,Drifter,Graves"],
   ["Shiv", "Abrams,Billy,Ivy,Sinclair,Haze,Wraith"],
-  ["Lash", "Mina,Haze,Drifter,Mo & Krill,Seven,Infernus"],
+  ["Drifter", "Mina,Haze,Lash,Mo & Krill,Seven,Infernus"],
   ["Haze", "Infernus,Wraith,Lash,Dynamo,McGinnis,Shiv"],
   ["Haze", "Abrams,Pocket,Viscous,Vyper,Yamato,Holliday"],
 ] as const;
@@ -64,15 +62,15 @@ let match: MatchView | null = null;
 for (const [index, [me, others]] of teams.entries()) {
   const heroId = idOf(me);
   const enemies = others.split(",").map(idOf);
-  const [base] = basesOf(heroId);
+  const [base] = basesFor(heroId);
   if (!base) throw new Error(`${me} has no base in this file`);
   const matchId = String(1001 + index);
   const roster = { heroId, enemies, laneEnemies: enemies.slice(0, 2) };
-  const [build, alt] = await Promise.all(
-    basesOf(heroId).map((own) => computeMatch(api, assets, { matchId, roster, partial: false, base: own, now, pool })),
+  const [build, ...rest] = await Promise.all(
+    basesFor(heroId).map((own) => computeMatch(api, assets, { matchId, roster, partial: false, base: own, now, pool })),
   );
   if (!build) continue;
-  const view = unsigned(buildView({ ...build, ...(alt ? { alt } : {}) }, assets));
+  const view = unsigned(buildView({ ...build, ...(rest.length > 0 ? { others: rest } : {}) }, assets));
   const [hero, team] = [heroView(assets, heroId), enemies.map((id) => heroView(assets, id))];
   match ??= {
     ...{ matchId, status: "imported", delivery: "imported", hero, enemies: team },
@@ -114,7 +112,7 @@ const state: AppState = {
   heroes: assets.heroes
     .map((hero): AppState["heroes"][number] => {
       const own = meta.heroes.get(hero.id);
-      const list = basesOf(hero.id);
+      const list = basesFor(hero.id);
       return {
         ...heroView(assets, hero.id),
         art: hero.art,
@@ -135,7 +133,14 @@ const state: AppState = {
   settings: {
     ...{ minBadge, accountId: 1, keepSelected: false, startWithWindows: true, autoCopy: true, notify: true },
     ...{ autoUpdate: true, closeToTray: true, hardwareAcceleration: true },
-    ...{ theme: "season", language: "en", textSize: 100, strongContrast: false, heroesTable: false },
+    ...{
+      theme: "season",
+      language: "en",
+      textSize: 100,
+      strongContrast: false,
+      heroesTable: false,
+      brokerLabels: true,
+    },
   },
   ranks: rankRows(assets),
   hasApiKey: false,
@@ -215,7 +220,7 @@ for (const heroId of graded) tiers[String(heroId)] = await loadTiers(api, assets
 await save("tiers.json", tiers);
 for (const heroId of wanted) {
   const community = await loadCommunity(api, { heroId, minBadge, now });
-  const bases = basesOf(heroId).map((base) => unsigned(buildView(base, assets)));
+  const bases = basesFor(heroId).map((base) => unsigned(buildView(base, assets)));
   for (const { buildId, name, author, categories } of community)
     names[buildId] = {
       name,

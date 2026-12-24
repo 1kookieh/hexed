@@ -5,7 +5,7 @@ export const NO_ART: HeroArt = { card: null, tall: null, background: null, logo:
 
 export const baseOf = (heroId: number, itemId = 100): BaseBuild => ({
   heroId,
-  style: { key: "gun", name: "Gun", gun: 1 },
+  style: { key: "gun", name: "Gun" },
   source: { kind: "computed" },
   path: { early: [{ itemId }], mid: [{ itemId: 101 }], late: [{ itemId: 102 }], hyper: [] },
   options: { early: [], mid: [], late: [] },

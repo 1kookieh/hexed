@@ -622,13 +622,13 @@ test("a leftover game folder in another library is not the game", async () => {
 
 const otherStyle = (heroId: number): BaseBuild => ({
   ...baseOf(heroId, 200),
-  style: { key: "other", name: "Spirit", gun: 0 },
+  style: { key: "spirit", name: "Spirit" },
   sample: { ...baseOf(heroId).sample, until: START / 1000 },
 });
 
 test("a second style that is only late stays installed, and one that is really gone leaves", async () => {
   changeBases = (results) =>
-    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, alt: otherStyle(1) } : entry));
+    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, others: [otherStyle(1)] } : entry));
   await launch();
   await orchestrator.enableInstall();
   await rounds(40);
@@ -787,7 +787,7 @@ test("after the game folder is changed and settings are told, the game is locate
 test("an app that opens again between the two builds of a match still gives the second one", async () => {
   running = true;
   changeBases = (results) =>
-    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, alt: otherStyle(1) } : entry));
+    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, others: [otherStyle(1)] } : entry));
   await writeFile(consoleLogFile(place), "");
   await launch();
   await rounds(6);
@@ -796,18 +796,55 @@ test("an app that opens again between the two builds of a match still gives the 
   await say("OnGameStateChanged: GameInProgress (7)");
   await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
   await rounds(6);
-  expect(state.match.build?.alt).toBeDefined();
+  expect(state.match.build?.others).toHaveLength(1);
   time += 5000;
   await say("[Hexed] want match");
   await rounds(2);
   await say("[Hexed] done ok");
   await rounds(3);
-  expect(state.match).toMatchObject({ isHalfway: true, delivery: "none" });
+  expect(state.match).toMatchObject({ placed: 1, delivery: "none" });
   // The log of the game still holds the first answer when the app reads it again.
   await orchestrator.stop();
   await launch();
   await rounds(6);
-  expect(state.match).toMatchObject({ isHalfway: true, delivery: "none" });
+  expect(state.match).toMatchObject({ placed: 1, delivery: "none" });
+  time += 5000;
+  await say("[Hexed] want match");
+  await rounds(2);
+  await say("[Hexed] done ok");
+  await rounds(3);
+  expect(state.match).toMatchObject({ delivery: "imported" });
+});
+
+const meleeStyle = (heroId: number): BaseBuild => ({
+  ...baseOf(heroId, 300),
+  style: { key: "melee", name: "Melee" },
+  sample: { ...baseOf(heroId).sample, until: START / 1000 },
+});
+
+test("a hero with two others gets three builds in one match, one after the other", async () => {
+  running = true;
+  changeBases = (results) =>
+    results.map((entry) =>
+      entry.heroId === 1 && "build" in entry ? { ...entry, others: [otherStyle(1), meleeStyle(1)] } : entry,
+    );
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(6);
+  await say("[Hexed] v1 loaded");
+  await say("Lobby 1 for Match 73 created");
+  await say("OnGameStateChanged: GameInProgress (7)");
+  await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
+  await rounds(6);
+  expect(state.match.build?.others).toHaveLength(2);
+  for (const placed of [1, 2]) {
+    time += 5000;
+    await say("[Hexed] want match");
+    await rounds(2);
+    await say("[Hexed] done ok");
+    await rounds(3);
+    expect(state.match).toMatchObject({ placed, delivery: "none" });
+  }
   time += 5000;
   await say("[Hexed] want match");
   await rounds(2);

@@ -90,8 +90,8 @@ export interface BuildView {
   scope: string | null;
   /** What the API did not deliver, in words. */
   missing: string[];
-  /** The same match in the other style, for a hero that is played in two ways. */
-  alt?: BuildView;
+  /** The same match in the other styles, for a hero that is played in more than one way. */
+  others?: BuildView[];
 }
 
 export interface CommunityView {
@@ -225,7 +225,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
     source: origin + people,
     scope: match ? t("Numbers against the enemies: {scope}", { scope: scopeText(assets, match.scope) }) : null,
     missing: base.missing.map((name) => missingText(name)),
-    ...(match?.alt ? { alt: buildView(match.alt, assets) } : {}),
+    ...(match?.others ? { others: match.others.map((other) => buildView(other, assets)) } : {}),
   };
 }
 

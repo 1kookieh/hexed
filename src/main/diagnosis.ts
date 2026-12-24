@@ -11,12 +11,24 @@ export function diagnosisOf(
   { settings, core, version, log }: { settings: Settings; core: CoreState; version: string; log: readonly string[] },
   words: readonly string[],
 ): string {
-  const { minBadge, language, theme, paused, autoInstall, modWanted, autoUpdate, startWithWindows, notify } = settings;
+  const { minBadge, language, theme, paused, autoInstall, modWanted, brokerLabels, autoUpdate } = settings;
+  const { startWithWindows, notify } = settings;
   const { bases, match, install, gameRunning } = core;
   const facts = {
     version,
     windows: release(),
-    ...{ minBadge, language, theme, paused, autoInstall, modWanted, autoUpdate, startWithWindows, notify },
+    ...{
+      minBadge,
+      language,
+      theme,
+      paused,
+      autoInstall,
+      modWanted,
+      brokerLabels,
+      autoUpdate,
+      startWithWindows,
+      notify,
+    },
     hasApiKey: settings.apiKey !== null,
     condebug: settings.condebugAdded.length > 0,
     gameFound: core.installation !== null,

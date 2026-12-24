@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { LANGUAGE_CODES, type LanguageCode } from "./text.ts";
 import type { Delivery, MatchStatus } from "./matchState.ts";
-import type { HeroArt, StyleKey } from "./types.ts";
+import { type HeroArt, STYLE_KEYS, type StyleKey } from "./types.ts";
 import type { Insights } from "./insights.ts";
 import type { Lobby } from "./lobby.ts";
 import type { PlayerView } from "./players.ts";
@@ -87,6 +87,8 @@ export const settingsSchema = z.object({
   startWithWindows: z.boolean(),
   /** Without the mod, the build of the match goes to the clipboard as soon as it is ready. */
   autoCopy: z.boolean(),
+  /** The mod writes the grade and the share of the picks under what the Broker offers. */
+  brokerLabels: z.boolean(),
   /** A Windows notification when the build of the match is ready. */
   notify: z.boolean(),
   /** New versions of the app download by themselves. */
@@ -108,8 +110,8 @@ export const settingsSchema = z.object({
 export type Settings = z.infer<typeof settingsSchema>;
 
 /**
- * "available" is a version that this copy cannot install by itself: it came without the installer, or it has no key to
- * check a release with. "refused" is one without a valid signature.
+ * "available" is a version that waits for a click: this copy came without the installer, or it has no key to check a
+ * release with, and then only the page opens. "refused" is one without a valid signature.
  */
 export interface UpdateView {
   version: string;
@@ -171,17 +173,17 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("settings"), settings: settingsSchema.partial() }),
   z.object({ type: z.literal("api-key"), key: z.string().regex(/^[\x21-\x7e]{0,200}$/) }),
   /** One of the builds of the match. */
-  z.object({ type: z.literal("copy"), style: z.enum(["gun", "other"]).optional() }),
-  z.object({ type: z.literal("copy-base"), heroId: z.number().int().positive(), style: z.enum(["gun", "other"]) }),
+  z.object({ type: z.literal("copy"), style: z.enum(STYLE_KEYS).optional() }),
+  z.object({ type: z.literal("copy-base"), heroId: z.number().int().positive(), style: z.enum(STYLE_KEYS) }),
   z.object({ type: z.literal("copy-community"), buildId: z.number().int().positive() }),
   /** The last build made in the Planner. */
-  z.object({ type: z.literal("copy-plan"), style: z.enum(["gun", "other"]).optional() }),
+  z.object({ type: z.literal("copy-plan"), style: z.enum(STYLE_KEYS).optional() }),
   /** Puts the builds in the game first, and then opens it. */
   z.object({ type: z.literal("play") }),
   /** Looks for a new version of the app, or restarts into the one that is ready. */
   z.object({ type: z.literal("update"), step: z.enum(["check", "apply"]) }),
   /** Which base the match build of this hero starts from. */
-  z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: z.enum(["gun", "other"]) }),
+  z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: z.enum(STYLE_KEYS) }),
   z.object({ type: z.literal("rebuild") }),
   z.object({ type: z.literal("restart") }),
   z.object({ type: z.literal("update-bases") }),

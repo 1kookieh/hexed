@@ -60,7 +60,7 @@ const world = (changes: Item[] = [], extra: ItemStat[] = []): HeroData => ({
 });
 const base: BaseBuild = {
   heroId: 1,
-  style: { key: "other", name: "Spirit", gun: 0 },
+  style: { key: "spirit", name: "Spirit" },
   source: { kind: "computed" },
   path: {
     early: [{ itemId: 10 }, { itemId: 11 }],
