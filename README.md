@@ -1,103 +1,207 @@
-<h1 align="center"><img src="docs/images/banner.svg" alt="Hexed" width="560"></h1>
-<p align="center">High-rank Deadlock builds in your account, changed for the team you play against.</p>
+![Hexed. Deadlock builds that know who you are up against](docs/images/cover.jpg)
+
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases/latest"><b>Download</b></a> &nbsp;
-  <a href="#install">Install</a> &nbsp;
-  <a href="#screens">Screens</a> &nbsp;
-  <a href="CHANGELOG.md">What is new</a> &nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="https://github.com/1kookieh/hexed/releases/latest"><img src="docs/images/download.svg" alt="Download for Windows" height="44"></a>
+  <a href="CHANGELOG.md"><img src="docs/images/whats-new.svg" alt="What's new in 1.1" height="44"></a>
+</p>
+<p align="center">
+  Windows 10 and 11, free, <a href="LICENSE">GPL-3.0</a><br>
+  <a href="#install">Install</a> | <a href="#how-a-build-is-made">How a build is made</a> | <a href="#how-hexed-picks-items-for-your-match">Items for your match</a> | <a href="#questions">Questions</a> | <a href="#when-something-goes-wrong">Help</a>
 </p>
 
-![A tour of Hexed: the match, the lobby, the heroes, a build, the items and the profile](docs/images/tour.gif)
+Hexed keeps a good build for every Deadlock hero in your **My Builds** tab. When a match starts, it looks at the six heroes on the other side and gives you a second copy with the items that this team calls for. You open the shop and it is there, in buying order, ready for auto-buy.
 
-Hexed puts builds in **My Builds** inside Deadlock, so you never copy a list of items by hand.
+![A tour of the app](docs/images/tour.gif)
 
-- **Two builds for every hero that has two styles.** They come from high-rank players, with weight for the ones who main the hero. They are updated once a day.
-- **The same builds again, changed for your match.** When a match starts, Hexed reads the six enemies and puts the right answers inside the build, at the point where you can pay for them.
-- **Ready for auto-buy.** Items are in purchase order, components come before upgrades, and imbues are already chosen.
-- **A reason for each change.** Every number shows how many matches it comes from.
+## A match with Hexed
 
-## Screens
+You pick Calico. The other team has Mirage and Silver in your lane, then Haze, McGinnis, Venator and Kelvin. That is a lot of bullets, so by the time you open the shop the spirit build has five changes:
 
-### Match
+![Calico against six enemies, with five items changed for this team](docs/images/match.jpg)
 
-Your hero, the six enemies, and what changed in the build because of them.
+Metal Skin and Juggernaut join the late game. Bullet Resilience takes the place of Spirit Resilience, which does little against this team. Battle Vest goes into the lane, and Plated Armor waits in Hyper Late in case the match gets there. The gun build of Calico gets its own four changes. After that the build stays still until the match ends, so nothing moves while you are shopping.
 
-![Calico against six enemies, with the items that changed](docs/images/match.jpg)
+## How a build is made
+
+Every hero has a base build, and a hero that people play in two ways, such as Calico with spirit or with guns, has two. Hexed makes them again every day at 04:00, or when you open it later that day.
+
+![The whole spirit build of Calico, from the lane to Hyper Late](docs/images/build.jpg)
+
+1. Find the people who know the hero. Up to 500 players at Oracle or above, or the rank you choose, with at least 20 matches on the hero in the last 30 days.
+2. Choose a starting build. Hexed compares published builds by how those players do with them. A build with ten lucky wins does not beat one with thousands of matches, because the score is the low end of what the win rate could be.
+3. Keep what they buy. Authors list more than anybody has time to buy. An item stays when a real share of those players buys it, and when it helps more than other items of the same price at a similar moment.
+4. Put it in order. Items follow the time when players buy them. Hexed then plays the queue against the souls and the slots that you have at each minute, so auto-buy does not get stuck. Components come before upgrades, and imbues already have their ability.
+5. Split it into phases. Early is the lane, mid goes to minute 25, and late fills your slots. Hyper Late is for long matches and replaces weaker items. Next to each phase are a few options that auto-buy leaves alone, and the late game says what to sell first.
+
+Matches count from the last big balance patch, so an item that was nerfed does not live off its old numbers. If a hero has too few matches since then, Hexed looks one rank lower before it looks at older matches. The app always shows the rank, the dates and the number of matches.
+
+## How Hexed picks items for your match
+
+The question is simple: **what do people buy more than usual when they face these heroes?**
+
+Say that players buy Metal Skin in 2 of every 100 matches, but in 4 of every 100 when Haze is on the other side. Haze doubles it. Hexed has that number for each item against each enemy, and puts the six enemies together. One hero alone rarely has enough matches for the rarer items, so purchases of all heroes fill the gap.
+
+This is what came out for the match above:
+
+| Item              | Against this team    | What Hexed did             |
+| ----------------- | -------------------- | -------------------------- |
+| Metal Skin        | bought 2.0x as often | added to the late game     |
+| Plated Armor      | 1.9x                 | first item of Hyper Late   |
+| Bullet Resilience | 1.7x                 | replaced Spirit Resilience |
+| Juggernaut        | 1.6x                 | moved up from Hyper Late   |
+| Battle Vest       | 1.2x                 | added to the lane          |
+
+An item needs about 1.2x to get in, and a match changes at most six. Then it has to fit:
+
+- If you have the souls and a slot for it, it is one more item and nothing leaves.
+- If not, it takes the place of an item of the same phase and price that this team makes less useful. That item becomes an option.
+- In the late game, an item that does nothing special against this team can wait in Hyper Late.
+- The items that define the hero never leave.
+
+New items go where you can pay for them, in the middle of the phase and not in a pile at the end. In the lane, the two heroes in front of you count double when the items are ranked.
+
+On 352 enemy teams, drawn the way heroes show up in real matches, 93% changed the build, with about three items for each team. For the rest the base was already right, and the app tells you so.
+
+These numbers say what good players buy, and not that an item wins the game for you. The formulas and every threshold are in [docs/CALCULATION.md](docs/CALCULATION.md).
+
+## Around the app
 
 ### Planner
 
-Choose any six enemies. Hexed shows which heroes do well against them, what everybody buys, and your build for that team.
+Put any six heroes on the other side, with no match running. You get the heroes that do well against them, what everybody buys, and your own build for that team.
 
-![Choosing six enemies and a hero in the planner](docs/images/planner.gif)
+![Choosing six enemies in the planner](docs/images/planner.gif)
 
 ### Lobby
 
-Your party in the Hideout, and both teams during a match: rank, hero, and who plays with friends.
+Your party while you wait in the Hideout, then both teams with rank and hero once the match is on. A colored line joins the players who are friends on Steam.
 
-![Both teams with their heroes, names and ranks](docs/images/lobby.jpg)
+![Both teams of a match](docs/images/lobby.jpg)
 
-### And the rest
+### Heroes, items and your profile
 
-|                                             |                                                                             |
-| ------------------------------------------- | --------------------------------------------------------------------------- |
-| ![Heroes](docs/images/heroes.jpg)           | ![A build, phase by phase](docs/images/build.jpg)                           |
-| **Heroes.** Win rate, pick rate and styles. | **Build.** Early, mid, late and hyper late, with options beside each phase. |
-| ![Items](docs/images/items.jpg)             | ![Your profile](docs/images/profile.jpg)                                    |
-| **Items.** Who buys each item, and when.    | **Profile.** Your rank, your heroes and your last matches.                  |
-| ![Settings](docs/images/settings.jpg)       | ![The Christmas theme](docs/images/christmas.jpg)                           |
-| **Settings.** Everything on one page.       | **Christmas.** It snows until January 6. You can change to Classic.         |
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/heroes.jpg" alt="The heroes, sorted by matches"><br>Every hero with win rate, pick rate and ways to play. Open one for its builds, ability order, best and worst matchups, and the most liked community builds.</td>
+    <td width="50%"><img src="docs/images/items.jpg" alt="An item and the heroes that use it"><br>Pick an item and see which heroes build it, and when they buy it.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/profile.jpg" alt="Rank, recent matches and heroes of a player"><br>Your rank, your last 20 matches, your heroes, and the build that Hexed made for each match.</td>
+    <td><img src="docs/images/christmas.jpg" alt="The Christmas theme"><br>It snows until January 6. If that is not your thing, Settings has the Classic look.</td>
+  </tr>
+</table>
 
-The names in these pictures are made up.
+Player names in these pictures are made up.
 
 ## Install
 
-Windows 10 or 11, with Steam and Deadlock.
+Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/latest):
 
-| File                       | For                                |
-| -------------------------- | ---------------------------------- |
-| `Hexed-x.y.z-setup.exe`    | Most people. It updates itself.    |
-| `Hexed-x.y.z-portable.exe` | One file, nothing to install.      |
-| `Hexed-x.y.z.zip`          | A folder to unpack where you want. |
+| File                       |                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `Hexed-1.1.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
+| `Hexed-1.1.0-portable.exe` | A single file that runs from anywhere.                                        |
+| `Hexed-1.1.0.zip`          | The same app in a folder.                                                     |
 
-1. Close Deadlock and Steam.
-2. Open Hexed and click **Set up everything**. It finds the game, adds `-condebug` to the launch options, installs a small shop mod and puts the builds in your account. You can choose the game folder yourself.
-3. Play. The builds of each match show up by themselves in the shop.
+Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds the game by itself, puts the builds in your account and adds a small shop mod. Then play as usual.
 
-Windows may warn that the app has no known publisher, because the files are not signed.
+> [!NOTE]
+> The files are not signed, so Windows SmartScreen may stop the first launch. Click **More info**, then **Run anyway**.
 
-Without the mod everything else works, and the match build goes to the clipboard: in the shop, edit a build, paste and save.
+> [!IMPORTANT]
+> Version 1.1 is young. It was tested with a simulated game and copies of the game files, and not yet in live matches. Hexed saves a backup of each game file before it writes, and Settings, Backups puts it back.
 
-### Updates
+### Keys
 
-The installed app looks for a new version when it opens and downloads it in the background, never during a match. A button then offers to restart. The portable and zip copies open the download page. You can turn this off in Settings, App.
+|                                              |                                               |
+| -------------------------------------------- | --------------------------------------------- |
+| <kbd>Ctrl</kbd> <kbd>K</kbd>                 | Find a hero or an item                        |
+| <kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>6</kbd> | Match, Lobby, Planner, Heroes, Items, Profile |
+| <kbd>Ctrl</kbd> <kbd>,</kbd>                 | Settings                                      |
 
-## What it touches
+## Questions
 
-- It reads `console.log`, which the game writes. It does not read or change the memory of the game, and does not press keys for you.
-- Before each write to a Steam or game file it makes a backup, which you can restore in Settings, Backups.
-- It asks deadlock-api for statistics. For your profile it sends the ID of your Steam account. For the lobby it sends the IDs of the players in your match or party, to read their names, pictures and ranks. Nothing else about you.
-- It only changes builds with its own name and marker. Yours stay as they are.
-- The mod takes a file name that no other mod uses. Valve does not support mods, so use it at your own risk.
+<details>
+<summary><b>Can I get banned?</b></summary>
 
-## Develop
+Hexed does not read or change the memory of the game, inject code or press keys. It reads `console.log`, which the game writes, and the builds file in your Steam folder. The shop mod is a normal add-on file, like a skin. Valve does not officially support mods and nobody can promise you what they will do, so the choice is yours. Hexed also works without the mod.
+</details>
 
-Node.js 22.15 or later.
+<details>
+<summary><b>What do I lose without the mod?</b></summary>
+
+Only the last step. The base builds still go in by themselves. The build of the match goes to your clipboard: in the shop, edit a build, paste and save.
+</details>
+
+<details>
+<summary><b>Will it touch my own builds?</b></summary>
+
+No. It only changes builds that it made. To take those out, go to Settings, Builds, Remove the Hexed builds.
+</details>
+
+<details>
+<summary><b>I already use other mods</b></summary>
+
+Hexed looks at the mods in the game folder and takes a file name that is free. Settings, Game and mods lists what it found.
+</details>
+
+<details>
+<summary><b>What does it send, and to whom?</b></summary>
+
+It asks [deadlock-api](https://deadlock-api.com) for statistics. Your profile needs the ID of your Steam account, and the lobby needs the IDs of the players in it, to get names, pictures and ranks. It asks GitHub for new versions. There is no account and no tracking.
+</details>
+
+<details>
+<summary><b>Why is my build different from yesterday?</b></summary>
+
+The base follows what good players do, and that moves, mostly after a patch. It changes once a day and never during a match.
+</details>
+
+<details>
+<summary><b>Can I use it with a lower rank?</b></summary>
+
+Yes. Settings, Builds has every rank, from All ranks to Eternus. Lower ranks have more matches, and higher ones are closer to how the best play.
+</details>
+
+## When something goes wrong
+
+| What you see                       | What to do                                                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Deadlock was not found             | Settings, Game and mods. Choose the folder that has `game` inside, usually `Steam\steamapps\common\Deadlock`.        |
+| Builds do not show up in the game  | The game only reads them when it opens. Close Deadlock, give Hexed a minute to write them, then open the game again. |
+| No build for the match             | Open the shop once, because the build goes in there. Without the mod, paste it from the clipboard.                   |
+| The window flickers or stays black | Settings, App, turn off Hardware acceleration.                                                                       |
+| You want the old game files back   | Settings, Backups, Restore.                                                                                          |
+
+Still stuck? [Open an issue](https://github.com/1kookieh/hexed/issues/new/choose) and say what you saw.
+
+## Build it yourself
+
+You need Node.js 22.15 or later.
 
 ```bash
+git clone https://github.com/1kookieh/hexed.git
+cd hexed
 npm install
 npm run dev:ui   # the screens, with sample data
-npm run dev      # the whole app, on a test copy of Steam in the temporary folder
+npm run dev      # the whole app, on a test copy of Steam
 npm run check    # types, lint and tests
-npm run dist     # installer, portable and zip in release/
+npm run dist     # installer, portable and zip, in release/
 ```
 
-[Architecture](docs/ARCHITECTURE.md), [how a build is calculated](docs/CALCULATION.md), [the mod](docs/MOD.md).
+```text
+src/core/       how builds are made and written, with no network or disk
+src/data/       deadlock-api, its limits and the cache
+src/game/       Steam, the game log and the shop mod package
+src/main/       the Electron process that runs it all
+src/renderer/   the screens, in React
+mod/            the shop mod
+```
 
-To publish a version: change `version` in `package.json`, push a tag such as `v1.1.1`, wait for the draft release, then publish it. Installed copies find it in a few hours.
+More in [architecture](docs/ARCHITECTURE.md), [the mod](docs/MOD.md) and [how builds get into the game](docs/IMPORT.md). Fixes and ideas are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Credits and license
+## Thanks
 
-Statistics and images come from [deadlock-api](https://deadlock-api.com), a community project. Code under [GPL-3.0-only](LICENSE); other parts in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [deadlock-api](https://deadlock-api.com) for the match data and images, and to [deadlock-build-sync](https://github.com/sxndmxn/deadlock-build-sync) and [Deadlock Stats](https://github.com/PharellJay/deadlock-stats), which worked out parts of this first. Details in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Hexed is made by a fan. It is not affiliated with or endorsed by Valve. Deadlock and its art belong to Valve Corporation.
+Hexed is a fan project under [GPL-3.0](LICENSE). It is not made or endorsed by Valve. Deadlock, Steam and the hero art belong to Valve Corporation.

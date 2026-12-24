@@ -44,7 +44,7 @@ Every screen and option has one emblem, on a grid of 48. All of them follow the 
 - **Settings parts:** a spell book for Builds, an eye for Look, a shield for Backups.
 - **Signs:** check, back, down, up, table and close are single lines on a grid of 24.
 - **Logo:** the same mask and outline as before, now cut in facets lit from the left, with eyes that glow on a brighter red (`resources/icon.svg`). The hat is added only in the Christmas theme. Not tested in the game.
-- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/banner.svg`. Not tested in the game.
+- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.jpg`. Not tested in the game.
 
 The icons were drawn in code. Not tested in the game.
 
