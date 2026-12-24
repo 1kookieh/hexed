@@ -93,6 +93,8 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M6 | The game loads only the `pakNN_dir.vpk` files right in `citadel/addons`. Subfolders and other names are not loaded, which is how mod managers turn a mod off | deadlock-stats (M1), the app's reading of the folder (`src/game/mod.ts`), 2026-12-24 | to confirm in game |
 | M7 | The shop page `panorama/layout/citadel_shop_mods_build.vxml_c` sits in `pak01_dir.vpk`. Two loaded packages that replace it cannot both work | the app's check of the local `pak01_dir.vpk` (`GAME_LAYOUT` in `src/core/modPackage.ts`), 2026-12-24. The reason for the conflict is an inference | to confirm in game |
 | M8 | `gameinfo.gi` without a `Mod` or `Write` key uses the first `Game` path for it. With an addons folder first, Deadlock stops at the start with "Unable to read default keybinding configuration (user_keys_default)". The file of Valve has neither key since the update of 2026-09-29 | rules 3 and 4 in the comment of `gameinfo.gi`; Slush97/grimoire, pull request 415 (a report from a player, and the fix); deadlock-mod-manager and the community guides add the four lines | confirmed in the sources; not tested in the game |
+| M9 | The page of the shop that Hexed replaces has the same checksum in the game of 2026-12-24 (server version 6956) | real game files, read only | confirmed, 2026-12-24 |
+| M10 | At the start the game reads `cached_hero_builds.kv3` and writes it back at once. With no change by the player, the file stays the same, byte for byte, also after the game closes | real game opened to its title screen, 2026-12-24 | confirmed for that case |
 
 ## Updates
 | ID | Fact | Source | Status |
