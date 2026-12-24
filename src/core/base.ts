@@ -180,7 +180,7 @@ function rankItems(data: HeroData, style: StyleKey): { item: Item; entry: BuildI
 }
 
 /** Splits the author's categories into the path and the situational items. */
-function classify(items: HeroData["items"], build: PublishedBuild): { main: BuildItem[]; situational: BuildItem[] } {
+export function classify(items: HeroData["items"], build: PublishedBuild): { main: BuildItem[]; situational: BuildItem[] } {
   const main: BuildItem[] = [];
   const situational: BuildItem[] = [];
   const seen = new Set<number>();
