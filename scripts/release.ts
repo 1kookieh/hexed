@@ -7,7 +7,7 @@
  * from the draft that is already there.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,6 +81,9 @@ function point(version: string): boolean {
 }
 
 async function release(key: string): Promise<void> {
+  // Before the first push: a tag that is out never moves.
+  if (!existsSync(key)) throw new Error("There is no key in that place");
+  if (!process.stdin.isTTY) throw new Error("Run this in a terminal: the passphrase is typed by hand");
   const { version } = JSON.parse(readFileSync(join(PROJECT, "package.json"), "utf8")) as { version: string };
   const tag = `v${version}`;
   const notes = notesOf(version);
@@ -103,6 +106,9 @@ async function release(key: string): Promise<void> {
   const folder = mkdtempSync(join(tmpdir(), "hexed-release-"));
   const wanted = ["*.exe", "*.zip", "latest.yml"].flatMap((pattern) => ["--pattern", pattern]);
   gh("release", "download", tag, "--dir", folder, ...wanted);
+  console.log(
+    `The files are in ${folder}\nOpen the zip version from there and look at it before you type the passphrase.`,
+  );
   // It checks who built the files before it asks for the passphrase.
   show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
   gh("release", "upload", tag, join(folder, PROOF_FILE), "--clobber");

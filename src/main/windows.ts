@@ -144,7 +144,10 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   };
   opening?.on("closed", () => {
     if (!opening || quitting) return;
-    skip();
+    opening = null; // Already gone, so nothing may close it again.
+    hasSkipped = true;
+    isWanted = true;
+    swap();
   });
   main.once("ready-to-show", () => {
     isReady = true;

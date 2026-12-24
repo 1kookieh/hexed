@@ -132,6 +132,10 @@
 .past-steps .items {
   gap: 7px;
 }
+/* Too small for a word. The tip of the item says where the imbue goes. */
+.past-steps .item-imbue {
+  display: none;
+}
 .past-steps .items.small .item {
   --size: clamp(44px, 4.6vw, 64px);
   height: var(--size);
