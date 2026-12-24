@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { BADGE_ORACLE, DAILY_SPREAD_MIN, KEEP_STYLE_MS, MAX_STYLES, SAVE_AGAIN_MS } from "../core/config.ts";
 import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
+import { LANGUAGE_CODES } from "../core/text.ts";
 import type { Delivery } from "../core/matchState.ts";
 import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema, withOthers } from "../core/saved.ts";
 import { allOf, isTwin } from "../core/style.ts";
@@ -91,6 +92,8 @@ const settingsSchema = z.strictObject({
   /** Bases that the last installation left in the file. */
   installedCount: z.number().int().nonnegative(),
   installedAt: z.number().nullable(),
+  /** Language of the builds in the game. Null in versions up to 1.7, which left match builds in the old one. */
+  installedLanguage: z.enum(LANGUAGE_CODES).nullable(),
   /** Times in a row that every installed base disappeared. */
   cloudStrikes: z.number().int().nonnegative(),
   /** Style that the match build starts from, by hero. Without one, it is the main base. */
@@ -129,6 +132,7 @@ const defaultSettings: Settings = {
   dailyDelay: null,
   installedCount: 0,
   installedAt: null,
+  installedLanguage: null,
   cloudStrikes: 0,
   styles: {},
   apiKey: null,

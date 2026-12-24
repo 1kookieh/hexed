@@ -82,6 +82,22 @@ export function readMarker(description: string | undefined): Marker | null {
   return base ? { kind: "base", style } : { kind: "match", style, matchId };
 }
 
+/** ID inside every build code of Hexed. The game refuses 0, and gives the build a local ID when it saves. */
+export const CODE_ID = 1;
+
+/**
+ * The marker of a build that Hexed made. The game writes that a build pasted from a code comes from build CODE_ID, and
+ * can lose the description with the marker. The name still tells what it is, and a match filled it.
+ */
+export function markerOf({ name, description, originId }: HeroBuild): Marker | null {
+  if (originId !== CODE_ID) return readMarker(description);
+  // The names of versions up to 1.5 had no style.
+  const found = / Match(?: ([A-Z][a-z]+))? \| Hexed$/.exec(name);
+  if (!found) return null;
+  const style = STYLE_KEYS.find((key) => key === found[1]?.toLowerCase()) ?? "other";
+  return { kind: "match", style, matchId: "pasted" };
+}
+
 /** Cuts text to a byte limit without breaking a character. */
 export function cut(text: string, maxBytes: number): string {
   let bytes = 0;

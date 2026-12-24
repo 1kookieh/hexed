@@ -334,6 +334,48 @@ test("a hero with two styles keeps a base and a match build of each style, and f
   expect(await installBases(target, both, { now: 2 })).toMatchObject({ status: "unchanged" });
 });
 
+test("a match build that the game changed is still ours: no copy stays, and the new language replaces it", async () => {
+  const pasted = (id: number, name: string, item: number, more: Partial<HeroBuild> = {}): HeroBuild => {
+    return { ...base(1, item), id, authorId: ACCOUNT, name, originId: 1, description: "", updatedAt: id, ...more };
+  };
+  const seeds = [styled(1, "gun", 100), styled(1, "gun", 100, "none")];
+  const old = { ...styled(1, "gun", 100, "none"), id: 5, authorId: ACCOUNT, name: "Herói 1 Match Gun | Hexed" };
+  const users = { ...pasted(7, "Hero 1 Match Gun | Hexed", 1), originId: 700 };
+  // The mod filled build 6, and the one of the old language stayed empty.
+  await writeFile(target.file, encodeKv3(cache([old, pasted(6, "Hero 1 Match Gun | Hexed", 300), users].map(blob))));
+  expect(await installBases(target, seeds, { now: 1 })).toMatchObject({ created: 1, updated: 0, removed: 1 });
+  expect((await installed()).map(({ id }) => id)).toEqual([6, 7, 1]);
+  // A build of a match stays until the language changes, and keeps its ID, so that it stays selected.
+  expect(await installBases(target, seeds, { now: 2 })).toMatchObject({ status: "unchanged" });
+  const other = seeds.map((build) => ({ ...build, name: build.name.replace("Hero", "Held") }));
+  expect(await installBases(target, other, { now: 3 })).toMatchObject({ created: 0, updated: 2, removed: 0 });
+  expect((await installed()).map(({ id, name }) => [id, name])).toEqual([
+    [6, "Held 1 Match Gun | Hexed"],
+    [7, "Hero 1 Match Gun | Hexed"],
+    [1, "Held 1 Base | Hexed"],
+  ]);
+  // A hero with the same name in both languages.
+  await writeFile(target.file, encodeKv3(cache([blob(pasted(6, "Hero 1 Match Gun | Hexed", 300))])));
+  await installBases(target, seeds, { now: 4 });
+  expect(await installBases(target, seeds, { now: 5, renew: true })).toMatchObject({ created: 0, updated: 1 });
+  await removeBuilds(target);
+  expect(await installed()).toEqual([]);
+});
+
+test("a build that the player chose stays selected, whoever made it", async () => {
+  await installBases(target, [base(1), base(2)], {
+    now: 1,
+    keepSelected: new Map([
+      [1, "hero_one"],
+      [2, "hero_two"],
+    ]),
+  });
+  expect((await section("LastUsedBuilds")).value).toEqual([
+    ["hero_one", { tag: 11, value: 3 }],
+    ["hero_two", { tag: 11, value: 5 }],
+  ]);
+});
+
 test("a style the hero no longer has takes its base and its match build, and nothing else", async () => {
   await installBases(target, [styled(1, "gun", 100), styled(1, "gun", 100, "none")], { now: 1 });
   const result = await installBases(target, [styled(1, "spirit", 200)], { now: 2 });

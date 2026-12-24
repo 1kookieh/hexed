@@ -90,10 +90,14 @@ export function installBases(
     keepSelected?: Selection;
     /** Heroes whose data is still arriving: a style that is missing for them is only late, and stays. */
     incomplete?: ReadonlySet<number>;
+    /** The builds in the game are in another language. */
+    renew?: boolean;
   },
 ): Promise<InstallResult> {
-  const { now, keepSelected, incomplete } = options;
-  return apply(target, (document) => planInstall(document, target.accountId, bases, now, keepSelected, incomplete));
+  const { now, keepSelected, incomplete, renew } = options;
+  return apply(target, (document) =>
+    planInstall(document, target.accountId, bases, now, keepSelected, incomplete, renew),
+  );
 }
 
 /** What Hexed has in "My Builds", or null when the game has never saved a build. */

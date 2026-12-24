@@ -37,7 +37,7 @@ import {
 } from "../core/config.ts";
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
-import { baseHeroBuild, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
+import { baseHeroBuild, CODE_ID, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
 import { allOf, basesOf, chosenBase } from "../core/style.ts";
 import type { Assets, BaseBuild, BaseResult, Item, MatchBuild, Meta, Roster, StyleKey } from "../core/types.ts";
 import type { BaseRequest } from "../data/bases.ts";
@@ -50,7 +50,7 @@ import { createLogTail, type LogTail } from "../game/logTail.ts";
 import { buildCacheFile, consoleLogFile, type Installation, type Processes } from "../game/steam.ts";
 import type { ClipboardLease } from "./clipboard.ts";
 import { type BasesFile, type History, type MatchRecord, mergeBases, type SettingsStore } from "./store.ts";
-import { t as say } from "../core/text.ts";
+import { spoken, t as say } from "../core/text.ts";
 
 /** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
 export type InstallStatus = "off" | "pending" | "waiting-game" | "installed" | "missing-file" | "conflict" | "failed";
@@ -325,7 +325,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   async function copyBuild(build: HeroBuild): Promise<void> {
     if (clipboard.active) throw new Error(say("The game is taking the build right now"));
-    await clipboard.copy(encodeBuildCode({ ...build, id: 1, updatedAt: Math.floor(now() / 1000) }));
+    await clipboard.copy(encodeBuildCode({ ...build, id: CODE_ID, updatedAt: Math.floor(now() / 1000) }));
   }
 
   async function readLog(t: number): Promise<void> {
@@ -393,9 +393,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     return others.length > 0 ? { ...build, others } : build;
   }
 
-  /** The game refuses the ID 0. It gives the build its own local ID when it saves. */
   const codeOf = (build: MatchBuild, list: Assets): string =>
-    encodeBuildCode({ ...matchHeroBuild(build, list), id: 1, updatedAt: Math.floor(builtAt / 1000) });
+    encodeBuildCode({ ...matchHeroBuild(build, list), id: CODE_ID, updatedAt: Math.floor(builtAt / 1000) });
 
   // ---- bases
 
@@ -518,7 +517,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   async function install(place: Installation, list: Assets, current: BasesFile): Promise<void> {
     const target = targetOf(place);
-    const { installedCount, cloudStrikes, keepSelected } = settings.value;
+    const { installedCount, installedLanguage, cloudStrikes, keepSelected } = settings.value;
+    const { code: language } = spoken(); // The one of the texts below, which can change during the write.
     const present = (await installedKeys(target))?.filter((key) => key.startsWith("base:")).length ?? null;
     // The account changed meanwhile: what this file says does not count for the new one.
     const moved = (): boolean => installation !== place && (installDue = true);
@@ -539,6 +539,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       now: Math.floor(now() / 1000),
       incomplete: new Set(current.todo),
       ...(keepSelected ? { keepSelected: playable } : {}),
+      renew: installedLanguage !== language,
     });
     if (moved()) return;
     if (result.status === "deferred") return setInstall("waiting-game", true);
@@ -549,6 +550,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     await settings.update({
       installedCount: Object.keys(result.ids).length,
       installedAt: now(),
+      installedLanguage: language,
       cloudStrikes: strikes,
     });
     if (lost)

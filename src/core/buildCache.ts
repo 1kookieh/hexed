@@ -2,7 +2,7 @@
 import { MAX_LOCAL_ID } from "./config.ts";
 import { decodeHeroBuild, encodeHeroBuild, type HeroBuild, unwrapBuild, wrapBuild } from "./heroBuild.ts";
 import { type Kv3Document, type Kv3Value, TAG } from "./kv3.ts";
-import { EMPTY_MATCH, NAME_SUFFIX, readMarker } from "./present.ts";
+import { CODE_ID, EMPTY_MATCH, markerOf, NAME_SUFFIX } from "./present.ts";
 
 const UNPUBLISHED = "Unpublished";
 const LAST_USED = "LastUsedBuilds";
@@ -19,7 +19,7 @@ export interface CachePlan {
   selection: boolean;
 }
 
-/** Heroes whose base should stay selected: hero ID -> class name, the key that the game uses. */
+/** Heroes that start on their base while they have no build selected: hero ID -> class name, the key of the game. */
 export type Selection = ReadonlyMap<number, string>;
 
 function section(document: Kv3Document, name: string): Kv3Value {
@@ -39,13 +39,14 @@ function readBuild(value: Kv3Value): HeroBuild | null {
 }
 
 /**
- * Build made by Hexed for this account. A copy made in the game ("originId"), a renamed build
- * and a published one belong to the user, even with the marker still in the description.
+ * Build made by Hexed for this account, also when the mod pasted it. A copy made in the game (another "originId"), a
+ * renamed build and a published one belong to the user, even with the marker still in the description.
  */
 function ownBuild(value: Kv3Value, accountId: number): HeroBuild | null {
   const build = readBuild(value);
-  if (!build || build.authorId !== accountId || build.publishedAt || build.originId) return null;
-  return build.name.endsWith(NAME_SUFFIX) && readMarker(build.description) ? build : null;
+  if (!build || build.authorId !== accountId || build.publishedAt) return null;
+  if (build.originId && build.originId !== CODE_ID) return null;
+  return build.name.endsWith(NAME_SUFFIX) && markerOf(build) ? build : null;
 }
 
 /** IDs in use anywhere in the file, including selections of builds that no longer exist. */
@@ -101,14 +102,14 @@ function select(document: Kv3Document, ids: ReadonlyMap<string, number>): Kv3Val
 
 /** The fixed builds of a hero: one base and one match build per style. */
 function keyOf(build: HeroBuild): string {
-  const marker = readMarker(build.description);
+  const marker = markerOf(build);
   return `${marker?.kind}:${build.heroId}:${marker?.style}`;
 }
 
 /**
  * Installs or updates the given builds. A hero that is not given stays as it is, and one that is given loses the
- * builds of a style that it no longer has. A match build is only created: after that, nothing but a match changes it.
- * The first base given for a hero is the main one.
+ * builds of a style that it no longer has. A match build is only created: after that, nothing but a match changes it,
+ * unless it is in another language ("renew", or another name). The first base given for a hero is the main one.
  */
 export function planInstall(
   document: Kv3Document,
@@ -117,6 +118,7 @@ export function planInstall(
   now: number,
   keepSelected: Selection = new Map(),
   incomplete: ReadonlySet<number> = new Set(),
+  renew = false,
 ): CachePlan {
   const wanted = new Map(builds.map((build) => [keyOf(build), build]));
   /** Main base of each hero. */
@@ -136,21 +138,19 @@ export function planInstall(
   const newest = new Map<string, HeroBuild>();
   // A build filled by a match wins over an empty one, whatever date the game gave it.
   const age = (build: HeroBuild): number =>
-    (readMarker(build.description)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) + (build.updatedAt ?? 0);
+    (markerOf(build)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) + (build.updatedAt ?? 0);
   for (const { own } of installed) {
     const other = own && newest.get(keyOf(own));
     if (own?.id && (!other || age(own) > age(other))) newest.set(keyOf(own), own);
   }
-  // The game may sign a pasted match in another way. It is not ours to change, but the hero already has its match build.
+  // A match build signed in a way that is not known. It is not ours to change, but the hero already has its match build.
   const taken = new Set<string>();
   for (const { entry, own } of installed) {
     const build = own ? null : readBuild(entry);
-    if (build?.name.endsWith(NAME_SUFFIX) && readMarker(build.description)?.kind === "match") {
-      taken.add(keyOf(build));
-    }
+    if (build?.name.endsWith(NAME_SUFFIX) && markerOf(build)?.kind === "match") taken.add(keyOf(build));
   }
   const note = (build: HeroBuild, id: number): void => {
-    if (readMarker(build.description)?.kind === "base") plan.ids.set(keyOf(build).slice("base:".length), id);
+    if (markerOf(build)?.kind === "base") plan.ids.set(keyOf(build).slice("base:".length), id);
   };
 
   const list: Kv3Value[] = [];
@@ -160,7 +160,7 @@ export function planInstall(
       continue;
     }
     const build = wanted.get(keyOf(own));
-    const style = readMarker(own.description)?.style;
+    const style = markerOf(own)?.style;
     const isOldStyle =
       main.has(own.heroId) && !wanted.has(`base:${own.heroId}:${style}`) && !incomplete.has(own.heroId);
     if (newest.get(keyOf(own)) !== own || isOldStyle) {
@@ -169,8 +169,8 @@ export function planInstall(
       continue;
     }
     note(own, own.id);
-    const isMatch = readMarker(own.description)?.kind === "match";
-    if (!build || isMatch || sameContent(own, { ...build, id: own.id, authorId: accountId, version: 1 })) {
+    const stays = markerOf(own)?.kind === "match" && !renew && own.name === build?.name;
+    if (!build || stays || sameContent(own, { ...build, id: own.id, authorId: accountId, version: 1 })) {
       list.push(entry);
     } else {
       list.push(encode(build, own.id));
@@ -205,11 +205,10 @@ export function planInstall(
       selected.set(className, (twin === old ? mainId(old.heroId) : twin?.id) ?? 0);
     }
   }
-  const bases = new Set(plan.ids.values());
   for (const [heroId, className] of keepSelected) {
     const id = mainId(heroId);
-    // The user may prefer the other style: any base of ours is a good selection.
-    if (id !== undefined && !bases.has(last.get(className) ?? 0)) selected.set(className, id);
+    // Whatever the player chose stays, ours or not.
+    if (id !== undefined && !last.get(className) && !selected.get(className)) selected.set(className, id);
   }
   if (selected.size > 0) changes.set(LAST_USED, select(document, selected));
   plan.selection = selected.size > 0;
@@ -243,7 +242,7 @@ export function ownKeys(document: Kv3Document, accountId: number): string[] {
   return (section(document, UNPUBLISHED).value as Kv3Value[]).flatMap((entry) => {
     const own = ownBuild(entry, accountId);
     if (!own) return [];
-    const { matchId = EMPTY_MATCH } = readMarker(own.description) ?? {};
+    const { matchId = EMPTY_MATCH } = markerOf(own) ?? {};
     return [matchId === EMPTY_MATCH ? keyOf(own) : `${keyOf(own)}:${matchId}`];
   });
 }

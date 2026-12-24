@@ -1021,6 +1021,7 @@ test("a theme change starts no installation, and keeping the selected builds doe
   await orchestrator.enableInstall();
   await rounds(40);
   expect(await names()).toHaveLength(18);
+  expect(settings.value.installedLanguage).toBe("en");
   const installedAt = settings.value.installedAt;
   expect(installedAt).toBeTypeOf("number");
   await settings.update({ theme: "classic" });
