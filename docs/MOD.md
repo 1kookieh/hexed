@@ -34,11 +34,11 @@ Part of "Set up everything", with the game closed. Not tested in the game with o
 2. If another loaded mod changes the same shop page, stop and name its file. The game can only use one of them.
 3. If the shop page of the game is not the one the mod was made from, stop with a message to update Hexed. Nothing is installed.
 4. Write the VPK to the first free number, from `pak99` down to `pak01`. A number used by any mod, also a turned-off one, is not free. If the mod is already there, its name stays.
-5. Add only the line `Game citadel/addons` to `SearchPaths` of `gameinfo.gi` if it is missing. The app records that the line came from it.
+5. Add the line `Game citadel/addons` to `SearchPaths` of `gameinfo.gi` if it is missing, and the paths `Mod` and `Write` (`citadel` and `core`) for each of the two keys that the file does not have. Without them the game takes the addons folder as its own and does not start (`FACTS.md`, M8). Every line that Hexed adds ends with `// Hexed`, and the app records that they came from it. Version 1.1.0 and older wrote the addons line without that mark, so it stays in the file after a removal. It does no harm.
 
 The VPK is written to a temporary file, read back and compared, and then renamed. Settings lists every package (`listMods`): file, what it changes (Interface, Sounds, Effects, Looks, Map, Game text and values, Other files), and the state: ours, on, off or in conflict.
 
-On each start, the app puts back the line if a game update removed it. If the shop page has changed, it removes its own VPK and shows a notice. Removing deletes only Hexed's VPKs. It undoes the line only if Hexed added it and no other package file is left in `citadel/addons`.
+On each start, the app puts back the lines if a game update removed them, and adds the `Mod` and `Write` paths to a file that has only the addons line. If the shop page has changed, it removes its own VPK and shows a notice. Removing deletes only Hexed's VPKs, also a copy that a mod manager turned off or moved to a subfolder. Installing leaves one copy. It undoes its lines only if Hexed added them, no other package file is left in `citadel/addons`, and no other program has an addons line there.
 
 The folder of the game can be chosen by the player (see `INTERFACE.md`). The path comes only from the Windows dialog.
 

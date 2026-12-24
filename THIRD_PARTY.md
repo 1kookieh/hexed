@@ -10,6 +10,8 @@ Hexed is licensed under GPL-3.0-only (see `LICENSE`). It is a derivative of GPL-
 | [deadlock-api](https://deadlock-api.com)                                                                                                                                 | public API                      | all statistics, names and images                                                                                                                                                                                                                  |
 | [Outfit](https://fonts.google.com/specimen/Outfit) and [Big Shoulders Display](https://fonts.google.com/specimen/Big+Shoulders+Display) (through `@fontsource-variable`) | SIL Open Font License 1.1       | interface fonts, bundled in the app. License texts: `node_modules/@fontsource-variable/outfit/LICENSE` and `node_modules/@fontsource-variable/big-shoulders-display/LICENSE`; the installers also ship them as `licenses/` next to the executable |
 
+The need for the `Mod` and `Write` paths in `gameinfo.gi`, and the packages that write the root folder as an empty text, were learned from [Grimoire](https://github.com/Slush97/grimoire) (MIT). The copies that stay behind when a mod is turned off were learned from [Deadlock Mod Manager](https://github.com/deadlock-mod-manager/deadlock-mod-manager) (GPL-3.0). No code was copied.
+
 ## Notice for the MIT code
 
 The MIT license requires the copyright and permission notice to be kept in all copies or substantial portions of the Software. The notice for deadlock-build-sync, as published in its repository, is:

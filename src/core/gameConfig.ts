@@ -1,4 +1,4 @@
-/** The two one-line changes in Steam and game settings. Every other byte stays the same. */
+/** The two small changes in Steam and game settings. Every other byte stays the same. */
 import { escapeVdf, findVdf, parseVdf, type VdfNode } from "./vdf.ts";
 
 const FLAG = "-condebug";
@@ -44,24 +44,55 @@ function searchPaths(text: string): VdfNode {
   return block;
 }
 
+const MARK = "// Hexed";
+/**
+ * Without a "Mod" and a "Write" key the game takes the first "Game" folder for both. That would be the addons folder,
+ * and then Deadlock does not start: "Unable to read default keybinding configuration". Valve's own file has neither.
+ */
+const BASE_KEYS = ["Mod", "Write"] as const;
+const BASE_FOLDERS = ["citadel", "core"] as const;
+
 const isAddons = ({ key, value }: VdfNode): boolean => key.toLowerCase() === "game" && value?.toLowerCase() === ADDONS;
+const missingKeys = (paths: readonly VdfNode[]): readonly string[] =>
+  BASE_KEYS.filter((name) => !paths.some(({ key }) => key.toLowerCase().split("+").includes(name.toLowerCase())));
 
-export const hasAddons = (text: string): boolean => (searchPaths(text).children ?? []).some(isAddons);
+/** The game loads the addons folder, and starts with it. */
+export function hasAddons(text: string): boolean {
+  const paths = searchPaths(text).children ?? [];
+  return paths.some(isAddons) && missingKeys(paths).length === 0;
+}
 
-/** Adds the line that makes the game load the addons folder, before the game's own paths. */
+/** Adds the lines that make the game load the addons folder, before the game's own paths. */
 export function addAddons(text: string): string {
   if (hasAddons(text)) return text;
-  const first = searchPaths(text).children?.find(({ key }) => !/^game_/i.test(key));
+  const paths = searchPaths(text).children ?? [];
+  const first = paths.find(({ key }) => !/^game_/i.test(key));
   if (!first) throw new Error("gameinfo.gi has no game paths. Verify the game files in Steam.");
   const at = lineStart(text, first.start);
   const indent = /^\s*/.exec(text.slice(at))?.[0] ?? "";
-  return insert(text, at, `${indent}Game\t\t\t\t${ADDONS}${newlineOf(text)}`);
+  const lines = [
+    ...(paths.some(isAddons) ? [] : [["Game", ADDONS]]),
+    ...missingKeys(paths).flatMap((key) => BASE_FOLDERS.map((folder) => [key, folder])),
+  ];
+  const added = lines.map(([key, folder]) => `${indent}${key}\t\t\t\t${folder} ${MARK}${newlineOf(text)}`);
+  return insert(text, at, added.join(""));
 }
 
-/** Undoes addAddons. */
+/** Undoes addAddons. A line of another program stays, and then the game still needs the ones beside it. */
 export function removeAddons(text: string): string {
-  const line = searchPaths(text).children?.find(isAddons);
-  if (!line) return text;
-  const end = text.indexOf("\n", line.end);
-  return text.slice(0, lineStart(text, line.start)) + text.slice(end < 0 ? text.length : end + 1);
+  const paths = searchPaths(text).children ?? [];
+  const lineOf = ({ start, end }: VdfNode): [number, number] => {
+    const next = text.indexOf("\n", end);
+    return [lineStart(text, start), next < 0 ? text.length : next + 1];
+  };
+  const isOurs = (path: VdfNode): boolean =>
+    text
+      .slice(...lineOf(path))
+      .trimEnd()
+      .endsWith(MARK);
+  if (paths.some((path) => isAddons(path) && !isOurs(path))) return text;
+  return paths.filter(isOurs).reduceRight((rest, path) => {
+    const [start, end] = lineOf(path);
+    return rest.slice(0, start) + rest.slice(end);
+  }, text);
 }

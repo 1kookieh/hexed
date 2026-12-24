@@ -20,13 +20,34 @@ test("adds -condebug and keeps the other options and every other byte", () => {
 
 const gameinfo = `"GameInfo"\r\n{\r\n\tnomodels 1 // comment { "\r\n\tFileSystem\r\n\t{\r\n\t\tSearchPaths\r\n\t\t{\r\n\t\t\t// Game citadel/addons\r\n\t\t\tGame_LowViolence\tcitadel_lv [$WIN32]\r\n\r\n\t\t\tGame\t\t\t\tcitadel\r\n\t\t\tGame\t\t\t\tcore\r\n\t\t}\r\n\t}\r\n}\r\n`;
 
-test("adds the addons line before the game's paths and removes only that line", () => {
+const ours = (key: string, folder: string): string => `\t\t\t${key}\t\t\t\t${folder} // Hexed\r\n`;
+const base = ours("Mod", "citadel") + ours("Mod", "core") + ours("Write", "citadel") + ours("Write", "core");
+const before = (added: string, text = gameinfo): string => text.replace("\t\t\tGame\t\t\t\tcitadel\r\n", `${added}$&`);
+
+test("adds the addons folder with the Mod and Write paths that the game needs to start, and undoes it", () => {
   expect(hasAddons(gameinfo)).toBe(false);
   const added = addAddons(gameinfo);
-  expect(added).toBe(gameinfo.replace("\t\t\tGame\t\t\t\tcitadel\r\n", "\t\t\tGame\t\t\t\tcitadel/addons\r\n$&"));
+  expect(added).toBe(before(ours("Game", "citadel/addons") + base));
+  expect(hasAddons(added)).toBe(true);
   expect(addAddons(added)).toBe(added);
   expect(removeAddons(added)).toBe(gameinfo);
   expect(() => addAddons('"GameInfo" { }')).toThrow("SearchPaths");
+});
+
+test("repairs an addons line that has no Mod and Write paths, and leaves the line of another program", () => {
+  const foreign = before("\t\t\tGame\t\t\t\tcitadel/addons\r\n");
+  expect(hasAddons(foreign)).toBe(false);
+  const repaired = addAddons(foreign);
+  expect(hasAddons(repaired)).toBe(true);
+  expect(repaired.match(/Game\t+citadel\/addons/g)).toHaveLength(1);
+  expect(removeAddons(repaired)).toBe(repaired);
+});
+
+test("keeps the Mod and Write paths that are already there", () => {
+  const complete = before("\t\t\tGame+Mod\t\tcitadel\r\n\t\t\tWrite\t\t\t\tcitadel\r\n");
+  const added = addAddons(complete);
+  expect(added.match(/\/\/ Hexed/g)).toHaveLength(1);
+  expect(removeAddons(added)).toBe(complete);
 });
 
 test("refuses text that is cut or unbalanced", () => {

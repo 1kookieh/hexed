@@ -1,6 +1,6 @@
 # External facts
 
-Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6, M7, U1, A13, A14, E1, E2, P1 to P5 and S1 were added on 2026-12-24. API facts were checked with real calls and log facts with a copy of the local `console.log`. **Nothing has been tested inside the game.** Statuses: `to confirm`, `confirmed`, `changed`, `not confirmed`.
+Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6 to M8, U1, A13, A14, E1, E2, P1 to P5 and S1 were added on 2026-12-24. API facts were checked with real calls and log facts with a copy of the local `console.log`. **Nothing has been tested inside the game.** Statuses: `to confirm`, `confirmed`, `changed`, `not confirmed`.
 
 ## API
 | ID | Fact | Source | Status |
@@ -92,6 +92,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M5 | Valve has not published rules about mods | divineskins.gg, 2026-10-29 | to confirm |
 | M6 | The game loads only the `pakNN_dir.vpk` files right in `citadel/addons`. Subfolders and other names are not loaded, which is how mod managers turn a mod off | deadlock-stats (M1), the app's reading of the folder (`src/game/mod.ts`), 2026-12-24 | to confirm in game |
 | M7 | The shop page `panorama/layout/citadel_shop_mods_build.vxml_c` sits in `pak01_dir.vpk`. Two loaded packages that replace it cannot both work | the app's check of the local `pak01_dir.vpk` (`GAME_LAYOUT` in `src/core/modPackage.ts`), 2026-12-24. The reason for the conflict is an inference | to confirm in game |
+| M8 | `gameinfo.gi` without a `Mod` or `Write` key uses the first `Game` path for it. With an addons folder first, Deadlock stops at the start with "Unable to read default keybinding configuration (user_keys_default)". The file of Valve has neither key since the update of 2026-09-29 | rules 3 and 4 in the comment of `gameinfo.gi`; Slush97/grimoire, pull request 415 (a report from a player, and the fix); deadlock-mod-manager and the community guides add the four lines | confirmed in the sources; not tested in the game |
 
 ## Updates
 | ID | Fact | Source | Status |
