@@ -99,9 +99,9 @@ Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/
 
 | File                       |                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| `Hexed-1.1.1-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
-| `Hexed-1.1.1-portable.exe` | A single file that runs from anywhere.                                        |
-| `Hexed-1.1.1.zip`          | The same app in a folder.                                                     |
+| `Hexed-1.1.2-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
+| `Hexed-1.1.2-portable.exe` | A single file that runs from anywhere.                                        |
+| `Hexed-1.1.2.zip`          | The same app in a folder.                                                     |
 
 Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds the game by itself, puts the builds in your account and adds a small shop mod. Then play as usual.
 

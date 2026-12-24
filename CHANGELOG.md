@@ -2,6 +2,13 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## 1.1.2 - 2026-12-24
+
+- The repair of the game file from 1.1.1 now also happens when the shop mod cannot be installed, because the game changed its shop or another mod uses the same page.
+- Removing the shop mod takes back the line that 1.1.0 or older added.
+- A package that you joined from Hexed and other mods is never replaced or deleted.
+- The log no longer has the account number of a player when the statistics service does not answer.
+
 ## 1.1.1 - 2026-12-24
 
 - **Important fix.** On a game file that no mod manager had changed before, the shop mod could stop Deadlock from starting. Hexed now adds the `Mod` and `Write` paths that the game needs, and repairs a file that an older version changed.
