@@ -14,6 +14,8 @@ extraFiles:
     to: LICENSE.txt
   - from: THIRD_PARTY.md
     to: THIRD_PARTY.md
+  - from: .cache/licenses.txt
+    to: licenses/packages.txt
   - from: node_modules/@fontsource-variable/outfit/LICENSE
     to: licenses/Outfit-OFL-1.1.txt
   - from: node_modules/@fontsource-variable/big-shoulders-display/LICENSE

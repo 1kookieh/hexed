@@ -18,7 +18,7 @@
     "format": "prettier --write \"{src,test,scripts,mod}/**/*.{ts,tsx,js,css,html}\" \"*.{js,ts,json,yml}\"",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",
-    "dist": "electron-vite build && electron-builder --win --publish never",
+    "dist": "tsx scripts/licenses.ts && electron-vite build && electron-builder --win --publish never",
     "cli": "tsx src/cli/index.ts",
     "release:key": "tsx scripts/release-key.ts new",
     "release:sign": "tsx scripts/release-key.ts sign",
@@ -32,20 +32,16 @@
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "electron-updater": "^6.8.11",
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2",
-    "zod": "^4.6.7"
+    "vitest": "^5.1.2"
   },
   "license": "GPL-3.0-only",
   "author": "1kookieh",
@@ -55,7 +51,11 @@
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
-    "@fontsource-variable/outfit": "^5.3.1"
+    "@fontsource-variable/outfit": "^5.3.1",
+    "electron-updater": "^6.8.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "tar": "^8.0.2",
