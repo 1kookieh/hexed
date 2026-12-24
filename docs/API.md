@@ -15,7 +15,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/scoreboards/players` | mains of a hero: `hero_id`, `sort_by=matches`, `min_matches` | 6 h |
 | `/v1/analytics/player-performance-curve` | average souls of a hero per minute, with `resolution=0` | 6 h |
 | `/v1/analytics/game-stats` | average match length | 6 h |
-| `/v1/analytics/ability-order-tree` | ability order, with `hero_build_id` | 6 h |
+| `/v1/analytics/ability-order-tree` | ability order, with `hero_build_id`, or `include_item_ids` for the players who bought that item | 6 h |
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
 | `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
 | `/v1/players/steam-search` | players by name or account, for the search at the top. 100 at most, only with 5 matches or more in 30 days when it is a name | 5 min |
@@ -86,7 +86,7 @@ Measured on 2026-12-23 with real calls, badge 81 and up, 27 days, unless noted.
 The cheap form (`hero_id` and `bucket=enemy_hero`) and the old form (`bucket=hero` with `enemy_hero_ids`) gave the same numbers: 122 items compared, 0 differences.
 
 **How the app stays inside the limit.** Not tested in the game: this is API behaviour only.
-- The project publishes the daily bases once a day (`.github/workflows/builds.yml`, `src/data/published.ts`). They come first. Without them, or for another rank, the installation calls the API directly, with the limit of its own network. There is no server and no shared key.
+- The project publishes the daily bases once a day, for the four ranks that the app offers, from Oracle up (`.github/workflows/builds.yml`, `src/data/published.ts`). They come first. Without them, or for another rank, the installation calls the API directly, with the limit of its own network. There is no server and no shared key.
 - The daily run starts up to `DAILY_SPREAD_MIN` minutes later on each computer, so they do not all ask at once.
 - `src/data/budget.ts` books the expected cost of each call before it is sent, then settles it with the real cost. It keeps the spend of the last hour in `budget.json`, in the cache folder. The CLI keeps it in `.cache/budget.json`.
 - A call that was never made costs `UNKNOWN_COST` (500 MB) until its answer tells the real cost.

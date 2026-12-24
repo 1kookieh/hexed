@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { rankRows } from "../src/main/screen.ts";
 import { openSettings, parseSettings } from "../src/main/store.ts";
 
 const held = vi.hoisted(() => ({ failures: 0 }));
@@ -105,4 +106,13 @@ test("the name of the player does not stay in the result of the setup", () => {
     { id: "log", state: "failed", text: "Steam did not close." },
   ];
   expect(parseSettings({ setupSteps: steps }).setupSteps.map(({ text }) => text)).toEqual(["", "Steam did not close."]);
+});
+
+test("the builds start from Oracle or higher, and a lower rank of an older version becomes Oracle", () => {
+  expect([0, 11, 71, 81, 91, 111].map((minBadge) => parseSettings({ minBadge }).minBadge)).toEqual([
+    81, 81, 81, 81, 91, 111,
+  ]);
+  const ranks = [0, 7, 8, 9, 10, 11].map((tier) => ({ tier, name: `Rank ${tier}` }));
+  const rows = rankRows({ ranks, heroes: [], items: [], abilities: [] });
+  expect(rows.map(({ badge }) => badge)).toEqual([81, 91, 101, 111]);
 });

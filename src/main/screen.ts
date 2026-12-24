@@ -2,6 +2,7 @@
 import type { AppState, HeroRow, HistoryRow, MatchView, Notice, SetupStep, UpdateView } from "../core/contract.ts";
 import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
+import { BADGE_ORACLE } from "../core/config.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText } from "../core/present.ts";
 import { basesOf, chosenBase } from "../core/style.ts";
@@ -185,11 +186,11 @@ export interface ScreenContext {
   needsRestart: boolean;
 }
 
-/** Every rank that the builds can start from. The first one, without a name for its players, stands for all. */
+/** Every rank that the builds can start from: Oracle and above. */
 export const rankRows = (assets: Assets): AppState["ranks"] =>
-  assets.ranks.map(({ tier, image }) => {
-    const badge = tier === 0 ? 0 : tier * 10 + 1;
-    return { badge, name: rankText(assets, badge), image: image ?? null };
+  assets.ranks.flatMap(({ tier, image }) => {
+    const badge = tier * 10 + 1;
+    return badge < BADGE_ORACLE ? [] : [{ badge, name: rankText(assets, badge), image: image ?? null }];
   });
 
 export function screenState(core: CoreState, context: ScreenContext): AppState {

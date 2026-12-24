@@ -638,12 +638,12 @@ test("a second style that is only late stays installed, and one that is really g
   await rounds(40);
   expect(await names()).toHaveLength(20);
   // Another rank starts from an empty list, and the hourly limit stops the second style of hero 1.
-  await settings.update({ minBadge: 71 });
+  await settings.update({ minBadge: 91 });
   changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
   orchestrator.settingsChanged();
   orchestrator.updateBases();
   await rounds(40);
-  expect(state.bases).toMatchObject({ minBadge: 71, todo: [1] });
+  expect(state.bases).toMatchObject({ minBadge: 91, todo: [1] });
   expect(await names()).toHaveLength(20);
   changeBases = (results) => results;
   time += 3_600_000;
@@ -928,9 +928,9 @@ test("the bases of the project come first, and the app calculates nothing with t
   expect(first).toBeDefined();
   expect(state.bases?.updatedAt).toBe(published?.at);
   // Another rank is ready at once.
-  await settings.update({ minBadge: 71 });
+  await settings.update({ minBadge: 91 });
   await rounds(3);
-  expect(state.bases?.minBadge).toBe(71);
+  expect(state.bases?.minBadge).toBe(91);
   expect(calls.bases).toBeUndefined();
 });
 
@@ -964,7 +964,7 @@ test("a new rank asks for nothing until the next daily run", async () => {
   await rounds(5);
   expect(calls.bases).toBe(1);
   const before = state.bases?.minBadge;
-  for (const minBadge of [71, 91, 111, 71]) {
+  for (const minBadge of [91, 101, 111, 91]) {
     await settings.update({ minBadge });
     orchestrator.settingsChanged();
     await rounds(3);
@@ -974,7 +974,20 @@ test("a new rank asks for nothing until the next daily run", async () => {
   time += 24 * 3_600_000;
   await rounds(5);
   expect(calls.bases).toBe(2);
-  expect(state.bases?.minBadge).toBe(71);
+  expect(state.bases?.minBadge).toBe(91);
+});
+
+test("a run for a rank below Oracle, from 1.6.0, does not go on", async () => {
+  await launch();
+  await settings.update({ minBadge: 11 });
+  changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
+  await rounds(5);
+  expect(state.bases).toMatchObject({ minBadge: 11, todo: [1] });
+  await settings.update({ minBadge: 81 });
+  changeBases = (results) => results;
+  time += 3_600_000;
+  await rounds(5);
+  expect(state.bases).toMatchObject({ minBadge: 81, todo: [] });
 });
 
 test("a rank chosen during a run leaves that run whole", async () => {
@@ -985,7 +998,7 @@ test("a rank chosen during a run leaves that run whole", async () => {
   changeBases = (results) => {
     if (!changed) {
       changed = true;
-      void settings.update({ minBadge: 71 });
+      void settings.update({ minBadge: 91 });
       orchestrator.settingsChanged();
     }
     return results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
@@ -1029,12 +1042,12 @@ test("settings.json keeps the choices after a restart, and a bad value falls bac
   });
   await writeFile(
     join(folder, "settings.json"),
-    JSON.stringify({ textSize: 9000, theme: "x", minBadge: 71, paused: true }),
+    JSON.stringify({ textSize: 9000, theme: "x", minBadge: 91, paused: true }),
   );
   expect((await openSettings(folder)).value).toMatchObject({
     textSize: 100,
     theme: "season",
-    minBadge: 71,
+    minBadge: 91,
     paused: true,
   });
 });

@@ -213,7 +213,7 @@ const wanted = heroNames.length > 0 ? heroNames.map(idOf) : assets.heroes.map(({
 // With every hero these two files would be larger than the rest of the sample together.
 const graded = [null, ...wanted];
 const taken: Record<string, unknown> = {};
-for (const badge of [0, minBadge, 111])
+for (const badge of [minBadge, 111])
   for (const heroId of graded)
     taken[`${heroId} ${badge}`] = await loadBroker(api, assets, { heroId, minBadge: badge, now });
 await save("broker.json", taken);

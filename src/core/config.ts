@@ -1,5 +1,6 @@
 /** Calculation thresholds and weights. docs/CALCULATION.md explains each one. */
 
+/** The default, and the lowest rank that the builds can start from. */
 export const BADGE_ORACLE = 81;
 /** Order used when the sample is too small: Phantom, Oracle, then one tier at a time. */
 export const BADGE_FALLBACK: readonly number[] = [91, 81, 71, 61, 51, 41];
