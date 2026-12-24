@@ -518,6 +518,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           if (!gameDir) return t("Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.");
           if (!env.real) assertSandboxed(gameDir);
         }
+        const answer = gameDir ? t("This is the game folder now.") : t("Finding the folder through Steam.");
+        if (gameDir === settings.value.gameDir) return answer;
         const before = orchestrator.installation;
         const { modWanted, addonsLineAdded } = settings.value;
         // The mod and the line in gameinfo.gi would stay in the folder before this one, without anybody to take them out.
@@ -525,9 +527,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           await orchestrator.exclusive(() =>
             removeMod({ installation: before, backups, processes }, { undoLine: addonsLineAdded }),
           );
-        await settings.update({ gameDir, ...(gameDir === settings.value.gameDir ? {} : { addonsLineAdded: false }) });
+        await settings.update({ gameDir, addonsLineAdded: false });
         orchestrator.settingsChanged();
-        return gameDir ? t("This is the game folder now.") : t("Finding the folder through Steam.");
+        return answer;
       }
       case "open-folder": {
         const { citadel } = orchestrator.installation ?? {};
