@@ -62,6 +62,8 @@ jobs:
           pattern: rank-*
           path: site
           merge-multiple: true
+      # The site only has numbers: a page or a program does not belong there.
+      - run: test -z "$(find site ! -type d ! \( -type f -path 'site/data/*.json' \) -print -quit)"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

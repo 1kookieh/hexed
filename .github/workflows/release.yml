@@ -26,6 +26,9 @@ jobs:
       # The app compares versions, so a tag without a new version in package.json would reach nobody.
       - shell: bash
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      # The copies that install a version without two keys could never check the one after it, or after losing a key.
+      - shell: bash
+        run: test "$(grep -oE '"[A-Za-z0-9+/=]{60}"' src/main/updateKeys.ts | sort -u | wc -l)" -ge 2
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run check

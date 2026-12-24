@@ -4,6 +4,7 @@
  *   npm run release:key -- <file>             makes a pair: the private half goes to the file, with a passphrase
  *   npm run release:sign -- <file> <folder>   signs the files of a release that are in the folder
  */
+import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -13,6 +14,7 @@ import { RELEASE_KEYS } from "../src/main/updateKeys.ts";
 import { hashFile, isVersion, makeProof, PROOF_FILE, readProof } from "../src/main/updateProof.ts";
 
 const MIN_PASSPHRASE = 12;
+const REPO = "1kookieh/hexed";
 const PROJECT = realpathSync.native(fileURLToPath(new URL("..", import.meta.url)));
 
 /** Reads a line without showing it. */
@@ -49,6 +51,24 @@ async function makeKey(file: string): Promise<void> {
   );
 }
 
+/** The signature says that these files came from this commit, so it is only given to what the release workflow built. */
+function assertBuilt(paths: readonly string[], version: string): void {
+  const tag = `v${version}`;
+  const commit = execFileSync("git", ["rev-parse", `${tag}^{commit}`], { cwd: PROJECT, encoding: "utf8" }).trim();
+  const from = ["--signer-workflow", `${REPO}/.github/workflows/release.yml`, "--source-ref", `refs/tags/${tag}`];
+  const limits = ["--repo", REPO, ...from, "--source-digest", commit, "--deny-self-hosted-runners"];
+  for (const path of paths) {
+    try {
+      execFileSync("gh", ["attestation", "verify", path, ...limits], { stdio: "pipe", encoding: "utf8" });
+    } catch (error) {
+      const { stderr, message } = error as Error & { stderr?: string };
+      throw new Error(`${basename(path)} was not built by the release workflow from ${commit}:\n${stderr || message}`, {
+        cause: error,
+      });
+    }
+  }
+}
+
 async function signFolder(file: string, folder: string): Promise<void> {
   const latest = readFileSync(join(folder, "latest.yml"), "utf8");
   const version = /^version: (\S+)$/m.exec(latest)?.[1] ?? "";
@@ -59,6 +79,10 @@ async function signFolder(file: string, folder: string): Promise<void> {
   const files = await Promise.all(names.map(async (name) => ({ name, ...(await hashFile(join(folder, name))) })));
   const setupHash = files.find(({ name }) => name === setup)?.sha512 ?? "";
   if (!latest.includes(setupHash)) throw new Error("latest.yml is not of this installer");
+  assertBuilt(
+    [...names, "latest.yml"].map((name) => join(resolve(folder), name)),
+    version,
+  );
   const key = createPrivateKey({ key: readFileSync(file), passphrase: await ask("Passphrase: ") });
   if (!RELEASE_KEYS.includes(publicText(createPublicKey(key))))
     throw new Error("This key is not in src/main/updateKeys.ts, so no copy of Hexed would accept it");

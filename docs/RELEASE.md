@@ -2,13 +2,13 @@
 
 Steps for the owner. The workflow `.github/workflows/release.yml` builds the files. The owner signs them on the owner's computer. `builds.yml` is a different job: it calculates the daily builds and does not make releases.
 
-Status on 2026-12-24: `RELEASE_KEYS` in `src/main/updateKeys.ts` is empty. No release has a signature yet. The signature starts with the first release made with a key.
+`release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Do steps 4 to 10 on the same day.
 
 ## One time: the keys
 
 1. Make two key pairs. Run `npm run release:key -- "<path>"` twice, with two different paths. The path must be outside the project folder, or the script refuses. Type a passphrase of 12 characters or more, twice. The script never shows the passphrase.
 2. Each run prints a public key line. Keep the private file offline, for example on an encrypted disk, and keep a copy in a second safe place. Never put it in the repository, in a cloud folder that syncs with the project, or in a chat.
-3. Paste both public key lines into `RELEASE_KEYS` in `src/main/updateKeys.ts`. One is in use, and one is the spare. Commit that change before the first tag. `release:sign` refuses a key that is not in this list.
+3. Paste both public key lines into `RELEASE_KEYS` in `src/main/updateKeys.ts`. One is in use, and one is the spare. Commit that change before the next tag. `release:sign` refuses a key that is not in this list.
 
 ## Each release
 
@@ -18,8 +18,8 @@ Status on 2026-12-24: `RELEASE_KEYS` in `src/main/updateKeys.ts` is empty. No re
 4. **Tag.** Create the tag `v<version>` on that commit and push it. The workflow stops if the tag does not match `package.json`.
 5. **Build.** `release.yml` runs `npm audit`, `npm run check` and `npm run dist`. It makes `SHA256SUMS.txt` and `hexed-sbom.cdx.json`, makes the attestation of the installer, the zip and `latest.yml`, and creates a **draft** release with the files. Check that the run is green.
 6. **Download.** From the draft, download the files into an empty folder: the setup `.exe`, the zip, `latest.yml`, and `SHA256SUMS.txt`.
-7. **Check.** In that folder, run `sha256sum --check --ignore-missing SHA256SUMS.txt`. Every line must say `OK`. Run `gh attestation verify "Hexed-<version>-setup.exe" --repo 1kookieh/hexed`.
-8. **Sign.** Run `npm run release:sign -- "<private key file>" "<folder>"`, and type the passphrase. The script checks that the folder has `latest.yml` and the installer, that the hash of the installer is in `latest.yml`, and that the key is in `RELEASE_KEYS`. It writes `hexed-release.txt` into the folder.
+7. **Check.** Look at the changes of `package-lock.json` since the last release: the attestation says who built the files, and not that every package is good. In that folder, run `sha256sum --check --ignore-missing SHA256SUMS.txt`. Every line must say `OK`. Run `gh attestation verify "Hexed-<version>-setup.exe" --repo 1kookieh/hexed`.
+8. **Sign.** Run `npm run release:sign -- "<private key file>" "<folder>"`, and type the passphrase. The script checks that the folder has `latest.yml` and the installer, that the hash of the installer is in `latest.yml`, that GitHub attests each file as built by `release.yml` from the commit of the tag, and that the key is in `RELEASE_KEYS`. It needs `git`, the tag on this computer and `gh` with a login. It writes `hexed-release.txt` into the folder.
 9. **Add the proof.** Upload `hexed-release.txt` to the draft release, on the GitHub page. Check that it is there.
 10. **Publish.** Publish the draft. The app looks at the latest published release only.
 11. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.
