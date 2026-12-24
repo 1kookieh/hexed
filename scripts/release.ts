@@ -1,0 +1,108 @@
+/**
+ * Publishes the version of package.json, from the push to the public release:
+ *
+ *   npm run release -- <private key file>
+ *
+ * It waits for the checks and for the build on GitHub, and asks for the passphrase at the end. Started again, it goes on
+ * from the draft that is already there.
+ */
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { PROOF_FILE } from "../src/main/updateProof.ts";
+
+const REPO = "1kookieh/hexed";
+const PROJECT = fileURLToPath(new URL("..", import.meta.url));
+/** They name the files of the newest version. */
+const NAMED = ["README.md", ".github/ISSUE_TEMPLATE/bug.yml"];
+const RUN_TRIES = 30;
+const RUN_WAIT_MS = 4000;
+
+const run = (program: string, ...args: string[]): string =>
+  execFileSync(program, args, { cwd: PROJECT, encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] }).trim();
+const show = (program: string, ...args: string[]): void =>
+  void execFileSync(program, args, { cwd: PROJECT, stdio: "inherit" });
+const gh = (...args: string[]): string => run("gh", ...args, "--repo", REPO);
+
+/** What the changelog says about a version. */
+function notesOf(version: string): string {
+  const parts = readFileSync(join(PROJECT, "CHANGELOG.md"), "utf8").split(/^## /m);
+  const own = parts.find((part) => part.startsWith(`${version} `));
+  if (!own) throw new Error(`CHANGELOG.md has no part for ${version}`);
+  return own.slice(own.indexOf("\n")).trim();
+}
+
+/** Null when the tag has no release. A draft only shows up in the list. */
+function releaseOf(tag: string): { isDraft: boolean } | null {
+  const list = JSON.parse(gh("release", "list", "--json", "tagName,isDraft", "--limit", "20")) as {
+    tagName: string;
+    isDraft: boolean;
+  }[];
+  return list.find(({ tagName }) => tagName === tag) ?? null;
+}
+
+/** Waits until a workflow ends for a commit. An error when it fails. */
+async function finished(workflow: string, commit: string, event: { branch: string }): Promise<void> {
+  const about = ["--workflow", workflow, "--commit", commit, "--branch", event.branch];
+  for (let step = 0; step < RUN_TRIES; step++) {
+    const [found] = JSON.parse(gh("run", "list", ...about, "--json", "databaseId")) as { databaseId: number }[];
+    if (found)
+      return show("gh", "run", "watch", String(found.databaseId), "--exit-status", "--compact", "--repo", REPO);
+    await new Promise((done) => setTimeout(done, RUN_WAIT_MS));
+  }
+  throw new Error(`${workflow} did not start for ${commit}`);
+}
+
+/** The links of the README go to the files of the new version, once they exist. */
+function point(version: string): void {
+  const old = /releases\/download\/v([\d.]+)\//.exec(readFileSync(join(PROJECT, "README.md"), "utf8"))?.[1];
+  if (!old || old === version) return;
+  for (const name of NAMED) {
+    const file = join(PROJECT, name);
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll(old, version));
+  }
+  show(process.execPath, "--import", "tsx", "scripts/readme-art.tsx");
+  show("git", "add", ...NAMED, "docs/images/readme");
+  show("git", "commit", "--quiet", "-m", `Point the README to ${version}`);
+  show("git", "push", "origin", "main");
+}
+
+async function release(key: string): Promise<void> {
+  const { version } = JSON.parse(readFileSync(join(PROJECT, "package.json"), "utf8")) as { version: string };
+  const tag = `v${version}`;
+  const notes = notesOf(version);
+  const before = releaseOf(tag);
+  if (before && !before.isDraft) throw new Error(`${tag} is already public. Give package.json a new version first`);
+  if (!before) {
+    if (run("git", "status", "--porcelain")) throw new Error("Commit the changes first");
+    if (run("git", "branch", "--show-current") !== "main") throw new Error("A release comes from main");
+    const commit = run("git", "rev-parse", "HEAD");
+    show("git", "push", "origin", "main");
+    await finished("check.yml", commit, { branch: "main" });
+    // A tag never moves. One that is already there has to be of this commit.
+    if (!run("git", "tag", "--list", tag)) show("git", "tag", tag);
+    if (run("git", "rev-parse", `${tag}^{commit}`) !== commit) throw new Error(`${tag} is of another commit`);
+    show("git", "push", "origin", `refs/tags/${tag}`);
+    await finished("release.yml", commit, { branch: tag });
+  }
+  const folder = mkdtempSync(join(tmpdir(), "hexed-release-"));
+  const wanted = ["*.exe", "*.zip", "latest.yml"].flatMap((pattern) => ["--pattern", pattern]);
+  gh("release", "download", tag, "--dir", folder, ...wanted);
+  // It checks who built the files before it asks for the passphrase.
+  show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
+  gh("release", "upload", tag, join(folder, PROOF_FILE), "--clobber");
+  gh("release", "edit", tag, "--draft=false", "--latest", "--notes", notes);
+  point(version);
+  console.log(`${tag} is public. Hexed installs it when it opens, and within 6 hours when it is already open.`);
+}
+
+const [key] = process.argv.slice(2);
+try {
+  if (!key) throw new Error("Usage: npm run release -- <private key file>");
+  await release(key);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exitCode = 1;
+}

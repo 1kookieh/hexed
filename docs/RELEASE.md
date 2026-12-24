@@ -2,7 +2,7 @@
 
 Steps for the owner. The workflow `.github/workflows/release.yml` builds the files. The owner signs them on the owner's computer. `builds.yml` is a different job: it calculates the daily builds and does not make releases.
 
-`release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Do steps 4 to 10 on the same day.
+`release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Do step 4 on the same day as the check of the packages.
 
 ## One time: the keys
 
@@ -12,19 +12,27 @@ Steps for the owner. The workflow `.github/workflows/release.yml` builds the fil
 
 ## Each release
 
-1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`.
-2. **Changelog.** Add the entry in `CHANGELOG.md`.
-3. **Commit and merge** to `main`, with `npm run check` passing.
-4. **Tag.** Create the tag `v<version>` on that commit and push it. The workflow stops if the tag does not match `package.json`.
-5. **Build.** `release.yml` runs `npm audit`, `npm run check` and `npm run dist`. It makes `SHA256SUMS.txt` and `hexed-sbom.cdx.json`, makes the attestation of the installer, the zip and `latest.yml`, and creates a **draft** release with the files. Check that the run is green.
-6. **Download.** From the draft, download the files into an empty folder: the setup `.exe`, the zip, `latest.yml`, and `SHA256SUMS.txt`.
-7. **Check.** Look at the changes of `package-lock.json` since the last release: the attestation says who built the files, and not that every package is good. In that folder, run `sha256sum --check --ignore-missing SHA256SUMS.txt`. Every line must say `OK`. Run `gh attestation verify "Hexed-<version>-setup.exe" --repo 1kookieh/hexed`.
-8. **Sign.** Run `npm run release:sign -- "<private key file>" "<folder>"`, and type the passphrase. The script checks that the folder has `latest.yml` and the installer, that the hash of the installer is in `latest.yml`, that GitHub attests each file as built by `release.yml` from the commit of the tag, and that the key is in `RELEASE_KEYS`. It needs `git`, the tag on this computer and `gh` with a login. It writes `hexed-release.txt` into the folder.
-9. **Add the proof.** Upload `hexed-release.txt` to the draft release, on the GitHub page. Check that it is there.
-10. **Publish.** Publish the draft. The app looks at the latest published release only.
-11. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.
+1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`. A fix is a patch version, such as 1.8.1. See "Small versions" below.
+2. **Changelog.** Add the entry in `CHANGELOG.md`. It becomes the text of the release.
+3. **Commit** on `main`, with `npm run check` passing. Look at the changes of `package-lock.json` since the last release: the signature says who built the files, and not that every package is good.
+4. **Publish.** Run `npm run release -- "<private key file>"`. It needs `git` and `gh` with a login. It does the rest:
+   - pushes `main` and waits for `check.yml`
+   - makes the tag `v<version>`, pushes it and waits for `release.yml`, which makes a **draft** with the files and attests who built them
+   - downloads the draft and runs `release:sign`, which checks the hash of the installer and the attestation of each file, and then asks for the passphrase
+   - uploads `hexed-release.txt`, publishes the draft and points the README to the new files.
 
-If something is wrong before step 10, delete the draft and fix the cause. Do not move a tag that may already exist elsewhere: use a new version number. See [INCIDENTS.md](INCIDENTS.md).
+   Started again after an error, it goes on from the draft that is already there. The whole command has not run on a real release yet: only its first check did.
+5. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.
+
+The parts also work alone: `gh release download`, `npm run release:sign -- "<private key file>" "<folder>"`, and the upload and "Publish" on the GitHub page.
+
+## Small versions
+
+Fixes do not need a large release. The app looks for a new version when it opens and every 6 hours, and installs it while Deadlock is closed. It downloads only the blocks that changed: from the block lists of the published installers, 1.5.1 to 1.6.0 was 2.2 of 122.6 MB, and 1.6.0 to 1.7.0 was 1.4 MB. A patch version is as small as that.
+
+Every change of code needs the signature of the owner, also a small one. There is no way around it on purpose: a second channel for code would let anyone who gets into the repository run a program on every computer with Hexed. The builds and numbers of each day are data, not code, and arrive without a release (`builds.yml`).
+
+If something is wrong before the release is public, delete the draft and fix the cause. Do not move a tag that may already exist elsewhere: use a new version number. See [INCIDENTS.md](INCIDENTS.md).
 
 ## GitHub settings
 
