@@ -2,6 +2,12 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- Lobby: your own strip takes the color of your hero and says "You", without the solid block. The bars above friends are gone, the icon stays.
+- The status at the top shows its whole text. Before, the steps to paste a build could be cut.
+- Softer edges on the banners of Match and Heroes.
+
 ## 1.1.2 - 2026-12-24
 
 - The repair of the game file from 1.1.1 now also happens when the shop mod cannot be installed, because the game changed its shop or another mod uses the same page.

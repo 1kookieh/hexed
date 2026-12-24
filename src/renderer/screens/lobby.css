@@ -87,29 +87,32 @@
   height: 26px;
   object-fit: contain;
 }
-/* The player stands on the color of the hero, with black text like every chosen thing. */
+/* The color of the hero rises from the foot of the player's own strip, and the name takes it. */
 .me .plate {
-  background: linear-gradient(transparent 26%, var(--hero) 27%);
-  clip-path: polygon(0 18%, 100% 30%, 100% 100%, 0 100%);
-  color: #000;
+  padding-top: 72px;
+  background: linear-gradient(
+    transparent,
+    color-mix(in oklch, var(--hero-deep), transparent 30%) 42%,
+    var(--hero-deep) 82%
+  );
 }
+.me strong,
 .me .plate-rank {
-  color: #000;
+  color: #fff;
 }
-.friends::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 5px;
-  background: var(--group);
+.me .plate-hero {
+  color: var(--hero);
+}
+.plate-hero small {
+  margin-left: 8px;
+  color: #fff;
+  font: 600 13.5px/1 var(--text);
+  text-transform: none;
 }
 .friends em {
   margin-left: 7px;
   color: var(--group);
   vertical-align: -2px;
-}
-.friends.me em {
-  color: #000;
 }
 .g1 {
   --group: #2fd6ff;

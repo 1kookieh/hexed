@@ -280,7 +280,7 @@ option::checkmark {
   white-space: nowrap;
 }
 .item.answer {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--hero);
 }
 .items.small .item {
   --size: 72px;

@@ -51,11 +51,12 @@
   fill: #fff;
 }
 .status {
+  position: relative;
   margin-left: auto;
-  overflow: hidden;
+  padding-left: 19px;
   color: var(--dim);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 .gear {
   display: grid;
@@ -92,10 +93,11 @@
 }
 .status::before {
   content: "";
-  display: inline-block;
+  position: absolute;
+  top: 0.34em;
+  left: 0;
   width: 9px;
   height: 9px;
-  margin-right: 10px;
   background: var(--line);
   border-radius: 50%;
 }

@@ -124,6 +124,7 @@ function Team({ name, team: { average, players } }: { name: string; team: LobbyT
               <div className="plate">
                 <span className="plate-hero">
                   {player.hero?.name}
+                  {player.isMe && person && <small>You</small>}
                   {group && (
                     <em title="Friends on Steam">
                       <Icon name="lobby" size={16} />

@@ -8,6 +8,8 @@
   padding: 0 40px;
   overflow: hidden;
   isolation: isolate;
+  /* The scrollbar has its own column, so a straight end would show beside it. */
+  mask: linear-gradient(90deg, transparent, #000 38px calc(100% - 38px), transparent);
 }
 .banner-scene {
   position: absolute;
