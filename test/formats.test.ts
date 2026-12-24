@@ -189,16 +189,40 @@ test("KV3 keeps every type, flag and order", () => {
   expect(decodeKv3(encodeKv3(everything))).toEqual(everything);
 });
 
-test("a KV3 file with Zstandard goes back with Zstandard", () => {
-  // What the game writes since the patch of 2026-12-24: each buffer is one frame, and there are no sizes of frames.
-  const document = { ...everything, compression: 2 };
+/** The same file as the game writes it since the patch of 2026-12-24: one Zstandard frame for each part. */
+function asZstd(document: Kv3Document): Buffer {
   const file = encodeKv3(document);
-  expect(decodeKv3(file)).toEqual(document);
-  expect([file.readUInt32LE(20), file.readUInt32LE(24), file.readUInt32LE(68)]).toEqual([2, 0, 0]);
+  const at = (offset: number): number => file.readUInt32LE(offset);
+  const [size0, packed0, size1, packed1] = [at(72), at(76), at(80), at(84)];
+  const first = lz4Decode(file.subarray(120, 120 + packed0), size0);
+  const whole = lz4Decode(file.subarray(120 + packed0, 120 + packed0 + packed1), size1);
+  const blobs: Buffer[] = [];
+  let next = 120 + packed0 + packed1;
+  const frames = at(68) / 2;
+  const second = whole.subarray(0, size1 - frames * 2);
+  for (let index = 0; index < frames; index++) {
+    const size = whole.readUInt16LE(second.length + index * 2);
+    blobs.push(lz4Decode(file.subarray(next, next + size), 16_384, Buffer.concat(blobs).subarray(-65_536)));
+    next += size;
+  }
+  const parts = [first, second, Buffer.concat(blobs)].map((part) => (part.length > 0 ? zstdCompressSync(part) : part));
+  const header = Buffer.from(file.subarray(0, 120));
+  const packed = parts.reduce((sum, part) => sum + part.length, 0);
+  const put = { 20: 2, 24: 0, 48: size0 + second.length, 52: packed, 68: 0, 76: parts[0]?.length ?? 0 };
+  Object.entries({ ...put, 80: second.length, 84: parts[1]?.length ?? 0 }).forEach(([offset, value]) =>
+    header.writeUInt32LE(value, Number(offset)),
+  );
+  return Buffer.concat([header, ...parts, ...(blobs.length > 0 ? [file.subarray(-4)] : [])]);
+}
+
+test("a KV3 file that the game compressed with Zstandard is read, and a damaged one is refused", () => {
+  const file = asZstd(everything);
   expect(file.readUInt32LE(120)).toBe(0xfd2fb528);
-  // The total of the packed bytes is everything between the header and the last mark.
-  expect(file.readUInt32LE(52)).toBe(file.length - 124);
+  expect(decodeKv3(file)).toEqual(everything);
   expect(() => decodeKv3(file.subarray(0, -1))).toThrow();
+  const wrong = Buffer.from(file);
+  wrong.writeUInt32LE(file.readUInt32LE(72) + 4, 72);
+  expect(() => decodeKv3(wrong)).toThrow("wrong size");
 });
 
 test("damaged or unknown KV3 files are refused, never half read", () => {

@@ -3,7 +3,7 @@
  * see THIRD_PARTY.md). Every value keeps its type tag and flags, so an unchanged document is
  * written back with the same content.
  */
-import { constants, zstdCompressSync, zstdDecompressSync } from "node:zlib";
+import { zstdDecompressSync } from "node:zlib";
 import { ByteReader, u16, u32 } from "./bytes.ts";
 import { lz4Decode, lz4Encode } from "./lz4.ts";
 
@@ -18,12 +18,13 @@ export interface Kv3Value extends Kv3Type {
   /** Type of the members of a typed array. */
   element?: Kv3Type;
 }
-/** The game wrote LZ4 until the patch of 2026-12-24, and Zstandard since. */
+/**
+ * The game wrote LZ4 until the patch of 2026-12-24, and Zstandard since. It still reads LZ4: that patch kept the builds
+ * that Hexed had written like that, so Hexed goes on writing it.
+ */
 const COMPRESSION = { none: 0, lz4: 1, zstd: 2 } as const;
 export interface Kv3Document {
   format: Buffer;
-  /** How the file came, so that it goes back the same way. Without it, LZ4. */
-  compression?: number;
   root: Kv3Value;
 }
 
@@ -201,12 +202,8 @@ export function decodeKv3(file: Buffer): Kv3Document {
   types.end("the KV3 types");
   objects.end("the KV3 object sizes");
   blobs.end("the KV3 binary values");
-  return { format, ...(isZstd ? { compression } : {}), root };
+  return { format, root };
 }
-
-/** One frame that says its size, as the game writes it. */
-const zstd = (bytes: Buffer): Buffer =>
-  zstdCompressSync(bytes, { params: { [constants.ZSTD_c_checksumFlag]: 1 }, pledgedSrcSize: bytes.length });
 
 function unzstd(bytes: Buffer, size: number): Buffer {
   const decoded = zstdDecompressSync(bytes, { maxOutputLength: Math.max(1, size) });
@@ -214,8 +211,7 @@ function unzstd(bytes: Buffer, size: number): Buffer {
   return decoded;
 }
 
-export function encodeKv3({ format, compression = COMPRESSION.lz4, root }: Kv3Document): Buffer {
-  const isZstd = compression === COMPRESSION.zstd;
+export function encodeKv3({ format, root }: Kv3Document): Buffer {
   const newLanes = (): Lanes<Buffer[]> => ({ 1: [], 2: [], 4: [], 8: [] });
   const lanes = newLanes();
   const aux = newLanes();
@@ -292,9 +288,8 @@ export function encodeKv3({ format, compression = COMPRESSION.lz4, root }: Kv3Do
   };
   const blobData = Buffer.concat(blobs);
   const frames: Buffer[] = [];
-  // Like the game: no LZ4 frame holds parts of two values, and Zstandard takes all of them at once.
-  if (isZstd && blobData.length > 0) frames.push(zstd(blobData));
-  for (const blob of isZstd ? [] : blobs) {
+  // Like the game: no frame holds parts of two values.
+  for (const blob of blobs) {
     for (let at = 0; at < blob.length; at += FRAME_SIZE) frames.push(lz4Encode(blob.subarray(at, at + FRAME_SIZE)));
   }
   const first = pack(Buffer.alloc(0), aux);
@@ -303,23 +298,20 @@ export function encodeKv3({ format, compression = COMPRESSION.lz4, root }: Kv3Do
     Buffer.from(types),
     u32(...blobs.map((blob) => blob.length)),
     u32(TRAILER),
-    ...(isZstd ? [] : [u16(...frames.map((frame) => frame.length))]),
+    u16(...frames.map((frame) => frame.length)),
   ]);
-  const squeeze = isZstd ? zstd : lz4Encode;
-  const [packed0, packed1] = [squeeze(first), squeeze(second)];
-  // Only this one counts the binary values too.
-  const framesSize = frames.reduce((total, frame) => total + frame.length, 0);
+  const [packed0, packed1] = [lz4Encode(first), lz4Encode(second)];
   const count = (source: Lanes<Buffer[]>, width: Width): number =>
     source[width].reduce((total, bytes) => total + bytes.length, 0) / width;
   return Buffer.concat([
     u32(MAGIC),
     format,
-    u32(isZstd ? COMPRESSION.zstd : COMPRESSION.lz4),
-    u16(0, isZstd ? 0 : FRAME_SIZE),
+    u32(1),
+    u16(0, FRAME_SIZE),
     u32(count(aux, 1), count(aux, 4), count(aux, 8), types.length),
     u16(Math.min(objects.length, 0xffff), Math.min(arrays, 0xffff)),
-    u32(first.length + second.length, packed0.length + packed1.length + (isZstd ? framesSize : 0)),
-    u32(blobs.length, blobData.length, count(aux, 2), isZstd ? 0 : frames.length * 2),
+    u32(first.length + second.length, packed0.length + packed1.length, blobs.length, blobData.length),
+    u32(count(aux, 2), frames.length * 2),
     u32(first.length, packed0.length, second.length, packed1.length),
     u32(...WIDTHS.map((width) => count(lanes, width))),
     u32(members, objects.length, arrays, elements),
