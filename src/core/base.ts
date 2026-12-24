@@ -9,6 +9,7 @@ import {
   KEY_SHARE,
   KEY_TIER,
   MAX_CLEANUP,
+  MAX_EFFECT,
   MAX_HYPER,
   MIN_ADOPTION,
   MIN_CANDIDATE_ITEMS,
@@ -143,6 +144,9 @@ export function rankMainsBuilds<T extends WinCount & { buildId: number }>(
   ];
 }
 
+/** Weight of an effect on the chance to win, next to the logarithm of how common the item is. */
+const effectWeight = (effect: number): number => Math.max(-MAX_EFFECT, Math.min(MAX_EFFECT, effect / EFFECT_SCALE));
+
 /** Average win rate of the items of each tier, to compare items of similar cost. */
 function tierRates(data: HeroData): Map<number, number> {
   const totals = new Map<number, WinCount>();
@@ -157,7 +161,7 @@ function tierRates(data: HeroData): Map<number, number> {
 
 /**
  * Items worth buying in this data, best first. The score joins adoption and result:
- * ln(adoption / MIN_ADOPTION) + effect / EFFECT_SCALE (idea from deadlock-build-sync, MIT).
+ * ln(adoption / MIN_ADOPTION) + effect / EFFECT_SCALE, up to MAX_EFFECT (idea from deadlock-build-sync, MIT).
  */
 function rankItems(data: HeroData, style: StyleKey): { item: Item; entry: BuildItem; phase: Phase }[] {
   const average = tierRates(data);
@@ -169,7 +173,7 @@ function rankItems(data: HeroData, style: StyleKey): { item: Item; entry: BuildI
     const wins = rate(stat);
     if (!item || !entry || wins === null || share < MIN_ADOPTION || !suitsStyle(data, style, item)) continue;
     const effect = powerOf(data, item.id)?.value ?? shrink(wins - (average.get(item.tier) ?? wins), stat.matches, K);
-    const value = Math.log(share / MIN_ADOPTION) + effect / EFFECT_SCALE;
+    const value = Math.log(share / MIN_ADOPTION) + effectWeight(effect);
     scored.push({ item, entry, phase: phaseOf(data, item), value, matches: stat.matches, id: item.id });
   }
   return scored.sort(byValue);
@@ -262,7 +266,7 @@ function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { 
       const { itemId: id } = entry;
       const share = popularity(data, id);
       const value =
-        Math.log(Math.max(share, MIN_ADOPTION / 10) / MIN_ADOPTION) + (powerOf(data, id)?.value ?? 0) / EFFECT_SCALE;
+        Math.log(Math.max(share, MIN_ADOPTION / 10) / MIN_ADOPTION) + effectWeight(powerOf(data, id)?.value ?? 0);
       return {
         entry,
         id,
@@ -303,7 +307,8 @@ function cleanUp(data: HeroData, start: readonly BuildItem[]): { list: BuildItem
     if (used.has(item.id) || item.components.some((component) => inBuild.has(component))) continue;
 
     // What most mains buy stays: they know why, even when the numbers alone do not show it.
-    if (popularity(data, item.id) >= STAPLE_SHARE) continue;
+    const share = popularity(data, item.id);
+    if (share >= STAPLE_SHARE || isKey(data, item.id)) continue;
     const abandoned = isAbandoned(data, item.id);
     const phase = phaseOf(data, item);
     const options = [];
@@ -313,7 +318,9 @@ function cleanUp(data: HeroData, start: readonly BuildItem[]): { list: BuildItem
       if (!candidate || !entry || inBuild.has(candidate.id) || used.has(candidate.id)) continue;
       if (candidate.tier !== item.tier || candidate.slot !== item.slot || phaseOf(data, candidate) !== phase) continue;
       if (mainShare(data, candidate.id) < MIN_REPLACEMENT_ADOPTION) continue;
-      if (!abandoned && !clearlyWorse(data, item.id, candidate.id)) continue;
+      // A rare item wins more because only the matches that call for it have it.
+      const isCommon = popularity(data, candidate.id) >= share / 2;
+      if (!abandoned && !(isCommon && clearlyWorse(data, item.id, candidate.id))) continue;
       const next = list.map((old) => (old.itemId === item.id ? entry : old));
       if (!fits(data, next)) continue;
       const value = powerOf(data, candidate.id)?.low ?? (wilson(other)?.low ?? 0) - 0.5;

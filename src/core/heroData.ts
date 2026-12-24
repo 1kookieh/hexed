@@ -93,6 +93,10 @@ const buildShare = (data: HeroData, itemId: number): number =>
 export const popularity = (data: HeroData, itemId: number): number =>
   Math.sqrt(buildShare(data, itemId) * mainShare(data, itemId));
 
+/** The larger of both shares: what one group nearly always has is part of how it plays, and is not for sale. */
+export const topShare = (data: HeroData, itemId: number): number =>
+  Math.max(buildShare(data, itemId), mainShare(data, itemId));
+
 /**
  * False for an item of the other style that is not a habit: a weapon item in a build of abilities, or a spirit item
  * in a gun build. One popular author can bring it to all the players of a build, so the mains must buy it too.

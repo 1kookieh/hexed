@@ -150,6 +150,19 @@ test("a clearly weaker item is replaced only when the purchase times are close",
   expect(run(1450)).toEqual([]);
 });
 
+test("a key item stays when a rare one of the same price wins more", () => {
+  const build = published([
+    ["Early", [100, 101, 102, 103]],
+    ["Mid", [200, 201, 202, 203]],
+    ["Late", [300, 301, 302, 303]],
+  ]);
+  const run = (matches: number) =>
+    buildBase(world([item(350, 4)], [stat(350, matches, matches * 0.9, 2000)]), { published: build, sample })?.cleanup;
+  // The items of the build have 40%.
+  expect(run(100)).toEqual([]);
+  expect(run(390)).toEqual([]);
+});
+
 test("a component and its upgrade never count as two final items", () => {
   const data = world(
     [item(210, 3), item(310, 4, { components: [210] })],
@@ -184,7 +197,8 @@ test("inventory and active limits hold, and the least bought items become option
   expect(final.length).toBeLessThanOrEqual(FINAL_SLOTS);
   expect(final.filter(({ itemId }) => data.items.get(itemId)?.active).length).toBeLessThanOrEqual(MAX_ACTIVE);
   expect(ids(allItems(base.path))).not.toContain(400);
-  expect(ids([...base.options.late, ...base.situational])).toContain(415 - 8);
+  // Four active items at most: the four that fewer people buy stay out.
+  expect(ids([...base.options.late, ...base.situational])).toEqual(expect.arrayContaining([400, 401, 402, 403]));
 });
 
 test("without a published build, the base comes from item results in purchase order", () => {

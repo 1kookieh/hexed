@@ -39,6 +39,12 @@ export const MID_SLOTS = 10;
 /** From this tier up, an item stays to the end. Lower tiers are sold or become a component. */
 export const KEEP_TIER = 3;
 
+/** From this share up, an item is part of how the hero is played, and it stays to the end when players do not sell it. */
+export const CORE_SHARE = 0.6;
+/** Below this share of sales, players do not sell an item. */
+export const CORE_SELL_RATE = 0.05;
+/** Share of the purchases that must not become an upgrade before the sales of an item say something. */
+export const MIN_KEPT_SHARE = 0.2;
 /** Longest list of items to sell. */
 export const MAX_SELL_ITEMS = 8;
 
@@ -87,6 +93,8 @@ export const MAX_CLEANUP = 3;
 export const SIMILAR_BUY_TIME_S = 240;
 /** Effect worth as much as multiplying adoption by e, when there is no published build to start from. */
 export const EFFECT_SCALE = 0.025;
+/** Most that the effect counts: as much as buying the item e times as often. Rare items look strong, because only who needs them buys them. */
+export const MAX_EFFECT = 1;
 /** Highest-adoption items that the match build never swaps, besides the key item. */
 export const CORE_ITEMS = 3;
 
@@ -208,6 +216,12 @@ export const SAVE_AGAIN_MS = 5000;
 export const MAX_CLOUD_STRIKES = 2;
 /** Matches in the form of the player, and on each page of the list below it. */
 export const PROFILE_FORM = 20;
+/** Matches that a player needs before "top 10%" means something, and how many players it compares with. */
+export const MIN_CROWD_MATCHES = 20;
+export const CROWD_PLAYERS = 2000;
+/** Updates that the tier lists can go back to, and how close together two updates count as one. */
+export const PATCHES_SHOWN = 6;
+export const PATCH_GROUP_DAYS = 7;
 export const PROFILE_PAGE = 10;
 /** Players that one search asks for. Each one also counts as one question about a rank. */
 export const PLAYERS_FOUND = 100;

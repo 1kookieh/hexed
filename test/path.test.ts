@@ -332,3 +332,42 @@ test("in the late game the answers alternate with the base items, also when a co
   // Base, answer, base, answer: the second answer waits for the base item 52 that is still left.
   expect(ids(path.late)).toEqual([50, 51, 53, 52, 54]);
 });
+
+/** Sales out of the 1,000 matches of the hero, on top of what "world" knows. */
+function withSales(data: HeroData, sold: Record<number, number>): HeroData {
+  return { ...data, stats: new Map([...data.stats].map(([id, row]) => [id, { ...row, sold: sold[id] ?? 0 }])) };
+}
+
+test("players say what to sell: a cheap item that nearly everybody keeps stays, and the most sold one goes first", () => {
+  const rows: Row[] = [
+    [item(1, 2), 1, 900], // Bought by almost all, never sold.
+    [item(2, 2), 2, 600],
+    [item(3, 1), 3, 600],
+    ...Array.from({ length: 11 }, (_, n): Row => [item(n + 10, 3), 26 + n, 700]),
+  ];
+  const plain = world(rows);
+  const path = arrange(plain, list(...rows.map(([{ id }]) => id)));
+  // Without sales in the answer, the cheapest goes first.
+  expect(walk(plain, path).trades.map(({ out }) => out)).toEqual([3, 1]);
+  const data = withSales(plain, { 1: 9, 2: 240, 3: 120 });
+  expect(sellOrder(data, path).sell).toEqual([2, 3]);
+});
+
+test("an item that became an upgrade was not sold", () => {
+  const rows: Row[] = [
+    [item(1, 2), 1, 500], // 300 of the 310 sales are the upgrade.
+    [item(2, 2), 2, 500],
+    ...Array.from({ length: 11 }, (_, n): Row => [item(n + 10, 3), 26 + n, 700]),
+  ];
+  const data = withSales(world([...rows, [item(40, 4, { components: [1] }), 30, 300]]), { 1: 310, 2: 100 });
+  const path = arrange(data, list(...rows.map(([{ id }]) => id)));
+  expect(sellOrder(data, path).sell[0]).toBe(2);
+});
+
+test("a long match does not take away a tier 3 item that the hero is played with", () => {
+  const rows: Row[] = Array.from({ length: 12 }, (_, n): Row => [item(n + 10, 3), 26 + n, n === 0 ? 300 : 800]);
+  const data = world([...rows, [item(40, 4), 40, 200], [item(41, 4), 41, 200]]);
+  const usual = list(...rows.map(([{ id }]) => id));
+  expect(walk(data, arrange(data, usual, list(40)))).toEqual({ works: true, trades: [{ out: 10, in: 40 }] });
+  expect(walk(data, arrange(data, usual, list(40, 41))).works).toBe(false);
+});

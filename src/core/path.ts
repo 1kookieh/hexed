@@ -5,6 +5,8 @@
 import {
   EARLY_END_S,
   BUDGET_SLACK_S,
+  CORE_SELL_RATE,
+  CORE_SHARE,
   FINAL_SLOTS,
   KEEP_TIER,
   LANE_SLOTS,
@@ -14,11 +16,12 @@ import {
   MAX_SELL_ITEMS,
   MAX_SITUATIONAL,
   MID_SLOTS,
+  MIN_KEPT_SHARE,
   MIN_PATH_SHARE,
   SIMILAR_BUY_TIME_S,
   STAPLE_SHARE,
 } from "./config.ts";
-import { buyTime, type HeroData, momentOf, phaseAt, phaseOf, popularity, soulsAt } from "./heroData.ts";
+import { buyTime, type HeroData, momentOf, phaseAt, phaseOf, popularity, soulsAt, topShare } from "./heroData.ts";
 import type { BuildContent, BuildItem, Item, Phase, Step, Trade } from "./types.ts";
 import { PHASES, STEPS } from "./types.ts";
 
@@ -220,21 +223,48 @@ export function arrange(data: HeroData, list: readonly BuildItem[], hyper: reado
   return data.keep?.size ? { ...path, late: interleave(data, path.late) } : path;
 }
 
-/** Items worth less than a slot at the end, first to sell first. */
-function sellable(data: HeroData, list: readonly BuildItem[]): number[] {
-  const upgradedInShop = new Set([...data.items.values()].flatMap(({ components }) => components));
-  // "Sold" also counts a component that an upgrade consumed, so it only means something for the other items.
-  const soldShare = (id: number): number => {
-    const stat = data.stats.get(id);
-    return stat?.sold === undefined || stat.matches === 0 || upgradedInShop.has(id) ? 0 : stat.sold / stat.matches;
+/**
+ * How often players sell each item of a tier 1 or 2, among the ones who did not turn it into an upgrade. The API counts
+ * an item that became an upgrade as sold too, so those matches are taken out. An item that nearly always becomes an
+ * upgrade says nothing by itself, and gets the rate of its tier.
+ */
+function sellRates(data: HeroData): (itemId: number) => number {
+  const upgrades = new Map<number, number>();
+  for (const { id, components } of data.items.values()) {
+    const matches = data.stats.get(id)?.matches ?? 0;
+    for (const component of components) upgrades.set(component, (upgrades.get(component) ?? 0) + matches);
+  }
+  const rates = new Map<number, number>();
+  const tiers = new Map<number, { sold: number; matches: number }>();
+  for (const { itemId, matches, sold } of data.stats.values()) {
+    const upgraded = upgrades.get(itemId) ?? 0;
+    const own = matches - upgraded;
+    const tier = data.items.get(itemId)?.tier;
+    if (sold === undefined || tier === undefined || own < matches * MIN_KEPT_SHARE) continue;
+    const direct = Math.max(0, sold - upgraded);
+    rates.set(itemId, direct / own);
+    const total = tiers.get(tier) ?? { sold: 0, matches: 0 };
+    tiers.set(tier, { sold: total.sold + direct, matches: total.matches + own });
+  }
+  return (itemId) => {
+    const total = tiers.get(data.items.get(itemId)?.tier ?? 0);
+    return rates.get(itemId) ?? (total ? total.sold / total.matches : 0);
   };
+}
+
+/** Items worth less than a slot at the end, first to sell first. What most players buy and nobody sells is not one. */
+function sellable(data: HeroData, list: readonly BuildItem[]): number[] {
+  const rateOf = sellRates(data);
+  const hasSales = [...data.stats.values()].some(({ sold }) => sold !== undefined);
   const used = consumed(data.items, list);
   return list
     .flatMap(({ itemId }, index) => {
       const tier = data.items.get(itemId)?.tier ?? 0;
-      return tier >= KEEP_TIER || used.has(itemId) ? [] : [{ itemId, index, tier, sold: soldShare(itemId) }];
+      const rate = rateOf(itemId);
+      const isCore = hasSales && rate < CORE_SELL_RATE && topShare(data, itemId) >= CORE_SHARE;
+      return tier >= KEEP_TIER || used.has(itemId) || isCore ? [] : [{ itemId, index, tier, rate }];
     })
-    .sort((a, b) => a.tier - b.tier || b.sold - a.sold || a.index - b.index)
+    .sort((a, b) => b.rate - a.rate || a.tier - b.tier || a.index - b.index)
     .map(({ itemId }) => itemId);
 }
 
@@ -250,9 +280,9 @@ function replaceable(data: HeroData, path: Path): number[] {
   const list = allItems(path);
   const used = consumed(data.items, list);
   return usualItems(path)
-    .map(({ itemId }) => ({ itemId, share: popularity(data, itemId) }))
+    .map(({ itemId }) => ({ itemId, share: topShare(data, itemId) }))
     .filter(({ itemId, share }) => {
-      return data.items.get(itemId)?.tier === KEEP_TIER && !used.has(itemId) && share < STAPLE_SHARE;
+      return data.items.get(itemId)?.tier === KEEP_TIER && !used.has(itemId) && share < CORE_SHARE;
     })
     .sort((a, b) => a.share - b.share || a.itemId - b.itemId)
     .map(({ itemId }) => itemId);
