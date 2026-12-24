@@ -24,7 +24,6 @@
 
   /** Items and heroes by name, and what to write on the cards of the Broker. Null without an event. */
   const LABELS = __LABELS__;
-  const GRADE_COLORS = { S: "#ff5a36", A: "#ffb31f", B: "#7be04a", C: "#3fc9ff", D: "#b08cff", F: "#a9b0bf" };
 
   const here = $.GetContextPanel();
   const me = String(Math.random()).slice(2);
@@ -246,14 +245,14 @@
       log(error ? `done failed: ${error}` : "done ok");
       if (error) return;
       tries = 0;
-      request = null; // The app may have the build of the other style too.
+      request = null; // The app may have the builds of the other styles too.
     };
     if (error) return done();
     if (!first || first === wanted) {
       first = wanted;
       return queue(done);
     }
-    // The second build is there to be chosen, but the first one stays selected.
+    // The other builds are there to be chosen, but the first one stays selected.
     wanted = first;
     pick(done, done);
   }
@@ -382,6 +381,26 @@
     return /^\d+$/.test(hero) ? hero : LABELS.heroes[fold(decodeURIComponent(hero))];
   }
 
+  /** Red at 0, amber at 0.5, green at 1; the colors are blended in RGB. */
+  const HEAT = [
+    [0, [255, 75, 62]],
+    [0.5, [255, 200, 61]],
+    [1, [75, 224, 106]],
+  ];
+  function heat(position) {
+    const t = Math.min(1, Math.max(0, position));
+    const [from, to] = t <= 0.5 ? [HEAT[0], HEAT[1]] : [HEAT[1], HEAT[2]];
+    const k = (t - from[0]) / (to[0] - from[0]);
+    const rgb = from[1].map((value, i) => Math.round(value + (to[1][i] - value) * k));
+    return `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+  }
+  /** Share of the other marks of the hero with a lower pick rate: 0 for the lowest, 1 for the highest, 1 alone. */
+  function positionOf(marks, percent) {
+    const all = Object.values(marks).map((mark) => mark[1]);
+    if (all.length < 2) return 1;
+    return all.filter((value) => value < percent).length / (all.length - 1);
+  }
+
   /**
    * Grade and share of the picks under each item that the Broker offers. The labels live inside his cards, so they go
    * away with the window. They only repeat what the app shows, and nothing here touches the choice.
@@ -407,32 +426,46 @@
       const [grade, percent, percentWon] = mark;
       const [letter, numbers] = children(tag);
       const [share, won] = children(numbers);
+      const color = heat(positionOf(marks, percent));
       letter.text = grade;
       letter.visible = grade !== "";
-      if (grade) letter.style.color = GRADE_COLORS[grade];
-      share.text = `${percent < 1 ? "<1" : percent}% picked`;
+      letter.style.color = color;
+      share.text = `${percent < 1 ? "<1" : percent}%`;
+      share.style.color = color;
       won.visible = percentWon !== null;
       if (percentWon !== null) won.text = `${percentWon}% won`;
       tag.visible = true;
     }
     if (marks) sayBroker(`cards=${cards.length} marked=${marked}`);
   }
+  /**
+   * The tag goes right after the icon of the card (its ModView, the name is drawn over the bottom of the icon), so it
+   * stays under the name and centered in the card. Without the icon it stays at the end of the card.
+   */
   function createTag(card) {
     const tag = $.CreatePanel("Panel", card, "HexedOffer");
     tag.hittest = false;
-    Object.assign(tag.style, { flowChildren: "right", horizontalAlign: "center", marginTop: "6px" });
+    Object.assign(tag.style, { flowChildren: "right", horizontalAlign: "center", marginTop: "4px" });
     const text = (parent, size, color) => {
       const label = $.CreatePanel("Label", parent, "");
       label.hittest = false;
-      Object.assign(label.style, { fontSize: size, color, fontWeight: "bold", verticalAlign: "middle" });
+      Object.assign(label.style, {
+        fontSize: size,
+        color,
+        fontWeight: "bold",
+        verticalAlign: "middle",
+        textShadow: "0px 0px 4px 2.0 #000000",
+      });
       return label;
     };
-    text(tag, "40px", "#ffffff").style.marginRight = "10px";
+    text(tag, "34px", "#ffffff").style.marginRight = "4px";
     const numbers = $.CreatePanel("Panel", tag, "");
     numbers.hittest = false;
     Object.assign(numbers.style, { flowChildren: "down", verticalAlign: "middle" });
-    text(numbers, "18px", "#f3ead9");
-    text(numbers, "18px", "#f3ead9");
+    text(numbers, "16px", "#ffffff");
+    text(numbers, "13px", "#f3ead9").style.textShadow = "0px 0px 3px 2.0 #000000";
+    const icon = children(card).find((panel) => panel.id === "ModView");
+    if (icon) card.MoveChildAfter(tag, icon);
     return tag;
   }
 

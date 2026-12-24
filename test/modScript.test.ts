@@ -7,9 +7,9 @@ import { type LogEvent, parseLogLine } from "../src/core/logParser.ts";
 
 const source = readFileSync("mod/match_build.js", "utf8").replace("__VERSION__", "1.2.3");
 const LABELS = {
-  items: { "snow day": 501, "yule log": 502, "dia de neve": 501 },
+  items: { "snow day": 501, "yule log": 502, "dia de neve": 501, ember: 503 },
   heroes: { haze: 16 },
-  marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null] } },
+  marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null], 503: ["A", 40, 52] } },
 };
 const code = (name: string): string =>
   encodeBuildCode({ heroId: 16, name, language: 0, categories: [], abilitySteps: [] });
@@ -20,7 +20,7 @@ class Panel {
   visible = true;
   text = "";
   heroid = 0;
-  style = {};
+  style: Record<string, string | undefined> = {};
   hittest = true;
   classes: Set<string>;
   attributes = new Map<string, string>();
@@ -43,6 +43,10 @@ class Panel {
   BHasClass = (name: string): boolean => this.classes.has(name);
   GetAttributeString = (key: string, other: string): string => this.attributes.get(key) ?? other;
   SetAttributeString = (key: string, value: string): unknown => this.attributes.set(key, value);
+  MoveChildAfter = (child: Panel, sibling: Panel): void => {
+    this.children = this.children.filter((panel) => panel !== child);
+    this.children.splice(this.children.indexOf(sibling) + 1, 0, child);
+  };
   DeleteAsync = (): void => {
     if (this.parent) this.parent.children = this.parent.children.filter((panel) => panel !== this);
   };
@@ -321,10 +325,10 @@ test("the cards of the Broker get the grade, the picks and the wins, and lose th
   hud.popups.add(new Panel("Broker").add(...cards));
   hud.run(1);
   // The name of the first card is not there yet.
-  expect(cards.map(tagOf)).toEqual([null, ["<1% picked"], null]);
+  expect(cards.map(tagOf)).toEqual([null, ["<1%"], null]);
   Object.assign(cards[0].FindChildrenWithClassTraverse("modName")[0] ?? {}, { text: "DIA DE NEVE" });
   hud.run(5);
-  expect(cards.map(tagOf)).toEqual([["S", "12% picked", "56% won"], ["<1% picked"], null]);
+  expect(cards.map(tagOf)).toEqual([["S", "12%", "56% won"], ["<1%"], null]);
   expect(cards[0].all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
   // The same card can come back with another item.
   Object.assign(cards[0].FindChildrenWithClassTraverse("modName")[0] ?? {}, { text: "Something new" });
@@ -335,6 +339,52 @@ test("the cards of the Broker get the grade, the picks and the wins, and lose th
   expect(hud.lines.filter((line) => line.includes("broker"))).toHaveLength(3);
   expect(hud.lines.join()).not.toContain("error");
   expect(hud.fired).toEqual([]);
+});
+
+test("the tag of a card sits right after its icon, or at the end of the card without one", () => {
+  const hud = game({ labels: true });
+  hud.run(2);
+  const priced = offer("Ember");
+  priced.add(new Panel("CorruptCostRow"));
+  const bare = new Panel("", "buttonToCorrupt").add(label("Ember", "modName"));
+  hud.popups.add(new Panel("Broker").add(priced, bare));
+  hud.run(5);
+  expect(priced.children.map(({ id }) => id)).toEqual(["ModView", "HexedOffer", "CorruptCostRow"]);
+  expect(tagOf(bare)).toEqual(["A", "40%", "52% won"]);
+  expect(bare.children.at(-1)?.id).toBe("HexedOffer");
+  expect(priced.FindChildTraverse("HexedOffer")?.style.horizontalAlign).toBe("center");
+});
+
+test("the letter and the share take the color of their pick rate: red lowest, amber middle, green highest", () => {
+  const hud = game({ labels: true });
+  hud.run(2);
+  const cards = [offer("Yule Log"), offer("Snow Day"), offer("Ember")] as const;
+  hud.popups.add(new Panel("Broker").add(...cards));
+  hud.run(5);
+  const colors = cards.map((card) => {
+    const [letter, numbers] = card.FindChildTraverse("HexedOffer")?.children ?? [];
+    return [letter?.style.color, numbers?.children[0]?.style.color];
+  });
+  expect(colors).toEqual([
+    ["#ff4b3e", "#ff4b3e"],
+    ["#ffc83d", "#ffc83d"],
+    ["#4be06a", "#4be06a"],
+  ]);
+});
+
+test("a window closed and opened again keeps one tag per card", () => {
+  const hud = game({ labels: true });
+  hud.run(2);
+  const card = offer("Snow Day");
+  const broker = new Panel("Broker").add(card);
+  hud.popups.add(broker);
+  hud.run(5);
+  hud.popups.children = [];
+  hud.run(3);
+  hud.popups.add(broker);
+  hud.run(5);
+  expect(card.all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
+  expect(tagOf(card)).toEqual(["S", "12%", "56% won"]);
 });
 
 test("without labels, or with a hero that they do not have, the window of the Broker stays as it is", () => {
