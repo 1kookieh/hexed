@@ -4,6 +4,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 ## Next version
 
+- Builds: Late Game and Hyper Late each say what to sell, as "A > B > C". The notes name both items of each trade.
 - Lobby: your own strip takes the color of your hero and says "You", without the solid block. The bars above friends are gone, the icon stays.
 - The status at the top shows its whole text. Before, the steps to paste a build could be cut.
 - Softer edges on the banners of Match and Heroes.

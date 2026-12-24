@@ -1,6 +1,6 @@
 /** What the screens show about a build: names, images, prices and texts, ready to draw. */
 import { MIN_AGAINST_MATCHES } from "./config.ts";
-import { baseName, itemNote, matchName, rankText, sampleText, STEP_TEXTS, teamText } from "./present.ts";
+import { baseName, itemNote, matchName, rankText, sampleText, sellIn, STEP_TEXTS, teamText } from "./present.ts";
 import type {
   Assets,
   Author,
@@ -58,11 +58,9 @@ export interface BuildView {
   /** Way to play the hero. In a match build, the one of the base that it started from. */
   style: Style;
   hero: HeroView;
-  steps: { step: Step; title: string; text: string; items: ItemView[]; options: ItemView[] }[];
+  steps: { step: Step; title: string; text: string; items: ItemView[]; options: ItemView[]; sell: ItemView[] }[];
   situational: ItemView[];
   abilities: HeroView[];
-  /** What to sell when the slots are full, first to last. */
-  sell: ItemView[];
   swaps: SwapView[];
   /** Win rate with sample, rank and period. */
   sample: string;
@@ -183,13 +181,13 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       text: STEP_TEXTS[step],
       items: content.path[step].map(itemView),
       options: step === "hyper" ? [] : content.options[step].map(itemView),
+      sell: sellIn(step, content).map(single),
     })),
     situational: content.situational.map(itemView),
     abilities: base.abilityOrder.map((id) => {
       const ability = assets.abilities.find((entry) => entry.id === id);
       return { id, name: ability?.name ?? `Ability ${id}`, image: ability?.image ?? null };
     }),
-    sell: content.sell.map(single),
     swaps: (match?.swaps ?? []).map((swap) => ({
       in: single(swap.inItemId),
       title:

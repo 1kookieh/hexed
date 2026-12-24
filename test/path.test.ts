@@ -125,8 +125,8 @@ test("full slots need something to sell, and nothing is sold in the lane", () =>
   ];
   const data = world(rows);
   const path = arrange(data, list(...rows.map(([{ id }]) => id)));
-  expect(walk(data, path)).toEqual({ works: true, sold: [1] });
-  expect(sellOrder(data, path)[0]).toBe(1);
+  expect(walk(data, path)).toEqual({ works: true, trades: [{ out: 1, in: 21 }] });
+  expect(sellOrder(data, path).sell[0]).toBe(1);
 });
 
 test("a component of a later upgrade is never on the sell list", () => {
@@ -138,7 +138,7 @@ test("a component of a later upgrade is never on the sell list", () => {
   ];
   const data = world(rows);
   const path = arrange(data, list(...rows.map(([{ id }]) => id)));
-  expect(sellOrder(data, path)).toEqual([2]);
+  expect(sellOrder(data, path).sell).toEqual([2]);
 });
 
 test("an order that spends more souls than the hero has does not work", () => {
@@ -220,11 +220,20 @@ test("the build has each phase with its options beside it, Hyper Late, and the r
   }
 });
 
-test("the sell order is text of the late game only, and no item carries a sell priority", () => {
-  const build = baseHeroBuild({ ...longBase(), sell: [100, 101] }, assets);
-  const described = build.categories.filter(({ description }) => description?.includes("Sell in this order"));
-  expect(described.map(({ name }) => name)).toEqual(["#Citadel_HeroBuilds_LateGame"]);
-  expect(described[0]?.description).toContain("1. Item 100, 2. Item 101.");
+test("late and hyper late say what to sell, and no item carries a sell priority", () => {
+  const base = longBase();
+  const [last] = base.path.hyper;
+  if (!last) throw new Error("The test build has no hyper late");
+  const trades = [
+    { out: 100, in: base.path.late[0]?.itemId ?? 0 },
+    { out: 102, in: last.itemId },
+  ];
+  const content = { ...base, sell: [100, 102, 101], trades };
+  const build = baseHeroBuild(content, assets);
+  const orders = build.categories.flatMap(({ description }) => /Sell order: .*/.exec(description ?? "")?.[0] ?? []);
+  expect(orders).toEqual(["Sell order: Item 100 > Item 102 > Item 101.", "Sell order: Item 102."]);
+  expect(itemNote(last, content, assets)).toContain("Slots full? Sell Item 102 for it.");
+  expect(itemNote({ itemId: 102 }, content, assets)).toBe(`Sell it for Item ${last.itemId}.`);
   for (const { mods } of build.categories) for (const mod of mods) expect(mod.sellPriority).toBeUndefined();
 });
 
@@ -248,9 +257,7 @@ test("a note says what to do with the item and always fits the limit of the game
   expect(itemNote({ itemId: 1, imbueAbilityId: 12, facts }, content, components)).toBe(
     "Imbue Ability 12. Keep it: it becomes Item 2. Bought in 50.0% of 9,000 matches with this build, around minute 2.",
   );
-  expect(itemNote({ itemId: 2 }, content, components)).toBe(
-    "Upgrades Item 1. Number 1 to sell when your slots are full.",
-  );
+  expect(itemNote({ itemId: 2 }, content, components)).toBe("Upgrades Item 1. Sell it if you run out of slots.");
   const named = { ...components, heroes: [{ ...hero, name: "A Hero With A Very Long Name Indeed" }] };
   const against = [1, 1, 1].map((heroId) => ({ heroId, ratio: 12.3, matches: 1_000_000 }));
   const note = itemNote({ itemId: 1, imbueAbilityId: 12, facts, against }, content, named);

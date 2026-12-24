@@ -39,7 +39,7 @@ One base per style, and one match build per style, for each hero. A hero played 
 |---|---|---|
 | 1 | Early Game | Early options |
 | 2 | Mid Game | Mid options |
-| 3 | Late Game, with the sell order in the description | Late options |
+| 3 | Late Game, with the sell order in the description. Hyper Late has its own | Late options |
 | 4 | Hyper Late, for a match longer than the average | |
 | 5 | | Options for the whole match |
 

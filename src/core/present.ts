@@ -148,8 +148,17 @@ export function itemNote(entry: BuildItem, content: Content, assets: Assets): st
     (id) => path.includes(id) && (place < 0 ? usedBy(id) === undefined : usedBy(id) === itemId),
   );
   if (parents.length > 0) parts.push(`Upgrades ${joinNames(parents.map(itemName))}.`);
-  const sale = content.sell.indexOf(itemId);
-  if (sale >= 0) parts.push(`Number ${sale + 1} to sell when your slots are full.`);
+  const trades = content.trades ?? [];
+  const taken = trades.filter((trade) => trade.in === itemId).map(({ out }) => itemName(out));
+  if (taken.length > 0) parts.push(`Slots full? Sell ${joinNames(taken)} for it.`);
+  const sale = trades.find(({ out }) => out === itemId);
+  // The slot goes to a component first, but the player wants the item at the end.
+  const last = (id: number): number => {
+    const next = usedBy(id);
+    return next === undefined ? id : last(next);
+  };
+  if (sale) parts.push(`Sell it for ${itemName(last(sale.in))}.`);
+  else if (content.sell.includes(itemId)) parts.push("Sell it if you run out of slots.");
   if (facts) {
     const minutes = Math.round(facts.buyTime / 60);
     const who = facts.group === "mains" ? "Mains buy it" : "Bought";
@@ -171,11 +180,17 @@ export function itemNote(entry: BuildItem, content: Content, assets: Assets): st
   return note;
 }
 
-/** Text of the Late Game category. The game's own sell priority stays empty: players choose what to sell. */
-export function sellText(sell: readonly number[], assets: Pick<Assets, "items">): string {
-  if (sell.length === 0) return STEP_TEXTS.late;
-  const names = sell.map((id, index) => `${index + 1}. ${nameOf(assets.items, id, "item")}`);
-  return `${STEP_TEXTS.late} Slots full? Sell in this order: ${names.join(", ")}.`;
+/** What to sell in a phase, first to last. Late Game keeps what it buys, and Hyper Late sells to fit its own items. */
+export function sellIn(step: Step, { path, sell, trades = [] }: BuildContent): number[] {
+  const inHyper = new Set(path.hyper.map(({ itemId }) => itemId));
+  if (step === "hyper") return trades.filter((trade) => inHyper.has(trade.in)).map(({ out }) => out);
+  return step === "late" ? sell.filter((id) => !path.late.some(({ itemId }) => itemId === id)) : [];
+}
+
+/** Text of a category. The game's own sell priority stays empty: players choose what to sell. */
+export function stepText(step: Step, content: BuildContent, assets: Pick<Assets, "items">): string {
+  const names = sellIn(step, content).map((id) => nameOf(assets.items, id, "item"));
+  return names.length === 0 ? STEP_TEXTS[step] : `${STEP_TEXTS[step]} Sell order: ${names.join(" > ")}.`;
 }
 
 /** Category with room for that many items per row. Without a size, the game hides the items. */
@@ -214,7 +229,7 @@ function line(
 }
 
 function toHeroBuild(heroId: number, name: string, description: string, content: Content, assets: Assets): HeroBuild {
-  const { path, options, situational, abilityOrder, sell } = content;
+  const { path, options, situational, abilityOrder } = content;
   const mods = (entries: readonly BuildItem[]): BuildCategory["mods"] =>
     entries.map((entry) => {
       const note = itemNote(entry, content, assets);
@@ -229,8 +244,8 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
     categories: [
       ...line("early", mods(path.early), mods(options.early), STEP_TEXTS.early),
       ...line("mid", mods(path.mid), mods(options.mid), STEP_TEXTS.mid),
-      ...line("late", mods(path.late), mods(options.late), sellText(sell, assets)),
-      ...line("hyper", mods(path.hyper), [], STEP_TEXTS.hyper),
+      ...line("late", mods(path.late), mods(options.late), stepText("late", content, assets)),
+      ...line("hyper", mods(path.hyper), [], stepText("hyper", content, assets)),
       ...(situational.length > 0
         ? [
             category("Options for the whole match", mods(situational), Math.min(situational.length, CATEGORY_ROW), {

@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { API_SHARE, BADGE_ORACLE } from "../core/config.ts";
 import { decodeBuildCode, encodeBuildCode } from "../core/buildCode.ts";
 import { decodeKv3 } from "../core/kv3.ts";
-import { baseHeroBuild, itemNote, sampleText, seedHeroBuild, sellText, teamText } from "../core/present.ts";
+import { baseHeroBuild, itemNote, sampleText, seedHeroBuild, stepText, teamText } from "../core/present.ts";
 import {
   type Assets,
   type BaseBuild,
@@ -96,7 +96,7 @@ function printContent(assets: Assets, build: BuildContent & Pick<BaseBuild, "abi
   line("hyper", build.path.hyper);
   line("whole match", build.situational);
   print(`${"abilities".padEnd(14)} ${build.abilityOrder.map((id) => abilities.get(id) ?? id).join(" > ")}`);
-  print(sellText(build.sell, assets));
+  for (const step of STEPS) print(stepText(step, build, assets));
   const optional = [...PHASES.flatMap((phase) => build.options[phase]), ...build.situational];
   for (const entry of [...STEPS.flatMap((step) => build.path[step]), ...optional]) {
     print(`  ${itemName(entry)}: ${itemNote(entry, build, assets)}`);

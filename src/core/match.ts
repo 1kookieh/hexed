@@ -257,7 +257,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
     path: mapGroups(path, describe),
     options: mapGroups(options, describe),
     situational: situational.map(describe),
-    sell: swaps.length > 0 ? sellOrder(data, path) : base.sell,
+    ...(swaps.length > 0 ? sellOrder(data, path) : { sell: base.sell, trades: base.trades ?? [] }),
     swaps,
     partial,
     scope: { minBadge, since, until },

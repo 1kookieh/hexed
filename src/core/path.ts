@@ -19,7 +19,7 @@ import {
   STAPLE_SHARE,
 } from "./config.ts";
 import { buyTime, type HeroData, momentOf, phaseAt, phaseOf, popularity, soulsAt } from "./heroData.ts";
-import type { BuildContent, BuildItem, Item, Phase, Step } from "./types.ts";
+import type { BuildContent, BuildItem, Item, Phase, Step, Trade } from "./types.ts";
 import { PHASES, STEPS } from "./types.ts";
 
 export type Path = Record<Step, BuildItem[]>;
@@ -239,8 +239,8 @@ function sellable(data: HeroData, list: readonly BuildItem[]): number[] {
 export interface Walk {
   /** False when the queue would stop: nothing left to sell, or not enough souls for this order. */
   works: boolean;
-  /** Items that must be sold for the queue to go on, in order. */
-  sold: number[];
+  /** Sales that the queue needs to go on, in order. */
+  trades: Trade[];
 }
 
 /** In Hyper Late every slot has a good item, so a tier 3 gives its place to a better one, the least bought first. */
@@ -267,7 +267,7 @@ export function walk(data: HeroData, path: Path): Walk {
     hyper: [...cheap, ...replaceable(data, path)],
   };
   const isActive = (id: number): boolean => items.get(id)?.active === true;
-  const sold: number[] = [];
+  const trades: Trade[] = [];
   let owned: number[] = [];
   let spent = 0;
   let clock = 0;
@@ -281,7 +281,7 @@ export function walk(data: HeroData, path: Path): Walk {
       const end = data.matchLength === undefined ? null : data.matchLength + LATE_EXTRA_S;
       const moment = step === "late" ? end : step === "hyper" ? null : clock + BUDGET_SLACK_S;
       const souls = moment === null ? null : soulsAt(data, moment);
-      if (souls !== null && spent > souls) return { works: false, sold };
+      if (souls !== null && spent > souls) return { works: false, trades };
 
       for (;;) {
         const active = owned.filter(isActive);
@@ -289,13 +289,13 @@ export function walk(data: HeroData, path: Path): Walk {
         if (pool.length === 0) break;
         // Selling returns half of the price, so nothing is sold in the lane phase.
         const out = candidates[step].find((id) => id !== itemId && pool.includes(id));
-        if (out === undefined) return { works: false, sold };
-        sold.push(out);
+        if (out === undefined) return { works: false, trades };
+        trades.push({ out, in: itemId });
         owned = owned.filter((id) => id !== out);
       }
     }
   }
-  return { works: true, sold };
+  return { works: true, trades };
 }
 
 /** True when the queue never stops. */
@@ -306,19 +306,20 @@ export const fits = (data: HeroData, list: readonly BuildItem[], hyper: readonly
  * What to sell when the slots are full, first to last. After the sales the path needs, the list goes on
  * for a player whose extra slots are still locked.
  */
-export function sellOrder(data: HeroData, path: Path): number[] {
+export function sellOrder(data: HeroData, path: Path): { sell: number[]; trades: Trade[] } {
   const list = allItems(path);
-  const { sold } = walk(data, path);
+  const { trades } = walk(data, path);
+  const sold = trades.map(({ out }) => out);
   const rest = sellable(data, list).filter((id) => !sold.includes(id));
   const kept = list.length - list.filter(({ itemId }) => consumed(data.items, list).has(itemId)).length;
   const count = Math.max(sold.length, Math.min(kept - LANE_SLOTS, MAX_SELL_ITEMS));
-  return [...sold, ...rest].slice(0, Math.max(0, count));
+  return { sell: [...sold, ...rest].slice(0, Math.max(0, count)), trades };
 }
 
 /** Items that stay to the end: not sold and not consumed. */
 export function finalItems(data: HeroData, path: Path): BuildItem[] {
   const list = allItems(path);
-  const gone = new Set([...consumed(data.items, list), ...walk(data, path).sold]);
+  const gone = new Set([...consumed(data.items, list), ...walk(data, path).trades.map(({ out }) => out)]);
   return list.filter(({ itemId }) => !gone.has(itemId));
 }
 

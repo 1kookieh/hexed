@@ -203,6 +203,11 @@ export interface Mains {
   buildMatches: number;
 }
 
+export interface Trade {
+  out: number;
+  in: number;
+}
+
 /** Items of a build. Only the path enters the game's purchase queue. */
 export interface BuildContent {
   path: Record<Step, BuildItem[]>;
@@ -212,6 +217,8 @@ export interface BuildContent {
   situational: BuildItem[];
   /** Items to sell when the slots are full, first to last. */
   sell: number[];
+  /** Sales that the path needs, in order, with the item that takes each slot. */
+  trades?: Trade[];
 }
 
 export interface BaseBuild extends BuildContent {

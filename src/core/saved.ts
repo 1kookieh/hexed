@@ -26,6 +26,7 @@ const content = {
   options: z.object({ early: items, mid: items, late: items }),
   situational: items,
   sell: z.array(id),
+  trades: z.array(z.object({ out: id, in: id })).optional(),
 };
 const scope = { minBadge: z.number(), since: z.number(), until: z.number() };
 

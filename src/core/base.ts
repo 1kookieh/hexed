@@ -392,7 +392,7 @@ export function buildBase(
     situational: aside.situational.map(withReason),
     abilityOrder: completeAbilityOrder(data.hero, published?.abilityOrder ?? [], options.tree ?? []),
     core: protectedItems(data, finalItems(data, path)),
-    sell: sellOrder(data, path),
+    ...sellOrder(data, path),
     sample: options.sample,
     ...(options.mains ? { mains: options.mains } : {}),
     cleanup,

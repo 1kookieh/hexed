@@ -192,7 +192,7 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
   let dealt = 0;
   return (
     <div className="path">
-      {build.steps.map(({ step, title, text, items, options }) =>
+      {build.steps.map(({ step, title, text, items, options, sell }) =>
         items.length + options.length === 0 ? null : (
           <section key={step} className="phase">
             <header>
@@ -206,11 +206,11 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
                 </li>
               ))}
             </ol>
-            {step === "late" && build.sell.length > 0 && (
+            {sell.length > 0 && (
               <div className="sell">
-                <p>Slots full? Sell in this order</p>
+                <p>Sell in this order</p>
                 <ol className="items small">
-                  {build.sell.map((item) => (
+                  {sell.map((item) => (
                     <li key={item.id}>
                       <ItemCard item={item} index={dealt} />
                     </li>
