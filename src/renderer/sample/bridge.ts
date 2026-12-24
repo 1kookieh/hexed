@@ -1,0 +1,197 @@
+/** The app without the app: real answers of the API saved by scripts/sample.ts, and actions that only change memory. */
+import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
+import type { Insights } from "../../core/insights.ts";
+import type { Profile } from "../../core/profile.ts";
+import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
+import sample from "./state.json";
+
+const pages = import.meta.glob<{ default: HeroPage }>("./hero-*.json");
+/** Real names of builds and authors. The file exists only on the computer that made the sample. */
+const names = import.meta.env.DEV
+  ? import.meta.glob<Record<string, Pick<CommunityView, "name" | "author"> & { groups: string[] }>>(
+      "./names.local.json",
+      { eager: true, import: "default" },
+    )["./names.local.json"]
+  : undefined;
+/** The profile of whoever made the sample, in the same way. */
+const owner = import.meta.env.DEV
+  ? import.meta.glob<Profile>("./profile.local.json", { eager: true, import: "default" })["./profile.local.json"]
+  : undefined;
+const signed = (page: HeroPage): HeroPage => ({
+  ...page,
+  community: page.community.map((build) => {
+    const own = names?.[build.id];
+    if (!own) return build;
+    const groups = build.groups.map((group, index) => ({
+      ...group,
+      name: own.groups[index]?.replace(/^#Citadel_HeroBuilds_(\w+?)Game$/, "$1 game") || group.name,
+    }));
+    return { ...build, name: own.name, author: own.author, groups };
+  }),
+});
+const {
+  state: start,
+  history,
+  builds,
+} = sample as unknown as {
+  state: AppState;
+  history: HistoryRow[];
+  builds: Record<string, BuildView>;
+};
+const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+export function openSample(): Bridge {
+  let state = start;
+  const listeners = new Set<(state: AppState) => void>();
+  const set = (change: Partial<AppState>): void => {
+    state = { ...state, ...change };
+    for (const listener of listeners) listener(state);
+  };
+  const scenarios: Record<string, () => void> = {
+    match: () => set({ match: start.match, status: start.status, gameOpen: true }),
+    waiting: () => set({ match: null, status: "Deadlock is open. Waiting for a match.", gameOpen: true }),
+    closed: () => set({ match: null, status: "Waiting for Deadlock.", gameOpen: false }),
+    reading: () =>
+      start.match &&
+      set({
+        status: "Reading the enemy team.",
+        match: {
+          ...start.match,
+          status: "roster",
+          delivery: "none",
+          enemies: start.match.enemies.slice(0, 3),
+          build: null,
+        },
+      }),
+    paste: () =>
+      start.match &&
+      set({
+        status: `Build copied. In the shop, edit "${start.match.build?.title ?? "Match"}", paste and save.`,
+        mod: "missing",
+        match: {
+          ...{ ...start.match, status: "ready", delivery: "copied" },
+        },
+      }),
+    update: () => set({ update: { version: "0.1.0", status: "ready", next: "0.2.0" } }),
+    setup: () =>
+      set({
+        match: null,
+        status: "Waiting for Deadlock.",
+        setup: {
+          ...{ done: false, running: false, accounts: [...start.setup.accounts, { id: 2, name: "Second account" }] },
+          steps: (["account", "log", "mod", "builds", "startup"] as const).map((id) => ({
+            id,
+            state: "pending",
+            text: "",
+          })),
+        },
+      }),
+    problems: () =>
+      set({
+        data: { ...start.data, at: Date.now() - 30 * 3_600_000, offline: true },
+        updating: { done: 17, total: state.heroes.length },
+        notices: [
+          {
+            id: "data",
+            tone: "warning",
+            sticky: true,
+            text: "12 heroes are waiting for today's data. The last base stays in use.",
+          },
+          {
+            ...{ id: "conflict", tone: "danger", sticky: true },
+            text: "Steam Cloud removed the builds twice in a row, so Hexed stopped installing them.",
+            action: { label: "Install again", action: { type: "setup", step: "builds" } },
+          },
+        ],
+      }),
+  };
+
+  return {
+    state: () => Promise.resolve(state),
+    onState(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    async hero(heroId) {
+      const page = (await pages[`./hero-${heroId}.json`]?.())?.default;
+      return page ? signed(page) : null;
+    },
+    history: () => Promise.resolve(history),
+    past: (matchId) => Promise.resolve(builds[matchId] ?? null),
+    backups: () =>
+      Promise.resolve([
+        {
+          id: `${start.data.at}_builds_0123456789abcdef.bak`,
+          at: start.data.at ?? 0,
+          label: "Builds, before the daily update",
+        },
+      ]),
+    mods: () =>
+      Promise.resolve([
+        { file: "pak01_dir.vpk", changes: ["Looks"], state: "on" },
+        { file: "pak02_dir.vpk", changes: ["Sounds"], state: "on" },
+        { file: ".disabled/pak03_dir.vpk", changes: ["Interface", "Looks"], state: "off" },
+        { file: "pak99_dir.vpk", changes: ["Interface"], state: "ours" },
+      ]),
+    insights: async () => (await import("./insights.json")).default as unknown as Insights,
+    profile: async () => owner ?? ((await import("./profile.json")).default as unknown as Profile),
+    async plan({ heroId }) {
+      await wait(500);
+      const build = [start.match?.build, ...Object.values(builds)].find((known) => known?.hero.id === heroId);
+      return build ? { build } : { error: "The sample data has no build for this hero. The app calculates it." };
+    },
+    async scenario(name) {
+      set({ update: start.update, notices: [], updating: null, data: start.data, setup: start.setup });
+      scenarios[name]?.();
+    },
+    async act(action) {
+      await wait(350);
+      switch (action.type) {
+        case "settings":
+          set({ settings: { ...state.settings, ...action.settings } });
+          return { ok: true, text: "Saved." };
+        case "style":
+          set({
+            heroes: state.heroes.map((hero) =>
+              hero.id !== action.heroId
+                ? hero
+                : { ...hero, styles: hero.styles.map((style) => ({ ...style, chosen: style.key === action.style })) },
+            ),
+          });
+          return { ok: true, text: "The next match of this hero starts from this base." };
+        case "pause":
+          set({ paused: action.paused });
+          return { ok: true, text: action.paused ? "Paused." : "Running." };
+        case "dismiss":
+          set({ notices: state.notices.filter(({ id }) => id !== action.id) });
+          return { ok: true, text: "" };
+        case "setup":
+          for (const { id } of state.setup.steps) {
+            const mark = (next: "running" | "done", text: string): void =>
+              set({
+                setup: {
+                  ...state.setup,
+                  running: true,
+                  steps: state.setup.steps.map((step) => (step.id === id ? { ...step, state: next, text } : step)),
+                },
+              });
+            mark("running", "");
+            await wait(700);
+            mark("done", "Done.");
+          }
+          set({ setup: { ...state.setup, running: false } });
+          return { ok: true, text: "Everything is set up." };
+        case "setup-close":
+          set({ setup: { ...state.setup, done: action.done } });
+          return { ok: true, text: "" };
+        case "copy":
+        case "copy-base":
+        case "copy-community":
+        case "copy-plan":
+          return { ok: true, text: "Copied. In the shop, edit any build of the hero, paste and save." };
+        default:
+          return { ok: true, text: "This is sample data, so nothing changed." };
+      }
+    },
+  };
+}

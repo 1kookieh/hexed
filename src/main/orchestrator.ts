@@ -1,0 +1,765 @@
+/**
+ * Decides what is missing and starts it. It keeps no list of pending work: every tick compares the state
+ * with what should exist, so a replayed log, a restart or a failure all end in the same place.
+ * No Electron here, so tests drive it with a fake clock.
+ */
+import type { Notice, SetupStep } from "../core/contract.ts";
+import { type LogEvent, lineTime, parseLogLine } from "../core/logParser.ts";
+import {
+  idle,
+  isActive,
+  isComplete,
+  type MatchEvent,
+  type MatchState,
+  needsBuild,
+  nextBuild,
+  nextState,
+  rosterDeadline,
+  shouldPaste,
+} from "../core/matchState.ts";
+import {
+  DAILY_HOUR,
+  LEASE_MS,
+  LIVE_AFTER_CLOCK_MS,
+  LIVE_AFTER_FOUND_MS,
+  LIVE_STOP_MS,
+  LOBBY_TO_CLOCK_MS,
+  MAX_CLOUD_STRIKES,
+  MAX_DATA_AGE_MS,
+  PROCESS_CHECK_MS,
+  RETRY_MS,
+  SETTLE_MS,
+} from "../core/config.ts";
+import { encodeBuildCode } from "../core/buildCode.ts";
+import type { HeroBuild } from "../core/heroBuild.ts";
+import { baseHeroBuild, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
+import type { Assets, BaseBuild, BaseResult, MatchBuild, Meta, Roster, StyleKey } from "../core/types.ts";
+import type { BaseRequest } from "../data/bases.ts";
+import type { MatchRequest } from "../data/matchups.ts";
+import { installBases, installedKeys, type InstallTarget, removeBuilds, restoreBuilds } from "../game/baseInstaller.ts";
+import type { Backups } from "../game/files.ts";
+import type { HeroIdOf } from "../game/heroNames.ts";
+import { createLogTail, type LogTail } from "../game/logTail.ts";
+import { buildCacheFile, consoleLogFile, type Installation, type Processes } from "../game/steam.ts";
+import type { ClipboardLease } from "./clipboard.ts";
+import {
+  type BasesFile,
+  BUILD_SHAPE,
+  type History,
+  type MatchRecord,
+  mergeBases,
+  type SettingsStore,
+} from "./store.ts";
+
+/** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
+export type InstallStatus = "off" | "pending" | "waiting-game" | "installed" | "missing-file" | "conflict";
+
+/** Everything the screens are drawn from. src/main/screen.ts turns it into texts and images. */
+export interface CoreState {
+  paused: boolean;
+  gameRunning: boolean;
+  installation: Installation | null;
+  locateError: string | null;
+  match: MatchState;
+  startedAt: number;
+  modVersion: string | null;
+  bases: BasesFile | null;
+  /** Progress of the daily calculation while it runs. */
+  updating: { done: number; total: number } | null;
+  assets: Assets | null;
+  /** Numbers of every hero, for the screens. Null until they arrive. */
+  meta: Meta | null;
+  /** Changes with every new "meta". */
+  metaKey: string;
+  install: InstallStatus;
+  setup: { running: boolean; steps: SetupStep[] };
+  notices: Notice[];
+}
+
+export interface DataPort {
+  /** fresh waits for new data instead of answering with an expired cache. */
+  assets(fresh: boolean): Promise<{ assets: Assets; at: number; stale: boolean }>;
+  bases(assets: Assets, request: BaseRequest): Promise<BaseResult[]>;
+  meta(request: { minBadge: number; now: number }): Promise<Meta>;
+  match(assets: Assets, request: MatchRequest): Promise<MatchBuild>;
+  roster(matchId: string, accountId: number, signal: AbortSignal): Promise<Roster>;
+}
+
+export interface OrchestratorDeps {
+  now: () => number;
+  locate(accountId: number | null): Promise<Installation>;
+  processes: Processes;
+  data: DataPort;
+  settings: SettingsStore;
+  history: History;
+  bases: { initial: BasesFile | null; save(bases: BasesFile): Promise<void> };
+  backups: Backups;
+  clipboard: ClipboardLease;
+  /** Hero ID for the text that the mod wrote: an ID, or a name in the language of the client. */
+  loadHeroNames(citadel: string): Promise<HeroIdOf>;
+  /** Puts the gameinfo.gi line and the current VPK back. Runs only with the game closed. */
+  repairMod(installation: Installation): Promise<void>;
+  onState(state: CoreState): void;
+  log(message: string): void;
+}
+
+export interface Orchestrator {
+  readonly state: CoreState;
+  readonly installation: Installation | null;
+  /** One round: programs, new log lines, then the work that is missing. Never run two at once. */
+  tick(): Promise<void>;
+  /** Waits for the jobs that are running. Tests use it; so does the exit. */
+  settle(): Promise<void>;
+  /** Gives the clipboard back and lets a write that has started finish. */
+  stop(): Promise<void>;
+  /** Runs one write to Steam or game files at a time. Setup and mod removal go through here too. */
+  exclusive<T>(work: () => Promise<T>): Promise<T>;
+  /** Base of one style. Without a style, the one that the match build starts from. */
+  baseOf(heroId: number, style?: StyleKey): BaseBuild | null;
+  /** Without a style, the build that the match starts from. */
+  copyMatch(style?: StyleKey): Promise<void>;
+  copyBase(heroId: number, style: StyleKey): Promise<void>;
+  /** The build against any team, without a match. It changes nothing. */
+  plan(roster: Roster): Promise<MatchBuild>;
+  /** Puts any build in the clipboard, for the paste button of the game. */
+  copyBuild(build: HeroBuild): Promise<void>;
+  /** Style that the match build of the hero starts from. During a match with the hero, the build is made again. */
+  setStyle(heroId: number, style: StyleKey): Promise<void>;
+  rebuildMatch(): void;
+  updateBases(): void;
+  enableInstall(): Promise<void>;
+  removeBuilds(): Promise<void>;
+  restoreBackup(id: string): Promise<void>;
+  setPaused(on: boolean): Promise<void>;
+  setSetup(setup: CoreState["setup"]): void;
+  /** Call it after settings change: finds Steam again when the account is another one. */
+  settingsChanged(): void;
+  notify(notice: Notice): void;
+  dismiss(id: string): void;
+}
+
+/** The day whose bases should be in use, as "2026-12-23". It changes at DAILY_HOUR, local time. */
+export function basesDay(at: number): string {
+  const date = new Date(at);
+  date.setHours(date.getHours() - DAILY_HOUR);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+}
+
+type Team = Extract<LogEvent, { type: "team" }>;
+const teamKey = (team: Team | null): string => (team ? JSON.stringify([team.me, team.enemies, team.total]) : "");
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
+  const { now, settings, history, data, clipboard } = deps;
+  let match: MatchState = idle;
+  let startedAt = 0;
+  let builtAt = 0;
+  /** When the game took the first of two builds, or 0. */
+  let halfwayAt = 0;
+  let bases = deps.bases.initial;
+  let assets: Assets | null = null;
+  let meta: Meta | null = null;
+  let metaFor = "";
+  let installation: Installation | null = null;
+  let locateError: string | null = null;
+  let tail: LogTail | null = null;
+  let modVersion: string | null = null;
+  let team: Team | null = null;
+  let heroIdOf: HeroIdOf | null = null;
+  let unknownNames = "";
+  /** Teams on the scoreboard before this match: it can still show them for a while, so they never count for it. */
+  let oldTeam = "";
+  let gameRunning: boolean | null = null; // Unknown until the first check: nothing is written on a guess.
+  let checkedAt = -Infinity;
+  let lastLineAt = 0;
+  let settleUntil = 0;
+  let playedSinceInstall = false;
+  let installDue = true;
+  let modDue = true;
+  /** The chosen folder that the last search started from. */
+  let usedGameDir = settings.value.gameDir;
+  let installStatus: InstallStatus = "pending";
+  let basesWanted = false;
+  let progress = { done: 0, total: 0 };
+  let lentFor = 0;
+  let lentAt = 0;
+  let paused = false;
+  let stopping = false;
+  let setup: CoreState["setup"] = { running: false, steps: settings.value.setupSteps };
+  let notices: Notice[] = [];
+  let dirty = true;
+  let matchAbort = new AbortController();
+
+  // ---- jobs: at most one per name, and a wait after a failure so that a tick never becomes a hot loop
+
+  const jobs = new Map<string, Promise<void>>();
+  const waitUntil = new Map<string, number>();
+  function start(name: string, retryMs: number, work: () => Promise<void>): void {
+    if (stopping || jobs.has(name) || now() < (waitUntil.get(name) ?? 0)) return;
+    const job = work()
+      .catch((error: unknown) => {
+        waitUntil.set(name, now() + retryMs);
+        deps.log(`${name}: ${messageOf(error)}`);
+      })
+      .finally(() => {
+        jobs.delete(name);
+        dirty = true;
+      });
+    jobs.set(name, job);
+    dirty = true;
+  }
+
+  let lastSave: Promise<void> = Promise.resolve();
+  let lastWrite: Promise<unknown> = Promise.resolve();
+  function exclusive<T>(work: () => Promise<T>): Promise<T> {
+    if (stopping) return Promise.reject(new Error("Hexed is closing"));
+    const next = lastWrite.then(work, work);
+    lastWrite = next.catch(() => undefined);
+    return next;
+  }
+
+  function notify(notice: Notice): void {
+    notices = [...notices.filter(({ id }) => id !== notice.id), notice];
+    dirty = true;
+  }
+
+  // ---- match
+
+  function dispatch(event: MatchEvent, at: number): void {
+    const before = match;
+    match = nextState(match, event, at);
+    if (match === before) return;
+    dirty = true;
+    if (match.matchId !== before.matchId) {
+      startedAt = at;
+      matchAbort.abort();
+      matchAbort = new AbortController();
+    }
+    if (match.build !== before.build && event.type !== "restored") builtAt = at;
+    if (!match.isHalfway) halfwayAt = 0;
+    else if (!before.isHalfway && event.type !== "restored") halfwayAt = at;
+    if (!isActive(match)) matchAbort.abort();
+    record(match.status === "ended" && before.status !== "ended" ? at : null);
+  }
+
+  /** The file exists from the moment there is a build, so a crash in the middle of a match loses nothing. */
+  function record(endedAt: number | null): void {
+    const { matchId, build, delivery } = match;
+    if (!matchId || !build) return;
+    const entry: MatchRecord = {
+      matchId,
+      startedAt,
+      builtAt,
+      endedAt: endedAt ?? (isActive(match) ? null : (history.get(matchId)?.endedAt ?? null)),
+      delivery,
+      ...(halfwayAt ? { halfwayAt } : {}),
+      build,
+    };
+    lastSave = history.save(entry).catch((error: unknown) => {
+      notify({ id: "history", tone: "warning", text: `This match was not saved: ${messageOf(error)}` });
+    });
+  }
+
+  function applyLine(line: string, fallback: number): number {
+    const event = parseLogLine(line);
+    const at = lineTime(line, now()) ?? fallback;
+    if (!event) return at;
+    if (event.type === "mod-loaded") modVersion = event.version;
+    else if (event.type === "team") team = event;
+    else if (event.type === "match-created" && event.matchId !== match.matchId) {
+      oldTeam = teamKey(team);
+      team = null;
+      dispatch(event, at);
+      const saved = history.get(event.matchId);
+      if (saved) {
+        ({ startedAt, builtAt } = saved);
+        halfwayAt = saved.halfwayAt ?? 0;
+        const { build, delivery } = saved;
+        dispatch({ type: "restored", build, delivery, isHalfway: halfwayAt > 0 }, at);
+      }
+    } else if (event.type === "import-done") {
+      void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
+      // In a replay, an answer from before "Rebuild" speaks of the build that was replaced, and the one that made the
+      // match halfway already counted. The log has whole seconds.
+      if (at >= Math.floor(builtAt / 1000) * 1000 && at > halfwayAt) dispatch(event, at);
+    } else dispatch(event, at);
+    dirty = true;
+    return at;
+  }
+
+  async function copyBuild(build: HeroBuild): Promise<void> {
+    if (clipboard.active) throw new Error("The game is taking the build right now");
+    await clipboard.copy(encodeBuildCode({ ...build, id: 1, updatedAt: Math.floor(now() / 1000) }));
+  }
+
+  async function readLog(t: number): Promise<void> {
+    if (!tail) return;
+    const { lines, restarted } = await tail.read();
+    if (restarted) {
+      oldTeam = "";
+      modVersion = null;
+      team = null;
+      dispatch({ type: "game-closed" }, lastLineAt || t); // The same match in the new file brings the build back.
+    }
+    for (const line of lines) lastLineAt = applyLine(line, lastLineAt || t);
+  }
+
+  function applyTeam(t: number): void {
+    const { matchId } = match;
+    // A new roster would throw away the build that the game is taking right now: it waits for the clipboard.
+    if (!team || !assets || !heroIdOf || !isActive(match) || !matchId || clipboard.active) return;
+    if (teamKey(team) === oldTeam) return;
+    const [find, { heroes }] = [heroIdOf, assets];
+    const unknown = [team.me, ...team.enemies].filter((name) => find(name, heroes) === null).join(", ");
+    if (unknown && unknown !== unknownNames) deps.log(`Unknown heroes on the scoreboard: ${unknown}`);
+    unknownNames = unknown;
+    const heroId = find(team.me, heroes);
+    if (heroId === null) return;
+    const ids = (names: readonly string[]): number[] => names.flatMap((name) => find(name, heroes) ?? []);
+    const roster: Roster = { heroId, enemies: ids(team.enemies), laneEnemies: ids(team.laneEnemies) };
+    dispatch({ type: "roster", matchId, roster }, t);
+  }
+
+  async function calculate(matchId: string, roster: Roster, partial: boolean, list: Assets): Promise<void> {
+    dispatch({ type: "calculating", matchId }, now());
+    try {
+      const seconds = Math.floor(now() / 1000);
+      let result = bases?.results.find((entry) => entry.heroId === roster.heroId);
+      if (!result || !("build" in result)) {
+        const request = { minBadge: settings.value.minBadge, now: seconds, heroIds: [roster.heroId] };
+        [result] = await data.bases(list, request);
+        if (!result || !("build" in result)) throw new Error(result?.reason ?? "This hero has no base");
+      }
+      const build = await answer(list, result, { matchId, roster, partial, now: seconds });
+      dispatch({ type: "built", build }, now());
+    } catch (error) {
+      dispatch({ type: "failed", matchId, error: messageOf(error) }, now());
+      throw error;
+    }
+  }
+
+  /** One build per style of the hero against the same team, the chosen style first. */
+  async function answer(
+    list: Assets,
+    result: BaseResult,
+    request: Omit<Parameters<typeof data.match>[1], "base">,
+  ): Promise<MatchBuild> {
+    const base = pick(result, result.heroId);
+    if (!base || !("build" in result)) throw new Error("This hero has no base yet");
+    const other = result.alt && base === result.alt ? result.build : result.alt;
+    const build = await data.match(list, { ...request, base });
+    // Both read the same saved numbers. When the second one fails, the first is still worth it.
+    const alt = other && (await data.match(list, { ...request, base: other }).catch(() => undefined));
+    return alt ? { ...build, alt } : build;
+  }
+
+  /** The game refuses the ID 0. It gives the build its own local ID when it saves. */
+  const codeOf = (build: MatchBuild, list: Assets): string =>
+    encodeBuildCode({ ...matchHeroBuild(build, list), id: 1, updatedAt: Math.floor(builtAt / 1000) });
+
+  // ---- bases
+
+  const pick = (result: BaseResult | undefined, heroId: number, style?: StyleKey): BaseBuild | null => {
+    if (!result || !("build" in result)) return null;
+    const wanted = style ?? settings.value.styles[heroId];
+    if (result.alt && result.alt.style.key === wanted) return result.alt;
+    return style === undefined || result.build.style.key === style ? result.build : null;
+  };
+  const baseOf = (heroId: number, style?: StyleKey): BaseBuild | null =>
+    pick(
+      bases?.results.find((entry) => entry.heroId === heroId),
+      heroId,
+      style,
+    );
+
+  function basesDue(t: number): boolean {
+    if (!bases || basesWanted || bases.todo.length > 0) return true;
+    return bases.day !== basesDay(t) || bases.minBadge !== settings.value.minBadge;
+  }
+
+  /** Rounds in a row that brought nothing new. The API can be broken all day, and each round costs something. */
+  let stalled = 0;
+
+  async function updateBases(): Promise<void> {
+    const { minBadge } = settings.value;
+    const day = basesDay(now());
+    const sameRank = bases?.minBadge === minBadge;
+    // The hourly limit or the network stopped today's run halfway: only what is missing.
+    const resumes = bases !== null && sameRank && bases.day === day && !basesWanted && bases.todo.length > 0;
+    // New heroes and items arrive here: the app can stay open for weeks.
+    const list = resumes && assets ? assets : (await data.assets(true)).assets;
+    assets = list;
+    const heroIds = resumes ? (bases?.todo ?? []) : list.heroes.map(({ id }) => id);
+    progress = { done: 0, total: heroIds.length };
+    const wanted = basesWanted;
+    basesWanted = false;
+    let results: BaseResult[];
+    try {
+      results = await data.bases(list, {
+        minBadge,
+        now: Math.floor(now() / 1000),
+        heroIds,
+        fresh: true,
+        onHero() {
+          progress.done++;
+          dirty = true;
+        },
+      });
+    } catch (error) {
+      basesWanted ||= wanted; // The bases of today still look valid, so nothing else would try again.
+      throw error;
+    }
+    const t = now();
+    const isOld = (entry: BaseResult): boolean =>
+      entry.temporary === true || ("build" in entry && entry.build.sample.until * 1000 < t - MAX_DATA_AGE_MS);
+    const todo = results.filter(isOld).map(({ heroId }) => heroId);
+    stalled = resumes && todo.length === heroIds.length ? stalled + 1 : 0;
+    const before = sameRank ? (bases?.results ?? []) : [];
+    const others = resumes ? before.filter(({ heroId }) => !heroIds.includes(heroId)) : [];
+    const merged = [...others, ...mergeBases(before, results)];
+    // The first run of a new installation without network: there is nothing to keep.
+    if (!merged.some((entry) => "build" in entry)) throw new Error("No base could be calculated");
+    bases = { schema: BUILD_SHAPE, day, updatedAt: t, minBadge, todo, results: merged };
+    installDue = true;
+    await deps.bases.save(bases);
+    if (todo.length > 0) throw new Error(`${todo.length} heroes are waiting for new data`);
+  }
+
+  const targetOf = (place: Installation): InstallTarget => ({
+    file: buildCacheFile(place),
+    accountId: place.accountId,
+    backups: deps.backups,
+    processes: deps.processes,
+  });
+
+  async function install(place: Installation, list: Assets, current: BasesFile): Promise<void> {
+    const target = targetOf(place);
+    const { installedCount, cloudStrikes, keepSelected } = settings.value;
+    const present = (await installedKeys(target))?.filter((key) => key.startsWith("base:")).length ?? null;
+    // The account changed meanwhile: what this file says does not count for the new one.
+    const moved = (): boolean => installation !== place && (installDue = true);
+    if (moved()) return;
+    if (present === null) return setInstall("missing-file", false);
+    const lost = installedCount > 0 && present === 0;
+    if (lost && cloudStrikes + 1 >= MAX_CLOUD_STRIKES) {
+      await settings.update({ cloudStrikes: MAX_CLOUD_STRIKES });
+      return setInstall("conflict", false);
+    }
+    const playable = new Map(list.heroes.map((hero) => [hero.id, hero.className]));
+    const builds = current.results.flatMap((entry) => {
+      if (!("build" in entry) || !playable.has(entry.heroId)) return [];
+      const { build, alt } = entry;
+      const own = alt ? [build, alt] : [build];
+      return [...own.map((base) => baseHeroBuild(base, list)), ...own.map((base) => seedHeroBuild(base, list))];
+    });
+    const result = await installBases(target, builds, {
+      now: Math.floor(now() / 1000),
+      incomplete: new Set(current.todo),
+      ...(keepSelected ? { keepSelected: playable } : {}),
+    });
+    if (moved()) return;
+    if (result.status === "deferred") return setInstall("waiting-game", true);
+    if (result.status === "missing") return setInstall("missing-file", false);
+    // Only a finished write counts as a strike, and only a match-free proof (a session of the game) clears it.
+    const strikes = lost ? cloudStrikes + 1 : playedSinceInstall ? 0 : cloudStrikes;
+    playedSinceInstall = false;
+    await settings.update({
+      installedCount: Object.keys(result.ids).length,
+      installedAt: now(),
+      cloudStrikes: strikes,
+    });
+    if (lost)
+      notify({
+        id: "cloud",
+        tone: "warning",
+        text: "The builds had disappeared, probably replaced by Steam Cloud. They were installed again.",
+      });
+    setInstall("installed", bases !== current); // New bases arrived during the write: go again.
+  }
+
+  function setInstall(status: InstallStatus, due: boolean): void {
+    installStatus = status;
+    installDue ||= due; // Something may have asked for another round during the write.
+    dirty = true;
+  }
+
+  // ---- the round
+
+  async function checkGame(t: number): Promise<void> {
+    if (t - checkedAt < PROCESS_CHECK_MS) return;
+    checkedAt = t;
+    const running = await deps.processes.isRunning("deadlock.exe");
+    if (running === gameRunning) return;
+    if (gameRunning) playedSinceInstall = true;
+    gameRunning = running;
+    dirty = true;
+    if (running) return;
+    settleUntil = t + SETTLE_MS;
+    installDue = true;
+    modDue = true;
+  }
+
+  /** Starts whatever the state says is missing. */
+  async function reconcile(t: number): Promise<void> {
+    if (!installation)
+      start("locate", RETRY_MS.locate, async () => {
+        try {
+          usedGameDir = settings.value.gameDir;
+          const found = await deps.locate(settings.value.accountId);
+          heroIdOf = await deps.loadHeroNames(found.citadel);
+          tail = createLogTail(consoleLogFile(found));
+          installation = found;
+          locateError = null;
+        } catch (error) {
+          locateError = messageOf(error);
+          throw error;
+        }
+      });
+    if (!assets)
+      start("assets", RETRY_MS.assets, async () => {
+        assets ??= (await data.assets(false)).assets;
+      });
+
+    applyTeam(t);
+    const active = isActive(match) && match.matchId !== null;
+    if (active && !match.partial && !isComplete(match.roster) && t >= rosterDeadline(match, modVersion !== null))
+      dispatch({ type: "roster-timeout", matchId: match.matchId ?? "" }, t);
+
+    // Lent for too long, or for a match that is over.
+    if (clipboard.active && (!active || t - lentAt >= LEASE_MS)) {
+      await clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
+      if (active) dispatch({ type: "import-done", ok: false, reason: "The mod did not answer" }, t);
+    }
+    if (paused) return;
+
+    if (active && assets && match.matchId) {
+      const { matchId, roster, partial, build, wantedAt } = match;
+      const list = assets;
+      if (needsBuild(match) && roster)
+        start(`match ${matchId}`, RETRY_MS.match, () => calculate(matchId, roster, partial, list));
+      const clock = match.clockAt ?? match.foundAt + LOBBY_TO_CLOCK_MS;
+      const liveFrom = modVersion === null ? match.foundAt + LIVE_AFTER_FOUND_MS : clock + LIVE_AFTER_CLOCK_MS;
+      const mayGrow = !isComplete(roster) && t < clock + LIVE_STOP_MS;
+      if (mayGrow && match.delivery === "none" && t >= liveFrom && installation && !clipboard.active) {
+        const { accountId } = installation;
+        const signal = AbortSignal.any([matchAbort.signal, AbortSignal.timeout(60_000)]);
+        start(`live ${matchId}`, RETRY_MS.live, async () => {
+          const live = await data.roster(matchId, accountId, signal);
+          if (clipboard.active) throw new Error("The game is taking the build: trying again later");
+          dispatch({ type: "roster", matchId, roster: live }, now());
+        });
+      }
+      // Without the mod nobody asks for the build, so it waits in the clipboard for the paste button of the
+      // game. A copied build does not change anymore, so a team that may still grow is not copied.
+      const { autoCopy, modWanted } = settings.value;
+      const isByHand = modVersion === null && !modWanted && autoCopy;
+      if (build && isByHand && !clipboard.active && !mayGrow && match.status === "ready" && match.delivery === "none")
+        start(`copy ${matchId}`, RETRY_MS.copy, async () => {
+          await clipboard.copy(codeOf(build, list));
+          if (match.build === build) dispatch({ type: "copied" }, now());
+        });
+      const next = nextBuild(match);
+      if (next && wantedAt !== null && wantedAt !== lentFor && !clipboard.active && shouldPaste(match, t)) {
+        lentFor = wantedAt;
+        lentAt = t;
+        await clipboard.lend(codeOf(next, list)).catch((error: unknown) => {
+          dispatch({ type: "import-done", ok: false, reason: `Clipboard: ${messageOf(error)}` }, t);
+        });
+      }
+    }
+
+    if (assets) {
+      if (!active && basesDue(t)) start("bases", RETRY_MS.bases * 2 ** Math.min(stalled, 2), updateBases);
+      const { minBadge } = settings.value;
+      // After each run, which left these numbers in the cache. During a match only when there is nothing to show.
+      const metaKey = `${bases?.updatedAt ?? 0} ${minBadge}`;
+      if (metaFor !== metaKey && (!active || !meta))
+        start("meta", RETRY_MS.meta, async () => {
+          meta = await data.meta({ minBadge, now: Math.floor(now() / 1000) });
+          metaFor = metaKey;
+        });
+    }
+    const { autoInstall, cloudStrikes, modWanted } = settings.value;
+    if (modWanted && modDue && installation && gameRunning === false && t >= settleUntil) {
+      const place = installation;
+      start("mod", RETRY_MS.mod, () =>
+        exclusive(async () => {
+          await deps.repairMod(place);
+          modDue = false;
+        }),
+      );
+    }
+    if (!autoInstall) installStatus = "off";
+    else if (cloudStrikes >= MAX_CLOUD_STRIKES) installStatus = "conflict";
+    else if (installDue && bases && assets && installation) {
+      const [place, list, current] = [installation, assets, bases];
+      if (gameRunning !== false) installStatus = "waiting-game";
+      else if (t >= settleUntil)
+        start("install", RETRY_MS.install, () =>
+          exclusive(async () => {
+            installDue = false;
+            try {
+              await install(place, list, current);
+            } catch (error) {
+              installDue = true;
+              throw error;
+            }
+          }),
+        );
+    }
+  }
+
+  function snapshot(): CoreState {
+    return {
+      paused,
+      gameRunning: gameRunning === true,
+      installation,
+      locateError,
+      match,
+      startedAt,
+      modVersion,
+      bases,
+      updating: jobs.has("bases") ? progress : null,
+      assets,
+      meta,
+      metaKey: metaFor,
+      install: installStatus,
+      setup,
+      notices,
+    };
+  }
+
+  function publish(): void {
+    if (!dirty) return;
+    dirty = false;
+    deps.onState(snapshot());
+  }
+
+  const settleJobs = async (): Promise<void> => {
+    while (jobs.size > 0) await Promise.all(jobs.values());
+    await Promise.all([lastWrite, lastSave]);
+  };
+
+  async function changeBuilds(work: (target: InstallTarget) => Promise<string>): Promise<void> {
+    const place = installation;
+    if (!place) throw new Error(locateError ?? "Steam was not found yet");
+    // Off first: otherwise the next round would install everything again.
+    const before = settings.value.autoInstall;
+    await settings.update({ autoInstall: false });
+    try {
+      const status = await exclusive(() => work(targetOf(place)));
+      if (status === "deferred") throw new Error("Close Deadlock first");
+      if (status === "missing") throw new Error("The game has not created its build file yet");
+    } catch (error) {
+      await settings.update({ autoInstall: before }); // Nothing was undone, so nothing changes.
+      throw error;
+    }
+    await settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
+    setInstall("off", true);
+  }
+
+  return {
+    get state() {
+      return snapshot();
+    },
+    get installation() {
+      return installation;
+    },
+    async tick() {
+      const t = now();
+      await checkGame(t);
+      await readLog(t);
+      if (gameRunning === false && isActive(match)) dispatch({ type: "game-closed" }, lastLineAt || t);
+      await reconcile(t);
+      publish();
+    },
+    settle: settleJobs,
+    async stop() {
+      stopping = true;
+      matchAbort.abort();
+      await clipboard.giveBack().catch(() => undefined);
+      await Promise.all([lastWrite, lastSave]);
+    },
+    exclusive,
+    baseOf,
+    async copyMatch(style) {
+      const { build } = match;
+      const wanted = build?.alt && build.alt.base.style.key === style ? build.alt : build;
+      if (!wanted || !assets) throw new Error("There is no match build yet");
+      if (clipboard.active) throw new Error("The game is taking the build right now");
+      await clipboard.copy(codeOf(wanted, assets));
+      dispatch({ type: "copied" }, now());
+    },
+    async copyBase(heroId, style) {
+      const base = baseOf(heroId, style);
+      if (!base || !assets) throw new Error("This hero has no base yet");
+      await copyBuild(baseHeroBuild(base, assets));
+    },
+    async plan(roster) {
+      const result = bases?.results.find((entry) => entry.heroId === roster.heroId);
+      if (!result || !assets) throw new Error("This hero has no base yet");
+      return answer(assets, result, { matchId: "0", roster, partial: false, now: Math.floor(now() / 1000) });
+    },
+    copyBuild,
+    async setStyle(heroId, style) {
+      if (!baseOf(heroId, style)) throw new Error("This hero has no base of that style");
+      await settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
+      dirty = true;
+      const { roster, matchId, build, delivery, isHalfway } = match;
+      if (!isActive(match) || roster?.heroId !== heroId || build?.base.style.key === style) return;
+      // Both styles are already on their way to the game, so there is nothing to make again.
+      if (build?.alt && (isHalfway || delivery !== "none")) return;
+      if (clipboard.active) throw new Error("The game is taking the build right now. The next match uses this style.");
+      waitUntil.delete(`match ${matchId}`);
+      dispatch({ type: "rebuild" }, now());
+    },
+    rebuildMatch() {
+      if (clipboard.active) throw new Error("The game is taking the build right now");
+      if (!match.roster) throw new Error("The teams are not known yet");
+      waitUntil.delete(`match ${match.matchId}`);
+      dispatch({ type: "rebuild" }, now());
+    },
+    updateBases() {
+      waitUntil.delete("bases");
+      basesWanted = true;
+      dirty = true;
+    },
+    async enableInstall() {
+      const lost = settings.value.cloudStrikes > 0;
+      await settings.update({ autoInstall: true, cloudStrikes: 0, ...(lost ? { installedCount: 0 } : {}) });
+      waitUntil.delete("install");
+      setInstall("pending", true);
+    },
+    removeBuilds: () => changeBuilds(async (target) => (await removeBuilds(target)).status),
+    restoreBackup: (id) => changeBuilds((target) => restoreBuilds(target, id)),
+    async setPaused(on) {
+      paused = on;
+      dirty = true;
+      if (on) await clipboard.giveBack();
+    },
+    setSetup(next) {
+      setup = next;
+      dirty = true;
+    },
+    settingsChanged() {
+      const { accountId, gameDir } = settings.value;
+      const isOtherAccount = accountId !== null && installation !== null && installation.accountId !== accountId;
+      if (isOtherAccount || gameDir !== usedGameDir) {
+        installation = null;
+        tail = null;
+        modDue = true;
+        waitUntil.delete("locate");
+      }
+      if (isOtherAccount) void settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
+      installDue = true;
+      dirty = true;
+    },
+    notify,
+    dismiss(id) {
+      notices = notices.filter((notice) => notice.id !== id);
+      dirty = true;
+    },
+  };
+}

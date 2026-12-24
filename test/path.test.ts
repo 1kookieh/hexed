@@ -1,0 +1,311 @@
+import { expect, test } from "vitest";
+import { buildBase } from "../src/core/base.ts";
+import { MAX_ANNOTATION_BYTES } from "../src/core/config.ts";
+import { type HeroData, momentOf } from "../src/core/heroData.ts";
+import { imbueTargets } from "../src/core/imbue.ts";
+import { allItems, arrange, sellOrder, walk, withItem } from "../src/core/path.ts";
+import { baseHeroBuild, itemNote, seedHeroBuild } from "../src/core/present.ts";
+import type { Assets, BaseBuild, Hero, Item, ItemStat, PublishedBuild } from "../src/core/types.ts";
+import { NO_ART } from "./helpers.ts";
+
+const hero: Hero = {
+  id: 1,
+  className: "hero_test",
+  name: "Test",
+  image: null,
+  art: NO_ART,
+  abilities: [11, 12, 13, 14],
+};
+const item = (id: number, tier: number, extra: Partial<Item> = {}): Item => ({
+  id,
+  tier,
+  name: `Item ${id}`,
+  className: `i${id}`,
+  cost: [0, 800, 1600, 3200, 6400][tier] ?? 0,
+  slot: "weapon",
+  active: false,
+  melee: false,
+  imbue: false,
+  components: [],
+  image: null,
+  ...extra,
+});
+/** Items with their purchase minute and how many of 1,000 matches bought them. */
+type Row = [Item, minute: number, matches?: number];
+function world(rows: Row[], extra: Partial<HeroData> = {}): HeroData {
+  const stats = rows.map(([{ id }, minute, matches = 500]): [number, ItemStat] => [
+    id,
+    { itemId: id, matches, wins: matches / 2, buyTime: minute * 60 },
+  ]);
+  return {
+    hero,
+    items: new Map(rows.map(([entry]) => [entry.id, entry])),
+    stats: new Map(stats),
+    heroTotal: { wins: 500, matches: 1000, minBadge: 81, since: 0, until: 1 },
+    ...extra,
+  };
+}
+const list = (...ids: number[]) => ids.map((itemId) => ({ itemId }));
+const ids = (entries: { itemId: number }[]) => entries.map(({ itemId }) => itemId);
+/** 1,000 souls per minute. */
+const income = [
+  { time: 0, souls: 0 },
+  { time: 3600, souls: 60_000 },
+];
+
+test("the purchase time decides the order, even for an expensive item bought fourth", () => {
+  const data = world([
+    [item(1, 1), 2],
+    [item(2, 1), 4],
+    [item(3, 2), 6],
+    [item(4, 4), 9],
+    [item(5, 3), 15],
+  ]);
+  expect(ids(allItems(arrange(data, list(5, 4, 3, 2, 1))))).toEqual([1, 2, 3, 4, 5]);
+  expect(ids(arrange(data, list(1, 4)).early)).toEqual([1, 4]);
+});
+
+test("a component comes before its upgrade even when the averages say otherwise", () => {
+  const data = world([
+    [item(1, 1), 20],
+    [item(2, 2, { components: [1] }), 8],
+    [item(3, 4, { components: [2] }), 7],
+  ]);
+  expect(ids(allItems(arrange(data, list(3, 2, 1))))).toEqual([1, 2, 3]);
+});
+
+test("a component that two upgrades share comes before the first of them, also in a long match", () => {
+  const data = world([
+    [item(1, 2), 30],
+    [item(2, 4, { components: [1] }), 10],
+    [item(3, 4), 15],
+    [item(4, 4, { components: [1] }), 20],
+  ]);
+  const all = list(4, 3, 2, 1);
+  expect(ids(allItems(arrange(data, all)))).toEqual([1, 2, 3, 4]);
+  expect(ids(arrange(data, [], all).hyper)).toEqual([1, 2, 3, 4]);
+});
+
+test("the players who main the hero decide the order over everybody else", () => {
+  const rows: Row[] = [
+    [item(1, 2), 5],
+    [item(2, 2), 10],
+  ];
+  const stat = (itemId: number, minute: number): [number, ItemStat] => [
+    itemId,
+    { itemId, matches: 4000, wins: 2000, buyTime: minute * 60 },
+  ];
+  const everybody = world(rows);
+  const mains = world(rows, { mains: { matches: 8000, stats: new Map([stat(1, 12), stat(2, 6)]) } });
+  expect(ids(allItems(arrange(everybody, list(1, 2))))).toEqual([1, 2]);
+  expect(ids(allItems(arrange(mains, list(1, 2))))).toEqual([2, 1]);
+  // A handful of matches barely moves the time.
+  const few = world(rows, { mains: { matches: 5, stats: new Map([[1, { ...stat(1, 60)[1], matches: 5 }]]) } });
+  expect(momentOf(few, 1)).toBeLessThan(420);
+});
+
+test("an upgrade brings the components it needs, once each", () => {
+  const data = world([
+    [item(1, 1), 2],
+    [item(2, 2, { components: [1] }), 8],
+    [item(3, 4, { components: [2] }), 20],
+  ]);
+  expect(ids(withItem(data, list(2), { itemId: 3 }))).toEqual([2, 1, 3]);
+  expect(ids(withItem(data, list(1, 2, 3), { itemId: 3 }))).toEqual([1, 2, 3]);
+});
+
+test("full slots need something to sell, and nothing is sold in the lane", () => {
+  const lane = Array.from({ length: 10 }, (_, n): Row => [item(n + 1, 1), 1 + n / 10]);
+  expect(walk(world(lane), arrange(world(lane), list(...lane.map(([{ id }]) => id)))).works).toBe(false);
+
+  const rows: Row[] = [
+    ...Array.from({ length: 9 }, (_, n): Row => [item(n + 1, n === 0 ? 1 : 3), 1 + n / 10]),
+    [item(20, 3), 15],
+    [item(21, 3), 16],
+  ];
+  const data = world(rows);
+  const path = arrange(data, list(...rows.map(([{ id }]) => id)));
+  expect(walk(data, path)).toEqual({ works: true, sold: [1] });
+  expect(sellOrder(data, path)[0]).toBe(1);
+});
+
+test("a component of a later upgrade is never on the sell list", () => {
+  const rows: Row[] = [
+    [item(1, 1), 1],
+    [item(2, 1), 2],
+    ...Array.from({ length: 11 }, (_, n): Row => [item(n + 10, 3), 11 + n]),
+    [item(40, 4, { components: [1] }), 30],
+  ];
+  const data = world(rows);
+  const path = arrange(data, list(...rows.map(([{ id }]) => id)));
+  expect(sellOrder(data, path)).toEqual([2]);
+});
+
+test("an order that spends more souls than the hero has does not work", () => {
+  const data = world(
+    [
+      [item(1, 4), 3],
+      [item(2, 1), 2],
+    ],
+    { income, matchLength: 1980 },
+  );
+  expect(walk(data, arrange(data, list(2))).works).toBe(true);
+  expect(walk(data, arrange(data, list(1, 2))).works).toBe(false);
+});
+
+/** Six cheap items early, six in the middle, ten T4 late; the late game pays for about 44,500 souls. */
+const rows: Row[] = [
+  ...Array.from({ length: 5 }, (_, n): Row => [item(100 + n, 1), 3 + n, 500 - n]),
+  ...Array.from({ length: 5 }, (_, n): Row => [item(200 + n, 2), 14 + n, 500 - n]),
+  ...Array.from({ length: 10 }, (_, n): Row => [item(300 + n, 4), 28 + n / 10, 500 - n]),
+  [item(400, 3, { imbue: "non-ultimate" }), 16, 100],
+];
+const assets: Assets = {
+  heroes: [hero],
+  items: rows.map(([entry]) => entry),
+  abilities: hero.abilities.map((id) => ({ id, className: `a${id}`, name: `Ability ${id}`, image: null })),
+  ranks: [{ tier: 8, name: "Oracle" }],
+};
+function longBase(): BaseBuild {
+  const data = world(rows, { income, matchLength: 1980, imbues: new Map([[400, 12]]) });
+  const base = buildBase(data, { sample: data.heroTotal });
+  if (!base) throw new Error("no base");
+  return base;
+}
+
+test("the late game ends ten minutes after an average match, and the next items wait in Hyper Late", () => {
+  const base = longBase();
+  const cost = (entries: { itemId: number }[]) =>
+    ids(entries).reduce((sum, id) => sum + (assets.items.find((entry) => entry.id === id)?.cost ?? 0), 0);
+  const { early, mid, late, hyper } = base.path;
+  expect(cost([...early, ...mid, ...late])).toBeLessThanOrEqual(44_500);
+  expect(late.length).toBeGreaterThan(0);
+  expect(hyper.length).toBeGreaterThan(0);
+  // The most bought items are the ones that fit in every match.
+  expect(Math.max(...ids(late))).toBeLessThan(Math.min(...ids(hyper)));
+  const all = ids([...allItems(base.path), ...Object.values(base.options).flat(), ...base.situational]);
+  expect(new Set(all).size).toBe(all.length);
+});
+
+test("the least bought item of the mid game waits for the late game when the souls run out", () => {
+  // Souls for two of the three: item 2 is bought by fewer people, so it waits, and its upgrade waits with it.
+  const data = world(
+    [
+      [item(1, 4), 15, 500],
+      [item(2, 4), 14, 200],
+      [item(3, 4), 16, 400],
+      [item(4, 4, { components: [2] }), 17, 100],
+    ],
+    { income, matchLength: 1980 },
+  );
+  const path = arrange(data, list(1, 2, 3, 4));
+  expect(ids(path.mid)).toEqual([1, 3]);
+  expect(ids(path.late)).toEqual([2, 4]);
+  // An answer to the enemy team keeps its place.
+  expect(ids(arrange({ ...data, keep: new Set([2, 4]) }, list(1, 2, 3)).mid)).toContain(2);
+});
+
+test("the build has each phase with its options beside it, Hyper Late, and the rest at the bottom", () => {
+  const base = longBase();
+  const { categories } = baseHeroBuild(base, assets);
+  const optional = categories.filter((category) => category.optional).map(({ name }) => name);
+  expect(categories.filter((category) => !category.optional)).toHaveLength(4);
+  expect(categories.map(({ name }) => name)).toContain("Hyper Late");
+  for (const name of optional) expect(name).toMatch(/options/i);
+  // A phase and its options share one line of the panel.
+  for (const [index, category] of categories.entries()) {
+    if (!category.optional || category.name.startsWith("Options")) continue;
+    expect((categories[index - 1]?.width ?? 0) + (category.width ?? 0)).toBeLessThanOrEqual(1060);
+    expect(categories[index - 1]?.height).toBe(category.height);
+  }
+});
+
+test("the sell order is text of the late game only, and no item carries a sell priority", () => {
+  const build = baseHeroBuild({ ...longBase(), sell: [100, 101] }, assets);
+  const described = build.categories.filter(({ description }) => description?.includes("Sell in this order"));
+  expect(described.map(({ name }) => name)).toEqual(["#Citadel_HeroBuilds_LateGame"]);
+  expect(described[0]?.description).toContain("1. Item 100, 2. Item 101.");
+  for (const { mods } of build.categories) for (const mod of mods) expect(mod.sellPriority).toBeUndefined();
+});
+
+test("the match build exists before the first match, with the same items as the base", () => {
+  const base = longBase();
+  const [first, second] = [baseHeroBuild(base, assets), seedHeroBuild(base, assets)];
+  expect(first.name).toBe("Test Base Gun | Hexed");
+  expect(second.name).toBe("Test Match Gun | Hexed");
+  expect(second.categories).toEqual(first.categories);
+});
+
+test("a note says what to do with the item and always fits the limit of the game", () => {
+  const components: Assets = { ...assets, items: [item(1, 1, { imbue: "any" }), item(2, 4, { components: [1] })] };
+  const base = longBase();
+  const content = {
+    ...base,
+    path: { early: list(1), mid: list(2), late: [], hyper: [] },
+    sell: [2],
+  };
+  const facts = { share: 0.5, matches: 9000, group: "build", buyTime: 120 } as const;
+  expect(itemNote({ itemId: 1, imbueAbilityId: 12, facts }, content, components)).toBe(
+    "Imbue Ability 12. Keep it: it becomes Item 2. Bought in 50.0% of 9,000 matches with this build, around minute 2.",
+  );
+  expect(itemNote({ itemId: 2 }, content, components)).toBe(
+    "Upgrades Item 1. Number 1 to sell when your slots are full.",
+  );
+  const named = { ...components, heroes: [{ ...hero, name: "A Hero With A Very Long Name Indeed" }] };
+  const against = [1, 1, 1].map((heroId) => ({ heroId, ratio: 12.3, matches: 1_000_000 }));
+  const note = itemNote({ itemId: 1, imbueAbilityId: 12, facts, against }, content, named);
+  expect(Buffer.byteLength(note)).toBeLessThanOrEqual(MAX_ANNOTATION_BYTES);
+  expect(note).toMatch(/\.$/);
+});
+
+test("imbue targets come from the chosen build, then from one vote per author, never an invalid ability", () => {
+  const items = new Map([1, 2, 3].map((id) => [id, item(id, 3, { imbue: id === 2 ? "non-ultimate" : "any" })]));
+  const build = (buildId: number, authorId: number, mods: [number, number][]): PublishedBuild => ({
+    heroId: 1,
+    buildId,
+    authorId,
+    name: "",
+    categories: [
+      { name: "", optional: false, mods: mods.map(([itemId, imbueAbilityId]) => ({ itemId, imbueAbilityId })) },
+    ],
+    abilityOrder: [],
+  });
+  const voters = [
+    build(1, 1, [
+      [1, 12],
+      [2, 13],
+    ]),
+    build(2, 1, [
+      [1, 12],
+      [2, 13],
+    ]),
+    build(3, 2, [
+      [1, 13],
+      [2, 14],
+    ]),
+    build(4, 3, [
+      [1, 13],
+      [2, 99],
+    ]),
+  ];
+  const targets = imbueTargets(hero, items, voters);
+  expect(targets.get(1)).toBe(13); // Two authors against one that published twice.
+  expect(targets.get(2)).toBe(13); // The ultimate and an ability of another hero do not count.
+  expect(targets.get(3)).toBe(13); // Nobody imbues it: the usual target of the hero.
+  expect(imbueTargets(hero, items, voters, build(9, 9, [[1, 11]])).get(1)).toBe(11);
+});
+
+test("in the late game the answers alternate with the base items, also when a component is shared", () => {
+  // 50 is a base item, 51 is a component that 52 (base) and 53 (answer) both need, and 54 is a second answer.
+  const rows: Row[] = [
+    [item(50, 4), 30, 900],
+    [item(51, 3), 31, 900],
+    [item(52, 4, { components: [51] }), 32, 900],
+    [item(53, 4, { components: [51] }), 33, 100],
+    [item(54, 4), 34, 100],
+  ];
+  const data = world(rows, { keep: new Set([53, 54]) });
+  const path = arrange(data, list(50, 51, 52, 53, 54));
+  // Base, answer, base, answer: the second answer waits for the base item 52 that is still left.
+  expect(ids(path.late)).toEqual([50, 51, 53, 52, 54]);
+});

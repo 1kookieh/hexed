@@ -1,0 +1,256 @@
+/** Changes to cached_hero_builds.kv3: only builds with the Hexed marker, of the local account. */
+import { MAX_LOCAL_ID } from "./config.ts";
+import { decodeHeroBuild, encodeHeroBuild, type HeroBuild, unwrapBuild, wrapBuild } from "./heroBuild.ts";
+import { type Kv3Document, type Kv3Value, TAG } from "./kv3.ts";
+import { EMPTY_MATCH, NAME_SUFFIX, readMarker } from "./present.ts";
+
+const UNPUBLISHED = "Unpublished";
+const LAST_USED = "LastUsedBuilds";
+const SECTIONS = [LAST_USED, "Favorites", UNPUBLISHED, "SavedLastUsed"] as const;
+
+export interface CachePlan {
+  document: Kv3Document;
+  created: number;
+  updated: number;
+  removed: number;
+  /** Local ID of the installed bases, by hero and style. */
+  ids: Map<string, number>;
+  /** Some hero points to another build now. */
+  selection: boolean;
+}
+
+/** Heroes whose base should stay selected: hero ID -> class name, the key that the game uses. */
+export type Selection = ReadonlyMap<number, string>;
+
+function section(document: Kv3Document, name: string): Kv3Value {
+  const members = document.root.tag === TAG.object ? (document.root.value as [string, Kv3Value][]) : [];
+  const found = members.find(([key]) => key === name)?.[1];
+  if (!found) throw new Error(`The build cache has no ${name} section`);
+  return found;
+}
+
+function readBuild(value: Kv3Value): HeroBuild | null {
+  if (!Buffer.isBuffer(value.value)) return null;
+  try {
+    return decodeHeroBuild(unwrapBuild(value.value));
+  } catch {
+    return null; // Not understood: it belongs to someone else and stays as it is.
+  }
+}
+
+/**
+ * Build made by Hexed for this account. A copy made in the game ("originId"), a renamed build
+ * and a published one belong to the user, even with the marker still in the description.
+ */
+function ownBuild(value: Kv3Value, accountId: number): HeroBuild | null {
+  const build = readBuild(value);
+  if (!build || build.authorId !== accountId || build.publishedAt || build.originId) return null;
+  return build.name.endsWith(NAME_SUFFIX) && readMarker(build.description) ? build : null;
+}
+
+/** IDs in use anywhere in the file, including selections of builds that no longer exist. */
+function usedIds(document: Kv3Document): Set<number> {
+  const used = new Set<number>();
+  for (const name of SECTIONS) {
+    const { value } = section(document, name);
+    if (!Array.isArray(value)) continue;
+    for (const entry of value) {
+      const node = Array.isArray(entry) ? entry[1] : entry;
+      if (typeof node.value === "number" || typeof node.value === "bigint") used.add(Number(node.value));
+      if (!Buffer.isBuffer(node.value)) continue;
+      const build = readBuild(node);
+      // Its ID could be taken without anyone noticing, so a build that cannot be read stops the write.
+      if (!build) throw new Error(`The build cache has a build in ${name} that Hexed cannot read`);
+      if (build.id !== undefined) used.add(build.id);
+    }
+  }
+  return used;
+}
+
+const sameContent = (a: HeroBuild, b: HeroBuild): boolean =>
+  encodeHeroBuild({ ...a, updatedAt: 0 }).equals(encodeHeroBuild({ ...b, updatedAt: 0 }));
+
+/** The game writes an empty list as a plain array and a short one with a single type. */
+function listOf(blobs: Kv3Value[]): Kv3Value {
+  if (blobs.length === 0) return { tag: TAG.array, value: [] };
+  const uniform = blobs.every(({ flag, extension }) => flag === undefined && extension === undefined);
+  if (!uniform) return { tag: TAG.array, value: blobs };
+  return { tag: blobs.length > 255 ? TAG.typedArray : TAG.shortArray, value: blobs, element: { tag: TAG.blob } };
+}
+
+function replaceSections(document: Kv3Document, changes: ReadonlyMap<string, Kv3Value>): Kv3Document {
+  const members = document.root.value as [string, Kv3Value][];
+  const value = members.map(([key, old]): [string, Kv3Value] => [key, changes.get(key) ?? old]);
+  return { ...document, root: { ...document.root, value } };
+}
+
+/** Points the selection of the given heroes to new IDs. Zero means "nothing selected". */
+function select(document: Kv3Document, ids: ReadonlyMap<string, number>): Kv3Value {
+  const old = section(document, LAST_USED);
+  const members = old.value as [string, Kv3Value][];
+  const value = members.map(([key, node]): [string, Kv3Value] => {
+    const id = ids.get(key);
+    if (id === undefined || Number(node.value) === id) return [key, node];
+    return [key, id === 0 ? { tag: 15, value: 0n } : { tag: 11, value: id }];
+  });
+  for (const [key, id] of ids) {
+    if (id !== 0 && !members.some(([name]) => name === key)) value.push([key, { tag: 11, value: id }]);
+  }
+  return { ...old, value };
+}
+
+/** The fixed builds of a hero: one base and one match build per style. */
+function keyOf(build: HeroBuild): string {
+  const marker = readMarker(build.description);
+  return `${marker?.kind}:${build.heroId}:${marker?.style}`;
+}
+
+/**
+ * Installs or updates the given builds. A hero that is not given stays as it is, and one that is given loses the
+ * builds of a style that it no longer has. A match build is only created: after that, nothing but a match changes it.
+ * The first base given for a hero is the main one.
+ */
+export function planInstall(
+  document: Kv3Document,
+  accountId: number,
+  builds: readonly HeroBuild[],
+  now: number,
+  keepSelected: Selection = new Map(),
+  incomplete: ReadonlySet<number> = new Set(),
+): CachePlan {
+  const wanted = new Map(builds.map((build) => [keyOf(build), build]));
+  /** Main base of each hero. */
+  const main = new Map<number, string>();
+  for (const [key, { heroId }] of wanted) if (key.startsWith("base:") && !main.has(heroId)) main.set(heroId, key);
+  const plan: CachePlan = { document, created: 0, updated: 0, removed: 0, ids: new Map(), selection: false };
+  const gone = new Map<number, HeroBuild>();
+  const encode = (build: HeroBuild, id: number): Kv3Value => ({
+    tag: TAG.blob,
+    value: wrapBuild(encodeHeroBuild({ ...build, id, authorId: accountId, updatedAt: now, version: 1 })),
+  });
+  const installed = (section(document, UNPUBLISHED).value as Kv3Value[]).map((entry) => ({
+    entry,
+    own: ownBuild(entry, accountId),
+  }));
+  // Two builds of the same kind for a hero can only be a leftover: the newest one stays.
+  const newest = new Map<string, HeroBuild>();
+  // A build filled by a match wins over an empty one, whatever date the game gave it.
+  const age = (build: HeroBuild): number =>
+    (readMarker(build.description)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) + (build.updatedAt ?? 0);
+  for (const { own } of installed) {
+    const other = own && newest.get(keyOf(own));
+    if (own?.id && (!other || age(own) > age(other))) newest.set(keyOf(own), own);
+  }
+  // The game may sign a pasted match in another way. It is not ours to change, but the hero already has its match build.
+  const taken = new Set<string>();
+  for (const { entry, own } of installed) {
+    const build = own ? null : readBuild(entry);
+    if (build?.name.endsWith(NAME_SUFFIX) && readMarker(build.description)?.kind === "match") {
+      taken.add(keyOf(build));
+    }
+  }
+  const note = (build: HeroBuild, id: number): void => {
+    if (readMarker(build.description)?.kind === "base") plan.ids.set(keyOf(build).slice("base:".length), id);
+  };
+
+  const list: Kv3Value[] = [];
+  for (const { entry, own } of installed) {
+    if (!own?.id) {
+      list.push(entry);
+      continue;
+    }
+    const build = wanted.get(keyOf(own));
+    const style = readMarker(own.description)?.style;
+    const isOldStyle =
+      main.has(own.heroId) && !wanted.has(`base:${own.heroId}:${style}`) && !incomplete.has(own.heroId);
+    if (newest.get(keyOf(own)) !== own || isOldStyle) {
+      gone.set(own.id, own);
+      plan.removed++;
+      continue;
+    }
+    note(own, own.id);
+    const isMatch = readMarker(own.description)?.kind === "match";
+    if (!build || isMatch || sameContent(own, { ...build, id: own.id, authorId: accountId, version: 1 })) {
+      list.push(entry);
+    } else {
+      list.push(encode(build, own.id));
+      plan.updated++;
+    }
+  }
+
+  const used = usedIds(document);
+  let next = 1;
+  for (const [key, build] of wanted) {
+    if (newest.has(key) || taken.has(key)) continue;
+    while (used.has(next)) next++;
+    if (next > MAX_LOCAL_ID) throw new Error("There is no free place for more builds in My Builds");
+    used.add(next);
+    note(build, next);
+    list.push(encode(build, next));
+    plan.created++;
+  }
+
+  const changes = new Map<string, Kv3Value>();
+  if (plan.created + plan.updated + plan.removed > 0) changes.set(UNPUBLISHED, listOf(list));
+  const mainId = (heroId: number): number | undefined => plan.ids.get((main.get(heroId) ?? "").slice("base:".length));
+  const selected = new Map<string, number>();
+  const last = new Map(
+    (section(document, LAST_USED).value as [string, Kv3Value][]).map(([key, { value }]) => [key, Number(value)]),
+  );
+  // Never leave a hero pointing to a build that is gone.
+  for (const [className, id] of last) {
+    const old = gone.get(id);
+    if (old) {
+      const twin = newest.get(keyOf(old));
+      selected.set(className, (twin === old ? mainId(old.heroId) : twin?.id) ?? 0);
+    }
+  }
+  const bases = new Set(plan.ids.values());
+  for (const [heroId, className] of keepSelected) {
+    const id = mainId(heroId);
+    // The user may prefer the other style: any base of ours is a good selection.
+    if (id !== undefined && !bases.has(last.get(className) ?? 0)) selected.set(className, id);
+  }
+  if (selected.size > 0) changes.set(LAST_USED, select(document, selected));
+  plan.selection = selected.size > 0;
+  return { ...plan, document: replaceSections(document, changes) };
+}
+
+/** Removes every build made by Hexed, and the selections that pointed to them. */
+export function planRemoval(document: Kv3Document, accountId: number): CachePlan {
+  const kept: Kv3Value[] = [];
+  const gone = new Set<number>();
+  for (const entry of section(document, UNPUBLISHED).value as Kv3Value[]) {
+    const own = ownBuild(entry, accountId);
+    if (own) gone.add(own.id ?? 0);
+    else kept.push(entry);
+  }
+  const plan: CachePlan = { document, created: 0, updated: 0, removed: gone.size, ids: new Map(), selection: false };
+  if (gone.size === 0) return plan;
+  const cleared = new Map(
+    (section(document, LAST_USED).value as [string, Kv3Value][])
+      .filter(([, { value }]) => Number(value) !== 0 && gone.has(Number(value)))
+      .map(([key]) => [key, 0]),
+  );
+  const changes = new Map([[UNPUBLISHED, listOf(kept)]]);
+  if (cleared.size > 0) changes.set(LAST_USED, select(document, cleared));
+  plan.selection = cleared.size > 0;
+  return { ...plan, document: replaceSections(document, changes) };
+}
+
+/** Markers of the builds made by Hexed: "base:13:gun", "match:13:gun", and "match:13:gun:77" once match 77 filled it. */
+export function ownKeys(document: Kv3Document, accountId: number): string[] {
+  return (section(document, UNPUBLISHED).value as Kv3Value[]).flatMap((entry) => {
+    const own = ownBuild(entry, accountId);
+    if (!own) return [];
+    const { matchId = EMPTY_MATCH } = readMarker(own.description) ?? {};
+    return [matchId === EMPTY_MATCH ? keyOf(own) : `${keyOf(own)}:${matchId}`];
+  });
+}
+
+/** Everything that does not belong to Hexed, to compare before and after a write. */
+export function foreignContent(document: Kv3Document, accountId: number, ignoreSelection: boolean): Kv3Value[] {
+  const others = (section(document, UNPUBLISHED).value as Kv3Value[]).filter((entry) => !ownBuild(entry, accountId));
+  const names = SECTIONS.filter((name) => name !== UNPUBLISHED && !(ignoreSelection && name === LAST_USED));
+  return [...others, ...names.map((name) => section(document, name))];
+}

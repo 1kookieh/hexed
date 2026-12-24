@@ -1,0 +1,401 @@
+import {
+  COMPUTED_PHASE_ITEMS,
+  CORE_ITEMS,
+  EFFECT_SCALE,
+  K,
+  KEEP_TIER,
+  MAX_CLEANUP,
+  MAX_HYPER,
+  MIN_ADOPTION,
+  MIN_CANDIDATE_ITEMS,
+  MIN_LIFT,
+  MIN_PATH_SHARE,
+  MIN_PHASE_ITEMS,
+  MIN_REPLACEMENT_ADOPTION,
+  MIN_STYLE_MATCHES,
+  MIN_STYLE_WIN_RATE,
+  STAPLE_SHARE,
+} from "./config.ts";
+import {
+  clearlyWorse,
+  factsOf,
+  type HeroData,
+  mainShare,
+  phaseOf,
+  popularity,
+  powerOf,
+  strongestAgainst,
+  suitsStyle,
+} from "./heroData.ts";
+import {
+  arrange,
+  catalogue,
+  consumed,
+  finalItems,
+  fits,
+  mapGroups,
+  sellOrder,
+  usualItems,
+  withItem,
+  withTarget,
+} from "./path.ts";
+import { rate, shrink, wilson } from "./stats.ts";
+import { isOtherStyle, styleOf } from "./style.ts";
+import type {
+  AbilityNode,
+  BaseBuild,
+  BuildItem,
+  Hero,
+  Item,
+  Mains,
+  Phase,
+  PublishedBuild,
+  Sample,
+  Style,
+  StyleKey,
+  WinCount,
+} from "./types.ts";
+import { PHASES } from "./types.ts";
+
+/** Four abilities, one unlock and three upgrades each. */
+export const ABILITY_STEPS = 16;
+const STEPS_PER_ABILITY = 4;
+
+const SITUATIONAL =
+  /situat|option|counter|against|versus|\bvs\b|if need|maybe|flex|extra|swap|altern|luxur|luxer|sell|defens|pick|test|utilit/i;
+const MAIN = /early|lane|laning|start|mid|late|end.?game|final/i;
+const LATE = /late|end.?game|final/i;
+
+/** Order of ties everywhere: larger value first, then larger sample, then smaller ID. */
+function byValue<T extends { value: number; matches: number; id: number }>(a: T, b: T): number {
+  return b.value - a.value || b.matches - a.matches || a.id - b.id;
+}
+
+/** Candidates from best to worst: Wilson lower bound, then popularity, then ID. */
+export function rankCandidates<T extends WinCount & { buildId: number }>(candidates: readonly T[]): T[] {
+  return candidates
+    .map((source) => ({
+      source,
+      value: wilson(source)?.low ?? -1,
+      matches: source.matches,
+      id: source.buildId,
+    }))
+    .sort(byValue)
+    .map((entry) => entry.source);
+}
+
+/** Average win rate of the items of each tier, to compare items of similar cost. */
+function tierRates(data: HeroData): Map<number, number> {
+  const totals = new Map<number, WinCount>();
+  for (const stat of data.stats.values()) {
+    const tier = data.items.get(stat.itemId)?.tier;
+    if (tier === undefined) continue;
+    const total = totals.get(tier) ?? { wins: 0, matches: 0 };
+    totals.set(tier, { wins: total.wins + stat.wins, matches: total.matches + stat.matches });
+  }
+  return new Map([...totals].map(([tier, total]) => [tier, rate(total) ?? 0]));
+}
+
+/**
+ * Items worth buying in this data, best first. The score joins adoption and result:
+ * ln(adoption / MIN_ADOPTION) + effect / EFFECT_SCALE (idea from deadlock-build-sync, MIT).
+ */
+function rankItems(data: HeroData, style: StyleKey): { item: Item; entry: BuildItem; phase: Phase }[] {
+  const average = tierRates(data);
+  const scored = [];
+  for (const stat of data.stats.values()) {
+    const item = data.items.get(stat.itemId);
+    const entry = withTarget(data, { itemId: stat.itemId });
+    const share = popularity(data, stat.itemId);
+    const wins = rate(stat);
+    if (!item || !entry || wins === null || share < MIN_ADOPTION || !suitsStyle(data, style, item)) continue;
+    const effect = powerOf(data, item.id)?.value ?? shrink(wins - (average.get(item.tier) ?? wins), stat.matches, K);
+    const value = Math.log(share / MIN_ADOPTION) + effect / EFFECT_SCALE;
+    scored.push({ item, entry, phase: phaseOf(data, item), value, matches: stat.matches, id: item.id });
+  }
+  return scored.sort(byValue);
+}
+
+/** Splits the author's categories into the path and the situational items. */
+function classify(items: HeroData["items"], build: PublishedBuild): { main: BuildItem[]; situational: BuildItem[] } {
+  const main: BuildItem[] = [];
+  const situational: BuildItem[] = [];
+  const seen = new Set<number>();
+  let sawLate = false;
+  for (const category of build.categories) {
+    // "e a r l y" and "#Citadel_HeroBuilds_EarlyGame" are both real category names.
+    const name = category.name.replace(/\b(\w) (?=\w\b)/g, "$1");
+    // Unnamed groups after the late game are the author's extras.
+    const extra = category.optional || SITUATIONAL.test(name) || (!MAIN.test(name) && sawLate);
+    if (LATE.test(name) && !extra) sawLate = true;
+    for (const { itemId } of category.mods) {
+      if (!items.has(itemId) || seen.has(itemId)) continue;
+      seen.add(itemId);
+      (extra ? situational : main).push({ itemId });
+    }
+  }
+  return { main, situational };
+}
+
+const itemsOf = (data: Pick<HeroData, "items">, list: readonly BuildItem[]): Item[] =>
+  list.flatMap(({ itemId }) => data.items.get(itemId) ?? []);
+
+/**
+ * Published builds that play the hero in another way than the given style, best first. Empty when all of them
+ * together have too few matches: then it is an experiment, and not a way that people play the hero.
+ */
+export function otherStyle<T extends WinCount & { buildId: number; published: PublishedBuild }>(
+  data: HeroData,
+  first: Style,
+  candidates: readonly T[],
+): T[] {
+  const group = candidates.filter(({ published }) => {
+    const { main } = classify(data.items, published);
+    return main.length >= MIN_CANDIDATE_ITEMS && isOtherStyle(first, styleOf(itemsOf(data, main)));
+  });
+  const matches = group.reduce((sum, candidate) => sum + candidate.matches, 0);
+  if (matches < MIN_STYLE_MATCHES) return [];
+  return rankCandidates(group.filter((candidate) => candidate.wins / candidate.matches >= MIN_STYLE_WIN_RATE));
+}
+
+/** Style of the players behind this data, from what each item takes of their souls. */
+const playedStyle = (data: HeroData): StyleKey =>
+  styleOf(
+    [...data.stats.keys()].flatMap((itemId) => {
+      const item = data.items.get(itemId);
+      return item ? { ...item, cost: item.cost * popularity(data, itemId) } : [];
+    }),
+  ).key;
+
+/** True when the path can take one more item. A cheap item in the late game is only worth it as a component. */
+function takes(data: HeroData, next: readonly BuildItem[]): boolean {
+  if (!fits(data, next)) return false;
+  const used = consumed(data.items, next);
+  return arrange(data, next).late.every(
+    ({ itemId }) => used.has(itemId) || (data.items.get(itemId)?.tier ?? 0) >= KEEP_TIER,
+  );
+}
+
+/**
+ * Chooses the items of the path. With enough mains on the published build, the items are the ones they buy:
+ * the author's list has extras that nobody reaches. Staples enter first, and then the others by popularity and
+ * effect, while the souls of the moment and the slots allow. What is left out becomes situational.
+ */
+function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { list: BuildItem[]; left: BuildItem[] } {
+  const bought = data.path
+    ? [...data.path.stats.keys()].flatMap((itemId) => {
+        const item = data.items.get(itemId);
+        const entry = withTarget(data, { itemId });
+        return item && entry && popularity(data, itemId) >= MIN_PATH_SHARE[phaseOf(data, item)] ? [entry] : [];
+      })
+    : main;
+  const suits = ({ itemId }: BuildItem): boolean => {
+    const item = data.items.get(itemId);
+    return item !== undefined && suitsStyle(data, style, item);
+  };
+  const ranked = bought
+    .filter(suits)
+    .map((entry) => {
+      const { itemId: id } = entry;
+      const share = popularity(data, id);
+      const value =
+        Math.log(Math.max(share, MIN_ADOPTION / 10) / MIN_ADOPTION) + (powerOf(data, id)?.value ?? 0) / EFFECT_SCALE;
+      return {
+        entry,
+        id,
+        value: share >= STAPLE_SHARE ? 100 + share : value,
+        matches: data.stats.get(id)?.matches ?? 0,
+      };
+    })
+    .sort(byValue);
+  let list: BuildItem[] = [];
+  const left: BuildItem[] = [];
+  for (const { entry } of ranked) {
+    const next = withItem(data, list, entry);
+    if (takes(data, next)) list = next;
+    else left.push(entry);
+  }
+  // The author's order breaks the ties between items without data.
+  const place = new Map(main.map(({ itemId }, index) => [itemId, index]));
+  const at = ({ itemId }: BuildItem): number => place.get(itemId) ?? main.length;
+  list.sort((a, b) => at(a) - at(b));
+  return { list, left };
+}
+
+/** True when neither the players of the hero nor those with this build buy the item. */
+const isAbandoned = (data: HeroData, itemId: number): boolean =>
+  mainShare(data, itemId) < MIN_ADOPTION && popularity(data, itemId) < MIN_REPLACEMENT_ADOPTION;
+
+/** Swaps items that players abandoned, or that clearly lose to a similar item. */
+function cleanUp(data: HeroData, start: readonly BuildItem[]): { list: BuildItem[]; cleanup: BaseBuild["cleanup"] } {
+  let list = [...start];
+  const cleanup: BaseBuild["cleanup"] = [];
+  for (const { itemId } of start) {
+    if (cleanup.length >= MAX_CLEANUP) break;
+    const item = data.items.get(itemId);
+    if (!item) continue;
+    const inBuild = new Set(list.map((entry) => entry.itemId));
+    const used = consumed(data.items, list);
+    // A step towards an upgrade, or an upgrade already started, stays.
+    if (used.has(item.id) || item.components.some((component) => inBuild.has(component))) continue;
+
+    // What most mains buy stays: they know why, even when the numbers alone do not show it.
+    if (popularity(data, item.id) >= STAPLE_SHARE) continue;
+    const abandoned = isAbandoned(data, item.id);
+    const phase = phaseOf(data, item);
+    const options = [];
+    for (const other of data.stats.values()) {
+      const candidate = data.items.get(other.itemId);
+      const entry = withTarget(data, { itemId: other.itemId });
+      if (!candidate || !entry || inBuild.has(candidate.id) || used.has(candidate.id)) continue;
+      if (candidate.tier !== item.tier || candidate.slot !== item.slot || phaseOf(data, candidate) !== phase) continue;
+      if (mainShare(data, candidate.id) < MIN_REPLACEMENT_ADOPTION) continue;
+      if (!abandoned && !clearlyWorse(data, item.id, candidate.id)) continue;
+      const next = list.map((old) => (old.itemId === item.id ? entry : old));
+      if (!fits(data, next)) continue;
+      const value = powerOf(data, candidate.id)?.low ?? (wilson(other)?.low ?? 0) - 0.5;
+      options.push({ value, matches: other.matches, id: candidate.id, next });
+    }
+    const best = options.sort(byValue)[0];
+    if (!best) continue;
+    list = best.next;
+    cleanup.push({ outItemId: item.id, inItemId: best.id, reason: abandoned ? "abandoned" : "weaker" });
+  }
+  return { list, cleanup };
+}
+
+/** Completes each phase up to the target with the best items of the ranking that still fit. */
+function fill(
+  data: HeroData,
+  start: readonly BuildItem[],
+  target: Readonly<Record<Phase, number>>,
+  style: StyleKey,
+): BuildItem[] {
+  let list = [...start];
+  for (const { item, entry, phase } of rankItems(data, style)) {
+    if (arrange(data, list)[phase].length >= target[phase]) continue;
+    if (list.some(({ itemId }) => itemId === item.id) || consumed(data.items, list).has(item.id)) continue;
+    const next = withItem(data, list, entry);
+    if (takes(data, next)) list = next;
+  }
+  return list;
+}
+
+/** What to buy when the match outlasts the average: the best late items that the souls did not reach. */
+function extend(data: HeroData, list: readonly BuildItem[], ranked: readonly BuildItem[]): BuildItem[] {
+  let hyper: BuildItem[] = [];
+  for (const entry of ranked) {
+    const item = data.items.get(entry.itemId);
+    if (!item || item.tier < KEEP_TIER || phaseOf(data, item) !== "late") continue;
+    if (consumed(data.items, [...list, ...hyper]).has(item.id)) continue;
+    if (list.some(({ itemId }) => itemId === item.id)) continue;
+    const next = withItem(data, [...list, ...hyper], entry).slice(list.length);
+    if (next.length <= MAX_HYPER && fits(data, list, next)) hyper = next;
+  }
+  return hyper;
+}
+
+/** Items that the match build never swaps: the most bought ones and the key item. */
+function protectedItems(data: HeroData, final: readonly BuildItem[]): number[] {
+  const ranked = final.map(({ itemId }) => ({
+    id: itemId,
+    value: popularity(data, itemId),
+    matches: data.stats.get(itemId)?.matches ?? 0,
+    tier: data.items.get(itemId)?.tier ?? 0,
+  }));
+  const most = ranked.toSorted(byValue).slice(0, CORE_ITEMS);
+  const key = ranked.toSorted((a, b) => b.tier - a.tier || byValue(a, b))[0];
+  return [...new Set([...most, ...(key ? [key] : [])].map(({ id }) => id))].sort((a, b) => a - b);
+}
+
+/**
+ * Completes an ability order up to 16 steps: first the author's steps, then the path that most
+ * players follow, then what is left (unlock everything, finish what is more advanced).
+ */
+export function completeAbilityOrder(hero: Hero, start: readonly number[], tree: readonly AbilityNode[]): number[] {
+  const order: number[] = [];
+  const steps = new Map(hero.abilities.map((ability) => [ability, 0]));
+  const add = (ability: number): boolean => {
+    const done = steps.get(ability);
+    if (done === undefined || done >= STEPS_PER_ABILITY) return false;
+    steps.set(ability, done + 1);
+    order.push(ability);
+    return true;
+  };
+  for (const ability of start) add(ability);
+  while (order.length < hero.abilities.length * STEPS_PER_ABILITY) {
+    const next = tree
+      .filter((node) => node.abilities.length === order.length + 1 && order.every((id, i) => node.abilities[i] === id))
+      .map((node) => ({ id: node.abilities[order.length] ?? 0, matches: node.matches, value: node.matches }))
+      .sort(byValue)
+      .find(({ id }) => add(id));
+    if (next) continue;
+    const open = [...steps].filter(([, done]) => done < STEPS_PER_ABILITY);
+    const locked = open.find(([, done]) => done === 0);
+    const advanced = open.sort(([, a], [, b]) => b - a)[0];
+    const choice = locked ?? advanced;
+    if (!choice || !add(choice[0])) break;
+  }
+  return order;
+}
+
+/** Builds the base from a published build, or only from item results when there is none. Null when it cannot. */
+export function buildBase(
+  data: HeroData,
+  options: { published?: PublishedBuild; sample: Sample; mains?: Mains; tree?: readonly AbilityNode[] },
+): BaseBuild | null {
+  const { published } = options;
+  const authored = published ? classify(data.items, published) : { main: [], situational: [] };
+  const [main, situational] = [authored.main, authored.situational].map((list) =>
+    list.flatMap((entry) => withTarget(data, entry) ?? []),
+  ) as [BuildItem[], BuildItem[]];
+  if (published && main.length < MIN_CANDIDATE_ITEMS) return null;
+
+  const style = playedStyle(data);
+  const { list: chosen, left } = choose(data, main, style);
+  const { list: clean, cleanup } = published ? cleanUp(data, chosen) : { list: chosen, cleanup: [] };
+  const list = fill(data, clean, published ? MIN_PHASE_ITEMS : COMPUTED_PHASE_ITEMS, style);
+  const ranked = rankItems(data, style);
+  const popular = [...left, ...ranked.map(({ entry }) => entry)];
+  const path = arrange(data, list, extend(data, list, popular));
+  if (PHASES.some((phase) => path[phase].length === 0)) return null;
+
+  // What players buy comes first. The author's own extras follow, unless nobody buys them any more.
+  const extras = situational.filter(({ itemId }) => {
+    const item = data.items.get(itemId);
+    return item && suitsStyle(data, style, item) && !isAbandoned(data, itemId);
+  });
+  const strong = ranked.filter(({ item }) => item.tier >= KEEP_TIER).map(({ entry }) => entry);
+  const aside = catalogue(data, path, popular, [...extras, ...strong]);
+
+  const withFacts = (entry: BuildItem): BuildItem => {
+    const facts = factsOf(data, entry.itemId);
+    return facts ? { ...entry, facts } : entry;
+  };
+  const withReason = (entry: BuildItem): BuildItem => {
+    const against = strongestAgainst(data, entry.itemId, data.matchups?.keys() ?? [], MIN_LIFT);
+    return against.length > 0 ? { ...withFacts(entry), against } : withFacts(entry);
+  };
+  return {
+    heroId: data.hero.id,
+    style: styleOf(itemsOf(data, usualItems(path))),
+    source: published
+      ? {
+          kind: "published",
+          buildId: published.buildId,
+          name: published.name,
+          isBlitz: /blitz\.gg/i.test(published.name),
+        }
+      : { kind: "computed" },
+    path: mapGroups(path, withFacts),
+    options: mapGroups(aside.options, withReason),
+    situational: aside.situational.map(withReason),
+    abilityOrder: completeAbilityOrder(data.hero, published?.abilityOrder ?? [], options.tree ?? []),
+    core: protectedItems(data, finalItems(data, path)),
+    sell: sellOrder(data, path),
+    sample: options.sample,
+    ...(options.mains ? { mains: options.mains } : {}),
+    cleanup,
+    missing: data.missing ?? [],
+  };
+}

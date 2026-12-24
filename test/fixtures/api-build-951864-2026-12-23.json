@@ -1,0 +1,349 @@
+[
+  {
+    "hero_build": {
+      "hero_id": 13,
+      "hero_build_id": 951864,
+      "author_account_id": 1,
+      "last_updated_timestamp": 1793551324,
+      "publish_timestamp": 1793551324,
+      "name": "Sample build 951864",
+      "description": "Text replaced",
+      "language": 0,
+      "version": 1,
+      "origin_build_id": 0,
+      "tags": [0, 0, 0],
+      "development_build": null,
+      "details": {
+        "mod_categories": [
+          {
+            "name": "Early Game",
+            "width": 623.10864,
+            "height": 170.74286,
+            "description": "",
+            "mods": [
+              {
+                "ability_id": 968099481,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 668299740,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 98,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 1235347618,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 100,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 3970837787,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 499683006,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 99,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 4104549924,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 811521119,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 97,
+                "imbue_target_ability_id": null
+              }
+            ],
+            "optional": null
+          },
+          {
+            "name": "shit",
+            "width": 118.080055,
+            "height": 172.8,
+            "description": "",
+            "mods": [
+              {
+                "ability_id": 2829638276,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              }
+            ],
+            "optional": null
+          },
+          {
+            "name": "Mid Game",
+            "width": 1000,
+            "height": 171,
+            "description": "",
+            "mods": [
+              {
+                "ability_id": 2971868509,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 95,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 1292979587,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": 2948410412
+              },
+              {
+                "ability_id": 2739107182,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 710436191,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 876563814,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 94,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 2226497419,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 3776945997,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": 93,
+                "imbue_target_ability_id": null
+              }
+            ],
+            "optional": null
+          },
+          {
+            "name": "Late Game",
+            "width": 1000,
+            "height": 171,
+            "description": "",
+            "mods": [
+              {
+                "ability_id": 787198704,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 3919289022,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": 2948410412
+              },
+              {
+                "ability_id": 2519598785,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 630839635,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": 2948410412
+              },
+              {
+                "ability_id": 865846625,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              }
+            ],
+            "optional": null
+          },
+          {
+            "name": "dasdasdasadasdsdadadadadaddaddddadd",
+            "width": 565.5086,
+            "height": 175.88571,
+            "description": "",
+            "mods": [
+              {
+                "ability_id": 1282141666,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 3357231760,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 915014646,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 1113837674,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 673001892,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              },
+              {
+                "ability_id": 2037039379,
+                "annotation": null,
+                "required_flex_slots": null,
+                "sell_priority": null,
+                "imbue_target_ability_id": null
+              }
+            ],
+            "optional": null
+          }
+        ],
+        "ability_order": {
+          "currency_changes": [
+            {
+              "ability_id": 1080948381,
+              "currency_type": 2,
+              "delta": 0,
+              "annotation": null
+            },
+            {
+              "ability_id": 1080948381,
+              "currency_type": 1,
+              "delta": -1,
+              "annotation": null
+            },
+            {
+              "ability_id": 2948410412,
+              "currency_type": 2,
+              "delta": 0,
+              "annotation": null
+            },
+            {
+              "ability_id": 2414191464,
+              "currency_type": 2,
+              "delta": 0,
+              "annotation": null
+            },
+            {
+              "ability_id": 1080948381,
+              "currency_type": 1,
+              "delta": -2,
+              "annotation": null
+            },
+            {
+              "ability_id": 2948410412,
+              "currency_type": 1,
+              "delta": -1,
+              "annotation": null
+            },
+            {
+              "ability_id": 731943444,
+              "currency_type": 2,
+              "delta": 0,
+              "annotation": null
+            },
+            {
+              "ability_id": 2948410412,
+              "currency_type": 1,
+              "delta": -2,
+              "annotation": null
+            },
+            {
+              "ability_id": 2948410412,
+              "currency_type": 1,
+              "delta": -5,
+              "annotation": null
+            },
+            {
+              "ability_id": 1080948381,
+              "currency_type": 1,
+              "delta": -5,
+              "annotation": null
+            },
+            {
+              "ability_id": 2414191464,
+              "currency_type": 1,
+              "delta": -1,
+              "annotation": null
+            },
+            {
+              "ability_id": 2414191464,
+              "currency_type": 1,
+              "delta": -2,
+              "annotation": null
+            },
+            {
+              "ability_id": 2414191464,
+              "currency_type": 1,
+              "delta": -5,
+              "annotation": null
+            },
+            {
+              "ability_id": 731943444,
+              "currency_type": 1,
+              "delta": -1,
+              "annotation": null
+            },
+            {
+              "ability_id": 731943444,
+              "currency_type": 1,
+              "delta": -2,
+              "annotation": null
+            },
+            {
+              "ability_id": 731943444,
+              "currency_type": 1,
+              "delta": -5,
+              "annotation": null
+            }
+          ]
+        }
+      }
+    }
+  }
+]

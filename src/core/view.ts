@@ -1,0 +1,292 @@
+/** What the screens show about a build: names, images, prices and texts, ready to draw. */
+import { MIN_AGAINST_MATCHES } from "./config.ts";
+import { baseName, itemNote, matchName, rankText, sampleText, STEP_TEXTS, teamText } from "./present.ts";
+import type {
+  Assets,
+  Author,
+  BaseBuild,
+  BuildContent,
+  BuildItem,
+  CommunityBuild,
+  HeroMeasure,
+  MatchBuild,
+  Meta,
+  MissingData,
+  SlotType,
+  Step,
+  Style,
+  Scope,
+} from "./types.ts";
+import { HERO_MEASURES, PHASES, STEPS } from "./types.ts";
+
+export interface ItemView {
+  id: number;
+  name: string;
+  tier: number;
+  slot: SlotType;
+  image: string | null;
+  /** Souls still to pay: the price without the components that the path already bought. */
+  price: number;
+  note: string;
+  /** Name of the ability to imbue. */
+  imbue?: string;
+  /** Entered the path because of this enemy team. */
+  isAnswer?: true;
+}
+
+export interface HeroView {
+  id: number;
+  name: string;
+  image: string | null;
+}
+
+export interface SwapView {
+  in: ItemView;
+  /** Phase in which the item is bought. */
+  title: string;
+  /** The item that made room, if one had to. */
+  out: ItemView | null;
+  /** That item moved to Hyper Late instead of leaving. */
+  later: boolean;
+  reason: string;
+}
+
+export interface BuildView {
+  kind: "base" | "match";
+  /** Name of the build in the game. */
+  title: string;
+  /** Way to play the hero. In a match build, the one of the base that it started from. */
+  style: Style;
+  hero: HeroView;
+  steps: { step: Step; title: string; text: string; items: ItemView[]; options: ItemView[] }[];
+  situational: ItemView[];
+  abilities: HeroView[];
+  /** What to sell when the slots are full, first to last. */
+  sell: ItemView[];
+  swaps: SwapView[];
+  /** Win rate with sample, rank and period. */
+  sample: string;
+  /** Where the items and their order come from. */
+  source: string;
+  /** Rank and period of the numbers against the enemies. */
+  scope: string | null;
+  /** What the API did not deliver, in words. */
+  missing: string[];
+  /** The same match in the other style, for a hero that is played in two ways. */
+  alt?: BuildView;
+}
+
+export interface CommunityView {
+  id: number;
+  name: string;
+  author: Author | null;
+  favorites: number | null;
+  /** Null when too few matches at this rank used the build. */
+  result: { winRate: number; matches: number; scope: string } | null;
+  groups: { name: string; optional: boolean; items: ItemView[] }[];
+}
+
+export interface HeroPage {
+  id: number;
+  /** The main base first. Empty when there is no base. */
+  bases: BuildView[];
+  /** What the hero does in an average match, next to the average of all heroes. */
+  measures: { key: HeroMeasure; value: number; average: number }[];
+  /** Result against every enemy with enough matches, best first. "change" is the difference from the hero's own rate. */
+  against: { hero: HeroView; winRate: number; change: number; matches: number }[];
+  community: CommunityView[];
+  /** Rank and period of the numbers. */
+  scope: string | null;
+}
+
+export const STEP_TITLES: Record<Step, string> = {
+  early: "Early game",
+  mid: "Mid game",
+  late: "Late game",
+  hyper: "Hyper late",
+};
+
+const MISSING: Record<MissingData, string> = {
+  mains: "No data from players who main this hero, so the order comes from everybody at this rank.",
+  income: "No data about souls per minute, so the path was not checked against an average match.",
+  power: "No data about the effect of each item, so win rates took its place.",
+  imbue: "No data about how other authors imbue.",
+  matchups: "No data about the enemies that call for each item.",
+};
+
+export function heroView(assets: Assets, id: number): HeroView {
+  const hero = assets.heroes.find((entry) => entry.id === id);
+  return { id, name: hero?.name ?? `Hero ${id}`, image: hero?.image ?? null };
+}
+
+const isMatch = (build: BaseBuild | MatchBuild): build is MatchBuild => "matchId" in build;
+
+export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildView {
+  const match = isMatch(build) ? build : null;
+  const base = match ? match.base : (build as BaseBuild);
+  const content: BuildContent & Pick<BaseBuild, "abilityOrder"> = { ...build, abilityOrder: base.abilityOrder };
+  const items = new Map(assets.items.map((item) => [item.id, item]));
+  const swapped = new Set(match?.swaps.map(({ inItemId }) => inItemId));
+  const path = STEPS.flatMap((step) => content.path[step].map(({ itemId }) => itemId));
+  // A component is paid once, by the first upgrade that consumes it.
+  const consumer = new Map<number, number>();
+  for (const id of path) {
+    for (const component of items.get(id)?.components ?? []) {
+      if (path.includes(component) && !consumer.has(component)) consumer.set(component, id);
+    }
+  }
+
+  const itemView = (entry: BuildItem): ItemView => {
+    const item = items.get(entry.itemId);
+    const paid = (item?.components ?? [])
+      .filter((id) => (path.includes(entry.itemId) ? consumer.get(id) === entry.itemId : path.includes(id)))
+      .reduce((sum, id) => sum + (items.get(id)?.cost ?? 0), 0);
+    const imbue = assets.abilities.find(({ id }) => id === entry.imbueAbilityId)?.name;
+    return {
+      id: entry.itemId,
+      name: item?.name ?? `Item ${entry.itemId}`,
+      tier: item?.tier ?? 0,
+      slot: item?.slot ?? "weapon",
+      image: item?.image ?? null,
+      price: Math.max(0, (item?.cost ?? 0) - paid),
+      note: itemNote(entry, content, assets),
+      ...(imbue ? { imbue } : {}),
+      ...(swapped.has(entry.itemId) ? { isAnswer: true as const } : {}),
+    };
+  };
+  const single = (itemId: number): ItemView => {
+    const all = [
+      ...STEPS.flatMap((step) => content.path[step]),
+      ...PHASES.flatMap((phase) => content.options[phase]),
+      ...content.situational,
+    ];
+    return itemView(all.find((entry) => entry.itemId === itemId) ?? { itemId });
+  };
+
+  const hero = heroView(assets, build.heroId);
+  const { source, mains } = base;
+  const origin =
+    source.kind === "published"
+      ? `Based on published build ${source.buildId}${source.name ? `, "${source.name}"` : ""}.`
+      : "Based on item results, because no published build has enough matches.";
+  const people = mains
+    ? ` Items and order from ${mains.players.toLocaleString("en-US")} players who main ${hero.name}, in ${mains.matches.toLocaleString("en-US")} matches.`
+    : "";
+  return {
+    kind: match ? "match" : "base",
+    title: match ? matchName(hero, base) : baseName(hero, base),
+    style: base.style,
+    hero,
+    steps: STEPS.map((step) => ({
+      step,
+      title: STEP_TITLES[step],
+      text: STEP_TEXTS[step],
+      items: content.path[step].map(itemView),
+      options: step === "hyper" ? [] : content.options[step].map(itemView),
+    })),
+    situational: content.situational.map(itemView),
+    abilities: base.abilityOrder.map((id) => {
+      const ability = assets.abilities.find((entry) => entry.id === id);
+      return { id, name: ability?.name ?? `Ability ${id}`, image: ability?.image ?? null };
+    }),
+    sell: content.sell.map(single),
+    swaps: (match?.swaps ?? []).map((swap) => ({
+      in: single(swap.inItemId),
+      title:
+        STEP_TITLES[
+          STEPS.find((step) => content.path[step].some((entry) => entry.itemId === swap.inItemId)) ?? swap.phase
+        ],
+      out: swap.outItemId === undefined ? null : single(swap.outItemId),
+      later: swap.later,
+      reason: teamText(swap.team),
+    })),
+    sample: sampleText(assets, base.sample),
+    source: origin + people,
+    scope: match ? `Numbers against the enemies: ${scopeText(assets, match.scope)}` : null,
+    missing: base.missing.map((name) => MISSING[name]),
+    ...(match?.alt ? { alt: buildView(match.alt, assets) } : {}),
+  };
+}
+
+const day = (seconds: number): string =>
+  new Date(seconds * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const period = ({ since, until }: { since: number; until: number }): string => `${day(since)} to ${day(until)}`;
+
+/** Rank and period of a number. */
+export const scopeText = (assets: Assets, scope: Scope): string =>
+  `${rankText(assets, scope.minBadge)}, ${period(scope)}`;
+
+/** Names that the game translates: "#Citadel_HeroBuilds_EarlyGame" becomes "Early game". */
+function groupName(name: string): string {
+  const step = /^#Citadel_HeroBuilds_(Early|Mid|Late|Lane)/.exec(name)?.[1];
+  return step ? `${step === "Lane" ? "Early" : step} game` : name.trim();
+}
+
+function communityView(build: CommunityBuild, assets: Assets): CommunityView {
+  const items = new Map(assets.items.map((item) => [item.id, item]));
+  const { result } = build;
+  return {
+    id: build.buildId,
+    name: build.name.trim() || `Build ${build.buildId}`,
+    author: build.author,
+    favorites: build.favorites,
+    result: result && {
+      winRate: result.wins / result.matches,
+      matches: result.matches,
+      scope: scopeText(assets, result),
+    },
+    groups: build.categories
+      .map(({ name, optional, mods }) => ({
+        name: groupName(name),
+        optional,
+        items: mods.flatMap(({ itemId, imbueAbilityId }): ItemView[] => {
+          const item = items.get(itemId);
+          if (!item) return [];
+          const imbue = assets.abilities.find(({ id }) => id === imbueAbilityId)?.name;
+          const { id, tier, slot, image, cost } = item;
+          return [{ id, name: item.name, tier, slot, image, price: cost, note: "", ...(imbue ? { imbue } : {}) }];
+        }),
+      }))
+      .filter((group) => group.items.length > 0),
+  };
+}
+
+export function heroPage(
+  heroId: number,
+  data: {
+    assets: Assets;
+    bases: readonly BuildView[];
+    meta: Meta | null;
+    community: readonly CommunityBuild[];
+  },
+): HeroPage {
+  const { assets, meta } = data;
+  const own = meta?.heroes.get(heroId);
+  const everybody = [...(meta?.heroes.values() ?? [])];
+  const total = everybody.reduce((sum, hero) => sum + hero.matches, 0);
+  const rate = own ? own.wins / own.matches : 0;
+  return {
+    id: heroId,
+    bases: [...data.bases],
+    measures: own
+      ? HERO_MEASURES.map((key) => ({
+          key,
+          value: own.perMatch[key],
+          average: everybody.reduce((sum, hero) => sum + hero.perMatch[key] * hero.matches, 0) / total,
+        }))
+      : [],
+    against: own
+      ? [...(meta?.against.get(heroId) ?? [])]
+          .filter(([, { matches }]) => matches >= MIN_AGAINST_MATCHES)
+          .map(([id, { wins, matches }]) => ({
+            hero: heroView(assets, id),
+            winRate: wins / matches,
+            change: wins / matches - rate,
+            matches,
+          }))
+          .sort((a, b) => b.winRate - a.winRate || a.hero.id - b.hero.id)
+      : [],
+    community: data.community.map((build) => communityView(build, assets)),
+    scope: own ? scopeText(assets, own) : null,
+  };
+}

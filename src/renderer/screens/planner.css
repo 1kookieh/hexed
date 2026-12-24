@@ -1,0 +1,230 @@
+.planner-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+}
+.planner-head > :first-child {
+  margin-right: auto;
+}
+.board {
+  display: grid;
+  grid-template-columns: 168px auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+  height: 218px;
+}
+.board > ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.board-vs {
+  align-self: center;
+  color: var(--dim);
+  font: 800 38px/1 var(--display);
+  text-transform: uppercase;
+}
+.slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border: 2px dashed var(--line);
+  border-radius: var(--r-l);
+  color: var(--dim);
+  transition: border-color var(--fast);
+}
+.slot:has(img) {
+  background: linear-gradient(color-mix(in oklch, var(--raw), #000 12%), color-mix(in oklch, var(--raw), #000 62%));
+  border: 0;
+  color: var(--bone);
+}
+.slot.active,
+.slot:hover {
+  border-color: var(--bone);
+  color: var(--bone);
+}
+.slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  animation: appear 260ms;
+}
+.slot img + span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 10px 12px;
+  overflow: hidden;
+  background: linear-gradient(transparent, #000d 70%);
+  font: 800 22px/1 var(--display);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.slot svg {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  box-sizing: content-box;
+  padding: 5px;
+  background: #000b;
+  border-radius: 50%;
+  opacity: 0;
+}
+.slot:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+
+.picker {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  background: var(--panel);
+  border-radius: var(--r-l);
+}
+.picker header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.picker h2 {
+  font-size: 27px;
+}
+.picker .heroes-find input {
+  background: var(--raised);
+}
+.picker ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 7px;
+}
+.picker li button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--raw), #000 30%);
+  border: 0;
+  border-radius: var(--r);
+  transition: scale 200ms var(--out);
+}
+.picker li button:hover:not(:disabled) {
+  scale: 1.08;
+}
+.picker li button[aria-pressed="true"] {
+  outline: 3px solid var(--bone);
+  outline-offset: 1px;
+}
+.picker li button:disabled {
+  opacity: 0.28;
+}
+.picker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rankings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 48px;
+}
+.rankings h2 {
+  margin-bottom: 6px;
+}
+.rankings ol {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+}
+.rankings li > button:not(.item) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 52px 112px;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 16px 7px 7px;
+  background: var(--panel);
+  border: 0;
+  border-radius: var(--r);
+  text-align: left;
+  transition: background var(--fast);
+}
+.rankings li > button:not(.item):hover {
+  background: var(--raised);
+}
+.rankings li > button[aria-pressed="true"] {
+  outline: 2px solid var(--hero);
+}
+.rankings button > :nth-child(n + 3) {
+  text-align: right;
+}
+.rankings .more {
+  background: var(--good);
+}
+.rankings .less {
+  background: var(--bad);
+}
+.wanted {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.wanted > li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+.wanted .item {
+  --size: 84px;
+  flex: none;
+}
+.wanted > li > span {
+  display: grid;
+  gap: 6px;
+  padding-right: 10px;
+  color: var(--dim);
+  line-height: 1.25;
+}
+.wanted b {
+  display: block;
+  color: var(--good);
+  font: 800 23px/1 var(--display);
+}
+.plan {
+  display: grid;
+  gap: 30px;
+}
+@media (max-width: 1240px) {
+  .rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board {
+    grid-template-columns: 132px auto minmax(0, 1fr);
+    gap: 14px;
+    height: 176px;
+  }
+}
+@media (max-width: 720px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .board > .slot {
+    height: 120px;
+  }
+  .board > ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .board li {
+    height: 130px;
+  }
+}

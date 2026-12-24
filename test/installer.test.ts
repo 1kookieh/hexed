@@ -1,0 +1,343 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { decodeHeroBuild, encodeHeroBuild, type HeroBuild, unwrapBuild, wrapBuild } from "../src/core/heroBuild.ts";
+import { decodeKv3, encodeKv3, type Kv3Document, type Kv3Value, TAG } from "../src/core/kv3.ts";
+import { baseMarker, matchMarker } from "../src/core/present.ts";
+import type { StyleKey } from "../src/core/types.ts";
+import { installBases, type InstallTarget, removeBuilds, restoreBuilds } from "../src/game/baseInstaller.ts";
+import { createBackups, replaceFile } from "../src/game/files.ts";
+import { findCitadel, launchOptionsFile, locate } from "../src/game/steam.ts";
+
+const ACCOUNT = 1;
+const base = (heroId: number, item = 100, style: StyleKey = "gun"): HeroBuild => ({
+  heroId,
+  name: `Hero ${heroId} Base | Hexed`,
+  description: `Text\n${baseMarker(heroId, style)}`,
+  language: 0,
+  categories: [{ name: "Early", width: 100, height: 100, optional: false, mods: [{ itemId: item }] }],
+  abilitySteps: [{ abilityId: 7, currency: 2, delta: -1 }],
+});
+const blob = (build: HeroBuild): Kv3Value => ({ tag: TAG.blob, value: wrapBuild(encodeHeroBuild(build)) });
+const mine: HeroBuild = { ...base(1), id: 1, authorId: ACCOUNT, name: "My own build", description: "By hand" };
+const pretender: HeroBuild = { ...base(1), id: 2, authorId: 99, name: "Copied text of Hexed" };
+
+const short = (values: Kv3Value[]): Kv3Value => ({ tag: TAG.shortArray, value: values, element: { tag: TAG.blob } });
+const cache = (unpublished: Kv3Value[]): Kv3Document => ({
+  format: Buffer.alloc(16, 5),
+  root: {
+    tag: TAG.object,
+    value: [
+      [
+        "LastUsedBuilds",
+        {
+          tag: TAG.object,
+          value: [
+            ["hero_one", { tag: 11, value: 3 }],
+            ["hero_two", { tag: 15, value: 0n }],
+          ],
+        },
+      ],
+      ["Favorites", short([blob({ ...base(5), id: 5000, authorId: 9, publishedAt: 1 })])],
+      ["Unpublished", unpublished.length > 0 ? short(unpublished) : { tag: TAG.array, value: [] }],
+      ["SavedLastUsed", { tag: TAG.array, value: [] }],
+    ],
+  },
+});
+
+let folder: string;
+let target: InstallTarget;
+let gameOpen: boolean | (() => boolean);
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), "hexed é "));
+  gameOpen = false;
+  target = {
+    file: join(folder, "cached_hero_builds.kv3"),
+    accountId: ACCOUNT,
+    backups: createBackups(join(folder, "backups")),
+    processes: { isRunning: () => Promise.resolve(typeof gameOpen === "function" ? gameOpen() : gameOpen) },
+  };
+  await writeFile(target.file, encodeKv3(cache([blob(mine), blob(pretender)])));
+});
+afterEach(() => rm(folder, { recursive: true, force: true }));
+
+const section = async (name: string): Promise<Kv3Value> =>
+  (decodeKv3(await readFile(target.file)).root.value as [string, Kv3Value][]).find(
+    ([key]) => key === name,
+  )?.[1] as Kv3Value;
+const installed = async (): Promise<HeroBuild[]> =>
+  ((await section("Unpublished")).value as Kv3Value[]).map(({ value }) =>
+    decodeHeroBuild(unwrapBuild(value as Buffer)),
+  );
+
+test("installs, updates only what changed, and keeps other builds and local IDs", async () => {
+  const first = await installBases(target, [base(1), base(2)], { now: 1000 });
+  // ID 3 is the selection of hero_one: a new build must not steal it.
+  expect(first).toMatchObject({ status: "installed", created: 2, updated: 0, ids: { "1:gun": 4, "2:gun": 5 } });
+  expect((await installed()).slice(0, 2)).toEqual([mine, pretender]);
+
+  const before = await readFile(target.file);
+  expect(await installBases(target, [base(1), base(2)], { now: 2000 })).toMatchObject({ status: "unchanged" });
+  expect(await readFile(target.file)).toEqual(before);
+
+  const next = await installBases(target, [base(1, 200)], { now: 3000 });
+  expect(next).toMatchObject({ created: 0, updated: 1, removed: 0, ids: { "1:gun": 4, "2:gun": 5 } });
+  expect((await installed()).map(({ id, updatedAt }) => [id, updatedAt])).toEqual([
+    [1, undefined],
+    [2, undefined],
+    [4, 3000],
+    [5, 1000],
+  ]);
+  expect((await section("LastUsedBuilds")).value).toEqual([
+    ["hero_one", { tag: 11, value: 3 }],
+    ["hero_two", { tag: 15, value: 0n }],
+  ]);
+});
+
+test("a hero with two styles has two bases, and one that loses a style loses its base", async () => {
+  const both = [base(2, 100, "other"), base(2, 200, "gun")];
+  const keepSelected = new Map([[2, "hero_two"]]);
+  const first = await installBases(target, both, { now: 1, keepSelected });
+  expect(first).toMatchObject({ created: 2, ids: { "2:other": 4, "2:gun": 5 } });
+  expect((await section("LastUsedBuilds")).value).toContainEqual(["hero_two", { tag: 11, value: 4 }]);
+
+  // The user prefers the other style: the app leaves it like that, whichever comes first today.
+  const file = decodeKv3(await readFile(target.file));
+  const last = (file.root.value as [string, Kv3Value][])[0]?.[1].value as [string, Kv3Value][];
+  last[1] = ["hero_two", { tag: 11, value: 5 }];
+  await writeFile(target.file, encodeKv3(file));
+  expect(await installBases(target, both, { now: 2, keepSelected })).toMatchObject({ status: "unchanged" });
+
+  expect(await installBases(target, [base(2, 100, "other")], { now: 3 })).toMatchObject({ removed: 1 });
+  expect((await installed()).map(({ id }) => id)).toEqual([1, 2, 4]);
+  expect((await section("LastUsedBuilds")).value).toContainEqual(["hero_two", { tag: 11, value: 4 }]);
+});
+
+test("copies, renamed and published versions of a base belong to the user", async () => {
+  const own = { ...base(1), authorId: ACCOUNT };
+  const users = [
+    { ...own, id: 1, originId: 4 },
+    { ...own, id: 2, name: "Copy of Hero 1" },
+    { ...own, id: 5, publishedAt: 100 },
+  ];
+  await writeFile(target.file, encodeKv3(cache(users.map(blob))));
+  expect(await installBases(target, [base(1, 200)], { now: 1 })).toMatchObject({ created: 1, updated: 0, removed: 0 });
+  await removeBuilds(target);
+  expect((await installed()).map(({ id }) => id)).toEqual([1, 2, 5]);
+});
+
+test("a build that cannot be read stops the write: its ID could be reused", async () => {
+  const broken = blob({ ...base(2), id: 1, authorId: 99 });
+  const bytes = Buffer.concat([encodeHeroBuild({ ...base(2), id: 1, authorId: 99 }), Buffer.from([0x7b])]);
+  await writeFile(target.file, encodeKv3(cache([{ ...broken, value: wrapBuild(bytes) }])));
+  await expect(installBases(target, [base(7)], { now: 1 })).rejects.toThrow("cannot read");
+});
+
+test("restoring returns the same bytes", async () => {
+  const original = await readFile(target.file);
+  const result = await installBases(target, [base(1)], { now: 1 });
+  if (!("backupId" in result) || !result.backupId) throw new Error("no backup");
+  expect(await restoreBuilds(target, result.backupId)).toBe("restored");
+  expect(await readFile(target.file)).toEqual(original);
+  await expect(restoreBuilds({ ...target, accountId: 2 }, result.backupId)).rejects.toThrow("another file or account");
+});
+
+test("removing takes out only Hexed builds and the selections of them", async () => {
+  await installBases(target, [base(1), base(2)], { now: 1, keepSelected: new Map([[2, "hero_two"]]) });
+  expect((await section("LastUsedBuilds")).value).toEqual([
+    ["hero_one", { tag: 11, value: 3 }],
+    ["hero_two", { tag: 11, value: 5 }],
+  ]);
+  expect(await removeBuilds(target)).toMatchObject({ status: "installed", removed: 2 });
+  expect(await installed()).toEqual([mine, pretender]);
+  expect((await section("LastUsedBuilds")).value).toEqual([
+    ["hero_one", { tag: 11, value: 3 }],
+    ["hero_two", { tag: 15, value: 0n }],
+  ]);
+});
+
+test("match builds stay when the bases are updated, and leave with the removal", async () => {
+  const match = { ...base(1), id: 9, authorId: ACCOUNT, description: `x\n${matchMarker("gun", "77")}` };
+  await writeFile(target.file, encodeKv3(cache([blob(match)])));
+  await installBases(target, [base(1)], { now: 1 });
+  expect((await installed()).map(({ id }) => id)).toEqual([9, 1]);
+  await removeBuilds(target);
+  expect(await installed()).toEqual([]);
+});
+
+test("an open game defers, also when it opens during the write", async () => {
+  const original = await readFile(target.file);
+  gameOpen = true;
+  expect(await installBases(target, [base(1)], { now: 1 })).toEqual({ status: "deferred" });
+  let calls = 0;
+  gameOpen = () => ++calls > 2;
+  expect(await installBases(target, [base(1)], { now: 1 })).toEqual({ status: "deferred" });
+  expect(calls).toBe(3);
+  expect(await readFile(target.file)).toEqual(original);
+  expect((await readdir(folder)).sort()).toEqual(["backups", "cached_hero_builds.kv3"]);
+});
+
+test("a missing or unknown file is never replaced", async () => {
+  await writeFile(target.file, "not a cache");
+  await expect(installBases(target, [base(1)], { now: 1 })).rejects.toThrow();
+  expect(await readFile(target.file, "utf8")).toBe("not a cache");
+  await rm(target.file);
+  expect(await installBases(target, [base(1)], { now: 1 })).toEqual({ status: "missing" });
+  expect(await readdir(folder)).toEqual([]);
+});
+
+test("more than 255 builds still fit", async () => {
+  const many = Array.from({ length: 300 }, (_, index) => base(index + 1));
+  expect(await installBases(target, many, { now: 1 })).toMatchObject({ created: 300 });
+  expect(await installed()).toHaveLength(302);
+});
+
+test("a failed check after the write puts the original back", async () => {
+  const file = join(folder, "any.txt");
+  await writeFile(file, "old");
+  const verify = (): never => {
+    throw new Error("bad");
+  };
+  const { backups } = target;
+  const free = (): Promise<null> => Promise.resolve(null);
+  const request = { file, expected: Buffer.from("old"), next: Buffer.from("new"), backups, kind: "gameinfo", verify };
+  await expect(replaceFile({ ...request, blockedBy: free })).rejects.toThrow("restored: bad");
+  expect(await readFile(file, "utf8")).toBe("old");
+});
+
+test("keeps the oldest backup and the 20 most recent ones of each kind, and refuses damaged ones", async () => {
+  let at = 0;
+  const backups = createBackups(join(folder, "backups"), () => ++at);
+  const first = await backups.save("gameinfo", Buffer.from("x"));
+  for (let index = 0; index < 25; index++) await backups.save("builds-1", Buffer.from(`${index}`));
+  const kept = (await backups.list("builds-1")).map((backup) => backup.at);
+  expect([kept.length, kept[0], kept[19], kept[20]]).toEqual([21, 26, 7, 2]);
+  expect((await backups.read(first.id)).toString()).toBe("x");
+  await writeFile(join(folder, "backups", first.id), "y");
+  await expect(backups.read(first.id)).rejects.toThrow("damaged");
+  await expect(backups.read("../../secret")).rejects.toThrow("Unknown backup");
+});
+
+test("finds the game in another library and the most recent account", async () => {
+  const steam = join(folder, "Steam");
+  const library = join(folder, "Outra Biblioteca");
+  const citadel = join(library, "steamapps", "common", "Deadlock", "game", "citadel");
+  await mkdir(citadel, { recursive: true });
+  await mkdir(join(steam, "config"), { recursive: true });
+  await mkdir(join(steam, "steamapps"), { recursive: true });
+  await writeFile(
+    join(steam, "steamapps", "libraryfolders.vdf"),
+    `"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"${library.replaceAll("\\", "\\\\")}"\n\t}\n}\n`,
+  );
+  const user = (id: number, at: number): string =>
+    `\t"${76561197960265728n + BigInt(id)}"\n\t{\n\t\t"PersonaName"\t\t"a \\"b\\" {"\n\t\t"timestamp"\t\t"${at}"\n\t}\n`;
+  await writeFile(join(steam, "config", "loginusers.vdf"), `"users"\n{\n${user(10, 5)}${user(20, 9)}}\n`);
+  const found = await locate({ steamRoot: steam });
+  expect(found).toEqual({
+    steam,
+    citadel,
+    accountId: 20,
+    accounts: [20, 10],
+    names: { 10: `a "b" {`, 20: `a "b" {` },
+  });
+  expect(launchOptionsFile(found)).toBe(join(steam, "userdata", "20", "config", "localconfig.vdf"));
+  expect((await locate({ steamRoot: steam, accountId: 10 })).accountId).toBe(10);
+  await expect(locate({ steamRoot: steam, accountId: 30 })).rejects.toThrow("Choose another one");
+});
+
+test("finds the game from its folder, a folder inside it, a Steam library, and not from the wrong ones", async () => {
+  const library = join(folder, "Steam");
+  const game = join(library, "steamapps", "common", "Deadlock");
+  const citadel = join(game, "game", "citadel");
+  await mkdir(join(game, "game", "bin", "win64"), { recursive: true });
+  await mkdir(citadel);
+  await writeFile(join(citadel, "gameinfo.gi"), "");
+  await writeFile(join(citadel, "pak01_dir.vpk"), "");
+  for (const start of [game, join(game, "game"), citadel, join(game, "game", "bin", "win64"), library]) {
+    expect(findCitadel(start)).toBe(citadel);
+  }
+  await mkdir(join(folder, "Documents"));
+  expect(findCitadel(join(folder, "Documents"))).toBeNull();
+  for (const [name, file] of [
+    ["NoInfo", "pak01_dir.vpk"],
+    ["NoPak", "gameinfo.gi"],
+  ] as const) {
+    await mkdir(join(folder, name, "game", "citadel"), { recursive: true });
+    await writeFile(join(folder, name, "game", "citadel", file), "");
+    expect(findCitadel(join(folder, name))).toBeNull();
+  }
+});
+
+test("a game folder that does not exist is refused with the chosen folder named", async () => {
+  await mkdir(join(folder, "Steam"));
+  await expect(locate({ steamRoot: join(folder, "Steam"), gameDir: join(folder, "gone") })).rejects.toThrow(
+    "chosen folder",
+  );
+});
+
+const match = (heroId: number, matchId: string, item = 100): HeroBuild => ({
+  ...base(heroId, item),
+  name: `Hero ${heroId} Match | Hexed`,
+  description: `Text\n${matchMarker("gun", matchId)}`,
+});
+
+test("each hero keeps its base and its match build, and the daily update only touches the base", async () => {
+  await installBases(target, [base(1), match(1, "none")], { now: 1 });
+  const names = (await installed()).slice(2).map(({ name }) => name);
+  expect(names).toEqual(["Hero 1 Base | Hexed", "Hero 1 Match | Hexed"]);
+
+  const seed = (await installed())[3];
+  expect(await installBases(target, [base(1, 200), match(1, "none", 200)], { now: 2 })).toMatchObject({ updated: 1 });
+  expect((await installed())[3]).toEqual(seed);
+  const played = { ...match(1, "77", 300), id: 5, authorId: ACCOUNT };
+  await writeFile(target.file, encodeKv3(cache([blob({ ...base(1), id: 4, authorId: ACCOUNT }), blob(played)])));
+  const result = await installBases(target, [base(1, 200), match(1, "none", 200)], { now: 3 });
+  expect(result).toMatchObject({ created: 0, updated: 1, removed: 0, ids: { "1:gun": 4 } });
+  expect((await installed())[1]).toEqual(played);
+});
+
+test("of two match builds of one hero, the newest one stays", async () => {
+  const old = blob({ ...match(1, "76"), id: 5, authorId: ACCOUNT, updatedAt: 10 });
+  const recent = { ...match(1, "77"), id: 6, authorId: ACCOUNT, updatedAt: 20 };
+  await writeFile(target.file, encodeKv3(cache([old, blob(recent)])));
+  expect(await installBases(target, [match(1, "none")], { now: 30 })).toMatchObject({ created: 0, removed: 1 });
+  expect(await installed()).toEqual([recent]);
+});
+
+const styled = (heroId: number, style: StyleKey, item: number, matchId?: string): HeroBuild =>
+  matchId === undefined
+    ? base(heroId, item, style)
+    : {
+        ...base(heroId, item, style),
+        name: `Hero ${heroId} Match ${style === "gun" ? "Gun" : "Spirit"} | Hexed`,
+        description: `Text\n${matchMarker(style, matchId)}`,
+      };
+
+test("a hero with two styles keeps a base and a match build of each style, and foreign builds stay", async () => {
+  const both = [
+    styled(1, "gun", 100),
+    styled(1, "other", 200),
+    styled(1, "gun", 100, "none"),
+    styled(1, "other", 200, "none"),
+  ];
+  expect(await installBases(target, both, { now: 1 })).toMatchObject({ status: "installed", created: 4, removed: 0 });
+  expect((await installed()).map(({ name }) => name)).toEqual([
+    "My own build",
+    "Copied text of Hexed",
+    "Hero 1 Base | Hexed",
+    "Hero 1 Base | Hexed",
+    "Hero 1 Match Gun | Hexed",
+    "Hero 1 Match Spirit | Hexed",
+  ]);
+  expect(await installBases(target, both, { now: 2 })).toMatchObject({ status: "unchanged" });
+});
+
+test("a style the hero no longer has takes its base and its match build, and nothing else", async () => {
+  await installBases(target, [styled(1, "gun", 100), styled(1, "gun", 100, "none")], { now: 1 });
+  const result = await installBases(target, [styled(1, "other", 200)], { now: 2 });
+  expect(result).toMatchObject({ created: 1, removed: 2 });
+  const after = await installed();
+  expect(after.slice(0, 2)).toEqual([mine, pretender]);
+  expect(after.slice(2).map(({ description }) => description)).toEqual([`Text\n${baseMarker(1, "other")}`]);
+});

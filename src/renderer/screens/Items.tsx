@@ -1,0 +1,177 @@
+import { useState } from "react";
+import type { ItemRow } from "../../core/insights.ts";
+import type { ItemView } from "../../core/view.ts";
+import { bridge, useAppState, useLoaded } from "../bridge.ts";
+import { Icon } from "../design/icons.tsx";
+import { Choice, Empty, Face, Picture } from "../design/ui.tsx";
+import { count } from "../format.ts";
+import "./items.css";
+
+const SLOTS = { all: "All", weapon: "Weapon", vitality: "Vitality", spirit: "Spirit" };
+const SORTS = { used: "Most used", name: "Name", price: "Price" };
+const PHASE = { early: "Early game", mid: "Mid game", late: "Late game", hyper: "Hyper late" };
+const EXTREMES = 6;
+/** Below this, players do not change their mind about the item because of the enemy. */
+const NOTABLE = 0.05;
+type Slot = keyof typeof SLOTS;
+type Sort = keyof typeof SORTS;
+// Kept while another screen is open.
+const kept = { search: "", slot: "all" as Slot, sort: "used" as Sort, open: null as number | null };
+
+const heroesOf = ({ usedBy }: ItemRow): number => new Set(usedBy.map(({ heroId }) => heroId)).size;
+const ORDER: Record<Sort, (a: ItemRow, b: ItemRow) => number> = {
+  used: (a, b) => heroesOf(b) - heroesOf(a) || a.item.id - b.item.id,
+  name: () => 0, // They already come by name.
+  price: (a, b) => a.item.price - b.item.price || heroesOf(b) - heroesOf(a) || a.item.id - b.item.id,
+};
+
+export function Items() {
+  const { data } = useAppState();
+  const insights = useLoaded(() => bridge.insights(), data.key);
+  const [filter, setFilter] = useState({ ...kept });
+  const change = (next: Partial<typeof kept>): void => setFilter({ ...Object.assign(kept, next) });
+  const { search, slot, sort, open } = filter;
+  if (!insights) return <div className="page" />;
+  const wanted = search.trim().toLowerCase();
+  const shown = insights.items
+    .filter(({ item }) => (slot === "all" || item.slot === slot) && item.name.toLowerCase().includes(wanted))
+    .toSorted(ORDER[sort]);
+  const row = shown.find(({ item }) => item.id === open) ?? shown[0];
+  return (
+    <div className="page item-browser">
+      <header className="heroes-head">
+        <h1>Items</h1>
+        <label className="heroes-find">
+          <Icon name="search" size={18} />
+          <input
+            id="item-search"
+            type="search"
+            placeholder="Find an item"
+            aria-label="Find an item"
+            value={search}
+            onChange={({ target }) => change({ search: target.value })}
+          />
+        </label>
+        <Choice options={SLOTS} value={slot} onChange={(next) => change({ slot: next })} label="Kind" />
+        <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label="Order" />
+      </header>
+      {shown.length === 0 || !row ? (
+        <Empty title={insights.items.length ? `No item called "${search}"` : "Loading the items"}>
+          <p className="dim">Try a part of the name, or another kind.</p>
+        </Empty>
+      ) : (
+        <div className="item-columns">
+          <ul className="item-list">
+            {shown.map((entry) => (
+              <li key={entry.item.id}>
+                <button
+                  type="button"
+                  className={entry.item.slot}
+                  aria-pressed={entry === row}
+                  onClick={() => change({ open: entry.item.id })}
+                >
+                  <Picture src={entry.item.image} />
+                  <span>
+                    <strong>{entry.item.name}</strong>
+                    <span>{count(entry.item.price)}</span>
+                  </span>
+                  <span className="dim">{heroesOf(entry) === 0 ? "" : `${heroesOf(entry)} heroes`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Detail key={row.item.id} row={row} scope={insights.scope} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
+  const { heroes } = useAppState();
+  const { item, usedBy, against } = row;
+  const heroOf = (id: number) => heroes.find((hero) => hero.id === id);
+  const sorted = against.toSorted((a, b) => b.value - a.value || a.heroId - b.heroId);
+  const more = sorted.filter(({ value }) => value >= NOTABLE).slice(0, EXTREMES);
+  const less = sorted
+    .filter(({ value }) => value <= -NOTABLE)
+    .slice(-EXTREMES)
+    .toReversed();
+  return (
+    <article className={`detail ${item.slot}`} aria-label={item.name}>
+      <Title item={item} />
+      <section>
+        <h3>In the builds of</h3>
+        {usedBy.length === 0 ? (
+          <p className="dim">No base uses it today. It can still answer an enemy team.</p>
+        ) : (
+          <ul className="detail-heroes">
+            {usedBy.map(({ heroId, style, step }) => {
+              const hero = heroOf(heroId);
+              return (
+                hero && (
+                  <li key={`${heroId} ${style}`}>
+                    <a href={`#hero-${heroId}`}>
+                      <Face hero={hero} size={38} />
+                      <span className="dim">
+                        {style}, {PHASE[step].toLowerCase()}
+                      </span>
+                    </a>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h3>Against each enemy</h3>
+        <p className="dim">How often players of any hero buy it, compared with the usual. {scope}</p>
+        {more.length + less.length === 0 ? (
+          <p>The enemy team does not change how often it is bought.</p>
+        ) : (
+          <div className="detail-against">
+            {(
+              [
+                ["Bought more", more],
+                ["Bought less", less],
+              ] as const
+            ).map(
+              ([title, list]) =>
+                list.length > 0 && (
+                  <div key={title}>
+                    <h4>{title}</h4>
+                    <ol>
+                      {list.map(({ heroId, ratio, matches }) => {
+                        const hero = heroOf(heroId);
+                        return (
+                          hero && (
+                            <li key={heroId} title={`${count(matches)} matches`}>
+                              <Face hero={hero} size={32} />
+                              <strong className={ratio < 1 ? "bad" : "good"}>{ratio.toFixed(2)}x</strong>
+                            </li>
+                          )
+                        );
+                      })}
+                    </ol>
+                  </div>
+                ),
+            )}
+          </div>
+        )}
+      </section>
+    </article>
+  );
+}
+
+const Title = ({ item }: { item: ItemView }) => (
+  <header>
+    <Picture src={item.image} />
+    <div>
+      <h2>{item.name}</h2>
+      <p>
+        {count(item.price)} souls, tier {item.tier} {item.slot}
+      </p>
+    </div>
+  </header>
+);

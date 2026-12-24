@@ -1,0 +1,249 @@
+/** What is known about one hero's items in one rank and period, and the questions both builds ask about it. */
+import {
+  API_MIN_PURCHASES,
+  CLEANUP_MARGIN,
+  EARLY_END_S,
+  LIFT_K,
+  MIN_CROSS_SHARE,
+  MID_END_S,
+  MIN_POWER_PURCHASES,
+  PATH_K,
+  POPULAR_LEAD_S,
+  SIMILAR_BUY_TIME_S,
+  STAPLE_SHARE,
+} from "./config.ts";
+import type { Pool, PooledItem } from "./pool.ts";
+import { wilson } from "./stats.ts";
+import type {
+  EnemyLift,
+  TeamLift,
+  Hero,
+  Item,
+  ItemFacts,
+  ItemPower,
+  ItemStat,
+  MissingData,
+  Phase,
+  Sample,
+  StyleKey,
+  WinCount,
+} from "./types.ts";
+
+/** Results of the hero against one enemy, in the same rank and period as the hero data. */
+export interface Matchup {
+  result: WinCount;
+  items: ReadonlyMap<number, ItemStat>;
+}
+
+/** Items bought in a group of matches. */
+export interface Purchases {
+  matches: number;
+  stats: ReadonlyMap<number, ItemStat>;
+}
+
+export interface HeroData {
+  hero: Hero;
+  items: ReadonlyMap<number, Item>;
+  /** Results of the hero's items in the same rank and period as the sample. */
+  stats: ReadonlyMap<number, ItemStat>;
+  /** All matches of the hero in that rank and period. */
+  heroTotal: Sample;
+  /** Players who main the hero. They decide the order and the most common items when there are enough matches. */
+  mains?: Purchases;
+  /** The same players, only in matches with the published build that the base starts from. */
+  path?: Purchases;
+  /** Average length of a match, in seconds. The path is what fits in one. */
+  matchLength?: number;
+  /** Average souls earned by the hero up to each moment, in seconds, in order. */
+  income?: readonly { time: number; souls: number }[];
+  /** Effect of each item on the chance to win. */
+  power?: ReadonlyMap<number, ItemPower>;
+  /** Target ability of each imbue item. */
+  imbues?: ReadonlyMap<number, number>;
+  /** Enemy hero -> results against it. */
+  matchups?: ReadonlyMap<number, Matchup>;
+  /** What all heroes buy against each enemy. It speaks for the items that this hero rarely buys. */
+  pool?: Pool;
+  /** Items that keep their place in the mid game, however few people buy them: the answers to an enemy team. */
+  keep?: ReadonlySet<number>;
+  /** What the API did not deliver this time. */
+  missing?: MissingData[];
+}
+
+const shareIn = ({ stats, matches }: Purchases, itemId: number): number =>
+  matches > 0 ? (stats.get(itemId)?.matches ?? 0) / matches : 0;
+
+/** Share of all matches of the hero in which the item was bought. */
+export const adoption = (data: HeroData, itemId: number): number =>
+  shareIn({ stats: data.stats, matches: data.heroTotal.matches }, itemId);
+
+/** Share among the players who main the hero, or among everybody when there are too few of them. */
+export const mainShare = (data: HeroData, itemId: number): number =>
+  data.mains ? shareIn(data.mains, itemId) : adoption(data, itemId);
+
+/** Share among those players in matches with the published build. */
+export const popularity = (data: HeroData, itemId: number): number =>
+  data.path && data.path.matches > 0 ? shareIn(data.path, itemId) : mainShare(data, itemId);
+
+/**
+ * False for an item of the other style that is not a habit: a weapon item in a build of abilities, or a spirit item
+ * in a gun build. One popular author can bring it, so below half of the players of the build, the mains must buy it too.
+ */
+export function suitsStyle(data: HeroData, style: StyleKey, item: Item): boolean {
+  if (item.melee || item.slot === "vitality" || item.slot === (style === "gun" ? "weapon" : "spirit")) return true;
+  const share = popularity(data, item.id);
+  return share >= STAPLE_SHARE || Math.min(share, mainShare(data, item.id)) >= MIN_CROSS_SHARE[phaseOf(data, item)];
+}
+
+/** Souls earned up to a moment, or null without data. After the last point, the income goes on at the same pace. */
+export function soulsAt({ income }: HeroData, time: number): number | null {
+  if (!income || income.length < 2) return null;
+  const next = income.findIndex((point) => point.time >= time);
+  const index = next < 0 ? income.length - 1 : next;
+  const from = index === 0 ? { time: 0, souls: 0 } : income[index - 1];
+  const to = income[index];
+  if (!from || !to) return null;
+  return from.souls + ((to.souls - from.souls) * (time - from.time)) / (to.time - from.time);
+}
+
+/** Effect of the item, only with enough purchases. */
+export function powerOf(data: HeroData, itemId: number): ItemPower | undefined {
+  const power = data.power?.get(itemId);
+  return power && power.purchases >= MIN_POWER_PURCHASES ? power : undefined;
+}
+
+/**
+ * Average purchase time in seconds: from everybody, to the players who main the hero, to those players with
+ * this build. Each step takes over as its own sample grows.
+ */
+export function buyTime(data: HeroData, itemId: number): number | null {
+  let time: number | null = null;
+  for (const stats of [data.stats, data.mains?.stats, data.path?.stats]) {
+    const row = stats?.get(itemId);
+    if (!row || row.matches === 0) continue;
+    time = time === null ? row.buyTime : (row.buyTime * row.matches + time * PATH_K) / (row.matches + PATH_K);
+  }
+  return time;
+}
+
+/**
+ * Place of the item in the purchase order, in seconds. Averages a few seconds apart say nothing, so an
+ * item that everybody buys comes a little before one that few buy.
+ */
+export function momentOf(data: HeroData, itemId: number): number | null {
+  const time = buyTime(data, itemId);
+  return time === null ? null : time - POPULAR_LEAD_S * popularity(data, itemId);
+}
+
+export const phaseAt = (moment: number): Phase =>
+  moment < EARLY_END_S ? "early" : moment < MID_END_S ? "mid" : "late";
+
+/** Phase in which an item is usually bought. The price never decides, unless there is no data. */
+export function phaseOf(data: HeroData, item: Item): Phase {
+  const moment = momentOf(data, item.id);
+  if (moment !== null) return phaseAt(moment);
+  if (item.tier <= 2) return "early";
+  return item.tier === 3 ? "mid" : "late";
+}
+
+/** True when the first item is worse than the second one even in its best case. */
+export function clearlyWorse(data: HeroData, itemId: number, otherId: number): boolean {
+  const [power, other] = [powerOf(data, itemId), powerOf(data, otherId)];
+  if (power && other) return power.high + CLEANUP_MARGIN < other.low;
+  // Without effects, only the win rate is left. Items bought later look better, so times must be close.
+  const [stat, target] = [data.stats.get(itemId), data.stats.get(otherId)];
+  if (!stat || !target || Math.abs(stat.buyTime - target.buyTime) > SIMILAR_BUY_TIME_S) return false;
+  const [range, goal] = [wilson(stat), wilson(target)];
+  return range !== null && goal !== null && range.high + CLEANUP_MARGIN < goal.low;
+}
+
+export interface Lift {
+  /** Share of purchases against this enemy, divided by the usual share. */
+  ratio: number;
+  /** Logarithm of the ratio, pulled towards all heroes, or towards zero, by the purchases expected in the sample. */
+  value: number;
+  matches: number;
+  /** The ratio and the matches are from all heroes together. */
+  everyone?: true;
+}
+
+/** How much more often all heroes buy the item against this enemy. */
+export function pooledLift(pooled: PooledItem | undefined): Lift | null {
+  if (!pooled || pooled.bought === 0) return null;
+  const { bought, expected, matches } = pooled;
+  const ratio = bought / expected;
+  return { ratio, value: (Math.log(ratio) * expected) / (expected + LIFT_K), matches, everyone: true };
+}
+
+/** How much more often the item is bought against this enemy. Null without data, or when the hero never buys it. */
+export function liftAgainst(data: HeroData, itemId: number, enemy: number): Lift | null {
+  const usual = adoption(data, itemId);
+  if (usual === 0) return null;
+  const matchup = data.matchups?.get(enemy);
+  const matches = matchup?.result.matches ?? 0;
+  const pooled = pooledLift(data.pool?.get(enemy)?.get(itemId));
+  const expected = usual * matches;
+  // The API leaves rare purchases out. A missing one says nothing, unless there should be many.
+  const bought = matchup?.items.get(itemId)?.matches || (expected >= LIFT_K ? API_MIN_PURCHASES : 0);
+  if (matches === 0 || bought === 0) return pooled;
+  const ratio = bought / matches / usual;
+  const value = (Math.log(ratio) * expected + (pooled?.value ?? 0) * LIFT_K) / (expected + LIFT_K);
+  // The number shown is the one that weighs more, unless it says the opposite of the result.
+  const own = { ratio, value, matches };
+  const all = pooled && { ...pooled, value };
+  const [first, second] = expected >= LIFT_K || !all ? [own, all] : [all, own];
+  return second && value > 0 && first.ratio <= 1 ? second : first;
+}
+
+/** Enemies that make players buy the item, strongest first, down to half of the strongest. */
+export function strongestAgainst(
+  data: HeroData,
+  itemId: number,
+  enemies: Iterable<number>,
+  minimum: number,
+): EnemyLift[] {
+  return [...enemies]
+    .flatMap((heroId) => {
+      const lift = liftAgainst(data, itemId, heroId);
+      return lift && lift.value > minimum ? [{ heroId, ...lift }] : [];
+    })
+    .sort((a, b) => b.value - a.value || a.heroId - b.heroId)
+    .filter(({ value }, _, all) => value >= (all[0]?.value ?? 0) / 2)
+    .slice(0, 3)
+    .map(({ value: _, ...shown }) => shown);
+}
+
+/**
+ * How much more the item is bought against the whole team. The logarithms of all the enemies add up, the ones that
+ * make it a worse choice too, so nobody in the team is left out. Null when no enemy has data.
+ */
+export function teamLift(data: HeroData, itemId: number, enemies: readonly number[]): TeamLift | null {
+  const lifts = enemies.flatMap((enemy) => liftAgainst(data, itemId, enemy) ?? []);
+  if (lifts.length === 0) return null;
+  return {
+    ratio: Math.exp(lifts.reduce((sum, { value }) => sum + value, 0)),
+    // One match has six enemies, so a sum would count it up to six times.
+    matches: Math.max(...lifts.map(({ matches }) => matches)),
+    ...(lifts.some(({ everyone }) => everyone) ? { everyone: true as const } : {}),
+  };
+}
+
+/** Numbers of the item that the note and the interface show. */
+export function factsOf(data: HeroData, itemId: number): ItemFacts | undefined {
+  const time = buyTime(data, itemId);
+  if (time === null) return undefined;
+  const power = powerOf(data, itemId);
+  // The API leaves rare purchases out of a small group. The next group is larger and can still know the item.
+  const has = (group: Purchases | undefined): boolean => group !== undefined && shareIn(group, itemId) > 0;
+  const group = has(data.path) ? "build" : has(data.mains) ? "mains" : "all";
+  const shown = group === "build" ? data.path : group === "mains" ? data.mains : undefined;
+  const players = shown ?? { stats: data.stats, matches: data.heroTotal.matches };
+  return {
+    // A player who sells an item and buys it again counts twice.
+    share: Math.min(1, shareIn(players, itemId)),
+    matches: players.matches,
+    group,
+    buyTime: Math.round(time),
+    ...(power ? { power } : {}),
+  };
+}

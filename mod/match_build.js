@@ -1,0 +1,406 @@
+// Hexed helper: a Panorama script that runs inside the store's builds tab.
+//
+// Panorama cannot reach the network or other programs, so the two sides talk like this:
+// - this script writes "[Hexed] ..." lines to console.log, which the app reads;
+// - the app puts the build code of the match in the clipboard, and this script pastes it with the
+//   same events that the game's own buttons fire: edit or create, paste, save.
+// The protocol and the rules are in docs/MOD.md. The approach follows the build loader of Deadlock Stats
+// (GPL-3.0, github.com/PharellJay/deadlock-stats), see THIRD_PARTY.md.
+//
+// It only reads what the screen shows, never writes player names, and never deletes a build.
+"use strict";
+(() => {
+  const TICK_S = 0.5;
+  const WANT_EVERY_MS = 4000; // The app forgets a request after 8 s.
+  const GIVE_UP_MS = 120000; // Per opening of the store.
+  const TEAM_AGAIN_MS = 30000; // The app may start in the middle of a match.
+  const FIND_AGAIN_MS = 5000; // A search from the root visits the whole HUD.
+  const OWNER_MS = 3000;
+  const IMPORT_MS = 18000; // Longer than all the waits of one import together, shorter than the loan of the clipboard.
+  const MAX_TRIES = 3; // Per match. After that the player pastes by hand.
+  const MIN_TEAM = 4; // The Hideout also has a clock, a store and a scoreboard, with a bot.
+  /** The end of the name of a match build. A hero that is played in two ways has one per style. */
+  const MATCH_BUILD = / Match [A-Z][a-z]+ \| Hexed$/;
+
+  const here = $.GetContextPanel();
+  const me = String(Math.random()).slice(2);
+  const log = (text) => $.Msg(`[Hexed] ${text}`);
+  let lastError = "";
+  /** An error in one round must not stop the next ones, nor fill the log. */
+  const safely =
+    (work) =>
+    (...args) => {
+      try {
+        return work(...args);
+      } catch (error) {
+        if (String(error) !== lastError) log(`error ${(lastError = String(error))}`);
+      }
+    };
+  const later = (seconds, work) => $.Schedule(seconds, safely(work));
+  const alive = (panel) => !!panel && panel.IsValid();
+  const children = (panel) => Array.from({ length: panel.GetChildCount() }, (_, i) => panel.GetChild(i));
+
+  function root() {
+    let panel = here;
+    while (panel.GetParent()) panel = panel.GetParent();
+    return panel;
+  }
+
+  // The game can create this layout more than once. One copy works; another takes over when it goes quiet.
+  function isOwner() {
+    const [id, at] = root().GetAttributeString("hexed_owner", "").split(" ");
+    if (id && id !== me && Date.now() - Number(at) < OWNER_MS) return false;
+    root().SetAttributeString("hexed_owner", `${me} ${Date.now()}`);
+    return true;
+  }
+
+  const kept = {};
+  function hudPanel(id) {
+    const entry = kept[id];
+    if (entry && alive(entry.panel)) return entry.panel;
+    if (entry && Date.now() - entry.at < FIND_AGAIN_MS) return null;
+    kept[id] = { panel: root().FindChildTraverse(id), at: Date.now() };
+    return kept[id].panel;
+  }
+
+  function waitFor(test, seconds, next) {
+    const end = Date.now() + seconds * 1000;
+    const poll = () => {
+      if (test()) next(true);
+      else if (Date.now() >= end) next(false);
+      else later(0.1, poll);
+    };
+    poll();
+  }
+
+  // ---- Teams
+
+  // Text of the hero label, in the language of the client: the last label of the row. The one before it has
+  // the player's name and is never read.
+  function heroName(card) {
+    const box = card.FindChildTraverse("PlayerNameNWContainer");
+    for (const row of box ? children(box) : []) {
+      const labels = children(row).filter((panel) => panel.paneltype === "Label");
+      if (labels.length < 2) continue;
+      const text = String(labels[labels.length - 1].text || "").trim();
+      return /[#{]/.test(text) ? "" : encodeURIComponent(text);
+    }
+    return "";
+  }
+  function heroOf(card) {
+    const badge = card.FindChildTraverse("HeroBadge");
+    const id = badge ? Number(badge.heroid) : 0;
+    return id > 0 ? String(id) : heroName(card);
+  }
+
+  let team = { line: "", seen: "", at: 0, done: false };
+  function readTeams(clock) {
+    if (team.done) {
+      if (Date.now() - team.at >= TEAM_AGAIN_MS) sayTeam();
+      return;
+    }
+    const bar = hudPanel("TopBar");
+    const sides = ["TeamFriendly", "TeamEnemy"].map((id) => {
+      const side = bar && bar.FindChildTraverse(id);
+      const holder = side && side.FindChildTraverse("PlayersContainer");
+      return holder ? children(holder).filter((card) => card.visible) : [];
+    });
+    // The player's own side is the one with the local player, whichever panel it is in.
+    const mine = sides.findIndex((cards) => cards.some((card) => card.BHasClass("LocalPlayer")));
+    if (mine < 0) return;
+    const [own, other] = [sides[mine], sides[1 - mine]];
+    if (other.length < MIN_TEAM) return;
+    const local = heroOf(own.find((card) => card.BHasClass("LocalPlayer")));
+    const allies = own
+      .filter((card) => !card.BHasClass("LocalPlayer"))
+      .map(heroOf)
+      .filter(Boolean)
+      .sort();
+    const enemies = other.map(heroOf).filter(Boolean).sort();
+    if (!local || enemies.length === 0) return;
+    const line = `team me=${local} allies=${allies.join()} enemies=${enemies.join()} lane= n=${own.length + other.length}`;
+    // Two equal readings: the scoreboard is drawn piece by piece.
+    if (line === team.seen && line !== team.line) {
+      team.line = line;
+      sayTeam();
+    }
+    team.seen = line;
+    // For a while the scoreboard can still show the match before this one.
+    team.done = line === team.line && enemies.length === other.length && clock > 60;
+  }
+  function sayTeam() {
+    team.at = Date.now();
+    log(team.line);
+  }
+
+  function readClock() {
+    const label = hudPanel("GameTime");
+    const parts = /^\s*(-?)(\d+):(\d{2})\s*$/.exec(label ? String(label.text) : "");
+    if (!parts) return null;
+    return (parts[1] ? -1 : 1) * (Number(parts[2]) * 60 + Number(parts[3]));
+  }
+
+  // ---- Store
+
+  function store() {
+    const all = root().FindChildrenWithClassTraverse("shopModsBuild").filter(alive);
+    return all.find((panel) => panel.visible && panel.FindChildTraverse("ControlButtons")) || here;
+  }
+  const inStore = (id) => store().FindChildTraverse(id);
+  /** A class on the store or on any panel around it. */
+  function hasClass(name) {
+    for (let panel = store(); panel; panel = panel.GetParent()) if (panel.BHasClass(name)) return true;
+    return false;
+  }
+  function isOpen() {
+    for (let panel = store(); panel; panel = panel.GetParent()) if (!panel.visible) return false;
+    return hasClass("gShopOpen");
+  }
+  function isEditing() {
+    const paste = inStore("PasteFromClipboardButton");
+    return hasClass("gEditingBuilds") || (!!paste && paste.visible);
+  }
+  const fire = (event, id) => $.DispatchEvent(event, inStore(id) || store());
+
+  function textOf(panel, className) {
+    const labels = panel ? panel.FindChildrenWithClassTraverse(className) : [];
+    const label = labels.find(({ text }) => text);
+    return label
+      ? String(label.text)
+          .replace(/<[^>]*>/g, "")
+          .trim()
+      : "";
+  }
+  const selected = () => textOf(inStore("SelectedBuildOuter"), "SelectedBuildName");
+
+  function rows() {
+    const list = inStore("FavoriteBuildList");
+    if (!list || !list.visible) return [];
+    const found = list.FindChildrenWithClassTraverse("FavoriteBuildEntryContainer");
+    return found.map((panel) => ({ panel, name: textOf(panel, "FavoriteBuildEntryLabel") }));
+  }
+
+  /** Every text of the open build: it changes when the paste is accepted. */
+  function contents() {
+    const texts = [];
+    const visit = (panel) => {
+      if (panel.text) texts.push(String(panel.text));
+      children(panel).forEach(visit);
+    };
+    const box = inStore("CategoryContainer");
+    if (box) visit(box);
+    return texts.join("|");
+  }
+
+  // ---- Clipboard
+
+  function clipboard() {
+    if (!alive(clipboard.box)) {
+      clipboard.box = $.CreatePanel("Panel", here, "HexedClipboard");
+      Object.assign(clipboard.box.style, { width: "4px", height: "4px", opacity: "0.01" });
+      clipboard.box.hittest = false;
+    }
+    const entry = $.CreatePanel("TextEntry", clipboard.box, "");
+    entry.text = "";
+    $.DispatchEvent("TextEntryInsertFromClipboard", entry);
+    const text = String(entry.text || "").trim();
+    entry.DeleteAsync(0);
+    return text;
+  }
+
+  /**
+   * End of the name of the match build inside a code, or nothing when the code is not ours. The app stores the
+   * build without compression, so the name is readable inside the base64.
+   */
+  function nameIn(code) {
+    if (!/^[A-Za-z0-9+/]{40,}={0,2}$/.test(code)) return "";
+    const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let [bits, size, text] = [0, 0, ""];
+    for (const char of code.replace(/=+$/, "")) {
+      bits = ((bits << 6) | digits.indexOf(char)) & 0xffff;
+      size += 6;
+      if (size >= 8) {
+        size -= 8;
+        text += String.fromCharCode((bits >> size) & 0xff);
+      }
+    }
+    const found = / Match [A-Z][a-z]+ \| Hexed/.exec(text);
+    return found ? found[0] : "";
+  }
+
+  // ---- One import
+
+  let busySince = 0; // An import that stopped halfway must not block the next ones.
+  let tries = 0;
+  let wanted = ""; // End of the name of the build that is going in.
+  let first = ""; // The same for the first build of this match, the one the player starts from.
+  const isWanted = (name) => MATCH_BUILD.test(name) && name.endsWith(wanted);
+  function finish(error) {
+    if (!busySince) return; // It ended before, because it took too long.
+    const done = () => {
+      busySince = 0;
+      log(error ? `done failed: ${error}` : "done ok");
+      if (error) return;
+      tries = 0;
+      request = null; // The app may have the build of the other style too.
+    };
+    if (error) return done();
+    if (!first || first === wanted) {
+      first = wanted;
+      return queue(done);
+    }
+    // The second build is there to be chosen, but the first one stays selected.
+    wanted = first;
+    pick(done, done);
+  }
+
+  /** Only for an editor that this script opened. */
+  function discard(error) {
+    fire("CitadelHudHeroBuildsDiscardEdits", "PasteFromClipboardButton");
+    later(0.2, () => {
+      if (isEditing()) fire("CitadelHudHeroBuildsDiscardEditsConfirmed", "PasteFromClipboardButton");
+      waitFor(
+        () => !isEditing(),
+        2,
+        (closed) => finish(closed ? error : `${error}, and the editor is still open`),
+      );
+    });
+  }
+
+  function importBuild() {
+    busySince = Date.now();
+    tries += 1;
+    pick(() => edit(true), finish, () => edit(false));
+  }
+
+  /** Selects the match build that is wanted now. "missing" runs when the player does not have it yet. */
+  function pick(found, failed, missing = failed) {
+    if (isWanted(selected())) return found();
+    const toggle = () => fire("CitadelHudHeroBuildsToggleFavoriteSelector", "SelectedBuildOuter");
+    const wasOpen = rows().length > 0;
+    if (!wasOpen) toggle();
+    waitFor(
+      () => rows().length > 0,
+      2,
+      () => {
+        const list = inStore("FavoriteBuildList");
+        if (!list || !list.visible) return failed("the build list did not open");
+        const row = rows().find(({ name }) => isWanted(name));
+        if (!row) {
+          // An empty list also has to close again.
+          if (!wasOpen || rows().length > 0) toggle();
+          return missing("the match build is not in the list");
+        }
+        // The click lands on the row or on the panel around it.
+        for (let panel = row.panel, i = 0; panel && i < 3 && selected() !== row.name; i++, panel = panel.GetParent())
+          $.DispatchEvent("Activated", panel, "mouse");
+        waitFor(
+          () => selected() === row.name,
+          1.5,
+          (picked) => {
+            if (rows().length > 0) toggle(); // Picking a build may already have closed the list.
+            if (picked) found();
+            else failed("the match build could not be selected");
+          },
+        );
+      },
+    );
+  }
+
+  function edit(exists) {
+    if (isEditing()) return finish("the build editor is open");
+    if (!isOpen()) return finish("the store was closed");
+    if (exists) fire("CitadelHudHeroBuildsEditSelectedBuild", "EditHeroBuildButton");
+    else fire("CitadelHudHeroBuildsCreateNewBuild", "ControlButtons");
+    waitFor(isEditing, 3, (opened) => {
+      if (!opened) return finish("the build editor did not open");
+      const before = contents();
+      fire("CitadelHudHeroBuildsPasteBuildFromClipboard", "PasteFromClipboardButton");
+      // A build that already had this name proves nothing by its name.
+      const accepted = () => !exists || hasClass("PasteToast") || contents() !== before;
+      waitFor(
+        () => isWanted(selected()) && accepted(),
+        2,
+        (pasted) => {
+          if (!pasted) return discard("the game did not accept the build");
+          fire("CitadelHudHeroBuildsSaveEdits", "PasteFromClipboardButton");
+          waitFor(
+            () => !isEditing(),
+            2,
+            (saved) => (saved ? finish("") : discard("the build was not saved")),
+          );
+        },
+      );
+    });
+  }
+
+  /** Puts the path in Quick Buy, only when Quick Buy is empty. Auto-buy stays as the player left it. */
+  function queue(next) {
+    waitFor(
+      () => {
+        const button = inStore("AddToQueueButton");
+        return !!button && button.visible && isWanted(selected());
+      },
+      1,
+      (ready) => {
+        next();
+        const items = hudPanel("QuickbuyQueue");
+        if (!ready || !items) return log("queue skipped: Quick Buy was not found");
+        if (items.GetChildCount() > 0) return log("queue skipped: Quick Buy has items");
+        fire("CitadelHudHeroBuildsQuickbuyQueueFullBuild", "AddToQueueButton");
+        log("queue sent");
+      },
+    );
+  }
+
+  // ---- Loop
+
+  /** One request per opening of the store, repeated until the code arrives. */
+  let request = null;
+  function ask() {
+    if (!team.line || tries >= MAX_TRIES || !isOpen()) {
+      request = null;
+      return;
+    }
+    if (!request) request = { since: Date.now(), said: 0, before: clipboard(), over: false };
+    if (request.over || isEditing()) return;
+    if (Date.now() - request.since > GIVE_UP_MS) {
+      request.over = true;
+      return;
+    }
+    const code = clipboard();
+    const name = code === request.before ? "" : nameIn(code);
+    if (name) {
+      request.over = true;
+      wanted = name;
+      importBuild();
+    } else if (Date.now() - request.said >= WANT_EVERY_MS) {
+      request.said = Date.now();
+      log("want match");
+    }
+  }
+
+  let lastClock = null;
+  function tick() {
+    if (!alive(here)) return;
+    later(TICK_S, tick);
+    if (!isOwner()) return;
+    if (busySince && Date.now() - busySince < IMPORT_MS) return;
+    if (busySince) finish("it took too long");
+    const clock = readClock();
+    if (clock === null) return;
+    // The clock only goes back when another match starts.
+    if (lastClock !== null && clock < lastClock - 3) {
+      team = { line: "", seen: "", at: 0, done: false };
+      tries = 0;
+      request = null;
+      first = "";
+    }
+    lastClock = clock;
+    readTeams(clock);
+    ask();
+  }
+
+  log("v__VERSION__ loaded");
+  safely(tick)();
+})();

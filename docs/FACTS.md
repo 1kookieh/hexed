@@ -1,0 +1,91 @@
+# External facts
+
+Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6, M7, U1 and A13 were added on 2026-12-24. API facts were checked with real calls and log facts with a copy of the local `console.log`. **Nothing has been tested inside the game.** Statuses: `to confirm`, `confirmed`, `changed`, `not confirmed`.
+
+## API
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| A1 | Base `https://api.deadlock-api.com`, specification at `/openapi.json`. It is the same one that feeds Statlocker | deadlock-api.com, statlocker.gg/faq | confirmed; the link with Statlocker was not checked, 2026-12-23 |
+| A2 | Badge = tier*10 + subrank from 1 to 6. 8 Oracle, 9 Phantom, 10 Ascendant, 11 Eternus | openapi, deadlock.wiki/Ranked_Mode | confirmed (`/v1/assets/ranks`), 2026-12-23 |
+| A3 | `min_average_badge` filters by the average of the two teams | openapi | confirmed (openapi and consistent sample sizes), 2026-12-23 |
+| A4 | The default User-Agent of some libraries receives 403 | deadlock-build-advisor | not confirmed: no 403 seen with several User-Agents, 2026-12-23 |
+| A5 | 30-day queries can return 504; 14 days usually pass | deadlock-build-advisor | not confirmed: 30-day queries answered in 1 to 7 s; the 504 path stays covered by tests, 2026-12-23 |
+| A6 | Following a new match through the live roster, per IP: 6 per hour without a key; 10 per 10 min and 50 per hour with a key. Every live query: 20 per minute | openapi | changed, only read in the specification, 2026-12-23 |
+| A8 | `/v1/patches` is deprecated. `/v2/patches` returns title, date and HTML notes | openapi, real call | confirmed, 2026-12-23 |
+| A9 | Statistics budget per IP: 26,000 MB per minute and 65,000 MB per hour of scanned data. Costs per call and the app's use of the limit: see `API.md`, "Limits and cost". The first estimate of the costs was wrong | openapi, response headers, real calls | confirmed, measured 2026-12-23 |
+| A10 | `same_lane_filter` defaults to false in `item-stats` and to true in `hero-counter-stats` | openapi | confirmed in the specification, 2026-12-23 |
+| A11 | Christmas and Street Brawl items also come with `shopable: true`. Their images are in `/items/seasonal/` and `/items/brawl/` | real call | confirmed, 2026-12-23 |
+| A12 | There are 44 selectable heroes. Violet and Baba carry `in_development: true` and are played in normal matches | real call | confirmed, 2026-12-23 |
+| A13 | `match-history` of a player gives the result in `player_match_outcome`: 1 win, 2 loss, 3 and above not counted, 0 an old match (then `match_result` is compared with `player_team`) | real call, 2026-12-24. Details in `API.md`, "Player profile" | confirmed for 1 and 2 with the test account. Not confirmed for 0 and for 3 and above |
+| A7 | Blitz builds are published in the game's build browser, with "BLITZ.GG" in the name, and should appear in `/v1/builds` | blitz.gg/deadlock | confirmed: 13 builds with BLITZ.GG in the name for Haze, 2026-12-23 |
+
+## Detection
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| D1 | There is no Game State Integration. `-condebug` makes the game write `game/citadel/console.log` | deadlock-stats, deadlock-build-advisor | confirmed with the local log, 2026-12-23 |
+| D2 | `Lobby <n> for Match <id> created` and `destroyed` open and close the match. A connection drop only generates a new `Connected to` | deadlock-stats | confirmed for created and destroyed; the reconnection line was not observed, 2026-12-23 |
+| D3 | `OnGameStateChanged: GameInProgress (7)` starts the clock, but the Hideout also writes this line | deadlock-build-advisor | confirmed: the Hideout uses map `dl_hideout`, matches use `start` and `dl_midtown`, 2026-12-23 |
+| D4 | `[U:1:<id>]` carries the local account | deadlock-stats | confirmed, but only in the Hideout, 2026-12-23 |
+| D5 | Hero model paths in the log do not prove who is in the match | deadlock-build-advisor | confirmed, 2026-12-23 |
+| D6 | The log is recreated when the game opens | deadlock-stats | not confirmed, 2026-12-23 |
+
+Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, prefix `MM/DD HH:MM:SS `. Panorama lines carry `[PanoramaScript] ` before the text. The local hero and the game mode do not appear. The lobby opens 55 to 91 s before `GameInProgress`.
+
+## Inventory
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| I1 | 9 slots during the lane phase and 12 at the end. An upgrade consumes its components | deadlock.wiki/Items | confirmed only in this secondary source, 2026-12-23 |
+| I2 | At most 4 active items. The Christmas event adds one more, which Hexed ignores | deadlock.wiki/Items | confirmed only in this secondary source, 2026-12-23 |
+
+## Build cache
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| C1 | `Steam/userdata/<account>/1422450/remote/cfg/cached_hero_builds.kv3` stores the local builds | deadlock-build-sync, deadlock-stats | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
+| C2 | Binary KV3, version 5 with LZ4 as of December 2026. Root with `LastUsedBuilds`, `Favorites`, `Unpublished`, `SavedLastUsed` | deadlock-stats | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
+| C3 | Each item in `Unpublished` is a blob that wraps `CMsgHeroBuild` in field 1. Local IDs from 1 to 1000. The envelope also carries empty fields 2, 3 and 8 | deadlock-stats, deadlock-build-sync | confirmed with copies of three local caches (181 of 182 builds encode to identical bytes), 2026-12-23 |
+| C4 | A build inserted with the game closed appears in "My Builds" when the game opens. With the game open, it does not appear and is lost | deadlock-stats, test of 2026-12-16 | to confirm |
+| C5 | The file is in a folder synced by Steam Cloud, which may replace the local version | morrowshore.com | to confirm |
+| C6 | The game reads `cached_hero_builds.kv3` only at startup, and writes it back from its own state when it closes. A build written while the game is open is not read until the next start | deadlock-stats `ARCHITECTURE.md` (in German, test of 2026-12-16). Checked 2026-12-24 | from references, not confirmed in game. The GameTracking `DumpSource2/commands.txt` has no build cache entry |
+| C7 | The game reads the file about 4 seconds after it opens | test note, 2026-12-24. Not in the sources of C6 | to confirm in game |
+
+## Build code
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| B1 | The paste button accepts `base64(zstd(CMsgHeroBuild))`; uncompressed zstd blocks work | deadlock-stats, deadlock-build-advisor | to confirm |
+| B2 | Schema in `Protobufs/citadel_gcmessages_common.proto` | SteamDatabase/GameTracking-Deadlock | confirmed: real builds survive the round trip, 2026-12-23 |
+| B3 | `hero_build_id` equal to 0 is rejected. There are reports of silent discarding without fields 1, 3, 4, 9 and 13 | the two projects differ in the detail | to confirm |
+| B4 | A category without `width` and `height` hides the items | deadlock-build-advisor | not confirmed; builds with and without height exist. Hexed always writes both, 2026-12-23 |
+| B5 | Names such as `#Citadel_HeroBuilds_EarlyGame`, `MidGame` and `LateGame` are translated by the game | deadlock-shuffle | confirmed that published and local builds use these names, 2026-12-23 |
+
+## Auto-buy
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| A1 | The game can queue a build at the start ("Auto-queue build at game start") and buy the next item of the queue near the shop ("Auto-purchase items") | game texts, `citadel_main_english` | confirmed in the texts, 2026-12-23. Behaviour to confirm in the game |
+| A2 | Optional categories do not enter the queue | game texts | confirmed in the texts, 2026-12-23. Behaviour to confirm in the game |
+| A3 | An item bought through the queue is imbued on the ability set in the build (`imbue_target_ability_id`) | game texts | confirmed in the texts, 2026-12-23. Behaviour to confirm in the game |
+| A4 | `sell_priority`, 0 to 100, decides what auto-buy sells first when the slots are full | game texts | confirmed in the texts, 2026-12-23. Not used |
+| A5 | The queue follows the order of the categories and of the items in them | assumption | to confirm |
+| A6 | An upgrade costs its price minus the price of its component | general knowledge of the game | to confirm |
+
+## Mod
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| M1 | VPK in `game/citadel/addons/pakNN_dir.vpk`, with the line `Game citadel/addons` in `SearchPaths` of `gameinfo.gi`. Game updates remove the line | deadlock-stats | confirmed that the line exists locally; removal by an update was not observed, 2026-12-23 |
+| M2 | Changing other lines of `gameinfo.gi` may block matchmaking | deadlock-stats, divineskins.gg | to confirm |
+| M3 | Panorama has no network or files; it reads the clipboard via `TextEntryInsertFromClipboard` and writes to `console.log` | deadlock-stats | to confirm |
+| M4 | The top scoreboard shows the heroes seconds after the start, in the client's language. Your own team is the one with the `LocalPlayer` class | deadlock-stats | to confirm |
+| M5 | Valve has not published rules about mods | divineskins.gg, 2026-10-29 | to confirm |
+| M6 | The game loads only the `pakNN_dir.vpk` files right in `citadel/addons`. Subfolders and other names are not loaded, which is how mod managers turn a mod off | deadlock-stats (M1), the app's reading of the folder (`src/game/mod.ts`), 2026-12-24 | to confirm in game |
+| M7 | The shop page `panorama/layout/citadel_shop_mods_build.vxml_c` sits in `pak01_dir.vpk`. Two loaded packages that replace it cannot both work | the app's check of the local `pak01_dir.vpk` (`GAME_LAYOUT` in `src/core/modPackage.ts`), 2026-12-24. The reason for the conflict is an inference | to confirm in game |
+
+## Updates
+| ID | Fact | Source | Status |
+|---|---|---|---|
+| U1 | The installed app reads `latest.yml` from the newest published GitHub release of `1kookieh/hexed`. A draft release is not published, so no one receives it | `electron-builder.yml` (`publish`), `.github/workflows/release.yml` (`--draft`), 2026-12-24 | to confirm: not tested against a real release |
+
+## Reference projects
+| Project | License | Use |
+|---|---|---|
+| sxndmxn/deadlock-build-sync | MIT | build cache (`packages/steam`) and statistical method (`docs/build-method.md`) |
+| PharellJay/deadlock-stats | GPL-3.0 | detection, mod and full flow (`ARCHITECTURE.md`, in German) |
+| guicfreitas/deadlock-build-advisor | all rights reserved | read-only access to the technical notes |

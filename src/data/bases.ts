@@ -1,0 +1,200 @@
+import { ABILITY_STEPS, buildBase, otherStyle, rankCandidates } from "../core/base.ts";
+import {
+  BADGE_FALLBACK,
+  MAX_CANDIDATES,
+  MAX_STYLE_CANDIDATES,
+  MIN_BUILD_MATCHES,
+  MIN_BUILD_PLAYERS,
+  MIN_POOL_HEROES,
+} from "../core/config.ts";
+import { type HeroData } from "../core/heroData.ts";
+import { type Pool, poolOf } from "../core/pool.ts";
+import { isOtherStyle } from "../core/style.ts";
+import type { Assets, BaseBuild, BaseResult, PublishedBuild, Sample } from "../core/types.ts";
+import { type Api, type BuildCandidate, type Period, periods } from "./api.ts";
+import { ApiError } from "./client.ts";
+import { isTemporary, loadMains, loadPeriod, type MainsData, orShorter, patient, withBuild } from "./heroes.ts";
+
+export interface BaseRequest {
+  minBadge: number;
+  /** Unix seconds. */
+  now: number;
+  /** All playable heroes when absent. */
+  heroIds?: readonly number[];
+  /** Waits for new data instead of using an expired cache. */
+  fresh?: boolean;
+  /** Called when a hero is done, with or without a base. */
+  onHero?: (heroId: number) => void;
+}
+
+/** One hero in one period. */
+interface Job {
+  api: Api;
+  data: HeroData;
+  period: Period;
+  fresh: boolean;
+}
+
+/** Loads the ability tree only when the author's order is incomplete, and builds the base. */
+async function finish(
+  { api, data: hero, period, fresh }: Job,
+  mainsData: MainsData | undefined,
+  sample: Sample,
+  published?: PublishedBuild,
+): Promise<BaseBuild | null> {
+  const complete = published && published.abilityOrder.length >= ABILITY_STEPS;
+  const [{ data, mains }, tree] = await Promise.all([
+    withBuild(api, period, hero, mainsData, published, { daily: true, fresh }),
+    complete ? [] : patient(api.abilityTree(period, hero.hero.id)),
+  ]);
+  return buildBase(data, {
+    sample,
+    tree: tree ?? [],
+    ...(mains ? { mains } : {}),
+    ...(published ? { published } : {}),
+  });
+}
+
+async function fromCandidates(
+  job: Job,
+  mains: MainsData | undefined,
+  everybody: readonly BuildCandidate[],
+): Promise<BaseBuild | null> {
+  // The builds of the mains come first, by their own result. The others follow by everybody's result.
+  const preferred = rankCandidates(mains?.candidates ?? []);
+  const others = rankCandidates(everybody.filter(({ players }) => players >= MIN_BUILD_PLAYERS)).filter((row) =>
+    preferred.every(({ buildId }) => buildId !== row.buildId),
+  );
+  for (const candidate of [...preferred, ...others].slice(0, MAX_CANDIDATES)) {
+    const published = await open(job.api, candidate);
+    const base = published && (await finish(job, mains, sampleOf(candidate), published));
+    if (base) return base;
+  }
+  return null;
+}
+
+const sampleOf = ({ wins, matches, minBadge, since, until }: BuildCandidate): Sample => ({
+  wins,
+  matches,
+  minBadge,
+  since,
+  until,
+});
+
+/** Null when this build cannot be used: one bad build does not stop the hero. */
+async function open(api: Api, { buildId, heroId }: BuildCandidate): Promise<PublishedBuild | null> {
+  try {
+    const published = await api.publishedBuild(buildId);
+    return published?.heroId === heroId ? published : null;
+  } catch (error) {
+    if (!(error instanceof ApiError) || isTemporary(error)) throw error;
+    return null;
+  }
+}
+
+/** Base of the other way to play the hero, when enough matches of this rank are played like that. */
+async function secondStyle(
+  job: Job,
+  everybody: readonly BuildCandidate[],
+  first: BaseBuild,
+): Promise<BaseBuild | null> {
+  const common = everybody.toSorted((a, b) => b.matches - a.matches || a.buildId - b.buildId);
+  const opened = await Promise.all(
+    common.slice(0, MAX_STYLE_CANDIDATES).map(async (candidate) => {
+      const published = await open(job.api, candidate);
+      return published ? [{ ...candidate, published }] : [];
+    }),
+  );
+  for (const candidate of otherStyle(job.data, first.style, opened.flat()).slice(0, MAX_CANDIDATES)) {
+    // Without mains: most of them play the other style, and their purchases would bring its items back.
+    const base = await finish(job, undefined, sampleOf(candidate), candidate.published);
+    if (base && isOtherStyle(first.style, base.style)) return base;
+  }
+  return null;
+}
+
+/**
+ * Base of each hero, or the reason why there is none. Tries the requested rank and period, then
+ * 30 days, then item results alone, and only then lower ranks. "pool" is what all these heroes buy against each enemy.
+ */
+export async function computeBases(
+  api: Api,
+  assets: Assets,
+  request: BaseRequest,
+): Promise<{ results: BaseResult[]; patchStart: number | null; pool?: Pool }> {
+  const { fresh = false } = request;
+  // Without the date of the patch, the period would mix matches from before it.
+  const patchStart = await patient(api.patchStart(fresh));
+  const list = periods(request.minBadge, patchStart, request.now, BADGE_FALLBACK);
+  const done = new Map<number, { build: BaseBuild; alt?: BaseBuild }>();
+  const failures = new Map<number, ApiError>();
+  const loadedHeroes = new Map<number, HeroData>();
+  let pending = request.heroIds ? [...request.heroIds] : assets.heroes.map((hero) => hero.id);
+
+  for (const [index, wanted] of list.entries()) {
+    if (pending.length === 0) break;
+    let loaded: Awaited<ReturnType<typeof loadPeriod>>;
+    let builds: BuildCandidate[];
+    let period: Period;
+    try {
+      [period, [loaded, builds]] = await orShorter(wanted, (each) =>
+        Promise.all([loadPeriod(api, assets, each, fresh), api.buildStats(each, fresh)]),
+      );
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      // Keep the heroes already done and try the next period.
+      for (const heroId of pending) failures.set(heroId, error);
+      if (isTemporary(error)) break; // A lower rank must not take the place of an answer that is only late.
+      continue;
+    }
+    const lastOfRank = list[index + 1]?.minBadge !== period.minBadge;
+    // Mains are found over the whole month, even when the statistics start at a recent patch.
+    const month = list.find((entry) => entry.minBadge === period.minBadge && entry.variant === "30d") ?? period;
+    await Promise.all(
+      pending.map(async (heroId) => {
+        try {
+          const [hero, mains] = await Promise.all([
+            loaded.hero(heroId),
+            patient(loadMains(api, period, month, heroId, fresh)),
+          ]);
+          if (!hero) return;
+          if (hero.matchups) loadedHeroes.set(heroId, hero);
+          // Null is a failed query, and undefined a hero that few people main.
+          const data: HeroData = mains === null ? { ...hero, missing: [...(hero.missing ?? []), "mains"] } : hero;
+          const job: Job = { api, data, period, fresh };
+          const own = builds.filter((row) => row.heroId === heroId);
+          let base = await fromCandidates(job, mains ?? undefined, own);
+          if (!base && lastOfRank && data.heroTotal.matches >= MIN_BUILD_MATCHES) {
+            base = await finish(job, mains ?? undefined, data.heroTotal);
+          }
+          if (!base) return;
+          done.set(heroId, { build: base });
+          const alt = await patient(secondStyle(job, own, base));
+          if (alt) done.set(heroId, { build: base, alt });
+        } catch (error) {
+          if (!(error instanceof ApiError)) throw error;
+          failures.set(heroId, error);
+        }
+      }),
+    );
+    pending = pending.filter((heroId) => {
+      const failure = failures.get(heroId);
+      const left = !done.has(heroId) && !(failure && isTemporary(failure));
+      if (!left) request.onHero?.(heroId);
+      return left;
+    });
+  }
+
+  const ids = request.heroIds ?? assets.heroes.map((hero) => hero.id);
+  const results = ids.map((heroId): BaseResult => {
+    const bases = done.get(heroId);
+    const failure = failures.get(heroId);
+    // The second style can be the part that failed.
+    if (bases) return { heroId, ...bases, ...(failure && isTemporary(failure) ? { temporary: true } : {}) };
+    if (failure) return { heroId, reason: failure.message, temporary: isTemporary(failure) };
+    return { heroId, reason: "Not enough matches at any rank in the last 30 days." };
+  });
+  // A run for a few heroes does not speak for all of them.
+  const pool = loadedHeroes.size >= MIN_POOL_HEROES ? poolOf(loadedHeroes.values()) : undefined;
+  return { results, patchStart, ...(pool ? { pool } : {}) };
+}

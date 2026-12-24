@@ -1,0 +1,350 @@
+.waiting,
+.versus {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.waiting {
+  min-height: 100%;
+}
+.waiting-scene,
+.versus-scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -2;
+  width: min(100%, 1240px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 34%;
+  animation: settle 1400ms var(--out);
+}
+.waiting::after,
+.versus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 60%, #000), linear-gradient(90deg, #000 24%, #0009 52%, #0003);
+}
+.waiting .empty {
+  min-height: 0;
+  padding: 34px 0 6px;
+  gap: 18px;
+  font-size: 17px;
+}
+.waiting h2 {
+  font-size: 76px;
+}
+.waiting a {
+  text-decoration: none;
+}
+.waiting-links {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.checks a {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  background: color-mix(in srgb, var(--raised), transparent 18%);
+  border-radius: 99px;
+}
+.checks a:hover {
+  background: var(--raised);
+}
+.checks svg {
+  color: var(--weapon);
+}
+.checks .ok svg {
+  color: var(--good);
+}
+.strongest {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.strongest a {
+  position: relative;
+  display: block;
+  height: 196px;
+  overflow: hidden;
+  background: linear-gradient(color-mix(in oklch, var(--raw), #000 12%), color-mix(in oklch, var(--raw), #000 62%));
+  border-radius: var(--r-l);
+}
+.strongest a > :first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transition: scale 380ms var(--out);
+}
+.strongest a:hover > :first-child {
+  scale: 1.07;
+}
+.strongest a > :last-child {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 14px 13px;
+  background: linear-gradient(transparent, #000d 65%);
+  font-weight: 600;
+}
+.strongest strong {
+  display: block;
+  font: 800 25px/1 var(--display);
+  text-transform: uppercase;
+}
+
+.versus {
+  display: grid;
+  grid-template-columns: minmax(470px, 1fr) minmax(0, 1.25fr);
+  gap: 30px;
+  align-items: end;
+  padding: 0 40px;
+}
+.versus-me {
+  display: flex;
+  gap: 26px;
+  align-items: end;
+  height: 340px;
+}
+.versus-me > :first-child {
+  flex: none;
+  align-self: end;
+  width: 218px;
+  height: 316px;
+  object-fit: cover;
+  object-position: top;
+  mask: linear-gradient(#000 84%, transparent);
+}
+.versus-me > div {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding-bottom: 18px;
+}
+.versus h1 img {
+  max-width: 300px;
+  height: 80px;
+  object-fit: contain;
+  object-position: left;
+}
+.versus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.build-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.pair {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border-radius: calc(var(--r) + 4px);
+}
+.pair button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 16px;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r);
+  color: var(--dim);
+  transition: background var(--fast);
+}
+.pair strong {
+  font: 800 23px/1 var(--display);
+  text-transform: uppercase;
+}
+.pair button:hover {
+  background: var(--raised);
+  color: var(--bone);
+}
+.pair [aria-pressed="true"],
+.pair [aria-pressed="true"]:hover {
+  background: var(--hero);
+  color: #000;
+}
+.versus-enemies {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding-bottom: 18px;
+}
+.versus-enemies li {
+  border-radius: var(--r);
+  height: 236px;
+  overflow: hidden;
+  animation: enemy 520ms var(--out) backwards;
+}
+.versus-enemies li:nth-child(2) {
+  animation-delay: 50ms;
+}
+.versus-enemies li:nth-child(3) {
+  animation-delay: 100ms;
+}
+.versus-enemies li:nth-child(4) {
+  animation-delay: 150ms;
+}
+.versus-enemies li:nth-child(5) {
+  animation-delay: 200ms;
+}
+.versus-enemies li:nth-child(6) {
+  animation-delay: 250ms;
+}
+.versus-enemies .unknown {
+  background: var(--raised);
+  animation: breathe 900ms ease-in-out infinite alternate;
+}
+.versus-enemies a {
+  position: relative;
+  display: block;
+  height: 100%;
+  text-decoration: none;
+}
+.versus-enemies a > :first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transition: scale 380ms var(--out);
+}
+.versus-enemies a:hover > :first-child {
+  scale: 1.08;
+}
+.versus-enemies a > :last-child {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 2px;
+  padding: 44px 9px 9px;
+  background: linear-gradient(transparent, #000e 58%);
+  font-size: 13px;
+}
+.versus-enemies strong {
+  overflow: hidden;
+  font: 800 19px/1.1 var(--display);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.versus-enemies em {
+  border-radius: 99px;
+  justify-self: start;
+  padding: 1px 6px;
+  background: var(--bone);
+  color: #000;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+
+.changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.changes > li {
+  overflow: hidden;
+  border-radius: var(--r);
+  display: flex;
+  gap: 18px;
+  background: var(--panel);
+}
+.changes > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.changes > li > div {
+  display: grid;
+  gap: 5px;
+  align-content: center;
+  padding: 12px 16px 12px 0;
+}
+.changes h3 {
+  font-size: 27px;
+}
+.changes-kind {
+  color: var(--red);
+  font-weight: 600;
+}
+.changes h3 span {
+  color: var(--dim);
+  font: 600 14px var(--text);
+}
+.changes-art {
+  flex: none;
+  width: 124px;
+  height: 129px;
+  border-bottom: 5px solid var(--slot);
+  object-fit: cover;
+}
+.reading {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 100px);
+  gap: 10px;
+}
+.reading i {
+  border-radius: var(--r);
+  height: 160px;
+  background: var(--raised);
+  animation: breathe 800ms ease-in-out infinite alternate;
+}
+@keyframes enemy {
+  from {
+    opacity: 0;
+    translate: 60px;
+  }
+}
+@media (max-width: 1240px) {
+  .versus {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .versus-enemies li {
+    height: 190px;
+  }
+}
+@media (max-width: 720px) {
+  .versus {
+    padding: 0 16px;
+  }
+  .versus-me {
+    height: auto;
+    padding-top: 26px;
+  }
+  .versus-me > :first-child {
+    display: none;
+  }
+  .versus-enemies {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .changes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,175 @@
+# Build calculation
+
+Initial values live in `src/core/config.ts` and must be adjusted with real data.
+
+## Base, per hero
+
+1. **Mains.** High-rank players with at least `MIN_MAIN_MATCHES` matches with the hero in 30 days, the `MAX_MAINS` with most matches. They need `MIN_MAINS_TOTAL` matches together. With fewer, everybody's data takes their place and the build says so.
+2. **Candidates**: published builds, including the ones from Blitz. First the ones that the mains use (`MIN_MAINS_BUILD_MATCHES`, `MIN_MAINS_BUILD_PLAYERS`), by the result of the mains. Then the ones that everybody uses (`MIN_BUILD_MATCHES`, `MIN_BUILD_PLAYERS`). A build used by 20 specialists measures the players, not the build.
+3. **Score**: lower bound of the Wilson (95%) win rate. Popularity breaks ties. This way a build with 10 matches does not beat one with 5,000.
+4. **Items**: the ones that the mains buy when they use that build, not the author's whole list, which has extras that few matches reach. The share needed is `MIN_PATH_SHARE` (25% early and mid, 5% late). Staples (`STAPLE_SHARE`) enter first, and then the others by step 5's score, while souls and slots allow. An upgrade always brings its components. A cheap item bought late only enters as a component.
+5. **Item score**: `ln(share / MIN_ADOPTION) + effect / EFFECT_SCALE` (idea from deadlock-build-sync, MIT). The effect is the API's win probability added (`item-wpa-stats`), which compares items of the same tier bought by the same hero at a similar moment and chance to win. It needs `MIN_POWER_PURCHASES`. Without it, the win rate minus the average of the tier is used.
+6. **Cleanup**: replace the item that almost nobody buys (`MIN_ADOPTION`), or whose best case loses to the worst case of another item of the same tier, slot and phase. At most `MAX_CLEANUP` replacements, and never a staple, a component or a started upgrade.
+7. **No candidate**: the items come from the score alone, up to `COMPUTED_PHASE_ITEMS`, and the abilities from `ability-order-tree`.
+8. **Items of the other style**: a weapon item in a build of abilities, or a spirit item in a gun build, only enters when it is a staple of that build (`STAPLE_SHARE`), or when both the players of the build and the mains buy it (`MIN_CROSS_SHARE`: 25% early and mid, 10% late). Below that, it is the taste of one author: it stays out of the path, Hyper Late and the options. Melee and vitality items belong to every style. The style here is where the players of the build spend their souls. Example: 44% of the players of one Calico build buy Fleetfoot, and only 17% of the mains.
+9. **Imbue**: the target in the chosen build. If it has none, the target that most authors of the `POPULAR_BUILDS` most favorited builds use, with one vote per author. The ultimate is left out when the item does not accept it. An imbue item without a target does not enter.
+
+## Styles
+
+Some heroes are played in two ways. Each way gets its own base when the data shows it. No list of heroes is fixed. Not tested in the game.
+
+1. **Souls by group.** The souls of the items of a build go to three groups: weapon (gun), spirit and melee. Vitality is not counted. The gun share is the gun souls over the total of the three.
+2. **Main style.** The style of the first base. It is gun when gun souls are the largest group. Otherwise it is spirit or melee, whichever has more souls. Gun and the other two are the two keys.
+3. **Other style.** A build of the other key whose gun share is at least `STYLE_GAP` (0.25) away from the main style. A build of the same key with a few different items is not another style.
+4. **Enough matches.** All published builds of the other style together need at least `MIN_STYLE_MATCHES` (300) matches. With fewer, it is an experiment, and not a way that people play the hero.
+5. **Candidate.** A published build with at least `MIN_STYLE_PLAYERS` (30) players and `MIN_BUILD_MATCHES` (100) matches. The app opens the `MAX_STYLE_CANDIDATES` (40) most used ones. Those that win less than `MIN_STYLE_WIN_RATE` (0.45) are left out. The others are ranked by the Wilson score, and the first one that gives a base is used.
+6. **Items and order.** The mains mostly play the first style, so their purchases would bring its items back. The purchases of the players of the candidate decide its items and order.
+7. **Build that the mains do not use.** When the mains do not use the candidate, the purchases of everybody who uses it decide its items and order.
+8. **Keeping it.** A second base stays for `KEEP_STYLE_MS` (7 days) when a later run does not find it again, so that it does not come and go with the sample. A hero whose calculation fails keeps its previous bases.
+
+The hero page chooses the style that the match build starts from (see `IMPORT.md`).
+
+## Purchase path
+
+The order must work with the game's auto-buy, which follows the queue without thinking.
+
+- **Order**: average purchase time. The time of everybody is the start, the mains take over as their sample grows (`PATH_K`), and then the mains with this build. An item that everybody buys comes up to `POPULAR_LEAD_S` earlier. Tier and price never decide, so a T4 as the fourth item is fine when that is what the players do. A component always comes before its upgrade.
+- **Phases**: cut by the same time (`EARLY_END_S`, `MID_END_S`).
+- **Souls**: at each item of the early and mid game, the total spent must fit in the hero's average souls at that moment plus `BUDGET_SLACK_S`. The late game must fit in the souls of a match that is `LATE_EXTRA_S` longer than the average, because half of the matches are longer and an average match ends on the way there. Money from sales is not counted.
+- **Short of souls**: when the mid game costs more than its moment pays for, the least bought item waits for the late game, with the upgrades that depend on it. A component that few people buy (under the mid game value of `MIN_PATH_SHARE`) comes right before its upgrade.
+- **Hyper Late**: the best items that did not fit in the late game, up to `MAX_HYPER`. By then every slot has a good item, so a tier 3 that is not a staple gives its place to a better one, the least bought first. They come last in the queue, so auto-buy goes on when the match is long.
+- **Slots**: the whole queue is simulated with `LANE_SLOTS`, `MID_SLOTS` and `FINAL_SLOTS` slots and `MAX_ACTIVE` active items. Nothing is sold in the lane. An order that gets stuck is refused.
+- **Selling**: only items below `KEEP_TIER` that no later upgrade consumes, cheapest first, and then the ones that players really sell most. The order is written in the description of the Late Game category. The `sell_priority` field stays empty.
+- **Options**: each phase has up to `MAX_OPTIONS` alternatives beside it, and the build ends with up to `MAX_SITUATIONAL` for the whole match. These categories are optional, so the game does not queue them.
+- **Notes**: what to do with the item (imbue, keep, upgrade, sell), how many mains buy it and when, and its effect when the 95% interval is above zero. In options, the enemies that make players buy it.
+
+## Match
+
+The signal is what players of the hero buy more often against each enemy. For hero `h`, item `i` and enemy `e`:
+
+```text
+usual(i)    = matches of h with i / matches of h
+ratio(i, e) = (matches of h with i vs e / matches of h vs e) / usual(i)
+pooled(i, e) = ln(bought / expected) * expected / (expected + LIFT_K)     all heroes together
+lift(i, e)  = (ln(ratio) * n + pooled(i, e) * LIFT_K) / (n + LIFT_K)      n = usual(i) * matches of h vs e
+score(i)    = sum of lift(i, e) over the enemies present
+```
+
+- **All heroes together.** One hero buys Plated Armor or Metal Skin in 1% to 2% of its matches, so its own numbers are noise. The same enemies make everybody buy them: against Haze, all heroes together buy Metal Skin 2.0 times as often and Plated Armor 1.4 times. With few purchases, the lift follows all heroes, and with many, the hero itself. Checked on 2026-12-23 by leaving each hero out: for vitality items, the others predict its ratio with a correlation of 0.76, and the squared error falls from 5.0e-3 to 2.2e-3. For the other items, 0.55 and 1.3e-3 to 1.0e-3.
+- `expected` adds, for each hero, its usual share times its matches against the enemy. A hero counts when it should have at least `MIN_POOL_EXPECTED` purchases. The choice never looks at the purchases themselves, because the API leaves out the rare ones.
+- The daily run makes these numbers and saves them in `pool.json`, when it had at least `MIN_POOL_HEROES` heroes. A match only reads the file, because asking the API would cost one expensive call per hero. Without the file, `pooled` is zero.
+- The API leaves out an item with fewer than 20 purchases. When the hero has no number of its own, all heroes speak. When it should have at least `LIFT_K` purchases, a missing number counts as 20, which is a strong "less often".
+- An enemy is not labeled as "gun" or "spirit". The purchases tell what it calls for, and they do not always follow its build: Infernus spends more on spirit, and makes players buy Plated Armor 1.35 times as often.
+
+- It is a sum, not an average: a real answer to one or two heroes must not be diluted by the other four.
+- Early items count `LANE_WEIGHT` times against the enemies in the lane, when the lane is known. This weight only ranks the items. It never shows up in a number.
+- The win rate of an item against one enemy is not used. Measured on 2026-12-23 with two separate fortnights, it correlated 0.02 to 0.24 with itself, so it is mostly noise. The purchase ratio correlated 0.59 to 0.77.
+
+**Answers.** An item whose score is at least `MIN_LIFT` answers this team, and it enters the path by itself, in its own phase. The strongest answer goes first, up to `MAX_SWAPS`. Each one takes the first of these ways that fits the souls and the slots:
+1. **Correction.** The wrong defense leaves for the right one (see Defenses).
+2. **Room.** It is one more item, and nothing leaves. If the mid game then costs more than its moment pays for, its least bought item waits for the late game.
+3. **Swap.** An item of the same phase and tier leaves, when it is expected no more often than the new one, scores at least `MIN_LIFT` less, and the new one is not clearly weaker. It goes to the options.
+4. **Delay.** An item of the late phase that does not answer this team moves to the front of Hyper Late, and the answer takes its place.
+
+```text
+expected(i) = share(i) * exp(sum of lift(i, e) over the enemies, without LANE_WEIGHT)
+```
+
+Up to `MAX_HYPER_ANSWERS` answers of tier `KEEP_TIER` or higher that did not fit become the first items of Hyper Late. The last items there make room.
+
+**Place in the phase.** An answer does not wait at the end of its phase, because the match is still open when the phase starts. In the lane and the mid game, `advance` (`src/core/path.ts`) moves it right after the last staple of its phase (`STAPLE_SHARE`) and the components that it needs, and ahead of the items that few people miss. It moves at most `SIMILAR_BUY_TIME_S` ahead of its usual purchase time, and the souls are checked at that earlier moment.
+
+In the late game, `interleave` spreads the answers between the items of the base. When the base has more items than answers, one answer comes after each base item and the rest of the base comes last. When it has fewer, some answers come one after another. A component goes with its answer, and a component always comes before its upgrade. Hyper Late keeps the answers first, with what they are made of. Not tested in the game.
+
+**Defenses.** Vitality items answer the team more than they belong to the hero, and each of them is rare on average. So they have their own rules:
+- One can enter or show up as an option when at least `MIN_DEFENSE_ADOPTION` (1%) of the players of the hero buy it. Other items need `MIN_ADOPTION` (3%), and must suit the style of the base.
+- **Wrong defense.** A vitality item with a score below zero gives its place to one of the same phase and tier whose score is at least `STRONG_LIFT` higher, without looking at the shares. Example: Spirit Resilience leaves for Metal Skin against a team of guns.
+- An item that answers the team itself (`MIN_LIFT`) is never delayed.
+
+The least expected item makes room first. Core items, staples (`STAPLE_SHARE`), components and started upgrades never move. At most `MAX_SWAPS` changes. The new order goes through the same purchase path rules. An item of Hyper Late can come forward. Measured on 2026-12-24 on 352 teams drawn by pick rate: 93% change the path. There are 1010 changes in total, and 855 of them only add an item. The paths hold 971 answers (2.8 per team). About 672 of them sit in the middle of their phase, and 112 open Hyper Late. Before the place rule, most late answers were last in their phase. The count is the player's measurement; its script is not in the repository. Not tested in the game.
+
+An answer that still found no place is the first option of its phase. If nothing passes, the match build is the same as the base, and the app says so.
+
+**Team note** on each swap (`teamLift` in `src/core/heroData.ts`, text from `teamText` in `src/core/present.ts`). It covers all six enemies together, not one at a time. The ratio is the product of the purchase ratio against each enemy that has data, each one with the shrinkage above. `matches` is the largest sample among those enemies. A sum would count one match up to six times, so the number shown is a floor of the distinct matches. The text adds "some of other heroes" when part of the number comes from all heroes. Example of the text: `Bought 2.1x as often against a team like this one (98,120 matches, some of other heroes).` Not tested in the game.
+
+## Initial values
+
+| Name | Value | Role |
+|---|---|---|
+| `MIN_BUILD_MATCHES` | 100 | minimum sample of a candidate |
+| `MIN_BUILD_PLAYERS` | 100 | minimum of different players of a candidate |
+| `MAX_CANDIDATES` | 6 | candidates opened before using item results alone |
+| `MIN_CANDIDATE_ITEMS` | 8 | non-situational items a candidate must have |
+| `MIN_MAIN_MATCHES` | 20 | matches in 30 days that make a player a main |
+| `MAX_MAINS` | 500 | mains followed, most matches first |
+| `MIN_MAINS_TOTAL` | 1500 | matches the mains need together |
+| `MIN_MAINS_BUILD_MATCHES` | 300 | matches of the mains with a candidate |
+| `MIN_MAINS_BUILD_PLAYERS` | 30 | mains that use a candidate |
+| `STAPLE_SHARE` | 0.5 | share from which an item is a staple |
+| `PATH_K` | 200 | purchases at which a smaller group weighs as much as the wider one |
+| `POPULAR_LEAD_S` | 120 | how much earlier an item that everybody buys is placed |
+| `BUDGET_SLACK_S` | 90 | how far ahead of the average souls the path may spend |
+| `MIN_POWER_PURCHASES` | 1500 | purchases before the effect of an item is used |
+| `POPULAR_BUILDS` | 100 | builds that vote on imbue targets |
+| `LATE_EXTRA_S` | 600 | how much longer than the average the match is that pays for the late game |
+| `MAX_HYPER` | 8 | items of Hyper Late |
+| `MAX_HYPER_ANSWERS` | 1 | answers to the enemies that may go to the start of Hyper Late |
+| `MAX_OPTIONS` | 4 | options beside each phase |
+| `MAX_SITUATIONAL` | 14 | options for the whole match |
+| `LANE_SLOTS` | 9 | slots in the lane |
+| `MID_SLOTS` | 10 | slots counted on in the mid game |
+| `FINAL_SLOTS` | 12 | slots at the end |
+| `MAX_ACTIVE` | 4 | active items at once |
+| `KEEP_TIER` | 3 | tier from which an item is never sold |
+| `MAX_SELL_ITEMS` | 8 | longest sell list |
+| `MIN_ADOPTION` | 0.03 | below this, an item counts as abandoned |
+| `MIN_REPLACEMENT_ADOPTION` | 0.08 | minimum adoption of a replacement |
+| `CLEANUP_MARGIN` | 0.01 | distance between the two Wilson intervals |
+| `MAX_CLEANUP` | 3 | replacements per base |
+| `SIMILAR_BUY_TIME_S` | 240 | largest gap between purchase times that can be compared |
+| `EFFECT_SCALE` | 0.025 | effect worth as much as multiplying adoption by e |
+| `CORE_ITEMS` | 3 | most bought items that a match never swaps |
+| `EARLY_END_S` | 600 | end of the early phase |
+| `MID_END_S` | 1500 | end of the mid phase |
+| `MAJOR_PATCH_CHANGES` | 40 | changed lines that make a balance patch |
+| `MAX_PERIOD_DAYS` | 30 | longest period |
+| `K` | 500 | shrinkage strength |
+| `LIFT_K` | 200 | expected purchases that halve a lift |
+| `MIN_POOL_EXPECTED` | 50 | purchases expected from a hero before it counts among all heroes |
+| `MIN_POOL_HEROES` | 20 | heroes that a run needs to replace the saved numbers |
+| `MIN_DEFENSE_ADOPTION` | 0.01 | share of the players of the hero that a defense needs |
+| `STRONG_LIFT` | 0.4 | distance at which the right defense takes the place of the wrong one |
+| `MIN_CROSS_SHARE` | 0.25, 0.25, 0.1 | share of the build and of the mains for an item of the other style, by phase |
+| `MIN_LIFT` | 0.2 | minimum score of an answer: 1.2 times as many purchases |
+| `MIN_MATCHUP_MATCHES` | 2000 | matches against each enemy before widening the period |
+| `MAX_SWAPS` | 6 | swap limit |
+| `LANE_WEIGHT` | 2 | weight of the lane enemy in the early game |
+| `STYLE_GAP` | 0.25 | gun share difference that makes another style |
+| `MIN_STYLE_MATCHES` | 300 | matches of all builds of the other style together |
+| `MIN_STYLE_PLAYERS` | 30 | players of a candidate of the other style |
+| `MAX_STYLE_CANDIDATES` | 40 | published builds opened for a second style |
+| `KEEP_STYLE_MS` | 7 days | time a second base stays without new data |
+
+## Assembly rules
+
+Inventory slots, the active item limit, components consumed by upgrades, and items unavailable to the hero come from the assets or from a source recorded in `FACTS.md`. A component and its upgrade never count as two final items.
+
+## Insufficient sample
+
+In this order: start at the last balance patch, extend the period up to 30 days, step down from Phantom to Oracle, then step below Oracle one tier at a time. The screen shows the rank and period actually used.
+
+## Profile numbers
+
+`src/core/profile.ts`, with `PROFILE_FORM` (20) and `PROFILE_LIST` (50) in `src/core/config.ts`. Only matches that counted (a win or a loss) enter the numbers.
+- **Form**: the last 20 counted matches, newest first. Win rate is wins divided by matches.
+- **KDA**: (kills + assists) divided by deaths. Deaths are at least 1.
+- **Souls per minute**: all souls divided by all minutes of the matches. Minutes are at least 1.
+- **All matches**: the same numbers over every match the API returned.
+- **Heroes**: each hero with its own numbers, most matches first.
+- **Rank**: the tier of the badge, its name and its division, such as "Oracle 3".
+
+Not tested in the game. The API rules are in `API.md`, "Player profile".
+
+## Method limit
+
+Rates show association. The app's texts say "bought more often against", not "makes you win". The purchase times are averages of matches of every length, and the souls are the average of the hero, so a player who is ahead or behind reaches the items at other moments.

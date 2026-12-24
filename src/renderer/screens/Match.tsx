@@ -1,0 +1,251 @@
+import { type ReactNode, useState } from "react";
+import type { MatchView } from "../../core/contract.ts";
+import type { BuildView, HeroPage } from "../../core/view.ts";
+import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
+import { Icon } from "../design/icons.tsx";
+import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, tint } from "../design/ui.tsx";
+import { count, percent, picture, points } from "../format.ts";
+import { Summary } from "./Profile.tsx";
+import "./match.css";
+
+export function Match() {
+  const { match, heroes, gameOpen, mod, data } = useAppState();
+  const { run, busy, result } = useAction();
+  if (match) return <Live match={match} />;
+  const last = heroes.toSorted((a, b) => (b.lastMatchAt ?? 0) - (a.lastMatchAt ?? 0))[0];
+  const best = heroes
+    .filter(({ numbers }) => numbers)
+    .toSorted((a, b) => (b.numbers?.winRate ?? 0) - (a.numbers?.winRate ?? 0) || a.id - b.id)
+    .slice(0, 6);
+  const inGame = heroes.filter(({ base }) => base === "installed").length;
+  const checks: [boolean, string, string][] = [
+    [
+      inGame > 0,
+      inGame > 0 ? `${inGame} heroes in My Builds` : "The builds are not in the game yet",
+      "settings-builds",
+    ],
+    [
+      mod !== "missing",
+      mod === "missing" ? "No mod: you paste the match builds" : "Match builds go in by themselves",
+      "settings-game",
+    ],
+  ];
+  return (
+    <div className="waiting">
+      <Picture src={last?.art.background ?? null} className="waiting-scene" />
+      <div className="page">
+        <Empty title={gameOpen ? "Waiting for a match" : "Open Deadlock"}>
+          <p>
+            {!gameOpen
+              ? "Hexed puts today's builds in your account first, and then starts the game."
+              : mod === "missing"
+                ? "When a match starts, the build against the enemy team shows up here, ready to copy to the game."
+                : "When a match starts, the build against the enemy team shows up here and in the game."}
+          </p>
+          <p className="waiting-links">
+            {!gameOpen && (
+              <Button kind="main" icon="play" busy={busy} onClick={() => void run({ type: "play" })}>
+                {busy ? "Opening" : "Play"}
+              </Button>
+            )}
+            <a className={`button ${gameOpen ? "main" : ""}`} href="#planner">
+              Plan against a team
+            </a>
+            <a className="button" href="#heroes">
+              See the builds
+            </a>
+          </p>
+          <Answer result={result} />
+        </Empty>
+        <ul className="checks" aria-label="State of the app">
+          {checks.map(([isOk, text, to]) => (
+            <li key={text}>
+              <a href={`#${to}`} className={isOk ? "ok" : ""}>
+                <Icon name={isOk ? "check" : "close"} size={18} />
+                {text}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <Summary />
+        {best.length > 0 && (
+          <section>
+            <h3>Strongest heroes now</h3>
+            {data.scope && <p className="dim">{data.scope}</p>}
+            <ol className="strongest">
+              {best.map((hero) => (
+                <li key={hero.id} style={tint(hero.art.color)}>
+                  <a href={`#hero-${hero.id}`}>
+                    <Picture src={hero.art.card ?? hero.image} />
+                    <span>
+                      <strong>{hero.name}</strong>
+                      {percent(hero.numbers?.winRate ?? 0)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Live({ match }: { match: MatchView }) {
+  const { heroes, data } = useAppState();
+  const { run, busy, result } = useAction();
+  const { hero, build } = match;
+  const page = useLoaded(() => (hero ? bridge.hero(hero.id) : Promise.resolve(null)), `${hero?.id} ${data.key}`);
+  const row = heroes.find(({ id }) => id === hero?.id);
+  const [shown, styles] = useStyles(build);
+  return (
+    <article>
+      <header className="versus">
+        <Picture src={row?.art.background ?? null} className="versus-scene" />
+        <div className="versus-me">
+          <Picture src={row?.art.card ?? null} />
+          <div>
+            <h1>{row?.art.logo ? <img src={picture(row.art.logo)} alt={row.name} /> : (hero?.name ?? "Your hero")}</h1>
+            <div className="versus-actions">
+              <Button
+                kind="main"
+                icon="copy"
+                disabled={!shown}
+                busy={busy}
+                onClick={() => void run({ type: "copy", ...(shown && { style: shown.style.key }) })}
+              >
+                Copy to game
+              </Button>
+              <Button disabled={!build} busy={busy} onClick={() => void run({ type: "rebuild" })}>
+                Calculate again
+              </Button>
+            </div>
+            <Answer result={result} />
+          </div>
+        </div>
+        <Enemies match={match} page={page} />
+      </header>
+      <div className="page">
+        {match.partial && (
+          <p className="dim">
+            This build answers {match.enemies.length} of the 6 enemies. The others did not show up in time.
+          </p>
+        )}
+        {shown ? <Build build={shown} styles={styles} /> : <Reading />}
+      </div>
+    </article>
+  );
+}
+
+function Enemies({ match, page }: { match: MatchView; page: HeroPage | null | undefined }) {
+  const { heroes } = useAppState();
+  return (
+    <ol className="versus-enemies" aria-label="Enemy team">
+      {Array.from({ length: 6 }, (_, index) => {
+        const enemy = match.enemies[index];
+        if (!enemy) return <li key={index} className="unknown" aria-label="Not read yet" />;
+        const row = heroes.find(({ id }) => id === enemy.id);
+        const against = page?.against.find((entry) => entry.hero.id === enemy.id);
+        return (
+          <li key={enemy.id} style={{ background: row?.art.color ?? undefined }}>
+            <a href={`#hero-${enemy.id}`}>
+              <Picture src={row?.art.card ?? enemy.image} />
+              <span>
+                {match.laneEnemies.includes(enemy.id) && <em>Your lane</em>}
+                <strong>{enemy.name}</strong>
+                {against ? (
+                  <span title={`Your win rate against ${enemy.name}, and the difference from the usual`}>
+                    {percent(against.winRate)}{" "}
+                    <b className={against.change < 0 ? "bad" : "good"}>{points(against.change)}</b>
+                  </span>
+                ) : (
+                  <span>No data</span>
+                )}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The shape of the build, while the enemies are being read. */
+const Reading = () => (
+  <div className="reading" role="status" aria-label="The build is not ready yet">
+    {Array.from({ length: 16 }, (_, index) => (
+      <i key={index} style={{ animationDelay: `${index * 70}ms` }} />
+    ))}
+  </div>
+);
+
+/** The builds of one match: the one to show, and the buttons that change it when the hero is played in two ways. */
+export function useStyles(build: BuildView | null): [BuildView | null, ReactNode] {
+  const [wanted, setWanted] = useState<string | null>(null);
+  if (!build?.alt) return [build, null];
+  const all = [build, build.alt];
+  const shown = all.find(({ style }) => style.key === wanted) ?? build;
+  const buttons = (
+    <div className="pair" role="group" aria-label="Ways to play this match">
+      {all.map(({ style, swaps }) => (
+        <button key={style.key} type="button" aria-pressed={style === shown.style} onClick={() => setWanted(style.key)}>
+          <strong>{style.name}</strong>
+          <span>{swaps.length === 1 ? "1 change" : `${swaps.length} changes`}</span>
+        </button>
+      ))}
+    </div>
+  );
+  return [shown, buttons];
+}
+
+/** A build of a match: what changed because of the enemies first, and then all of it. */
+export function Build({ build, styles }: { build: BuildView; styles: ReactNode }) {
+  const changes = build.swaps;
+  return (
+    <>
+      <section>
+        <header className="build-head">
+          <h2>Changed for this team</h2>
+          {styles}
+        </header>
+        {changes.length === 0 ? (
+          <p className="dim">Nothing. The base of {build.hero.name} already is the best answer to these enemies.</p>
+        ) : (
+          <ul className="changes">
+            {changes.map((change) => (
+              <li key={change.in.id}>
+                <Picture src={change.in.image} className={`changes-art ${change.in.slot}`} />
+                <div>
+                  <h3>
+                    {change.in.name} <span>{count(change.in.price)}</span>
+                  </h3>
+                  <p className="changes-kind">
+                    {change.title}
+                    {change.out && (change.later ? `, before ${change.out.name}` : `, instead of ${change.out.name}`)}
+                  </p>
+                  <p>{change.reason}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <BuildPath build={build} />
+      <section>
+        <h2>Ability points</h2>
+        <div className="scroll">
+          <AbilityOrder abilities={build.abilities} />
+        </div>
+      </section>
+      <footer className="dim">
+        <p>{build.source}</p>
+        <p>{build.sample}</p>
+        {build.scope && <p>{build.scope}</p>}
+        {build.missing.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+      </footer>
+    </>
+  );
+}

@@ -1,0 +1,45 @@
+appId: io.github.1kookieh.hexed
+productName: Hexed
+copyright: Copyright (C) 2026 1kookieh, GPL-3.0-only
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**/*
+  - resources/icon.png
+  - resources/tray.png
+  - package.json
+  - "!node_modules"
+extraFiles:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD_PARTY.md
+    to: THIRD_PARTY.md
+  - from: node_modules/@fontsource-variable/outfit/LICENSE
+    to: licenses/Outfit-OFL-1.1.txt
+  - from: node_modules/@fontsource-variable/big-shoulders-display/LICENSE
+    to: licenses/Big-Shoulders-Display-OFL-1.1.txt
+asar: true
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+    - target: portable
+      arch: x64
+    - target: zip
+      arch: x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  artifactName: Hexed-${version}-setup.${ext}
+portable:
+  artifactName: Hexed-${version}-portable.${ext}
+artifactName: Hexed-${version}.${ext}
+# The installed app reads latest.yml from the newest published release.
+publish:
+  provider: github
+  owner: 1kookieh
+  repo: hexed

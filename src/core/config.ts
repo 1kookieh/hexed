@@ -1,0 +1,198 @@
+/** Calculation thresholds and weights. docs/CALCULATION.md explains each one. */
+
+export const BADGE_ORACLE = 81;
+export const BADGE_PHANTOM = 91;
+/** Order used when the sample is too small: Phantom, Oracle, then one tier at a time. */
+export const BADGE_FALLBACK: readonly number[] = [91, 81, 71, 61, 51, 41];
+
+export const DAY_S = 86_400;
+/** Longest period. The API itself limits hero-build-stats to 31 days. */
+export const MAX_PERIOD_DAYS = 30;
+/** Period used when the long query times out (504). */
+export const SHORT_PERIOD_DAYS = 14;
+/** Number changes in the patch notes that make a patch count as a balance patch and restart the period. */
+export const MAJOR_PATCH_CHANGES = 40;
+
+/** How many candidates to open, best score first, until one is usable. */
+export const MAX_CANDIDATES = 6;
+/** Purchasable, non-situational items that a candidate must have. */
+export const MIN_CANDIDATE_ITEMS = 8;
+/** Minimum items per phase in a base. Below this, the most bought items fill the phase. */
+export const MIN_PHASE_ITEMS = { early: 4, mid: 4, late: 7 } as const;
+/** Items per phase when no published build is good enough and the base comes only from item results. */
+export const COMPUTED_PHASE_ITEMS = { early: 7, mid: 7, late: 7 } as const;
+export const MAX_SITUATIONAL = 14;
+/** How much longer than the average the match is that pays for the Late Game. An average match ends on the way there. */
+export const LATE_EXTRA_S = 600;
+/** Items for when the Late Game is complete. */
+export const MAX_HYPER = 8;
+/** Answers to the enemy team that may go to the start of Hyper Late, when the match has no souls for them before. */
+export const MAX_HYPER_ANSWERS = 1;
+/** Optional items shown next to each phase. */
+export const MAX_OPTIONS = 4;
+
+/** Slots in lane and at the end of the match, and the active item limit (FACTS, I1 and I2). */
+export const LANE_SLOTS = 9;
+export const FINAL_SLOTS = 12;
+export const MAX_ACTIVE = 4;
+/** Slots counted on in the mid game, when only part of the extra ones is open. */
+export const MID_SLOTS = 10;
+/** From this tier up, an item stays to the end. Lower tiers are sold or become a component. */
+export const KEEP_TIER = 3;
+
+/** Longest list of items to sell. */
+export const MAX_SELL_ITEMS = 8;
+
+/** Matches with the hero in 30 days that make a player a main, and how many mains to follow, most matches first. */
+export const MIN_MAIN_MATCHES = 20;
+export const MAX_MAINS = 500;
+/** Matches that the mains need together before they decide the build and the order. */
+export const MIN_MAINS_TOTAL = 1500;
+/** What a published build needs among the mains to be a candidate through them. */
+export const MIN_MAINS_BUILD_MATCHES = 300;
+export const MIN_MAINS_BUILD_PLAYERS = 30;
+/** Share of the mains with the build that must buy an item for it to enter the path. Few matches reach the late items. */
+export const MIN_PATH_SHARE = { early: 0.25, mid: 0.25, late: 0.05 } as const;
+/** From this share up, an item is a staple: it is placed first, and a better number of another item does not remove it. */
+export const STAPLE_SHARE = 0.5;
+/** How far ahead of the hero's average souls the path may spend. */
+export const BUDGET_SLACK_S = 90;
+/** Purchases at which a smaller group weighs as much as the wider one: mains, and mains with the build. */
+export const PATH_K = 200;
+/** How much earlier an item that everybody buys is placed than one that nobody buys, with the same average time. */
+export const POPULAR_LEAD_S = 120;
+/** Published builds of a hero that vote on the imbue targets. */
+export const POPULAR_BUILDS = 100;
+/** Matches against an enemy before the page of a hero shows the result. */
+export const MIN_AGAINST_MATCHES = 200;
+/** Published builds shown on the page of a hero. */
+export const COMMUNITY_BUILDS = 12;
+/** Purchases before the effect of an item on the chance to win is used. */
+export const MIN_POWER_PURCHASES = 1500;
+
+/** Adoption below which an item counts as abandoned at that rank. */
+export const MIN_ADOPTION = 0.03;
+/** Minimum adoption of an item that replaces another. */
+export const MIN_REPLACEMENT_ADOPTION = 0.08;
+/** How far the replacement's worst case must beat the current item's best case. */
+export const CLEANUP_MARGIN = 0.01;
+export const MAX_CLEANUP = 3;
+/** Largest gap between average purchase times for two items to be comparable. */
+export const SIMILAR_BUY_TIME_S = 240;
+/** Effect worth as much as multiplying adoption by e, when there is no published build to start from. */
+export const EFFECT_SCALE = 0.025;
+/** Highest-adoption items that the match build never swaps, besides the key item. */
+export const CORE_ITEMS = 3;
+
+/** Minimum sample of a candidate build. */
+export const MIN_BUILD_MATCHES = 100;
+/** Minimum number of different players. A build used by a few specialists says more about them than about the build. */
+export const MIN_BUILD_PLAYERS = 100;
+/** Minimum matches against each enemy before widening the period and then the rank. */
+export const MIN_MATCHUP_MATCHES = 2000;
+/** Difference in the share of souls spent on guns that makes another way to play the hero. */
+export const STYLE_GAP = 0.25;
+/** Share of the players of the build, and of the mains, that must buy an item of the other style. Few matches reach the late items. */
+export const MIN_CROSS_SHARE = { early: 0.25, mid: 0.25, late: 0.1 } as const;
+/** What the second style needs: matches of all its builds together. */
+export const MIN_STYLE_MATCHES = 300;
+/** And the build that it starts from: players, and a win rate that is not a clear loss. */
+export const MIN_STYLE_PLAYERS = 30;
+export const MIN_STYLE_WIN_RATE = 0.45;
+/** How many published builds of a hero to open when looking for a second style, most used first. */
+export const MAX_STYLE_CANDIDATES = 40;
+/** A second base stays this long without a new one, so that it does not come and go with the sample. */
+export const KEEP_STYLE_MS = 7 * 86_400_000;
+/** Matches that halve the effect of an item on the win rate. */
+export const K = 500;
+/** Expected purchases that halve the lift of an item against one enemy. */
+export const LIFT_K = 200;
+/** The API leaves out an item with fewer purchases than this. */
+export const API_MIN_PURCHASES = 20;
+/** Purchases that one hero should have against an enemy before it counts in the answers of all heroes. */
+export const MIN_POOL_EXPECTED = 50;
+/** Heroes that a daily run needs for its answers to replace the saved ones. */
+export const MIN_POOL_HEROES = 20;
+/** Share of the hero's players that must buy a vitality item for it to answer a team. Few people buy each defense in an average match. */
+export const MIN_DEFENSE_ADOPTION = 0.01;
+/** Distance in score at which the right defense takes the place of one that this team does not call for. */
+export const STRONG_LIFT = 0.4;
+/** Minimum score, and minimum score difference, to swap an item. The score is a sum over the enemies. */
+export const MIN_LIFT = 0.2;
+export const MAX_SWAPS = 6;
+/** Weight of the lane enemies for early items. It only ranks the items and never shows up in a number. */
+export const LANE_WEIGHT = 2;
+/** Enemies in a complete roster. */
+export const TEAM_SIZE = 6;
+/** Imports that the app accepts to fail before it asks for a manual copy. */
+export const MAX_IMPORT_ATTEMPTS = 3;
+/** Time to read the roster, counted from the clock. The lobby opens up to 91 s before it. */
+export const ROSTER_LIMIT_MOD_MS = 90_000;
+export const ROSTER_LIMIT_MS = 180_000;
+export const LOBBY_TO_CLOCK_MS = 120_000;
+/** The mod waits for the code only while the shop is open. */
+export const WANT_FRESH_MS = 8000;
+
+/** 95% z for the Wilson lower bound. */
+export const WILSON_Z = 1.96;
+
+/** End of the lane phase and of the mid game, in seconds. */
+export const EARLY_END_S = 600;
+export const MID_END_S = 1500;
+
+/** Limits of a build in the game: whole message, title, description and item note. */
+export const MAX_BUILD_BYTES = 16_000;
+export const MAX_NAME_CHARS = 50;
+export const MAX_DESCRIPTION_BYTES = 1024;
+export const MAX_ANNOTATION_BYTES = 240;
+/** Longest note accepted from the build of another player. Real ones go past 360 bytes. */
+export const MAX_COPIED_NOTE_BYTES = 1024;
+/** Local build IDs that the game uses in "My Builds". */
+export const MAX_LOCAL_ID = 1000;
+
+/** Category size in the build editor, measured on published builds: one row holds up to 11 items in one or two categories. */
+export const CATEGORY_ROW = 11;
+export const CATEGORY_ITEM_WIDTH = 90;
+export const CATEGORY_PADDING = 24;
+export const CATEGORY_ROW_HEIGHT = 160;
+
+/** Hour of the day from which the bases of all heroes are calculated again. */
+export const DAILY_HOUR = 4;
+/** Limits of the API per IP, in megabytes read from its database (docs/API.md). */
+export const API_MINUTE = 26_000;
+export const API_HOUR = 65_000;
+/** Part of those limits that this app uses: everything, and the daily run, which leaves room for matches. */
+export const API_SHARE = 0.85;
+export const API_DAILY_SHARE = 0.6;
+/** Cost of a call that was never made before, until its answer tells. */
+export const UNKNOWN_COST = 500;
+/** Older answers are used, but they do not count as today's. */
+export const MAX_DATA_AGE_MS = 12 * 3_600_000;
+/** How often the app looks for the game among the programs. Windows starts a program for each look, so not too often. */
+export const PROCESS_CHECK_MS = 10_000;
+/** Steam may still be sending the file to the cloud right after the game closes. */
+export const SETTLE_MS = 10_000;
+/** Longest time the build code stays in the clipboard. The mod gives up long before this. */
+export const LEASE_MS = 20_000;
+/** When to ask the API for the teams: without the mod, and with it when it has not reported them. */
+export const LIVE_AFTER_FOUND_MS = 30_000;
+export const LIVE_AFTER_CLOCK_MS = 45_000;
+/** After this, a match without teams keeps the build that is already in the game. */
+export const LIVE_STOP_MS = 480_000;
+/** Wait after a failure of each kind of work. */
+export const RETRY_MS = {
+  locate: 60_000,
+  assets: 60_000,
+  bases: 30 * 60_000,
+  install: 60_000,
+  mod: 60_000,
+  match: 15_000,
+  meta: 5 * 60_000,
+  live: 30_000,
+  copy: 3000,
+} as const;
+/** Times in a row that every base disappears before the app stops writing. */
+export const MAX_CLOUD_STRIKES = 2;
+/** Matches in the form of the player, and in the list below it. */
+export const PROFILE_FORM = 20;
+export const PROFILE_LIST = 50;

@@ -1,0 +1,234 @@
+/** Files of the app: settings, last bases and one file per match. A broken file never stops the app. */
+import { randomUUID } from "node:crypto";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { z } from "zod";
+import { BADGE_ORACLE, KEEP_STYLE_MS } from "../core/config.ts";
+import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
+import type { Delivery } from "../core/matchState.ts";
+import { baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
+import { isOtherStyle } from "../core/style.ts";
+import type { BaseResult, MatchBuild } from "../core/types.ts";
+
+export async function writeJson(file: string, value: unknown): Promise<void> {
+  const temp = `${file}.${randomUUID()}.tmp`;
+  await mkdir(dirname(file), { recursive: true });
+  try {
+    await writeFile(temp, JSON.stringify(value, null, 1));
+    await rename(temp, file);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
+}
+
+async function readJson(file: string): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch {
+    return null; // Missing or damaged: the caller falls back to its default.
+  }
+}
+
+// ---- settings.json
+
+/** What the user chooses in Settings, and what the app has to remember. */
+const settingsSchema = z.strictObject({
+  ...chosenSchema.shape,
+  /** Folder "game/citadel" that the player chose. Null finds it through Steam. */
+  gameDir: z.string().nullable(),
+  /** Result of each step of "Set up everything". Empty until it runs for the first time. */
+  setupSteps: z.array(setupStepSchema),
+  /** The player left the setup screen. */
+  setupClosed: z.boolean(),
+  /** The user asked for the builds, and nothing was removed or restored since. Without it, nothing is written to Steam. */
+  autoInstall: z.boolean(),
+  /** The line in gameinfo.gi came from Hexed, so removing the mod may undo it. */
+  addonsLineAdded: z.boolean(),
+  /** The mod was installed and not removed, so it is kept up to date. */
+  modWanted: z.boolean(),
+  /** Bases that the last installation left in the file. */
+  installedCount: z.number().int().nonnegative(),
+  installedAt: z.number().nullable(),
+  /** Times in a row that every installed base disappeared. */
+  cloudStrikes: z.number().int().nonnegative(),
+  /** Style that the match build starts from, by hero. Without one, it is the main base. */
+  styles: z.record(z.string(), z.enum(["gun", "other"])),
+  /** Encrypted by Windows for this user, in base64. */
+  apiKey: z.string().nullable(),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const defaultSettings: Settings = {
+  minBadge: BADGE_ORACLE,
+  accountId: null,
+  gameDir: null,
+  keepSelected: false,
+  startWithWindows: false,
+  autoCopy: true,
+  notify: true,
+  autoUpdate: true,
+  closeToTray: true,
+  setupSteps: [],
+  setupClosed: false,
+  autoInstall: false,
+  addonsLineAdded: false,
+  modWanted: false,
+  installedCount: 0,
+  installedAt: null,
+  cloudStrikes: 0,
+  styles: {},
+  apiKey: null,
+};
+
+/** Field by field, so that one bad value does not reset the others. */
+export function parseSettings(raw: unknown): Settings {
+  const source = (typeof raw === "object" && raw ? raw : {}) as Record<string, unknown>;
+  const entries = Object.entries(settingsSchema.shape).map(([name, schema]) => {
+    const parsed = schema.safeParse(source[name]);
+    return [name, parsed.success ? parsed.data : defaultSettings[name as keyof Settings]];
+  });
+  return Object.fromEntries(entries) as Settings;
+}
+
+export interface SettingsStore {
+  readonly value: Settings;
+  /** Changes the memory at once and the file in order. */
+  update(patch: Partial<Settings>): Promise<void>;
+}
+
+export async function openSettings(dataDir: string): Promise<SettingsStore> {
+  const file = join(dataDir, "settings.json");
+  let value = parseSettings(await readJson(file));
+  let last: Promise<void> = Promise.resolve();
+  return {
+    get value() {
+      return value;
+    },
+    update(patch) {
+      value = { ...value, ...patch };
+      last = last.catch(() => undefined).then(() => writeJson(file, value));
+      return last;
+    },
+  };
+}
+
+/** Raise it when BaseBuild or MatchBuild changes meaning. Older bases are calculated again, older matches leave the list. */
+export const BUILD_SHAPE = 4;
+const int = z.number().int();
+
+// ---- bases.json
+
+const basesSchema = z.object({
+  schema: z.literal(BUILD_SHAPE),
+  /** Day of the run, from basesDay. */
+  day: z.string(),
+  updatedAt: z.number(),
+  minBadge: int,
+  /** Heroes that this run could not finish, because the network or the hourly limit failed. */
+  todo: z.array(int),
+  results: z.array(
+    z.union([
+      z.object({
+        heroId: int,
+        build: baseBuildSchema,
+        alt: baseBuildSchema.optional(),
+      }),
+      z.object({ heroId: int, reason: z.string() }),
+    ]),
+  ),
+});
+export type BasesFile = z.infer<typeof basesSchema>;
+
+export const readBases = async (dataDir: string): Promise<BasesFile | null> =>
+  basesSchema.safeParse(await readJson(join(dataDir, "bases.json"))).data ?? null;
+export const writeBases = (dataDir: string, bases: BasesFile): Promise<void> =>
+  writeJson(join(dataDir, "bases.json"), bases);
+
+/**
+ * A hero whose calculation failed today keeps the bases it had, with their own dates. A second style that is missing
+ * today stays for some days: right after a patch there are too few matches to find it again.
+ */
+export function mergeBases(old: readonly BaseResult[], fresh: readonly BaseResult[]): BaseResult[] {
+  const before = new Map(old.map((entry) => [entry.heroId, entry]));
+  return fresh.map((entry) => {
+    const kept = before.get(entry.heroId);
+    if (!kept || !("build" in kept)) return entry;
+    if (!("build" in entry)) return kept;
+    if (entry.alt) return entry;
+    const oldest = entry.build.sample.until - KEEP_STYLE_MS / 1000;
+    const alt = [kept.alt, kept.build].find(
+      (build) => build && isOtherStyle(build.style, entry.build.style) && build.sample.until > oldest,
+    );
+    return alt ? { ...entry, alt } : entry;
+  });
+}
+
+// ---- history/<match id>.json
+
+export interface MatchRecord {
+  matchId: string;
+  /** When the lobby opened, when the build was made and when the match ended, in ms. */
+  startedAt: number;
+  builtAt: number;
+  endedAt: number | null;
+  delivery: Delivery;
+  /** When the game took the first build, if it still waits for the one of the other style. */
+  halfwayAt?: number;
+  build: MatchBuild;
+}
+
+const MATCH_ID = /^\d{1,20}$/;
+const recordSchema: z.ZodType<MatchRecord & { schema: typeof BUILD_SHAPE }> = z.object({
+  schema: z.literal(BUILD_SHAPE),
+  matchId: z.string().regex(MATCH_ID),
+  startedAt: z.number(),
+  builtAt: z.number(),
+  endedAt: z.number().nullable(),
+  delivery: z.enum(["none", "copied", "imported", "failed"]),
+  halfwayAt: z.number().optional(),
+  build: matchBuildSchema,
+});
+
+export interface History {
+  get(matchId: string): MatchRecord | null;
+  /** Newest first. */
+  list(): MatchRecord[];
+  /** The memory changes at once. The file is written in order, and only when something changed. */
+  save(record: MatchRecord): Promise<void>;
+}
+
+export async function openHistory(dataDir: string): Promise<History> {
+  const folder = join(dataDir, "history");
+  const records = new Map<string, MatchRecord>();
+  // ponytail: reads every match into memory, about 10 KB each. Keep an index file past a few thousand matches.
+  for (const name of await readdir(folder).catch(() => [] as string[])) {
+    if (!name.endsWith(".json")) continue;
+    const { data } = recordSchema.safeParse(await readJson(join(folder, name)));
+    if (data && `${data.matchId}.json` === name) {
+      const { schema: _, ...record } = data;
+      records.set(record.matchId, record);
+    }
+  }
+  let last: Promise<void> = Promise.resolve();
+  const unsaved = new Set<string>();
+  return {
+    get: (matchId) => records.get(matchId) ?? null,
+    list: () => [...records.values()].sort((a, b) => b.startedAt - a.startedAt),
+    save(record) {
+      if (!MATCH_ID.test(record.matchId)) return Promise.reject(new Error("Invalid match ID"));
+      const { matchId } = record;
+      const isSame = JSON.stringify(records.get(matchId)) === JSON.stringify(record);
+      if (isSame && !unsaved.has(matchId)) return Promise.resolve();
+      records.set(matchId, record);
+      unsaved.add(matchId);
+      last = last
+        .catch(() => undefined)
+        .then(async () => {
+          await writeJson(join(folder, `${matchId}.json`), { schema: BUILD_SHAPE, ...record });
+          unsaved.delete(matchId);
+        });
+      return last;
+    },
+  };
+}

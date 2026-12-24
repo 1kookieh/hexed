@@ -1,0 +1,280 @@
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { DAY_S } from "../src/core/config.ts";
+import { adoption, type HeroData, mainShare } from "../src/core/heroData.ts";
+import { decodeHeroBuild, encodeHeroBuild } from "../src/core/heroBuild.ts";
+import type { Assets, BaseBuild, Hero, Item } from "../src/core/types.ts";
+import { type Api, createApi, toHeroBuild, wholeBuildSchema } from "../src/data/api.ts";
+import { computeBases } from "../src/data/bases.ts";
+import { createClient } from "../src/data/client.ts";
+import { loadMains, loadMatchups, loadPeriod, orShorter, sameRun, withBuild } from "../src/data/heroes.ts";
+import { computeMatch } from "../src/data/matchups.ts";
+import { loadCommunity, loadMeta } from "../src/data/meta.ts";
+import { NO_ART } from "./helpers.ts";
+
+/** A small server: every answer follows from the query, so that the totals and the parts always agree. */
+const NOW_S = Math.floor(Date.UTC(2026, 11, 23, 6) / 1000);
+const hero: Hero = {
+  id: 1,
+  className: "hero_1",
+  name: "Hero 1",
+  image: null,
+  art: NO_ART,
+  abilities: [11, 12, 13, 14],
+};
+const items = Array.from({ length: 24 }, (_, index) => {
+  const tier = (Math.floor(index / 6) + 1) as Item["tier"];
+  const cost = [800, 1600, 3200, 6400][tier - 1];
+  const slot = (["weapon", "vitality", "spirit"] as const)[index % 3];
+  return { id: 100 + index, className: `item_${index}`, name: `Item ${index}`, tier, cost, slot, components: [] };
+}) as unknown as Item[];
+const assets = { heroes: [hero], items, abilities: [], ranks: [] } as unknown as Assets;
+const enemies = [2, 3, 4, 5, 6, 7];
+
+const [sampleBuild] = JSON.parse(readFileSync("test/fixtures/api-build-951864-2026-12-23.json", "utf8")) as [
+  { hero_build: Record<string, unknown> },
+];
+
+let folder: string;
+let clock: number;
+/** Answers with this status instead, for the calls that match. */
+let fail: (query: { path: string; badge: number; days: number; url: URL }) => number | "offline" | null;
+/** Matches of the hero per day at any rank. */
+let perDay: number;
+
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), "hexed-data-"));
+  [clock, fail, perDay] = [NOW_S * 1000, () => null, 1000];
+});
+afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
+
+function server(url: URL): Response {
+  const path = url.pathname;
+  const get = (name: string): string | null => url.searchParams.get(name);
+  const days = (clock / 1000 - Number(get("min_unix_timestamp"))) / DAY_S;
+  const failure = fail({ path, badge: Number(get("min_average_badge")), days, url });
+  if (failure === "offline") throw new TypeError("fetch failed");
+  if (failure) return new Response("", { status: failure });
+  const total = Math.round(perDay * days);
+  const row = (matches: number) => ({ wins: Math.round(matches / 2), matches: Math.round(matches) });
+  const purchases = (bucket: number, matches: number) =>
+    items.map(({ id, tier }) => ({ item_id: id, bucket, ...row(matches * 0.6), avg_buy_time_s: tier * 420 }));
+  if (path.endsWith("scoreboards/players"))
+    return Response.json([{ account_id: 5, ...row(get("account_ids") ? total / 2 : 100) }]);
+  if (path.endsWith("hero-stats")) return Response.json([{ hero_id: 1, ...row(total) }]);
+  if (path.endsWith("hero-counter-stats"))
+    return Response.json(
+      enemies.map((id) => ({ hero_id: 1, enemy_hero_id: id, wins: 1, matches_played: Math.round(total / 10) })),
+    );
+  if (path.endsWith("item-stats")) {
+    if (get("bucket") === "enemy_hero") return Response.json(enemies.flatMap((id) => purchases(id, total / 10)));
+    return Response.json(purchases(1, get("account_ids") ? total / 2 : total));
+  }
+  if (path.endsWith("/v1/builds"))
+    return Response.json([
+      { hero_build: { ...sampleBuild.hero_build, author_account_id: 77 } },
+      { hero_build: { ...sampleBuild.hero_build, hero_build_id: 2, author_account_id: 78 } },
+    ]);
+  if (path.endsWith("/v1/players/steam"))
+    return Response.json([
+      { account_id: 77, personaname: "Sample", avatarmedium: "https://avatars.steamstatic.com/a_medium.jpg" },
+      { account_id: 78, personaname: "Other", avatarmedium: "https://example.com/track.png", realname: "Hidden" },
+    ]);
+  return Response.json([]);
+}
+const open = (): Api =>
+  createApi(
+    createClient({
+      cacheDir: folder,
+      now: () => clock,
+      sleep: async () => undefined,
+      fetch: async (url) => server(new URL(String(url))),
+    }),
+  );
+async function dataOf(loaded: Awaited<ReturnType<typeof loadPeriod>>): Promise<HeroData> {
+  const data = await loaded.hero(1);
+  if (!data) throw new Error("The hero has no data");
+  return data;
+}
+const smallBase = {
+  heroId: 1,
+  style: { key: "gun", name: "Gun", gun: 1 },
+  source: { kind: "computed" },
+  path: { early: [{ itemId: 100 }], mid: [{ itemId: 107 }], late: [{ itemId: 114 }], hyper: [] },
+  options: { early: [], mid: [], late: [] },
+  ...{ situational: [], sell: [], core: [], abilityOrder: [], cleanup: [], missing: [] },
+  sample: { wins: 1, matches: 2, minBadge: 81, since: 0, until: NOW_S },
+} satisfies BaseBuild;
+const request = { minBadge: 81, now: NOW_S, heroIds: [1], fresh: true };
+
+test("a rank that is only late is not replaced by a lower one, whatever stopped it", async () => {
+  for (const problem of [429, "offline"] as const) {
+    fail = ({ path, badge }) => (badge === 81 && path.endsWith("hero-stats") ? problem : null);
+    const { results } = await computeBases(open(), assets, request);
+    expect(results).toMatchObject([{ heroId: 1, temporary: true }]);
+    expect(results[0]).not.toHaveProperty("build");
+  }
+});
+
+test("mains that are late make the hero wait, and mains that failed are named in the base", async () => {
+  const isMains = ({ path, url }: { path: string; url: URL }): boolean =>
+    path.endsWith("scoreboards/players") && !url.searchParams.has("account_ids");
+  fail = (query) => (isMains(query) ? "offline" : null);
+  expect((await computeBases(open(), assets, request)).results).toMatchObject([{ temporary: true }]);
+  fail = (query) => (isMains(query) ? 404 : null);
+  const [result] = (await computeBases(open(), assets, request)).results;
+  expect(result).toMatchObject({ build: { missing: expect.arrayContaining(["mains"]) as unknown } });
+  expect(result).not.toHaveProperty("temporary");
+});
+
+test("the share of the mains stays the same while a new patch gets more matches every day", async () => {
+  const api = open();
+  const period = { minBadge: 81, since: NOW_S - DAY_S, until: NOW_S, variant: "patch" };
+  for (let day = 0; day < 4; day++) {
+    const data = await dataOf(await loadPeriod(api, assets, period, true));
+    const mains = await loadMains(api, period, period, 1, true);
+    const full = await withBuild(api, period, data, mains, undefined, { daily: true, fresh: true });
+    expect(mainShare(full.data, 100)).toBeCloseTo(0.6, 2);
+    clock += DAY_S * 1000;
+  }
+});
+
+test("a match after the daily run asks the API for nothing", async () => {
+  const [base] = (await computeBases(open(), assets, request)).results;
+  if (!base || !("build" in base)) throw new Error("No base");
+  const paid: string[] = [];
+  fail = ({ path }) => {
+    if (path.includes("analytics")) paid.push(path);
+    return null;
+  };
+  clock += 20 * 3_600_000;
+  const roster = { heroId: 1, enemies, laneEnemies: [] };
+  const now = clock / 1000;
+  await computeMatch(open(), assets, { matchId: "1", roster, partial: false, base: base.build, now });
+  await loadCommunity(open(), { heroId: 1, minBadge: 81, now });
+  await loadMeta(open(), { minBadge: 81, now });
+  expect(paid).toEqual([]);
+  // The next run reads everything again.
+  await computeBases(open(), assets, { ...request, now });
+  expect(paid.length).toBeGreaterThan(5);
+});
+
+test("a query that runs out of time shortens the whole period, not only itself", async () => {
+  const api = open();
+  fail = ({ path, days, url }) =>
+    path.endsWith("item-stats") && !url.searchParams.has("hero_id") && days > 20 ? 504 : null;
+  const month = { minBadge: 81, since: NOW_S - 30 * DAY_S, until: NOW_S, variant: "30d" };
+  const [used, loaded] = await orShorter(month, (period) => loadPeriod(api, assets, period, true));
+  expect((used.until - used.since) / DAY_S).toBeLessThan(15);
+  expect(adoption(await dataOf(loaded), 100)).toBeCloseTo(0.6, 2);
+});
+
+test("a daily run over the answers of yesterday never mixes the two days", async () => {
+  await computeBases(open(), assets, request);
+  clock += DAY_S * 1000;
+  const next = { ...request, now: clock / 1000 };
+  const isShared = ({ path, url }: { path: string; url: URL }): boolean =>
+    path.endsWith("item-stats") && !url.searchParams.has("hero_id");
+  for (const problem of [503, "offline"] as const) {
+    fail = (query) => (isShared(query) ? problem : null);
+    const [result] = (await computeBases(open(), assets, next)).results;
+    expect(result).toMatchObject({ temporary: true });
+    expect(result).not.toHaveProperty("build");
+  }
+  fail = (query) => (isShared(query) && query.days > 20 ? 504 : null);
+  const [result] = (await computeBases(open(), assets, next)).results;
+  if (!result || !("build" in result)) throw new Error("No base");
+  expect((result.build.sample.until - result.build.sample.since) / DAY_S).toBeLessThan(16);
+});
+
+test("a match after a run that stopped halfway asks again for what is a day older than the rest", async () => {
+  const api = open();
+  const period = { minBadge: 81, since: NOW_S - DAY_S, until: NOW_S, variant: "patch" };
+  const load = (each: Api) => Promise.all([each.heroStats(period), loadMatchups(each, period, 1)]);
+  await load(api);
+  clock += DAY_S * 1000;
+  // Today's run renewed what comes for all heroes, and the limit stopped it before this hero.
+  await Promise.all([api.heroStats(period, true), api.counters(period, true)]);
+  const share = (matchups: Awaited<ReturnType<typeof loadMatchups>>): number => {
+    const matchup = matchups.get(2);
+    return (matchup?.items.get(100)?.matches ?? 0) / (matchup?.result.matches ?? 0);
+  };
+  expect(share((await load(api))[1])).toBeCloseTo(0.3, 2);
+  expect(share((await sameRun(api, load))[1])).toBeCloseTo(0.6, 2);
+});
+
+test("a match goes on to the next period when the first one fails", async () => {
+  fail = ({ path, badge }) => (path.endsWith("item-stats") && badge === 81 ? 504 : null);
+  const roster = { heroId: 1, enemies, laneEnemies: [] };
+  const build = await computeMatch(open(), assets, {
+    matchId: "1",
+    roster,
+    partial: false,
+    base: smallBase,
+    now: NOW_S,
+  });
+  expect(build.scope.minBadge).toBe(71);
+});
+
+test("the hero pages use a shorter period too when the API runs out of time", async () => {
+  fail = ({ path, days }) => (path.endsWith("hero-counter-stats") && days > 20 ? 504 : null);
+  const { heroes } = await loadMeta(open(), { minBadge: 81, now: NOW_S });
+  expect(heroes.get(1)?.matches).toBeLessThan(15_000);
+});
+
+test("a match uses the sample it has when the wider one fails", async () => {
+  // 1,900 matches against each enemy: a little under the minimum, so it looks at the next rank.
+  perDay = 19_000 / 30;
+  const roster = { heroId: 1, enemies, laneEnemies: [] };
+  for (const problem of [503, 429, "offline"] as const) {
+    fail = ({ path, badge }) => (path.includes("analytics") && badge !== 81 ? problem : null);
+    const build = await computeMatch(open(), assets, {
+      matchId: "1",
+      roster,
+      partial: false,
+      base: smallBase,
+      now: NOW_S,
+    });
+    expect(build.scope.minBadge).toBe(81);
+  }
+});
+
+test("a build of the community shows who made it, with a picture only from Steam", async () => {
+  const scope = { heroId: 13, minBadge: 81, now: NOW_S };
+  const shown = await loadCommunity(open(), scope);
+  expect(shown.map(({ author }) => author)).toEqual(
+    expect.arrayContaining([
+      { name: "Sample", image: "https://avatars.steamstatic.com/a_medium.jpg" },
+      { name: "Other", image: null },
+    ]),
+  );
+  expect(JSON.stringify(shown)).not.toContain("Hidden");
+});
+
+test("the builds of the community show up without their authors when the profiles do not answer", async () => {
+  fail = ({ path }) => (path.endsWith("/players/steam") ? 500 : null);
+  const shown = await loadCommunity(open(), { heroId: 13, minBadge: 81, now: NOW_S });
+  expect(shown).toHaveLength(2);
+  expect(shown.every(({ author }) => author === null)).toBe(true);
+});
+
+test("a copied build keeps its items, notes and points, and names the original", () => {
+  const [whole] = wholeBuildSchema.parse([sampleBuild]);
+  if (!whole) throw new Error("No build");
+  const build = toHeroBuild(whole);
+  expect(build.originId).toBe(951864);
+  expect(build.categories.length).toBeGreaterThan(0);
+  expect(build.abilitySteps).toHaveLength(whole.hero_build.details.ability_order?.currency_changes?.length ?? 0);
+  const back = decodeHeroBuild(encodeHeroBuild(build));
+  expect(back.categories.map(({ mods }) => mods.map(({ itemId }) => itemId))).toEqual(
+    build.categories.map(({ mods }) => mods.map(({ itemId }) => itemId)),
+  );
+  const [category] = whole.hero_build.details.mod_categories ?? [];
+  const [mod] = category?.mods ?? [];
+  if (!mod) throw new Error("No item");
+  mod.annotation = "é".repeat(2000);
+  expect(() => encodeHeroBuild(toHeroBuild(whole))).not.toThrow();
+});

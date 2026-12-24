@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.kv3 binary
+*.vpk binary
+*.ico binary
+*.png binary
+test/fixtures/** -text

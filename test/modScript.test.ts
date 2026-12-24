@@ -1,0 +1,290 @@
+/** Runs the script of the mod on a small imitation of Panorama. It proves the logic, not that the game behaves like this. */
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { expect, test } from "vitest";
+import { decodeBuildCode, encodeBuildCode } from "../src/core/buildCode.ts";
+import { type LogEvent, parseLogLine } from "../src/core/logParser.ts";
+
+const source = readFileSync("mod/match_build.js", "utf8").replace("__VERSION__", "1.2.3");
+const code = (name: string): string =>
+  encodeBuildCode({ heroId: 16, name, language: 0, categories: [], abilitySteps: [] });
+
+class Panel {
+  children: Panel[] = [];
+  parent: Panel | null = null;
+  visible = true;
+  text = "";
+  heroid = 0;
+  style = {};
+  hittest = true;
+  classes: Set<string>;
+  attributes = new Map<string, string>();
+  constructor(
+    readonly id = "",
+    classes = "",
+    readonly paneltype = "Panel",
+  ) {
+    this.classes = new Set(classes.split(" "));
+  }
+  add(...panels: Panel[]): this {
+    for (const panel of panels) panel.parent = this;
+    this.children.push(...panels);
+    return this;
+  }
+  GetParent = (): Panel | null => this.parent;
+  GetChildCount = (): number => this.children.length;
+  GetChild = (index: number): Panel | undefined => this.children[index];
+  IsValid = (): boolean => true;
+  BHasClass = (name: string): boolean => this.classes.has(name);
+  GetAttributeString = (key: string, other: string): string => this.attributes.get(key) ?? other;
+  SetAttributeString = (key: string, value: string): unknown => this.attributes.set(key, value);
+  DeleteAsync = (): void => {
+    if (this.parent) this.parent.children = this.parent.children.filter((panel) => panel !== this);
+  };
+  all = (): Panel[] => this.children.flatMap((panel) => [panel, ...panel.all()]);
+  FindChildTraverse = (id: string): Panel | null => this.all().find((panel) => panel.id === id) ?? null;
+  FindChildrenWithClassTraverse = (name: string): Panel[] => this.all().filter((panel) => panel.classes.has(name));
+}
+const label = (text: string, classes = ""): Panel => Object.assign(new Panel("", classes, "Label"), { text });
+
+/** The parts of the HUD that the script reads, with the store events that it fires. */
+function game(options: { builds?: string[]; refuses?: boolean; me?: "TeamFriendly" | "TeamEnemy" } = {}) {
+  let now = 1_000_000;
+  const timers: { at: number; work: () => void }[] = [];
+  const lines: string[] = [];
+  const fired: string[] = [];
+  const saved = options.builds ?? [];
+  let clipboard = "text of the player";
+
+  const clock = Object.assign(new Panel("GameTime"), { text: "0:05" });
+  const card = (hero: number, isMe = false): Panel =>
+    new Panel("", isMe ? "LocalPlayer" : "").add(
+      Object.assign(new Panel("HeroBadge"), { heroid: hero }),
+      new Panel("PlayerNameNWContainer").add(new Panel().add(label("secret player"), label("Hero"))),
+    );
+  const side = (id: string, cards: Panel[]): Panel => new Panel(id).add(new Panel("PlayersContainer").add(...cards));
+  const mine = [card(16, true), ...[1, 2, 3, 4, 5].map((hero) => card(hero))];
+  const theirs = [11, 12, 13, 14, 15, 17].map((hero) => card(hero));
+  const top = new Panel("TopBar").add(
+    side("TeamFriendly", options.me === "TeamEnemy" ? theirs : mine),
+    side("TeamEnemy", options.me === "TeamEnemy" ? mine : theirs),
+  );
+
+  const selected = label(saved[0] ?? "", "SelectedBuildName");
+  const list = Object.assign(new Panel("FavoriteBuildList"), { visible: false });
+  const queue = new Panel("QuickbuyQueue");
+  const store = new Panel("", "shopModsBuild").add(
+    new Panel("CategoryContainer"),
+    new Panel("SelectedBuildOuter").add(selected),
+    new Panel("ControlButtons").add(
+      Object.assign(new Panel("PasteFromClipboardButton"), { visible: false }),
+      new Panel("EditHeroBuildButton"),
+      new Panel("AddToQueueButton"),
+    ),
+    list,
+  );
+  const shop = new Panel("Shop").add(store);
+  new Panel("Hud").add(clock, top, shop, queue);
+
+  let draft: string | null = null;
+  const events: Record<string, (panel: Panel) => void> = {
+    TextEntryInsertFromClipboard: (panel) => (panel.text = clipboard),
+    CitadelHudHeroBuildsToggleFavoriteSelector() {
+      list.visible = !list.visible;
+      list.children = [];
+      for (const name of saved)
+        list.add(new Panel("", "FavoriteBuildEntryContainer").add(label(name, "FavoriteBuildEntryLabel")));
+    },
+    Activated: (panel) => (selected.text = panel.children[0]?.text ?? ""),
+    CitadelHudHeroBuildsEditSelectedBuild: () => (draft = selected.text),
+    CitadelHudHeroBuildsCreateNewBuild() {
+      draft = "";
+      selected.text = "New build";
+    },
+    CitadelHudHeroBuildsPasteBuildFromClipboard() {
+      // The game takes the name from the code on the clipboard, and refuses what is not a build.
+      const pasted = nameOf(clipboard);
+      if (options.refuses || !pasted) return;
+      draft = pasted;
+      selected.text = draft;
+      shop.classes.add("PasteToast");
+    },
+    CitadelHudHeroBuildsSaveEdits() {
+      if (draft && !saved.includes(draft)) saved.push(draft);
+      draft = null;
+    },
+    CitadelHudHeroBuildsDiscardEdits: () => undefined,
+    CitadelHudHeroBuildsDiscardEditsConfirmed: () => (draft = null),
+    CitadelHudHeroBuildsQuickbuyQueueFullBuild: () => queue.add(new Panel()),
+  };
+  const $ = {
+    Msg: (text: string) => lines.push(`12/23 21:00:00 [PanoramaScript] ${text}`),
+    Schedule: (seconds: number, work: () => void) => timers.push({ at: now + seconds * 1000, work }),
+    GetContextPanel: () => store,
+    CreatePanel(type: string, parent: Panel, id: string) {
+      const panel = new Panel(id, "", type);
+      parent.add(panel);
+      return panel;
+    },
+    DispatchEvent(event: string, panel: Panel) {
+      if (event.startsWith("CitadelHud")) fired.push(event.replace("CitadelHudHeroBuilds", ""));
+      const work = events[event];
+      if (!work) throw new Error(`Unknown event ${event}`);
+      work(panel);
+      shop.classes.delete("gEditingBuilds");
+      if (draft !== null) shop.classes.add("gEditingBuilds");
+    },
+  };
+  vm.runInNewContext(source, { $, Date: { now: () => now } });
+  return {
+    lines,
+    fired,
+    saved,
+    selectedName: () => selected.text,
+    queue,
+    clock,
+    events: (): LogEvent[] => lines.flatMap((line) => parseLogLine(line) ?? []),
+    openShop: (on: boolean) => (on ? shop.classes.add("gShopOpen") : shop.classes.delete("gShopOpen")),
+    copy: (text: string) => (clipboard = text),
+    run(seconds: number) {
+      const end = now + seconds * 1000;
+      for (;;) {
+        timers.sort((a, b) => a.at - b.at);
+        const [next] = timers;
+        if (!next || next.at > end) break;
+        timers.shift();
+        now = next.at;
+        next.work();
+      }
+      now = end;
+    },
+  };
+}
+/** Name of the build inside a code, or nothing when the text is not a build. */
+const nameOf = (text: string): string => {
+  try {
+    return decodeBuildCode(text).name;
+  } catch {
+    return "";
+  }
+};
+const typesOf = (events: LogEvent[]): string[] => events.map(({ type }) => type);
+
+test("tells the teams once they are stable, without the names of the players", () => {
+  for (const me of ["TeamFriendly", "TeamEnemy"] as const) {
+    const hud = game({ me });
+    hud.run(5);
+    expect(hud.events()).toEqual([
+      { type: "mod-loaded", version: "1.2.3" },
+      { type: "team", me: "16", enemies: ["11", "12", "13", "14", "15", "17"], laneEnemies: [], total: 12 },
+    ]);
+    expect(hud.lines.join()).not.toContain("secret");
+  }
+});
+
+test("creates the match build, saves it and fills an empty Quick Buy", () => {
+  const hud = game({ builds: ["My own build"] });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  expect(typesOf(hud.events())).toContain("want-match");
+  // Something else in the clipboard is not for us.
+  hud.copy(code("A build of somebody"));
+  hud.run(3);
+  expect(hud.fired).toEqual([]);
+  hud.copy(code("Sample Match Gun | Hexed"));
+  hud.run(8);
+  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
+    { type: "import-done", ok: true, reason: "" },
+  ]);
+  expect(hud.fired).toEqual([
+    "ToggleFavoriteSelector",
+    "ToggleFavoriteSelector",
+    "CreateNewBuild",
+    "PasteBuildFromClipboard",
+    "SaveEdits",
+    "QuickbuyQueueFullBuild",
+  ]);
+  expect(hud.saved).toEqual(["My own build", "Sample Match Gun | Hexed"]);
+  expect(hud.queue.GetChildCount()).toBe(1);
+});
+
+test("edits the match build that is already there, and never another one", () => {
+  const hud = game({ builds: ["My own build", "Sample Match Gun | Hexed"] });
+  hud.queue.add(new Panel());
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code("Sample Match Gun | Hexed"));
+  hud.run(8);
+  expect(hud.fired).toContain("EditSelectedBuild");
+  expect(hud.fired).not.toContain("CreateNewBuild");
+  expect(hud.fired).not.toContain("QuickbuyQueueFullBuild");
+  expect(hud.saved).toHaveLength(2);
+});
+
+test("a refused build closes the editor, says why, and stops after three tries in the match", () => {
+  const hud = game({ refuses: true });
+  hud.run(3);
+  for (let opening = 0; opening < 6; opening++) {
+    hud.copy("text of the player");
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code("Sample Match Gun | Hexed"));
+    hud.run(12);
+    hud.openShop(false);
+    hud.run(2);
+  }
+  const done = hud.events().filter(({ type }) => type === "import-done");
+  expect(done).toEqual(Array(3).fill({ type: "import-done", ok: false, reason: "the game did not accept the build" }));
+  expect(hud.fired).not.toContain("SaveEdits");
+  expect(hud.fired.filter((event) => event === "DiscardEditsConfirmed")).toHaveLength(3);
+  // Another match starts from zero.
+  hud.clock.text = "-0:10";
+  hud.run(1);
+  hud.clock.text = "0:05";
+  hud.run(3);
+  hud.copy("text of the player");
+  hud.openShop(true);
+  hud.run(1);
+  expect(typesOf(hud.events()).at(-1)).toBe("want-match");
+});
+
+test("one broken round does not stop the script, and is told once", () => {
+  const hud = game();
+  Object.defineProperty(hud.clock, "text", {
+    configurable: true,
+    get() {
+      throw new Error("The panel is gone");
+    },
+  });
+  hud.run(5);
+  Object.defineProperty(hud.clock, "text", { value: "0:09" });
+  hud.run(10);
+  expect(hud.lines.filter((line) => line.includes("error"))).toHaveLength(1);
+  expect(typesOf(hud.events())).toContain("team");
+});
+
+test("two builds of one hero are imported in one shop opening, the first one ends selected and Quick Buy is filled once", () => {
+  const first = "Sample Match Gun | Hexed";
+  const second = "Sample Match Spirit | Hexed";
+  const hud = game({ builds: ["My own build"] });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code(first));
+  hud.run(8);
+  expect(typesOf(hud.events()).filter((type) => type === "import-done")).toHaveLength(1);
+  // The first build is in; the mod asks again for the second one in the same opening.
+  hud.copy(code(second));
+  hud.run(8);
+  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
+    { type: "import-done", ok: true, reason: "" },
+    { type: "import-done", ok: true, reason: "" },
+  ]);
+  expect(typesOf(hud.events())).toContain("want-match");
+  expect(hud.saved).toEqual(["My own build", first, second]);
+  expect(hud.selectedName()).toBe(first);
+  expect(hud.fired.filter((event) => event === "QuickbuyQueueFullBuild")).toHaveLength(1);
+  expect(hud.queue.GetChildCount()).toBe(1);
+});

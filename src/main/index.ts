@@ -1,0 +1,492 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { app, clipboard, ClipboardItem, dialog, Notification, safeStorage, session, shell } from "electron";
+import { API_DAILY_SHARE, API_SHARE } from "../core/config.ts";
+import type { Action, BackupRow } from "../core/contract.ts";
+import { buildModPackage } from "../core/modPackage.ts";
+import { isActive } from "../core/matchState.ts";
+import { profileOf } from "../core/profile.ts";
+import { insightsOf } from "../core/insights.ts";
+import { matchHeroBuild } from "../core/present.ts";
+import type { MatchBuild } from "../core/types.ts";
+import { buildView, heroPage } from "../core/view.ts";
+import { createApi } from "../data/api.ts";
+import { computeBases } from "../data/bases.ts";
+import { openBudget } from "../data/budget.ts";
+import { ApiError, createClient } from "../data/client.ts";
+import { liveRoster } from "../data/live.ts";
+import { computeMatch } from "../data/matchups.ts";
+import { readPool, writePool } from "../data/pool.ts";
+import { loadCommunity, loadMeta } from "../data/meta.ts";
+import { createBackups } from "../game/files.ts";
+import { restoreSettings, type SettingsContext } from "../game/gameSettings.ts";
+import { loadHeroNames } from "../game/heroNames.ts";
+import { installMod, listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
+import {
+  APP_ID,
+  buildCacheFile,
+  findCitadel,
+  type Installation,
+  launchOptionsFile,
+  locate,
+  type Processes,
+  windowsProcesses,
+} from "../game/steam.ts";
+import modLayout from "../../mod/citadel_shop_mods_build.xml?raw";
+import modScript from "../../mod/match_build.js?raw";
+import { createLease } from "./clipboard.ts";
+import { assertSandboxed, resolveEnv } from "./env.ts";
+import { registerIpc } from "./ipc.ts";
+import { createOrchestrator } from "./orchestrator.ts";
+import { historyRows, screenState, viewOf } from "./screen.ts";
+import { runSetup } from "./setup.ts";
+import { openHistory, openSettings, readBases, writeBases } from "./store.ts";
+import { createUpdates } from "./updates.ts";
+import { createWindows, openSample, type Windows } from "./windows.ts";
+
+const TICK_MS = 500;
+/** With the game closed there is no log to follow. */
+const IDLE_TICK_MS = 2000;
+const TELL_LIMIT_MS = 10 * 60_000;
+const COPIED = "Copied. In the shop, edit any build of the hero, paste and save.";
+const STOP_LIMIT_MS = 10_000;
+/** The game reads the builds only when it opens, so "Play" waits this long for a write to end. */
+const PLAY_LIMIT_MS = 25_000;
+
+async function run(): Promise<void> {
+  const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  const logFolder = join(env.dataDir, "logs");
+  function log(message: string): void {
+    // ponytail: one file per month, never cleaned. Messages never hold keys, IDs of players or names.
+    try {
+      mkdirSync(logFolder, { recursive: true });
+      const at = new Date(env.now()).toISOString();
+      appendFileSync(join(logFolder, `${at.slice(0, 7)}.log`), `${at} ${message.replace(/\s+/g, " ").slice(0, 500)}\n`);
+    } catch {
+      // Without a disk there is no log, and the app goes on.
+    }
+  }
+
+  /** Outside the installed app, the file "<steam>/deadlock.exe.running" stands for the program. */
+  const processes: Processes = env.real
+    ? windowsProcesses
+    : {
+        isRunning: (name) =>
+          readFile(join(env.steamRoot ?? "", `${name}.running`)).then(
+            () => true,
+            () => false,
+          ),
+      };
+
+  async function find(accountId: number | null): Promise<Installation> {
+    const gameDir = env.gameDir ?? settings.value.gameDir;
+    const installation = await locate({
+      ...(env.steamRoot ? { steamRoot: env.steamRoot } : {}),
+      ...(gameDir ? { gameDir } : {}),
+      ...(accountId ? { accountId } : {}),
+    });
+    // A sandbox can still point to the real library through libraryfolders.vdf or a link.
+    if (!env.real) {
+      const { steam, citadel } = installation;
+      assertSandboxed(steam, citadel, buildCacheFile(installation), launchOptionsFile(installation));
+    }
+    return installation;
+  }
+
+  const [settings, history, savedBases] = await Promise.all([
+    openSettings(env.dataDir),
+    openHistory(env.dataDir),
+    readBases(env.dataDir),
+  ]);
+  let apiKey: string | undefined;
+  if (settings.value.apiKey) {
+    try {
+      apiKey = (await safeStorage.decryptStringAsync(Buffer.from(settings.value.apiKey, "base64"))).result;
+    } catch {
+      log("The API key could not be read");
+      await settings.update({ apiKey: null });
+    }
+  }
+  const keyOf = (): string | undefined => apiKey;
+
+  // One count of what this computer spent, and two shares: the daily run always leaves room for a match.
+  const cacheDir = join(env.dataDir, "cache");
+  const budget = openBudget(join(cacheDir, "budget.json"), env.now);
+  const apiWith = (share: number) =>
+    createApi(
+      createClient({
+        cacheDir,
+        budget,
+        share,
+        now: env.now,
+        apiKey: keyOf,
+        onError: ({ message }) => log(message),
+      }),
+    );
+  const api = apiWith(API_SHARE);
+  const daily = apiWith(API_DAILY_SHARE);
+
+  const backups = createBackups(join(env.dataDir, "backups"), env.now);
+  const setStartup = (on: boolean): void => {
+    if (env.real) app.setLoginItemSettings({ openAtLogin: on, args: ["--hidden"] });
+  };
+
+  const mod = buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion() });
+  /** Call it inside "exclusive". */
+  async function putMod(context: SettingsContext): Promise<string> {
+    const { file, lineAdded, others } = await installMod(context, mod);
+    // The first installation is the one that knows: later ones find the line already there.
+    if (lineAdded) await settings.update({ addonsLineAdded: true });
+    const beside =
+      others === 0 ? "" : ` It does not touch your ${others === 1 ? "other mod" : `other ${others} mods`}.`;
+    return `The mod is in the game as ${file}, a name that was free.${beside}`;
+  }
+
+  let windows: Windows | null = null;
+  /** The match whose build was already announced. */
+  let told = "";
+  /** The last build made in the Planner. */
+  let planned: MatchBuild | null = null;
+  let plans = 0;
+  let insights: { key: string; value: ReturnType<typeof insightsOf> } | null = null;
+  const poolFile = join(env.dataDir, "pool.json");
+  let pool = await readPool(poolFile);
+  if (!pool) log("pool.json: missing or damaged. The next daily run writes it again.");
+  const orchestrator = createOrchestrator({
+    now: env.now,
+    locate: find,
+    processes,
+    settings,
+    history,
+    backups,
+    log,
+    data: {
+      assets: (fresh) => api.assets(fresh),
+      // A match that finds no base cannot wait for the daily share.
+      async bases(assets, request) {
+        const run = await computeBases(request.fresh ? daily : api, assets, request);
+        if (run.pool) {
+          pool = run.pool;
+          insights = null;
+          // Without the file, the next start only loses these numbers until the next run.
+          await writePool(poolFile, run.pool).catch((error: unknown) => log(`pool.json: ${String(error)}`));
+        }
+        return run.results;
+      },
+      meta: (request) => loadMeta(daily, request),
+      match: (assets, request) => computeMatch(api, assets, { ...request, pool }),
+      roster: (matchId, accountId, signal) => liveRoster(matchId, accountId, { signal, apiKey: keyOf }),
+    },
+    bases: { initial: savedBases, save: (bases) => writeBases(env.dataDir, bases) },
+    clipboard: createLease({ clipboard, createItem: (parts) => new ClipboardItem(parts) }),
+    loadHeroNames,
+    async repairMod(installation) {
+      try {
+        const { lineAdded } = await repairMod({ installation, backups, processes }, mod);
+        if (lineAdded) await settings.update({ addonsLineAdded: true });
+      } catch (error) {
+        if (!(error instanceof ModOutdatedError)) throw error;
+        orchestrator.notify({ id: "mod-outdated", tone: "warning", text: error.message });
+      }
+    },
+    onState({ match, startedAt }) {
+      const state = screen();
+      windows?.apply(state);
+      const { build, status, matchId } = match;
+      if (!build || !matchId || told === matchId || status === "ended") return;
+      told = matchId;
+      // An app that opens in the middle of a match has nothing new to say.
+      if (!settings.value.notify || env.now() - startedAt > TELL_LIMIT_MS || !Notification.isSupported()) return;
+      const note = new Notification({ title: state.match?.build?.title ?? "Hexed", body: state.status });
+      note.on("click", () => windows?.open());
+      note.show();
+    },
+  });
+  const updates = createUpdates({
+    isOn: () => settings.value.autoUpdate && !isActive(orchestrator.state.match),
+    async release() {
+      if (isActive(orchestrator.state.match)) throw new Error("A match is running. Update after it.");
+      await orchestrator.exclusive(() => Promise.resolve()); // A write that has started ends first.
+    },
+    onChange: () => windows?.apply(screen()),
+    log,
+  });
+  const screen = () =>
+    screenState(orchestrator.state, {
+      ...{ settings: settings.value, history: history.list(), dataDir: env.dataDir },
+      update: updates.view,
+    });
+
+  async function setKey(key: string): Promise<string> {
+    if (key && !(await safeStorage.isAsyncEncryptionAvailable()))
+      throw new Error("Windows cannot protect the key now, so it was not saved.");
+    await settings.update({ apiKey: key ? (await safeStorage.encryptStringAsync(key)).toString("base64") : null });
+    apiKey = key || undefined;
+    orchestrator.settingsChanged();
+    return key ? "Key saved. Windows protects it for your user." : "Key removed.";
+  }
+
+  const labelOf = (kind: string): string =>
+    kind.startsWith("builds") ? "Builds" : kind.startsWith("launch") ? "Steam launch options" : "Game search paths";
+
+  async function act(action: Action): Promise<string> {
+    switch (action.type) {
+      case "setup": {
+        const context = { orchestrator, settings, processes, backups, locate: find, installMod: putMod, setStartup };
+        await runSetup(context, action.step);
+        // With one step, an older failure of another one is not the answer.
+        const failed = orchestrator.state.setup.steps.filter(
+          ({ id, state }) => state === "failed" && (!action.step || id === action.step || id === "account"),
+        ).length;
+        if (failed > 0) throw new Error(failed === 1 ? "One step needs you." : `${failed} steps need you.`);
+        return action.step ? "Done." : "Everything is set up.";
+      }
+      case "setup-close":
+        await settings.update({ setupClosed: action.done });
+        orchestrator.settingsChanged();
+        return "";
+      case "account":
+        await settings.update({ accountId: action.accountId });
+        orchestrator.settingsChanged();
+        return "Account chosen.";
+      case "settings":
+        await settings.update(action.settings);
+        if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
+        orchestrator.settingsChanged();
+        return "Saved.";
+      case "api-key":
+        return setKey(action.key);
+      case "copy":
+        await orchestrator.copyMatch(action.style);
+        return COPIED;
+      case "copy-base":
+        await orchestrator.copyBase(action.heroId, action.style);
+        return COPIED;
+      case "copy-plan": {
+        const { assets } = orchestrator.state;
+        if (!planned || !assets) throw new Error("Choose a hero and a team first.");
+        const { alt } = planned;
+        const wanted = alt && alt.base.style.key === action.style ? alt : planned;
+        await orchestrator.copyBuild(matchHeroBuild(wanted, assets));
+        return COPIED;
+      }
+      case "play": {
+        if (orchestrator.state.gameRunning) throw new Error("Deadlock is already open.");
+        if (!env.real) throw new Error("This copy of the app runs on test files, so it does not open the game.");
+        const limit = Date.now() + PLAY_LIMIT_MS;
+        const isWriting = (): boolean => {
+          const { install, updating, bases, installation } = orchestrator.state;
+          return install === "pending" && installation !== null && bases !== null && !updating;
+        };
+        while (isWriting() && Date.now() < limit) await new Promise((done) => setTimeout(done, TICK_MS));
+        await shell.openExternal(`steam://rungameid/${APP_ID}`);
+        return "Deadlock is opening.";
+      }
+      case "update":
+        return action.step === "check" ? updates.check() : updates.apply();
+      case "copy-community": {
+        const build = await api.wholeBuild(action.buildId);
+        if (!build) throw new Error("The author took this build down.");
+        await orchestrator.copyBuild(build);
+        return COPIED;
+      }
+      case "style":
+        await orchestrator.setStyle(action.heroId, action.style);
+        return "The match build of this hero starts from this base now.";
+      case "rebuild":
+        orchestrator.rebuildMatch();
+        return "Calculating again.";
+      case "update-bases":
+        orchestrator.updateBases();
+        return "Updating the bases.";
+      case "mod": {
+        const { installation } = orchestrator;
+        if (!installation) throw new Error("Deadlock was not found yet.");
+        const context = { installation, backups, processes };
+        return orchestrator.exclusive(async () => {
+          if (action.install) {
+            const text = await putMod(context);
+            await settings.update({ modWanted: true });
+            return text;
+          }
+          await removeMod(context, { undoLine: settings.value.addonsLineAdded });
+          await settings.update({ modWanted: false, addonsLineAdded: false });
+          return "The mod is out of the game.";
+        });
+      }
+      case "remove-builds":
+        await orchestrator.removeBuilds();
+        return "The Hexed builds are gone. Yours were not touched.";
+      case "restore": {
+        const kind = action.id.split("_")[1] ?? "";
+        const { installation } = orchestrator;
+        if (!installation) throw new Error("Steam was not found yet.");
+        if (kind.startsWith("builds")) await orchestrator.restoreBackup(action.id);
+        else {
+          const context = { installation, backups, processes };
+          await orchestrator.exclusive(() => restoreSettings(context, kind, action.id));
+        }
+        return "Backup restored.";
+      }
+      case "game-folder": {
+        if (orchestrator.state.gameRunning) throw new Error("Close Deadlock first.");
+        let gameDir: string | null = null;
+        if (action.choose) {
+          const start = orchestrator.installation?.citadel;
+          const { canceled, filePaths } = await dialog.showOpenDialog(shown.main, {
+            title: "Choose the folder of Deadlock",
+            properties: ["openDirectory"],
+            ...(start ? { defaultPath: start } : {}),
+          });
+          if (canceled || !filePaths[0]) return "";
+          gameDir = findCitadel(filePaths[0]);
+          if (!gameDir) throw new Error("Deadlock is not in that folder. Choose the one named Deadlock.");
+          if (!env.real) assertSandboxed(gameDir);
+        }
+        // The line that Hexed added belongs to the folder before this one.
+        await settings.update({ gameDir, ...(gameDir === settings.value.gameDir ? {} : { addonsLineAdded: false }) });
+        orchestrator.settingsChanged();
+        return gameDir ? "This is the game folder now." : "Finding the folder through Steam.";
+      }
+      case "open-folder": {
+        const path = action.folder === "game" ? orchestrator.installation?.citadel : join(env.dataDir, "backups");
+        if (!path) throw new Error("The game was not found yet.");
+        const error = await shell.openPath(path);
+        if (error) throw new Error("This folder does not exist yet.");
+        return "Folder opened.";
+      }
+      case "pause":
+        await orchestrator.setPaused(action.paused);
+        return action.paused ? "Paused." : "Working again.";
+      case "dismiss":
+        orchestrator.dismiss(action.id);
+        return "";
+    }
+  }
+
+  const shown = createWindows(
+    {
+      setPaused: (on) => void orchestrator.setPaused(on),
+      staysOpen: () => settings.value.closeToTray,
+    },
+    { hidden: process.argv.includes("--hidden") },
+  );
+  windows = shown;
+  app.on("second-instance", () => shown.open());
+
+  registerIpc(
+    {
+      state: screen,
+      async hero(heroId) {
+        const { assets, bases, meta } = orchestrator.state;
+        if (!assets?.heroes.some(({ id }) => id === heroId)) return null;
+        const entry = bases?.results.find((result) => result.heroId === heroId);
+        const builds = entry && "build" in entry ? [entry.build, ...(entry.alt ? [entry.alt] : [])] : [];
+        const { minBadge } = settings.value;
+        const request = { heroId, minBadge, now: Math.floor(env.now() / 1000) };
+        const community = await loadCommunity(api, request).catch((error: unknown) => {
+          log(`community: ${String(error)}`);
+          return [];
+        });
+        const views = builds.map((build) => viewOf(build, assets));
+        return heroPage(heroId, { assets, meta, community, bases: views });
+      },
+      insights() {
+        const { assets, bases, meta, metaKey } = orchestrator.state;
+        if (!assets) return { items: [], duels: [], scope: null };
+        const key = `${bases?.updatedAt} ${metaKey}`;
+        if (insights?.key !== key)
+          insights = { key, value: insightsOf(assets, { meta, bases: bases?.results ?? [], pool }) };
+        return insights.value;
+      },
+      async profile() {
+        const { assets } = orchestrator.state;
+        const accountId = orchestrator.installation?.accountId;
+        if (!assets || !accountId) return null;
+        // Without the matches there is no profile. The rank and the name are extras.
+        const missing = (error: unknown): null => {
+          log(`profile: ${error instanceof ApiError ? error.kind : "failed"}`);
+          return null;
+        };
+        const [matches, badge, people] = await Promise.all([
+          api.played(accountId).catch(missing),
+          api.badge(accountId).catch(missing),
+          api.profiles([accountId]).catch(missing),
+        ]);
+        return matches && profileOf(assets, { person: people?.get(accountId) ?? null, badge, matches });
+      },
+      async plan({ heroId, enemies }) {
+        const { assets } = orchestrator.state;
+        const others = [...new Set(enemies)].filter((id) => id !== heroId);
+        const turn = ++plans;
+        const build = await orchestrator.plan({ heroId, enemies: others, laneEnemies: [] });
+        if (!assets) throw new Error("The heroes are not loaded yet.");
+        // A slow answer for a team that is no longer on the screen must not be the one to copy.
+        if (turn === plans) planned = build;
+        return buildView(build, assets);
+      },
+      history: () => historyRows(history.list(), orchestrator.state.assets),
+      past(matchId) {
+        const { assets } = orchestrator.state;
+        const record = history.get(matchId);
+        return record && assets ? viewOf(record.build, assets) : null;
+      },
+      backups: async () =>
+        (await backups.list()).map(({ id, at, kind }): BackupRow => ({ id, at, label: labelOf(kind) })),
+      async mods() {
+        const { installation } = orchestrator;
+        return installation ? listMods({ installation, backups, processes }) : [];
+      },
+      act,
+    },
+    () => (shown.main.isDestroyed() ? null : shown.main.webContents),
+  );
+
+  let isStopped = false;
+  let loop: Promise<void> = Promise.resolve();
+  const next = (): void => {
+    if (isStopped) return;
+    loop = orchestrator.tick().catch((error: unknown) => log(`tick: ${String(error)}`));
+    // After the end of the last one: two rounds never overlap.
+    void loop.then(() => setTimeout(next, orchestrator.state.gameRunning ? TICK_MS : IDLE_TICK_MS));
+  };
+  next();
+
+  app.on("before-quit", (event) => {
+    if (isStopped) return;
+    event.preventDefault(); // A write that has started ends first, and the clipboard goes back.
+    isStopped = true;
+    const limit = new Promise((done) => setTimeout(done, STOP_LIMIT_MS));
+    void Promise.race([loop.then(() => orchestrator.stop()), limit]).finally(() => {
+      shown.release();
+      app.quit();
+    });
+  });
+}
+
+function start(work: () => Promise<void> | void): void {
+  app
+    .whenReady()
+    .then(() => {
+      session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
+      return work();
+    })
+    .catch((error: unknown) => {
+      dialog.showErrorBox("Hexed could not start", error instanceof Error ? error.message : String(error));
+      app.exit(1);
+    });
+}
+
+if (!app.isPackaged && process.argv.includes("--fixtures")) start(openSample);
+else {
+  // Before the lock and before "ready". Chromium has a "Cache" folder of its own, and Windows ignores case.
+  const { dataDir } = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  mkdirSync(join(dataDir, "browser"), { recursive: true });
+  app.setPath("userData", dataDir);
+  app.setPath("sessionData", join(dataDir, "browser"));
+  if (app.requestSingleInstanceLock()) {
+    app.on("window-all-closed", () => undefined); // The app lives in the tray.
+    start(run);
+  } else app.quit();
+}

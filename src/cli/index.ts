@@ -1,0 +1,280 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { text as textOf } from "node:stream/consumers";
+import { parseArgs } from "node:util";
+import { API_SHARE, BADGE_ORACLE } from "../core/config.ts";
+import { decodeBuildCode, encodeBuildCode } from "../core/buildCode.ts";
+import { decodeKv3 } from "../core/kv3.ts";
+import { baseHeroBuild, itemNote, sampleText, seedHeroBuild, sellText, teamText } from "../core/present.ts";
+import {
+  type Assets,
+  type BaseBuild,
+  type BaseResult,
+  type BuildContent,
+  type BuildItem,
+  type Hero,
+  PHASES,
+  STEPS,
+} from "../core/types.ts";
+import { createApi } from "../data/api.ts";
+import { computeBases } from "../data/bases.ts";
+import { openBudget } from "../data/budget.ts";
+import { createClient } from "../data/client.ts";
+import { computeMatch } from "../data/matchups.ts";
+import { readPool, writePool } from "../data/pool.ts";
+import {
+  installBases,
+  type InstallResult,
+  type InstallTarget,
+  removeBuilds,
+  restoreBuilds,
+} from "../game/baseInstaller.ts";
+import { createBackups } from "../game/files.ts";
+import { windowsProcesses } from "../game/steam.ts";
+
+const USAGE = `Usage: npm run cli -- <command>
+  heroes                      playable heroes and item counts from the API
+  base <hero> | --all         base build of one hero or of all heroes
+  match <hero> <enemies>      match build, with the enemies separated by commas; --lane <enemies>
+  encode <hero>               build code of a base, as the in-game paste button reads it
+  decode <code>               content of a build code
+  cache <copy> [action]       install | remove | backups | restore <id>, on a copy of cached_hero_builds.kv3
+Options: --account <id> and --game-open to check for the game (cache), --badge <n> (default ${BADGE_ORACLE}, Oracle), --json,
+  --style <gun|spirit|melee> for a hero with two bases (match, encode)`;
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    all: { type: "boolean", default: false },
+    badge: { type: "string", default: String(BADGE_ORACLE) },
+    account: { type: "string", default: "1" },
+    "game-open": { type: "boolean", default: false },
+    lane: { type: "string", default: "" },
+    style: { type: "string", default: "" },
+    json: { type: "boolean", default: false },
+  },
+});
+
+/** What all heroes buy against each enemy, from the last "base --all". */
+const POOL_FILE = ".cache/pool.json";
+const client = createClient({
+  cacheDir: ".cache/api",
+  budget: openBudget(".cache/budget.json"),
+  share: API_SHARE,
+  apiKey: () => process.env.DEADLOCK_API_KEY,
+  onError: (error) => console.error(`warning: ${error.message} (using the cache)`),
+});
+const api = createApi(client);
+const print = (line = ""): void => console.log(line);
+const now = (): number => Math.floor(Date.now() / 1000);
+const day = (seconds: number): string => new Date(seconds * 1000).toISOString().slice(0, 10);
+
+function findHero(assets: Assets, name: string): Hero {
+  const wanted = name.toLowerCase();
+  const hero =
+    assets.heroes.find((entry) => entry.name.toLowerCase() === wanted || String(entry.id) === wanted) ??
+    assets.heroes.find((entry) => entry.name.toLowerCase().includes(wanted));
+  if (!hero) throw new Error(`Hero not found: ${name}`);
+  return hero;
+}
+
+/** What the build panel of the game shows, with the note of each item. */
+function printContent(assets: Assets, build: BuildContent & Pick<BaseBuild, "abilityOrder" | "core">): void {
+  const items = new Map(assets.items.map((item) => [item.id, item]));
+  const abilities = new Map(assets.abilities.map((ability) => [ability.id, ability.name]));
+  const itemName = ({ itemId, imbueAbilityId }: BuildItem): string => {
+    const item = items.get(itemId);
+    const target = imbueAbilityId ? ` -> ${abilities.get(imbueAbilityId)}` : "";
+    return `${item?.name ?? itemId} (T${item?.tier ?? "?"}${target})${build.core.includes(itemId) ? "*" : ""}`;
+  };
+  const line = (title: string, entries: BuildItem[]): void =>
+    print(`${title.padEnd(14)} ${entries.map(itemName).join(", ")}`);
+  for (const phase of PHASES) {
+    line(phase, build.path[phase]);
+    line(`  ${phase} options`, build.options[phase]);
+  }
+  line("hyper", build.path.hyper);
+  line("whole match", build.situational);
+  print(`${"abilities".padEnd(14)} ${build.abilityOrder.map((id) => abilities.get(id) ?? id).join(" > ")}`);
+  print(sellText(build.sell, assets));
+  const optional = [...PHASES.flatMap((phase) => build.options[phase]), ...build.situational];
+  for (const entry of [...STEPS.flatMap((step) => build.path[step]), ...optional]) {
+    print(`  ${itemName(entry)}: ${itemNote(entry, build, assets)}`);
+  }
+}
+
+/** Every base of a hero, the main one first. */
+const basesOf = (result: BaseResult): BaseBuild[] =>
+  "build" in result ? [result.build, ...(result.alt ? [result.alt] : [])] : [];
+
+/** Base that --style asks for, or the main one. */
+function chosen(result: BaseResult | undefined): BaseBuild {
+  const [main, ...others] = result ? basesOf(result) : [];
+  if (!result || !main) throw new Error(result && "reason" in result ? result.reason : "No base");
+  if (!values.style) return main;
+  const build = [main, ...others].find(({ style }) => style.name.toLowerCase() === values.style.toLowerCase());
+  if (!build) throw new Error(`This hero has no ${values.style} base`);
+  return build;
+}
+
+function printBase(assets: Assets, build: BaseBuild): void {
+  const itemName = (id: number): string => assets.items.find((item) => item.id === id)?.name ?? String(id);
+  const { source } = build;
+  print(`\nStyle: ${build.style.name}`);
+  print(source.kind === "published" ? `Source: build ${source.buildId} "${source.name}"` : "Source: item results");
+  print(`Result: ${sampleText(assets, build.sample)}`);
+  if (build.mains) {
+    const { players, matches, buildMatches } = build.mains;
+    print(`Mains: ${players} players, ${matches} matches, ${buildMatches} with this build`);
+  }
+  if (build.missing.length > 0) print(`Missing data: ${build.missing.join(", ")}`);
+  printContent(assets, build);
+  for (const { outItemId, inItemId, reason } of build.cleanup) {
+    print(`cleanup        ${itemName(outItemId)} -> ${itemName(inItemId)} (${reason})`);
+  }
+}
+
+function badge(): number {
+  const value = Number(values.badge);
+  if (!Number.isInteger(value) || value < 0 || value > 116) throw new Error("--badge must be between 0 and 116");
+  return value;
+}
+
+async function heroes(): Promise<void> {
+  const { assets, at } = await api.assets();
+  for (const hero of assets.heroes) {
+    print(`${String(hero.id).padStart(3)}  ${hero.name.padEnd(16)} abilities ${hero.abilities.join(", ")}`);
+  }
+  const tiers = [1, 2, 3, 4].map((tier) => `T${tier} ${assets.items.filter((item) => item.tier === tier).length}`);
+  print(`${assets.heroes.length} heroes, ${assets.items.length} purchasable items (${tiers.join(", ")})`);
+  print(`Data from ${new Date(at).toISOString()}`);
+}
+
+async function base(name: string | undefined): Promise<void> {
+  if (!name && !values.all) throw new Error(USAGE);
+  const minBadge = badge();
+  const { assets } = await api.assets();
+  const heroIds = name ? [findHero(assets, name).id] : assets.heroes.map((hero) => hero.id);
+  const { results, patchStart, pool } = await computeBases(api, assets, {
+    minBadge,
+    now: now(),
+    heroIds,
+  });
+  if (pool) await writePool(POOL_FILE, pool);
+  if (values.json) return print(JSON.stringify(results, null, 2));
+  print(`Last balance patch: ${patchStart ? day(patchStart) : "unknown"}`);
+  for (const result of results) {
+    const hero = assets.heroes.find((entry) => entry.id === result.heroId);
+    if (!values.all && "build" in result) {
+      print(`\n${hero?.name}`);
+      for (const build of basesOf(result)) printBase(assets, build);
+    } else if ("build" in result) {
+      for (const build of basesOf(result)) {
+        const { path, options, situational, abilityOrder, sample, source, cleanup, missing, style } = build;
+        const counts = STEPS.map((step) => path[step].length).join("/");
+        print(
+          `${(hero?.name ?? "").padEnd(16)} ${style.name.padEnd(6)} ${counts}+${PHASES.map((phase) => options[phase].length).join("/")}+${situational.length} items, ${abilityOrder.length} ability steps, ${cleanup.length} cleanups, ${sampleText(assets, sample)}, ${source.kind} ${source.buildId ?? ""} ${missing.join()}`,
+        );
+      }
+    } else print(`${(hero?.name ?? "").padEnd(16)} NO BASE: ${result.reason}`);
+  }
+  print(`\n${results.filter((result) => "build" in result).length} of ${results.length} heroes with a base`);
+}
+
+async function match(name = "", list = ""): Promise<void> {
+  const { assets } = await api.assets();
+  const hero = findHero(assets, name);
+  const find = (text: string): number[] =>
+    text.split(",").flatMap((entry) => (entry.trim() ? [findHero(assets, entry.trim()).id] : []));
+  const roster = { heroId: hero.id, enemies: find(list), laneEnemies: find(values.lane) };
+  if (roster.enemies.length === 0) throw new Error(USAGE);
+  const { results } = await computeBases(api, assets, { minBadge: badge(), now: now(), heroIds: [hero.id] });
+  const chosenBase = chosen(results[0]);
+  const started = performance.now();
+  const partial = roster.enemies.length < 6;
+  const build = await computeMatch(api, assets, {
+    ...{ matchId: "cli", roster, partial, base: chosenBase, now: now() },
+    pool: await readPool(POOL_FILE),
+  });
+  if (values.json) return print(JSON.stringify(build, null, 2));
+  const itemName = (id: number): string => assets.items.find((item) => item.id === id)?.name ?? String(id);
+  const heroName = (id: number): string => assets.heroes.find((entry) => entry.id === id)?.name ?? String(id);
+  print(`${hero.name} against ${build.enemies.map(heroName).join(", ")}`);
+  print(`Data: badge ${build.scope.minBadge}+, ${day(build.scope.since)} to ${day(build.scope.until)}`);
+  printContent(assets, { ...build, abilityOrder: build.base.abilityOrder, core: build.base.core });
+  for (const swap of build.swaps) {
+    const out = swap.outItemId === undefined ? null : itemName(swap.outItemId);
+    const place = !out ? "added" : swap.later ? `before ${out}` : `instead of ${out}`;
+    print(`${swap.phase}: ${itemName(swap.inItemId)}, ${place}. ${teamText(swap.team)}`);
+  }
+  if (build.swaps.length === 0) print("Nothing changed: the match build is the same as the base");
+  print(`Calculated in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+}
+
+async function encode(name = ""): Promise<void> {
+  const { assets } = await api.assets();
+  const { results } = await computeBases(api, assets, {
+    minBadge: badge(),
+    now: now(),
+    heroIds: [findHero(assets, name).id],
+  });
+  print(encodeBuildCode({ ...baseHeroBuild(chosen(results[0]), assets), id: 1, updatedAt: now() }));
+}
+
+async function decode(code = ""): Promise<void> {
+  const text = code || (await textOf(process.stdin));
+  print(JSON.stringify(decodeBuildCode(text), null, 2));
+}
+
+function report(result: InstallResult): void {
+  if (result.status === "deferred") print("Deferred: Deadlock is open");
+  else if (result.status === "missing") print("The file does not exist. Open the game once");
+  else print(`${result.status}: ${result.created} created, ${result.updated} updated, ${result.removed} removed`);
+}
+
+/** Works on copies only: the user's real file changes only through the app. */
+async function cache(path = "", action = "", id = ""): Promise<void> {
+  const file = resolve(path);
+  if (!path || /[\\/]userdata[\\/]/i.test(file)) throw new Error("Give the path of a copy, outside the Steam folder");
+  const target: InstallTarget = {
+    file,
+    accountId: Number(values.account),
+    backups: createBackups(`${file}.backups`),
+    processes: values["game-open"] ? windowsProcesses : { isRunning: () => Promise.resolve(false) },
+  };
+  if (action === "install") {
+    const { assets } = await api.assets();
+    const { results } = await computeBases(api, assets, { minBadge: badge(), now: now() });
+    const builds = results.flatMap((result) =>
+      "build" in result
+        ? [...basesOf(result).map((base) => baseHeroBuild(base, assets)), seedHeroBuild(result.build, assets)]
+        : [],
+    );
+    report(await installBases(target, builds, { now: now() }));
+  } else if (action === "remove") report(await removeBuilds(target));
+  else if (action === "restore") print(await restoreBuilds(target, id));
+  else if (action === "backups") for (const backup of await target.backups.list()) print(backup.id);
+  else
+    for (const [name, { value }] of decodeKv3(await readFile(file)).root.value as [string, { value: unknown[] }][])
+      print(`${name.padEnd(16)} ${value.length} entries`);
+}
+
+const commands: Record<string, () => Promise<void>> = {
+  heroes,
+  base: () => base(positionals[1]),
+  match: () => match(positionals[1], positionals[2]),
+  encode: () => encode(positionals[1]),
+  decode: () => decode(positionals[1]),
+  cache: () => cache(...positionals.slice(1)),
+};
+
+const command = commands[positionals[0] ?? ""];
+if (!command) {
+  print(USAGE);
+  process.exitCode = 1;
+} else {
+  await command().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

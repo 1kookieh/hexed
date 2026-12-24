@@ -1,0 +1,3511 @@
+{
+  "items": [
+    {
+      "id": 1548066885,
+      "name": "Extended Magazine",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1009965641,
+      "name": "Monster Rounds",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 709540378,
+      "name": "Cultist Sacrifice",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [1009965641]
+    },
+    {
+      "id": 811521119,
+      "name": "Tesla Bullets",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 710436191,
+      "name": "Capacitor",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [811521119]
+    },
+    {
+      "id": 2678489038,
+      "name": "Hollow Point",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2064029594,
+      "name": "Opening Rounds",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [3077079169]
+    },
+    {
+      "id": 3077079169,
+      "name": "High-Velocity Rounds",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1437614329,
+      "name": "Melee Lifesteal",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": true,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 4204808176,
+      "name": "Rebuttal",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1414025773,
+      "name": "Counterspell",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3791587546,
+      "name": "Weighted Shots",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [393974127]
+    },
+    {
+      "id": 1342610602,
+      "name": "Close Quarters",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3331811235,
+      "name": "Long Range",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2037039379,
+      "name": "Inhibitor",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1144549437,
+      "name": "Spirit Shredder",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2108215830,
+      "name": "Heroic Aura",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 619484391,
+      "name": "Silence Wave",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1113837674,
+      "name": "Silencer",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1414319208,
+      "name": "Berserker",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 339443430,
+      "name": "Frenzy",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1282141666,
+      "name": "Siphon Bullets",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2010028405,
+      "name": "Headshot Booster",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1770441818,
+      "name": "Weakening Headshot",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2152872419,
+      "name": "Sharpshooter",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [3331811235, 3077079169]
+    },
+    {
+      "id": 4053935515,
+      "name": "Headhunter",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [2010028405]
+    },
+    {
+      "id": 4075861416,
+      "name": "Spirit Rend",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [1144549437]
+    },
+    {
+      "id": 3884003354,
+      "name": "Crippling Headshot",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [1770441818]
+    },
+    {
+      "id": 395867183,
+      "name": "Mystic Shot",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1396247347,
+      "name": "Lucky Shot",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2095565695,
+      "name": "Point Blank",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [1342610602]
+    },
+    {
+      "id": 3696726732,
+      "name": "Toxic Bullets",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2480592370,
+      "name": "Ricochet",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3633614685,
+      "name": "Extra Health",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 499683006,
+      "name": "Bullet Lifesteal",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1047818222,
+      "name": "Debuff Reducer",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3731635960,
+      "name": "Dispel Magic",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2163598980,
+      "name": "Spirit Resilience",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3140772621,
+      "name": "Bullet Resilience",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1378931225,
+      "name": "Metal Skin",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2566692615,
+      "name": "Healing Booster",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3585132399,
+      "name": "Fortitude",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [3633614685]
+    },
+    {
+      "id": 865846625,
+      "name": "Leech",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [499683006, 876563814]
+    },
+    {
+      "id": 3399065363,
+      "name": "Sprint Boots",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3074274290,
+      "name": "Trophy Collector",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [3399065363]
+    },
+    {
+      "id": 2447176615,
+      "name": "Enduring Speed",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [3399065363]
+    },
+    {
+      "id": 334300056,
+      "name": "Stamina Mastery",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [4139877411]
+    },
+    {
+      "id": 668299740,
+      "name": "Rapid Rounds",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 4139877411,
+      "name": "Extra Stamina",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2481177645,
+      "name": "Hunter's Aura",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1672893796,
+      "name": "Grit",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 805079544,
+      "name": "Weapon Shielding",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1672893796]
+    },
+    {
+      "id": 112198670,
+      "name": "Spirit Shielding",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1672893796]
+    },
+    {
+      "id": 1235347618,
+      "name": "Battle Vest",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3970837787,
+      "name": "Enchanter's Emblem",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 968099481,
+      "name": "Extra Spirit",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1439347412,
+      "name": "Mystic Regeneration",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 7409189,
+      "name": "Improved Spirit",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [968099481]
+    },
+    {
+      "id": 2226497419,
+      "name": "Spiritual Overflow",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [876563814]
+    },
+    {
+      "id": 3361075077,
+      "name": "Return Fire",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1193964439,
+      "name": "Greater Expansion",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [754480263]
+    },
+    {
+      "id": 754480263,
+      "name": "Mystic Expansion",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": []
+    },
+    {
+      "id": 3776945997,
+      "name": "Extra Charge",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 876563814,
+      "name": "Spirit Lifesteal",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2971868509,
+      "name": "Bullet Resist Shredder",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3577481646,
+      "name": "Mystic Reverb",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": []
+    },
+    {
+      "id": 1998374645,
+      "name": "Mystic Burst",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2121044373,
+      "name": "Tankbuster",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [1998374645]
+    },
+    {
+      "id": 2081037738,
+      "name": "Mystic Vulnerability",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2603935618,
+      "name": "Healbane",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1102081447,
+      "name": "Mystic Slow",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3005970438,
+      "name": "Escalating Exposure",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [2081037738]
+    },
+    {
+      "id": 787198704,
+      "name": "Rapid Recharge",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [3776945997]
+    },
+    {
+      "id": 380806748,
+      "name": "Compress Cooldown",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": []
+    },
+    {
+      "id": 3261353684,
+      "name": "Superior Cooldown",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [380806748]
+    },
+    {
+      "id": 915014646,
+      "name": "Transcendent Cooldown",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [3261353684]
+    },
+    {
+      "id": 1813726886,
+      "name": "Slowing Hex",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1219329868,
+      "name": "Spirit Sap",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2142980412,
+      "name": "Focus Lens",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [1219329868]
+    },
+    {
+      "id": 2922054143,
+      "name": "Rusted Barrel",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2061878743,
+      "name": "Disarming Hex",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [2922054143]
+    },
+    {
+      "id": 1804594021,
+      "name": "Rescue Beam",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1710079648]
+    },
+    {
+      "id": 3144988365,
+      "name": "Decay",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2417568017,
+      "name": "Scourge",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1254091416,
+      "name": "Knockdown",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1371725689,
+      "name": "Phantom Strike",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3270001687,
+      "name": "Warp Stone",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1152158042,
+      "name": "Vortex Web",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [1813726886]
+    },
+    {
+      "id": 677738769,
+      "name": "Refresher",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 630839635,
+      "name": "Echo Shard",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "non-ultimate",
+      "components": []
+    },
+    {
+      "id": 395944548,
+      "name": "Torment Pulse",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3361811174,
+      "name": "Cheat Death",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1798666702,
+      "name": "Shadow Weave",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [3399065363]
+    },
+    {
+      "id": 600033864,
+      "name": "Majestic Leap",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2956256701,
+      "name": "Healing Nova",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1710079648]
+    },
+    {
+      "id": 2059712766,
+      "name": "Restorative Locket",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1710079648,
+      "name": "Healing Rite",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1797283378,
+      "name": "Infuser",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [876563814]
+    },
+    {
+      "id": 857669956,
+      "name": "Guardian Ward",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1672893796]
+    },
+    {
+      "id": 1662311306,
+      "name": "Divine Barrier",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [857669956]
+    },
+    {
+      "id": 1932939246,
+      "name": "Alchemical Fire",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3403085434,
+      "name": "Fleetfoot",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3977876567,
+      "name": "Kinetic Dash",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [4139877411]
+    },
+    {
+      "id": 1150006784,
+      "name": "Arcane Surge",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [4139877411]
+    },
+    {
+      "id": 3357231760,
+      "name": "Unstoppable",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1047818222]
+    },
+    {
+      "id": 2407781327,
+      "name": "Colossus",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": true,
+      "imbue": false,
+      "components": [3633614685]
+    },
+    {
+      "id": 1976391348,
+      "name": "Cold Front",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3812615317,
+      "name": "Arctic Blast",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [1976391348]
+    },
+    {
+      "id": 2533252781,
+      "name": "Ethereal Shift",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2617435668,
+      "name": "Cursed Relic",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2951612397,
+      "name": "Duration Extender",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": []
+    },
+    {
+      "id": 2717651715,
+      "name": "Superior Duration",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [2951612397]
+    },
+    {
+      "id": 365620721,
+      "name": "Glass Cannon",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1055679805,
+      "name": "Vampiric Burst",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [499683006]
+    },
+    {
+      "id": 1252627263,
+      "name": "Lifestrike",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": true,
+      "imbue": false,
+      "components": [1437614329]
+    },
+    {
+      "id": 465043967,
+      "name": "Spirit Strike",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": true,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 3190916303,
+      "name": "Spirit Snatch",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": true,
+      "imbue": false,
+      "components": [465043967]
+    },
+    {
+      "id": 26002154,
+      "name": "Melee Charge",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": true,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 800008313,
+      "name": "Crushing Fists",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": true,
+      "imbue": false,
+      "components": [26002154]
+    },
+    {
+      "id": 2820116164,
+      "name": "Diviner's Kevlar",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2947183272,
+      "name": "Radiant Regeneration",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [1439347412]
+    },
+    {
+      "id": 2519598785,
+      "name": "Boundless Spirit",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [7409189]
+    },
+    {
+      "id": 2739107182,
+      "name": "Burst Fire",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [668299740]
+    },
+    {
+      "id": 2829638276,
+      "name": "Extra Regen",
+      "tier": 1,
+      "cost": 800,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1292979587,
+      "name": "Surge of Power",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": [968099481]
+    },
+    {
+      "id": 1925087134,
+      "name": "Suppressor",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 84321454,
+      "name": "Quicksilver Reload",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": []
+    },
+    {
+      "id": 3919289022,
+      "name": "Mercurial Magnum",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": "any",
+      "components": [84321454]
+    },
+    {
+      "id": 2407033488,
+      "name": "Intensifying Magazine",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2463960640,
+      "name": "Escalating Resilience",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [1548066885]
+    },
+    {
+      "id": 4104549924,
+      "name": "Swift Striker",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [668299740]
+    },
+    {
+      "id": 865958998,
+      "name": "Veil Walker",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1644605047,
+      "name": "Reactive Barrier",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1672893796]
+    },
+    {
+      "id": 951866250,
+      "name": "Indomitable",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1644605047]
+    },
+    {
+      "id": 3862866912,
+      "name": "Restorative Shot",
+      "tier": 1,
+      "cost": 800,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2356412290,
+      "name": "Titanic Magazine",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [1548066885]
+    },
+    {
+      "id": 3647584222,
+      "name": "Split Shot",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2800629741,
+      "name": "Magic Carpet",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 343572757,
+      "name": "Spirit Burn",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 493591231,
+      "name": "Lightning Scroll",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": [1102081447]
+    },
+    {
+      "id": 3028234315,
+      "name": "Witchmail",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1427630806,
+      "name": "Healing Tempo",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [2566692615]
+    },
+    {
+      "id": 673001892,
+      "name": "Armor Piercer",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [3077079169]
+    },
+    {
+      "id": 3491236900,
+      "name": "Plated Armor",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 1955841979,
+      "name": "Spellbreaker",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [1047818222]
+    },
+    {
+      "id": 1250307611,
+      "name": "Juggernaut",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "vitality",
+      "melee": false,
+      "imbue": false,
+      "components": [2447176615]
+    },
+    {
+      "id": 2221211450,
+      "name": "Spellslinger",
+      "tier": 4,
+      "cost": 6400,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 98582110,
+      "name": "Stalker",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 690458959,
+      "name": "Express Shot",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": [3077079169]
+    },
+    {
+      "id": 3294954488,
+      "name": "Ballistic Enchantment",
+      "tier": 3,
+      "cost": 3200,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": "any",
+      "components": [754480263]
+    },
+    {
+      "id": 1763073141,
+      "name": "Recharging Rush",
+      "tier": 2,
+      "cost": 1600,
+      "slot": "weapon",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    },
+    {
+      "id": 2462046703,
+      "name": "Golden Goose Egg",
+      "tier": 1,
+      "cost": 800,
+      "slot": "spirit",
+      "melee": false,
+      "imbue": false,
+      "components": []
+    }
+  ],
+  "heroes": [
+    {
+      "id": 16,
+      "name": "Calico",
+      "abilities": [4131517918, 1426567660, 1009029159, 2054144742],
+      "builds": [
+        {
+          "buildId": 340342,
+          "wins": 3192,
+          "matches": 6279,
+          "players": 1719,
+          "categories": [
+            { "name": "", "optional": false, "items": [1437614329, 98582110, 465043967, 1976391348, 3190916303] },
+            { "name": "", "optional": true, "items": [3731635960, 1414025773, 4204808176, 2108215830] },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [
+                2481177645, 3399065363, 2447176615, 1252627263, 1342610602, 26002154, 3403085434, 3812615317,
+                3261353684, 800008313, 1770441818, 2095565695
+              ]
+            },
+            { "name": "", "optional": true, "items": [3791587546, 1047818222] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [1250307611, 1955841979, 3357231760, 754480263, 2533252781, 3884003354]
+            }
+          ]
+        },
+        {
+          "buildId": 1021749,
+          "wins": 2228,
+          "matches": 4525,
+          "players": 981,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1437614329, 1342610602, 98582110, 465043967, 3074274290, 2481177645, 1976391348, 3190916303, 1252627263
+              ]
+            },
+            { "name": "pick", "optional": true, "items": [1813726886, 2971868509] },
+            {
+              "name": "mid late",
+              "optional": false,
+              "items": [
+                3812615317, 2417568017, 968099481, 7409189, 2519598785, 380806748, 3261353684, 915014646, 2820116164
+              ]
+            },
+            { "name": "option", "optional": true, "items": [1414025773, 3731635960, 2533252781] },
+            {
+              "name": "luxur late",
+              "optional": true,
+              "items": [
+                343572757, 2617435668, 2142980412, 951866250, 1371725689, 2407781327, 3361811174, 3005970438, 2081037738
+              ]
+            },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [26002154, 3403085434, 800008313, 2447176615, 395944548] }
+          ]
+        },
+        {
+          "buildId": 680330,
+          "wins": 1074,
+          "matches": 2238,
+          "players": 722,
+          "categories": [
+            {
+              "name": "laning",
+              "optional": false,
+              "items": [1437614329, 98582110, 465043967, 3399065363, 1976391348, 3190916303, 2481177645]
+            },
+            { "name": "laning", "optional": true, "items": [4204808176, 2447176615, 3074274290] },
+            { "name": "mid", "optional": false, "items": [3812615317, 7409189, 2519598785, 2081037738, 2417568017] },
+            { "name": "", "optional": false, "items": [3731635960] },
+            { "name": "", "optional": true, "items": [395944548, 1813726886, 619484391] },
+            { "name": "late", "optional": false, "items": [3261353684, 2142980412, 915014646, 3005970438, 800008313] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [2603935618, 1644605047, 1378931225, 2163598980, 1414025773, 1252627263]
+            },
+            {
+              "name": "defens late",
+              "optional": true,
+              "items": [1955841979, 3491236900, 951866250, 1250307611, 2533252781, 343572757, 1662311306, 380806748]
+            },
+            { "name": "", "optional": true, "items": [395867183, 1144549437, 26002154, 1798666702] }
+          ]
+        },
+        {
+          "buildId": 675364,
+          "wins": 992,
+          "matches": 2090,
+          "players": 708,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1437614329, 465043967, 98582110, 3399065363, 2447176615, 1976391348, 3190916303, 395867183, 1144549437,
+                2081037738
+              ]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [
+                3731635960, 3812615317, 968099481, 7409189, 2519598785, 2417568017, 2121044373, 3005970438, 380806748,
+                3261353684, 915014646
+              ]
+            },
+            {
+              "name": "situat",
+              "optional": false,
+              "items": [
+                2820116164, 1414025773, 951866250, 1813726886, 4075861416, 2142980412, 395944548, 1152158042,
+                4204808176, 2059712766, 1798666702, 3074274290
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 266497,
+          "wins": 851,
+          "matches": 1698,
+          "players": 352,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1437614329, 98582110, 465043967, 3399065363, 3074274290, 1976391348, 3190916303]
+            },
+            {
+              "name": "situat early",
+              "optional": true,
+              "items": [1342610602, 2829638276, 1672893796, 4204808176, 2447176615, 1252627263]
+            },
+            { "name": "mid", "optional": false, "items": [2481177645, 3731635960, 395944548, 3812615317, 2081037738] },
+            { "name": "mid late", "optional": false, "items": [2417568017, 3261353684, 3005970438, 7409189] },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [
+                1414025773, 2163598980, 3140772621, 1378931225, 3585132399, 865958998, 3970837787, 1235347618,
+                1644605047, 112198670, 2603935618, 1047818222, 619484391, 1813726886, 2095565695, 395867183, 1144549437,
+                26002154
+              ]
+            },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [2519598785, 915014646, 2533252781, 343572757, 951866250, 800008313, 3884003354, 2407781327]
+            },
+            {
+              "name": "situat late",
+              "optional": true,
+              "items": [
+                3357231760, 1955841979, 1250307611, 3491236900, 3028234315, 1371725689, 1282141666, 3361811174,
+                334300056, 3270001687
+              ]
+            },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [
+                2226497419, 1396247347, 3791587546, 4075861416, 709540378, 1798666702, 3403085434, 2142980412,
+                2800629741, 3919289022, 2617435668, 2121044373, 2061878743, 2947183272, 1254091416, 3144988365,
+                380806748, 1102081447, 1925087134, 1219329868, 1998374645, 3361075077, 2059712766, 805079544,
+                1710079648, 3633614685
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 257501,
+          "wins": 816,
+          "matches": 1618,
+          "players": 491,
+          "categories": [
+            {
+              "name": "lane",
+              "optional": false,
+              "items": [1437614329, 1342610602, 98582110, 465043967, 1976391348, 1252627263, 3399065363, 2447176615]
+            },
+            { "name": "lane", "optional": true, "items": [1672893796, 4204808176, 3074274290] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                26002154, 3403085434, 3190916303, 3812615317, 2481177645, 800008313, 2081037738, 2519598785, 2095565695
+              ]
+            },
+            { "name": "", "optional": true, "items": [1644605047, 3731635960] },
+            {
+              "name": "mid",
+              "optional": true,
+              "items": [1813726886, 619484391, 1254091416, 1378931225, 112198670, 2603935618, 1414025773, 2163598980]
+            },
+            {
+              "name": "late",
+              "optional": true,
+              "items": [
+                3261353684, 2142980412, 343572757, 2533252781, 2417568017, 915014646, 1371725689, 3028234315,
+                1955841979, 2820116164, 951866250, 1250307611
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 362706,
+          "wins": 495,
+          "matches": 1018,
+          "players": 281,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1437614329, 1342610602, 98582110, 465043967, 1976391348, 3190916303, 1252627263, 2447176615, 2481177645,
+                26002154
+              ]
+            },
+            { "name": "option early", "optional": true, "items": [3074274290] },
+            { "name": "", "optional": false, "items": [3812615317, 3261353684] },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [
+                619484391, 395944548, 3731635960, 2163598980, 3140772621, 1378931225, 1047818222, 2603935618, 1644605047
+              ]
+            },
+            { "name": "mid", "optional": false, "items": [2142980412, 951866250, 915014646, 800008313] },
+            {
+              "name": "option late",
+              "optional": true,
+              "items": [
+                365620721, 2407781327, 3005970438, 2519598785, 2417568017, 3884003354, 343572757, 1250307611,
+                1955841979, 3491236900, 3028234315, 2820116164
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 791157,
+          "wins": 474,
+          "matches": 999,
+          "players": 439,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1437614329, 98582110, 1342610602, 3399065363, 1548066885, 4104549924, 2447176615, 3403085434,
+                3731635960, 2356412290, 2481177645, 2739107182
+              ]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                4204808176, 3633614685, 2603935618, 2163598980, 3585132399, 1009965641, 1798666702, 3791587546,
+                2678489038, 2463960640
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [499683006, 365620721, 3647584222, 2095565695, 1055679805, 1396247347]
+            },
+            { "name": "", "optional": true, "items": [2221211450, 3357231760, 1113837674, 2037039379, 2617435668] }
+          ]
+        },
+        {
+          "buildId": 317834,
+          "wins": 482,
+          "matches": 957,
+          "players": 280,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1437614329, 98582110, 465043967, 1342610602, 1976391348, 3190916303, 2481177645]
+            },
+            { "name": "mid", "optional": false, "items": [2447176615, 1252627263, 3731635960, 26002154, 3812615317] },
+            { "name": "late", "optional": false, "items": [2095565695, 3261353684, 800008313, 915014646] },
+            {
+              "name": "defens",
+              "optional": true,
+              "items": [1414025773, 1235347618, 1047818222, 1250307611, 2163598980, 1955841979, 3357231760]
+            },
+            {
+              "name": "option early",
+              "optional": true,
+              "items": [2971868509, 3074274290, 3403085434, 1813726886, 380806748, 7409189, 2081037738]
+            },
+            {
+              "name": "option late",
+              "optional": true,
+              "items": [395944548, 3791587546, 2417568017, 2519598785, 3884003354]
+            }
+          ]
+        },
+        {
+          "buildId": 395218,
+          "wins": 472,
+          "matches": 921,
+          "players": 287,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1437614329, 98582110, 465043967, 1976391348, 3399065363, 3190916303, 2447176615]
+            },
+            { "name": "situat lane", "optional": true, "items": [4204808176, 3074274290] },
+            { "name": "counter mid", "optional": true, "items": [1813726886, 619484391] },
+            { "name": "mid", "optional": true, "items": [3731635960, 1414025773] },
+            {
+              "name": "mid late",
+              "optional": false,
+              "items": [2481177645, 3812615317, 2081037738, 968099481, 7409189]
+            },
+            { "name": "", "optional": true, "items": [2417568017, 3005970438] },
+            { "name": "", "optional": true, "items": [1219329868, 2142980412] },
+            {
+              "name": "late",
+              "optional": true,
+              "items": [
+                343572757, 2519598785, 915014646, 2533252781, 1250307611, 1955841979, 951866250, 2617435668, 3357231760,
+                380806748
+              ]
+            },
+            { "name": "", "optional": true, "items": [1252627263, 2971868509, 800008313] },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [
+                1644605047, 1047818222, 112198670, 805079544, 2603935618, 3970837787, 3585132399, 865958998, 334300056,
+                1378931225, 2163598980, 3028234315
+              ]
+            },
+            { "name": "altern", "optional": true, "items": [395944548, 1292979587, 2121044373] },
+            {
+              "name": "altern",
+              "optional": true,
+              "items": [1144549437, 395867183, 1770441818, 1798666702, 3403085434]
+            },
+            { "name": "", "optional": true, "items": [1371725689, 630839635, 2800629741] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] }
+          ]
+        },
+        {
+          "buildId": 1023224,
+          "wins": 315,
+          "matches": 683,
+          "players": 185,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [1437614329, 98582110, 465043967, 3399065363, 1342610602, 26002154]
+            },
+            { "name": "", "optional": true, "items": [1548066885, 3862866912, 3074274290, 4204808176] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [3403085434, 2447176615, 3190916303, 2971868509, 1252627263, 2481177645]
+            },
+            { "name": "", "optional": true, "items": [1414025773, 3731635960, 1644605047, 1047818222] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [800008313, 3261353684, 3812615317, 2095565695, 2417568017, 2519598785]
+            },
+            { "name": "", "optional": true, "items": [3028234315, 1414319208, 2407781327, 3791587546] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [1250307611, 2533252781, 1371725689, 915014646, 2617435668, 951866250, 1662311306, 3884003354]
+            }
+          ]
+        },
+        {
+          "buildId": 313982,
+          "wins": 293,
+          "matches": 607,
+          "players": 217,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1437614329, 98582110, 465043967, 1342610602, 1976391348, 3399065363, 2447176615, 3190916303, 1813726886,
+                395867183
+              ]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [3812615317, 3731635960, 7409189, 2142980412, 2417568017, 380806748, 3261353684, 1414025773]
+            }
+          ]
+        },
+        {
+          "buildId": 1020654,
+          "wins": 311,
+          "matches": 591,
+          "players": 108,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1437614329, 1342610602, 98582110, 465043967, 1976391348, 3190916303, 1252627263, 2481177645, 26002154
+              ]
+            },
+            { "name": "", "optional": true, "items": [3399065363, 2447176615, 3074274290] },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [3812615317, 3261353684, 395944548, 915014646, 2081037738, 3005970438, 2417568017, 800008313]
+            },
+            { "name": "", "optional": false, "items": [1813726886, 619484391, 2142980412, 3731635960] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                1414025773, 2163598980, 3140772621, 1047818222, 1644605047, 2603935618, 3028234315, 2820116164,
+                1955841979, 951866250, 3491236900, 1250307611
+              ]
+            },
+            { "name": "", "optional": true, "items": [7409189, 2519598785, 2533252781, 343572757, 380806748] }
+          ]
+        },
+        {
+          "buildId": 752203,
+          "wins": 270,
+          "matches": 521,
+          "players": 156,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1437614329, 98582110, 1342610602, 1235347618, 2971868509, 465043967, 3074274290, 1252627263, 2481177645,
+                3190916303
+              ]
+            },
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                3791587546, 3731635960, 3261353684, 2163598980, 2820116164, 2417568017, 2081037738, 3005970438,
+                2519598785
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                2533252781, 915014646, 2121044373, 3357231760, 1955841979, 1644605047, 951866250, 1250307611, 2095565695
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 777197,
+          "wins": 246,
+          "matches": 496,
+          "players": 146,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [1437614329, 98582110, 465043967, 1976391348, 3399065363, 3074274290, 3190916303]
+            },
+            { "name": "altern", "optional": true, "items": [2447176615, 1644605047, 3633614685, 1414025773] },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [3731635960, 395867183, 1144549437, 395944548, 3812615317, 7409189, 2081037738]
+            },
+            { "name": "", "optional": true, "items": [1813726886, 619484391, 343572757, 2533252781] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2519598785, 2417568017, 3261353684, 3005970438, 915014646, 2121044373]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [951866250, 1371725689, 2142980412, 865958998, 3028234315, 1955841979]
+            }
+          ]
+        },
+        {
+          "buildId": 890609,
+          "wins": 151,
+          "matches": 298,
+          "players": 79,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [1437614329, 98582110, 1342610602, 3399065363, 1548066885, 4104549924, 2447176615, 84321454]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2356412290, 2481177645, 365620721, 2739107182, 499683006, 2095565695, 3919289022, 3731635960]
+            },
+            { "name": "late", "optional": false, "items": [1396247347, 3647584222, 1055679805, 365620721, 1113837674] },
+            { "name": "", "optional": false, "items": [1378931225, 3140772621, 2163598980] }
+          ]
+        },
+        {
+          "buildId": 394605,
+          "wins": 139,
+          "matches": 253,
+          "players": 69,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1437614329, 465043967, 98582110, 3399065363, 3074274290, 1976391348, 3190916303, 1998374645, 2481177645
+              ]
+            },
+            { "name": "", "optional": true, "items": [1710079648, 4204808176] },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [2081037738, 395944548, 3731635960, 3261353684, 3812615317, 7409189, 2121044373, 915014646]
+            },
+            { "name": "", "optional": true, "items": [1644605047, 112198670, 805079544] },
+            { "name": "late", "optional": false, "items": [343572757, 2417568017, 2519598785, 3005970438, 3361811174] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [1813726886, 619484391, 1254091416, 1219329868, 2142980412, 2617435668]
+            },
+            {
+              "name": "option",
+              "optional": true,
+              "items": [
+                1250307611, 1798666702, 1414025773, 2163598980, 3140772621, 1955841979, 3491236900, 2407781327,
+                2061878743, 2800629741, 677738769
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 999113,
+          "wins": 101,
+          "matches": 211,
+          "players": 95,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1437614329, 1342610602, 465043967, 1235347618, 1252627263, 1976391348, 1770441818, 1548066885,
+                668299740, 2356412290
+              ]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [
+                4104549924, 3812615317, 3647584222, 2739107182, 2095565695, 1396247347, 1113837674, 499683006,
+                1055679805, 365620721, 3270001687
+              ]
+            },
+            {
+              "name": "situat",
+              "optional": false,
+              "items": [
+                2533252781, 3357231760, 3361811174, 3791587546, 3884003354, 2480592370, 673001892, 3731635960,
+                1414025773, 2163598980, 3140772621, 951866250, 1798666702, 2407033488, 2971868509, 3633614685
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "name": "Rem",
+      "abilities": [3692321247, 1568845221, 536278136, 2396527575],
+      "builds": [
+        {
+          "buildId": 426058,
+          "wins": 1597,
+          "matches": 3423,
+          "players": 877,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [3862866912, 2829638276, 395867183, 968099481, 7409189, 395944548]
+            },
+            {
+              "name": "option",
+              "optional": true,
+              "items": [1710079648, 709540378, 1976391348, 1813726886, 1150006784]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [2121044373, 2947183272, 380806748, 3577481646, 2095565695, 3261353684]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                2603935618, 2566692615, 112198670, 1644605047, 876563814, 3361075077, 3970837787, 1414025773,
+                3731635960, 2163598980, 1378931225, 3270001687, 3140772621, 1252627263, 865958998, 3585132399
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                4075861416, 3294954488, 690458959, 2481177645, 1414319208, 800008313, 2226497419, 3884003354, 2221211450
+              ]
+            },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [
+                1292979587, 3190916303, 2717651715, 2519598785, 915014646, 343572757, 3005970438, 3812615317,
+                2533252781, 3919289022, 1427630806, 2820116164, 2407781327, 1371725689, 1250307611, 865846625,
+                3028234315, 3357231760, 1955841979, 3491236900, 1797283378, 677738769, 2142980412, 2417568017
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 478907,
+          "wins": 712,
+          "matches": 1523,
+          "players": 444,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                3077079169, 3776945997, 1672893796, 2064029594, 4139877411, 1150006784, 2566692615, 968099481, 7409189,
+                754480263, 857669956, 1644605047
+              ]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [1662311306, 2108215830, 630839635, 3261353684, 915014646, 1193964439, 2717651715]
+            },
+            { "name": "utilit", "optional": true, "items": [1813726886, 2061878743, 1254091416, 3144988365] },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [2519598785, 2617435668, 3361811174, 1427630806, 951866250, 2820116164]
+            },
+            { "name": "", "optional": true, "items": [1710079648, 2059712766, 1804594021, 2956256701] },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [2481177645, 2603935618, 3970837787, 1414025773, 2142980412, 3812615317, 2417568017]
+            },
+            { "name": "", "optional": true, "items": [787198704, 2121044373, 343572757] }
+          ]
+        },
+        {
+          "buildId": 420583,
+          "wins": 478,
+          "matches": 1040,
+          "players": 312,
+          "categories": [
+            {
+              "name": "start",
+              "optional": false,
+              "items": [1342610602, 1672893796, 3776945997, 968099481, 2922054143, 857669956]
+            },
+            { "name": "pick", "optional": false, "items": [2566692615, 3074274290] },
+            { "name": "", "optional": false, "items": [1150006784, 3144988365, 2956256701, 754480263] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [380806748, 7409189, 3261353684, 630839635, 1193964439, 2717651715]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [1662311306, 915014646, 2617435668, 2417568017, 1427630806, 2519598785]
+            },
+            {
+              "name": "option lane",
+              "optional": true,
+              "items": [1009965641, 2462046703, 1710079648, 1813726886, 1219329868, 1925087134]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [2603935618, 1414025773, 3731635960, 2163598980, 1804594021, 3970837787]
+            },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [
+                2081037738, 1254091416, 2108215830, 2061878743, 1152158042, 343572757, 1932939246, 619484391,
+                2142980412, 677738769, 787198704, 2121044373
+              ]
+            },
+            { "name": "early late", "optional": true, "items": [] },
+            { "name": "", "optional": false, "items": [2533252781] },
+            { "name": "", "optional": false, "items": [] }
+          ]
+        },
+        {
+          "buildId": 421857,
+          "wins": 415,
+          "matches": 858,
+          "players": 213,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [968099481, 3776945997, 1672893796, 754480263, 1998374645, 7409189, 2081037738]
+            },
+            { "name": "", "optional": true, "items": [1235347618, 112198670] },
+            { "name": "", "optional": true, "items": [395867183, 1763073141] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [857669956, 787198704, 1193964439, 2121044373, 380806748, 2566692615, 3261353684]
+            },
+            { "name": "", "optional": true, "items": [2951612397, 2059712766, 3731635960, 1254091416] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [395944548, 1427630806, 2519598785, 343572757, 3005970438, 915014646, 3577481646]
+            },
+            { "name": "", "optional": true, "items": [1292979587, 493591231, 2617435668, 2417568017] },
+            { "name": "", "optional": true, "items": [3970837787, 2163598980, 3028234315, 1955841979] },
+            { "name": "", "optional": true, "items": [3140772621, 3491236900, 2061878743] },
+            { "name": "", "optional": true, "items": [1250307611, 4204808176] },
+            { "name": "", "optional": true, "items": [2603935618, 3696726732] },
+            { "name": "situat", "optional": true, "items": [1813726886, 630839635, 677738769, 1152158042] },
+            { "name": "situat", "optional": true, "items": [2226497419, 2221211450, 3294954488] },
+            { "name": "situat", "optional": true, "items": [1662311306, 1804594021, 1797283378, 1414025773] }
+          ]
+        },
+        {
+          "buildId": 722353,
+          "wins": 259,
+          "matches": 558,
+          "players": 179,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [3776945997, 1672893796, 968099481, 3399065363, 754480263, 3074274290, 857669956, 7409189]
+            },
+            {
+              "name": "early",
+              "optional": true,
+              "items": [1710079648, 2059712766, 4139877411, 1150006784, 2603935618, 2922054143]
+            },
+            { "name": "mid", "optional": false, "items": [2566692615, 787198704, 1662311306, 1193964439, 3261353684] },
+            {
+              "name": "mid",
+              "optional": true,
+              "items": [
+                2956256701, 1804594021, 1254091416, 3731635960, 1414025773, 1047818222, 2061878743, 619484391,
+                2163598980, 3140772621
+              ]
+            },
+            { "name": "late", "optional": false, "items": [1427630806, 630839635, 2717651715, 2519598785, 915014646] },
+            {
+              "name": "late",
+              "optional": true,
+              "items": [2617435668, 343572757, 3577481646, 2417568017, 1152158042, 1955841979, 677738769]
+            }
+          ]
+        },
+        {
+          "buildId": 731832,
+          "wins": 226,
+          "matches": 486,
+          "players": 198,
+          "categories": [
+            { "name": "", "optional": false, "items": [] },
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1672893796, 3077079169, 2829638276, 2064029594, 2566692615, 3399065363, 3074274290, 3970837787]
+            },
+            { "name": "early", "optional": true, "items": [1998374645, 2121044373, 1439347412, 1925087134] },
+            { "name": "altern", "optional": true, "items": [1763073141] },
+            { "name": "", "optional": false, "items": [3144988365, 2617435668, 2417568017, 630839635] },
+            { "name": "pick", "optional": false, "items": [1144549437, 2481177645, 2108215830, 4075861416] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [112198670, 805079544, 3361811174, 3028234315, 4204808176, 3731635960, 1235347618, 3140772621]
+            },
+            {
+              "name": "situat",
+              "optional": true,
+              "items": [1254091416, 1804594021, 1662311306, 3812615317, 2061878743]
+            },
+            { "name": "late", "optional": true, "items": [1113837674, 3884003354] },
+            { "name": "", "optional": true, "items": [1427630806, 2820116164] },
+            { "name": "", "optional": true, "items": [915014646] }
+          ]
+        },
+        {
+          "buildId": 426676,
+          "wins": 185,
+          "matches": 406,
+          "players": 123,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [3077079169, 1672893796, 3776945997, 968099481, 857669956, 2566692615]
+            },
+            { "name": "mid", "optional": false, "items": [7409189, 787198704, 1662311306] },
+            { "name": "late", "optional": false, "items": [1193964439, 2717651715, 2519598785, 915014646] },
+            {
+              "name": "defens",
+              "optional": true,
+              "items": [3970837787, 3361811174, 1644605047, 3633614685, 112198670, 1414025773]
+            },
+            {
+              "name": "option early",
+              "optional": true,
+              "items": [2922054143, 754480263, 1998374645, 2603935618, 2064029594, 1150006784, 3074274290]
+            },
+            {
+              "name": "option late",
+              "optional": true,
+              "items": [2121044373, 2061878743, 3261353684, 2617435668, 630839635]
+            }
+          ]
+        },
+        {
+          "buildId": 499179,
+          "wins": 158,
+          "matches": 338,
+          "players": 116,
+          "categories": [
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1672893796, 3077079169, 2064029594, 1998374645, 2566692615, 3399065363, 3074274290, 3776945997,
+                787198704, 3970837787
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2617435668, 630839635, 3144988365, 2417568017, 1254091416, 1804594021]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [112198670, 805079544, 3361811174, 3731635960, 3028234315, 2829638276, 3491236900, 3140772621]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2481177645, 2108215830, 1144549437, 4075861416, 1113837674, 3884003354]
+            },
+            { "name": "", "optional": true, "items": [968099481, 7409189, 2519598785, 2121044373] },
+            { "name": "", "optional": true, "items": [1427630806, 2820116164] },
+            { "name": "", "optional": true, "items": [395867183, 2010028405, 4053935515, 3294954488, 1292979587] },
+            {
+              "name": "counter",
+              "optional": true,
+              "items": [
+                1976391348, 3812615317, 2061878743, 1371725689, 1813726886, 2603935618, 1219329868, 2142980412,
+                1925087134, 4204808176, 395944548, 857669956, 1662311306, 1152158042, 1932939246
+              ]
+            },
+            {
+              "name": "extra",
+              "optional": true,
+              "items": [380806748, 3577481646, 343572757, 2059712766, 2081037738, 3005970438, 1439347412]
+            },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [915014646, 2717651715, 1193964439, 1009965641, 1710079648, 2163598980, 2462046703, 4139877411]
+            }
+          ]
+        },
+        {
+          "buildId": 425142,
+          "wins": 154,
+          "matches": 335,
+          "players": 150,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [968099481, 3776945997, 1672893796, 754480263, 1998374645, 7409189, 2081037738]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [857669956, 787198704, 1193964439, 2121044373, 380806748, 2566692615, 3261353684]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [395944548, 1427630806, 2519598785, 343572757, 3005970438, 915014646, 3577481646]
+            },
+            { "name": "", "optional": true, "items": [1662311306, 2617435668, 2417568017, 493591231] },
+            { "name": "", "optional": true, "items": [3140772621, 1378931225, 2061878743] },
+            { "name": "", "optional": true, "items": [3731635960, 2163598980, 3028234315, 1955841979] },
+            { "name": "", "optional": true, "items": [1250307611, 4204808176] },
+            { "name": "", "optional": true, "items": [2603935618, 3696726732] }
+          ]
+        },
+        {
+          "buildId": 425947,
+          "wins": 112,
+          "matches": 252,
+          "players": 70,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1009965641, 1672893796, 857669956, 3776945997, 3074274290, 2566692615, 7409189, 395944548]
+            },
+            { "name": "", "optional": true, "items": [2922054143, 1102081447, 1925087134] },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [1193964439, 2717651715, 1662311306, 1427630806, 630839635, 3261353684, 2519598785, 915014646]
+            },
+            { "name": "", "optional": true, "items": [805079544, 112198670, 1644605047] },
+            { "name": "end game", "optional": false, "items": [2617435668, 343572757, 3577481646, 2800629741] },
+            {
+              "name": "if need",
+              "optional": true,
+              "items": [1813726886, 1254091416, 2061878743, 3144988365, 2142980412, 2417568017, 1152158042]
+            },
+            { "name": "maybe", "optional": true, "items": [1414025773, 3731635960, 600033864, 3270001687] },
+            { "name": "option", "optional": true, "items": [787198704, 619484391, 3812615317, 493591231, 677738769] },
+            { "name": "", "optional": true, "items": [3491236900, 1955841979] }
+          ]
+        },
+        {
+          "buildId": 425477,
+          "wins": 101,
+          "matches": 228,
+          "players": 71,
+          "categories": [
+            { "name": "", "optional": true, "items": [3077079169, 2064029594] },
+            { "name": "laning", "optional": false, "items": [3776945997, 2566692615] },
+            { "name": "", "optional": false, "items": [3399065363, 3074274290, 2108215830, 3144988365, 630839635] },
+            { "name": "", "optional": true, "items": [857669956, 2462046703] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [2617435668, 2417568017, 2142980412, 3812615317, 1932939246, 1662311306]
+            },
+            {
+              "name": "endgame",
+              "optional": false,
+              "items": [3261353684, 915014646, 2717651715, 1193964439, 787198704]
+            },
+            {
+              "name": "counter",
+              "optional": true,
+              "items": [
+                619484391, 2059712766, 1813726886, 1254091416, 1804594021, 4204808176, 1644605047, 1047818222,
+                2061878743, 3731635960, 1152158042
+              ]
+            },
+            { "name": "", "optional": false, "items": [1150006784, 1414025773, 1427630806, 2519598785] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [112198670, 2163598980, 805079544, 951866250, 3028234315, 1955841979]
+            },
+            { "name": "", "optional": true, "items": [2956256701, 380806748, 2951612397, 754480263] },
+            { "name": "", "optional": false, "items": [] },
+            { "name": "", "optional": false, "items": [1672893796] }
+          ]
+        },
+        {
+          "buildId": 419434,
+          "wins": 109,
+          "matches": 214,
+          "players": 60,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [2462046703, 1672893796, 857669956, 3776945997, 3074274290, 2566692615, 754480263]
+            },
+            { "name": "", "optional": false, "items": [1804594021, 2956256701] },
+            { "name": "", "optional": true, "items": [2922054143, 787198704] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [1254091416, 395944548, 380806748, 7409189, 3261353684, 2951612397, 1193964439, 1662311306]
+            },
+            { "name": "", "optional": true, "items": [1763073141, 2064029594, 2108215830] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [1427630806, 2617435668, 915014646, 2519598785, 2717651715, 677738769, 493591231]
+            },
+            { "name": "", "optional": true, "items": [1813726886, 2061878743, 3144988365, 1152158042] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                1414025773, 3270001687, 951866250, 1250307611, 1955841979, 3491236900, 3028234315, 2820116164,
+                2417568017, 343572757, 3577481646
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 425887,
+          "wins": 91,
+          "matches": 197,
+          "players": 54,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [3776945997, 2566692615, 968099481, 1998374645, 754480263, 395944548, 3074274290]
+            },
+            { "name": "", "optional": true, "items": [1710079648, 857669956, 2922054143, 2462046703] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                7409189, 2603935618, 1193964439, 1427630806, 3261353684, 787198704, 2519598785, 2717651715, 2121044373,
+                1102081447
+              ]
+            },
+            { "name": "", "optional": false, "items": [343572757, 915014646, 493591231, 3577481646] },
+            { "name": "", "optional": true, "items": [1804594021, 2956256701, 1662311306] },
+            { "name": "", "optional": true, "items": [3731635960, 1414025773, 1955841979, 3491236900] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                677738769, 2617435668, 1152158042, 2417568017, 630839635, 1254091416, 2061878743, 619484391, 1932939246,
+                2108215830, 3144988365, 1813726886
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 819095,
+          "wins": 74,
+          "matches": 171,
+          "players": 68,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [2462046703, 1672893796, 857669956, 1710079648, 3074274290, 968099481, 2566692615, 7409189]
+            },
+            { "name": "", "optional": true, "items": [112198670, 805079544] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                380806748, 1150006784, 2956256701, 3261353684, 1292979587, 2717651715, 1193964439, 2519598785,
+                630839635, 915014646, 1662311306, 1427630806, 1797283378
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2603935618, 1955841979, 1414025773, 951866250, 3585132399, 493591231]
+            },
+            { "name": "", "optional": true, "items": [1219329868, 754480263, 2951612397, 1976391348, 2922054143] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                2142980412, 3812615317, 1813726886, 2108215830, 3731635960, 1378931225, 2417568017, 2800629741,
+                3144988365, 677738769, 1254091416, 2617435668, 2061878743, 1371725689, 1152158042, 1804594021
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 789328,
+          "wins": 56,
+          "matches": 139,
+          "players": 93,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                2462046703, 3077079169, 2010028405, 1548066885, 3399065363, 1798666702, 2480592370, 2356412290,
+                84321454, 499683006
+              ]
+            },
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1282141666, 865846625, 2739107182, 1055679805, 690458959, 3919289022, 1292979587, 339443430, 1396247347,
+                1427630806
+              ]
+            },
+            { "name": "late", "optional": true, "items": [365620721] },
+            { "name": "counter", "optional": true, "items": [3491236900, 951866250] },
+            { "name": "counter", "optional": true, "items": [1955841979] },
+            { "name": "counter", "optional": true, "items": [673001892, 3884003354] }
+          ]
+        },
+        {
+          "buildId": 1069999,
+          "wins": 71,
+          "matches": 136,
+          "players": 38,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [3077079169, 1235347618, 2064029594, 4104549924, 1548066885, 2356412290, 499683006]
+            },
+            { "name": "", "optional": true, "items": [3977876567] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [3399065363, 2447176615, 3403085434, 3331811235, 2152872419, 84321454, 365620721]
+            },
+            { "name": "", "optional": true, "items": [3731635960, 1414025773, 3361811174] },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [1055679805, 1396247347, 3919289022, 2480592370, 1113837674]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [673001892, 1955841979, 1250307611, 1047818222, 3357231760, 2037039379, 1282141666, 2617435668]
+            }
+          ]
+        },
+        {
+          "buildId": 933254,
+          "wins": 74,
+          "matches": 132,
+          "players": 47,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [3077079169, 2064029594, 1672893796, 3776945997, 1813726886]
+            },
+            { "name": "", "optional": true, "items": [2922054143, 1976391348] },
+            { "name": "", "optional": true, "items": [1342610602, 4204808176] },
+            { "name": "mid", "optional": false, "items": [968099481, 4139877411, 1150006784, 2566692615, 2956256701] },
+            { "name": "altern", "optional": true, "items": [857669956, 2059712766] },
+            { "name": "", "optional": true, "items": [1644605047, 1414025773, 3970837787, 112198670, 3633614685] },
+            { "name": "", "optional": false, "items": [1662311306, 2617435668, 3361811174, 2417568017, 630839635] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [380806748, 3261353684, 2951612397, 2717651715, 754480263, 1193964439, 915014646]
+            },
+            {
+              "name": "option",
+              "optional": true,
+              "items": [
+                951866250, 1804594021, 1152158042, 2519598785, 3144988365, 1254091416, 2061878743, 1932939246,
+                619484391, 1955841979, 334300056, 7409189
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 689477,
+          "wins": 59,
+          "matches": 118,
+          "players": 42,
+          "categories": [
+            { "name": "", "optional": false, "items": [2462046703] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [3776945997, 1998374645, 968099481, 2566692615, 2951612397, 754480263, 787198704, 2121044373]
+            },
+            { "name": "", "optional": true, "items": [3862866912, 1710079648, 2829638276, 857669956] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1292979587, 84321454, 2081037738, 7409189, 2717651715, 380806748, 3261353684, 1193964439, 3919289022,
+                3005970438
+              ]
+            },
+            { "name": "", "optional": true, "items": [3074274290] },
+            { "name": "", "optional": false, "items": [3577481646, 343572757, 2519598785, 1427630806, 915014646] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [112198670, 805079544, 1378931225, 2163598980, 951866250, 1955841979, 3491236900]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [1813726886, 1254091416, 2061878743, 3144988365, 619484391, 1414025773, 3731635960]
+            },
+            { "name": "", "optional": true, "items": [1804594021, 2956256701, 1662311306] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                2603935618, 3357231760, 3361811174, 2820116164, 3028234315, 677738769, 630839635, 2533252781, 493591231,
+                2800629741
+              ]
+            },
+            { "name": "", "optional": true, "items": [2617435668, 2142980412] }
+          ]
+        },
+        {
+          "buildId": 1067813,
+          "wins": 53,
+          "matches": 110,
+          "players": 73,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                2064029594, 2356412290, 1235347618, 3977876567, 84321454, 3331811235, 2152872419, 3403085434,
+                2447176615, 499683006
+              ]
+            },
+            { "name": "", "optional": false, "items": [365620721, 1055679805, 3919289022, 3361811174, 1396247347] },
+            { "name": "", "optional": true, "items": [3731635960, 1414025773, 3270001687] },
+            { "name": "", "optional": false, "items": [] }
+          ]
+        },
+        {
+          "buildId": 1013276,
+          "wins": 45,
+          "matches": 101,
+          "players": 43,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [3077079169, 2064029594, 1672893796, 3776945997, 968099481, 1976391348, 1813726886, 857669956]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [2059712766, 2566692615, 395944548, 1662311306, 787198704, 7409189, 1998374645]
+            },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [380806748, 2121044373, 754480263, 343572757, 3261353684, 1193964439]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Seven",
+      "abilities": [1065103387, 1074714947, 539192269, 2061574352],
+      "builds": [
+        {
+          "buildId": 242723,
+          "wins": 4615,
+          "matches": 8196,
+          "players": 2088,
+          "categories": [
+            {
+              "name": "lane",
+              "optional": false,
+              "items": [
+                1009965641, 1235347618, 1150006784, 709540378, 3970837787, 1144549437, 2603935618, 876563814,
+                2081037738, 2971868509
+              ]
+            },
+            { "name": "", "optional": true, "items": [1925087134, 2447176615] },
+            { "name": "", "optional": false, "items": [3005970438, 3696726732, 2717651715] },
+            { "name": "", "optional": true, "items": [4075861416, 2226497419, 2163598980, 3919289022] },
+            { "name": "", "optional": true, "items": [951866250, 1797283378, 1193964439, 493591231] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3357231760, 3884003354, 3491236900, 1414025773, 2163598980, 3140772621, 3731635960, 1955841979,
+                915014646, 2519598785
+              ]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                1813726886, 1102081447, 3361811174, 343572757, 3791587546, 1250307611, 1378931225, 7409189, 2064029594,
+                677738769, 3403085434, 3261353684, 2163598980, 2163598980, 2163598980, 2163598980, 2163598980, 112198670
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 985834,
+          "wins": 4369,
+          "matches": 7818,
+          "players": 1902,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                3862866912, 1235347618, 1009965641, 3970837787, 1548066885, 709540378, 1150006784, 2603935618,
+                1925087134, 2081037738, 2356412290
+              ]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [
+                3005970438, 876563814, 787198704, 3357231760, 1797283378, 343572757, 865846625, 1955841979, 2519598785,
+                2820116164, 951866250
+              ]
+            },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [2163598980, 3585132399, 3270001687, 3731635960, 1378931225, 2717651715]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1250307611, 2533252781, 2407781327, 3491236900, 2951612397, 7409189, 2971868509, 1763073141, 3403085434
+              ]
+            },
+            { "name": "", "optional": false, "items": [1644605047, 1144549437, 2447176615, 4075861416, 3696726732] }
+          ]
+        },
+        {
+          "buildId": 378177,
+          "wins": 2318,
+          "matches": 4155,
+          "players": 1547,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [1009965641, 1235347618, 1925087134, 709540378, 3270001687, 3403085434, 2603935618]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2081037738, 1150006784, 3696726732, 3005970438, 1047818222, 3357231760, 876563814, 865846625]
+            },
+            {
+              "name": "pick",
+              "optional": true,
+              "items": [
+                2226497419, 2463960640, 2407781327, 1955841979, 1797283378, 2037039379, 1662311306, 2519598785,
+                3884003354, 951866250, 677738769, 493591231, 343572757, 3491236900, 1250307611, 380806748, 3261353684,
+                915014646
+              ]
+            },
+            { "name": "", "optional": true, "items": [3731635960, 3140772621, 1414025773, 1378931225, 1644605047] }
+          ]
+        },
+        {
+          "buildId": 283398,
+          "wins": 951,
+          "matches": 1780,
+          "players": 580,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1009965641, 1672893796, 1150006784, 2407033488, 709540378, 2603935618, 876563814, 1644605047,
+                2951612397, 2081037738
+              ]
+            },
+            { "name": "option", "optional": true, "items": [2829638276] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                3005970438, 3357231760, 2163598980, 3696726732, 2717651715, 4075861416, 1797283378, 2519598785,
+                3261353684, 2820116164
+              ]
+            },
+            {
+              "name": "counter",
+              "optional": true,
+              "items": [
+                112198670, 3731635960, 3140772621, 1378931225, 3491236900, 1414025773, 1250307611, 1955841979,
+                3361811174, 1662311306
+              ]
+            },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [677738769, 951866250, 915014646, 343572757, 1193964439, 3884003354, 2226497419, 3919289022]
+            },
+            {
+              "name": "test",
+              "optional": true,
+              "items": [
+                1763073141, 3403085434, 3028234315, 3585132399, 865846625, 493591231, 1292979587, 787198704, 1144549437,
+                1770441818, 2064029594, 3294954488
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 87795,
+          "wins": 886,
+          "matches": 1659,
+          "players": 503,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                1009965641, 2829638276, 1235347618, 3077079169, 2064029594, 709540378, 1925087134, 3970837787,
+                2603935618, 2951612397, 2717651715, 754480263
+              ]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [2081037738, 3005970438, 3776945997, 787198704, 876563814, 2519598785, 343572757, 3357231760]
+            },
+            { "name": "early", "optional": true, "items": [1813726886, 7409189] },
+            {
+              "name": "end game",
+              "optional": false,
+              "items": [84321454, 3919289022, 1797283378, 1193964439, 915014646, 3884003354, 2226497419, 677738769]
+            },
+            {
+              "name": "defens",
+              "optional": true,
+              "items": [
+                2163598980, 1378931225, 3731635960, 1414025773, 3491236900, 1955841979, 1250307611, 3140772621,
+                951866250, 2533252781, 112198670, 805079544, 1644605047, 2820116164
+              ]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3294954488, 1150006784, 2356412290, 3633614685, 1144549437, 4075861416, 3696726732, 3403085434,
+                2447176615, 865846625, 630839635, 493591231
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 418191,
+          "wins": 843,
+          "matches": 1620,
+          "players": 555,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                2829638276, 1009965641, 968099481, 2356412290, 709540378, 1235347618, 3970837787, 2447176615,
+                1150006784, 1292979587, 3696726732
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [3005970438, 343572757, 1193964439, 2519598785, 710436191, 2226497419]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2163598980, 3140772621, 1797283378, 1955841979, 3491236900, 3357231760]
+            },
+            { "name": "pick", "optional": true, "items": [1144549437, 4075861416, 1925087134, 1102081447, 2603935618] },
+            { "name": "pick", "optional": true, "items": [1378931225, 1414025773, 3731635960, 3270001687, 951866250] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [1219329868, 1152158042, 3361811174, 2533252781, 3919289022, 630839635, 1813726886]
+            }
+          ]
+        },
+        {
+          "buildId": 722319,
+          "wins": 813,
+          "matches": 1524,
+          "players": 481,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1009965641, 3776945997, 754480263, 968099481, 709540378, 3970837787]
+            },
+            {
+              "name": "early",
+              "optional": true,
+              "items": [2603935618, 2407033488, 2829638276, 1150006784, 1925087134]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [876563814, 7409189, 2081037738, 2717651715, 1193964439, 3696726732]
+            },
+            {
+              "name": "mid",
+              "optional": true,
+              "items": [787198704, 1378931225, 3731635960, 2163598980, 3140772621, 1414025773, 1047818222]
+            },
+            { "name": "late", "optional": false, "items": [3005970438, 2519598785, 343572757, 915014646, 1797283378] },
+            {
+              "name": "late",
+              "optional": true,
+              "items": [865846625, 3357231760, 677738769, 2226497419, 3491236900, 1955841979, 493591231]
+            }
+          ]
+        },
+        {
+          "buildId": 655134,
+          "wins": 670,
+          "matches": 1213,
+          "players": 381,
+          "categories": [
+            {
+              "name": "lane",
+              "optional": false,
+              "items": [
+                1009965641, 1672893796, 1925087134, 1548066885, 709540378, 2356412290, 112198670, 2603935618, 876563814,
+                1150006784, 2081037738
+              ]
+            },
+            { "name": "option laning", "optional": true, "items": [1710079648, 1644605047, 805079544] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [3731635960, 3140772621, 2163598980, 1414025773, 1378931225, 3491236900, 1955841979, 3028234315]
+            },
+            {
+              "name": "mid late",
+              "optional": false,
+              "items": [
+                380806748, 3005970438, 787198704, 1763073141, 951866250, 3294954488, 3261353684, 2519598785, 3357231760,
+                493591231, 2226497419, 915014646, 343572757
+              ]
+            },
+            {
+              "name": "option",
+              "optional": true,
+              "items": [677738769, 1662311306, 2820116164, 1797283378, 3361811174, 2717651715, 1193964439, 865846625]
+            }
+          ]
+        },
+        {
+          "buildId": 317822,
+          "wins": 429,
+          "matches": 870,
+          "players": 291,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1009965641, 1235347618, 709540378, 3970837787, 1150006784, 1925087134, 2603935618]
+            },
+            { "name": "mid", "optional": false, "items": [2081037738, 876563814, 3005970438, 787198704] },
+            { "name": "late", "optional": false, "items": [3357231760, 1797283378, 2519598785, 677738769] },
+            {
+              "name": "defens",
+              "optional": true,
+              "items": [1644605047, 2163598980, 112198670, 1378931225, 1955841979, 3731635960]
+            },
+            {
+              "name": "option early",
+              "optional": true,
+              "items": [1548066885, 3862866912, 1672893796, 2971868509, 2356412290, 2951612397, 3403085434]
+            },
+            {
+              "name": "option late",
+              "optional": true,
+              "items": [3696726732, 2717651715, 1193964439, 951866250, 343572757]
+            }
+          ]
+        },
+        {
+          "buildId": 267109,
+          "wins": 285,
+          "matches": 567,
+          "players": 191,
+          "categories": [
+            {
+              "name": "lane",
+              "optional": false,
+              "items": [
+                2829638276, 2064029594, 1009965641, 1235347618, 709540378, 7409189, 2951612397, 2081037738, 3970837787,
+                3005970438, 2603935618, 3403085434
+              ]
+            },
+            {
+              "name": "option lane",
+              "optional": true,
+              "items": [1925087134, 805079544, 1644605047, 4204808176, 1047818222, 112198670]
+            },
+            {
+              "name": "mid late",
+              "optional": false,
+              "items": [2717651715, 2519598785, 876563814, 754480263, 1193964439, 3357231760, 1797283378, 343572757]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [3731635960, 1414025773, 3270001687, 1378931225, 2163598980, 1955841979, 3491236900, 951866250]
+            },
+            { "name": "", "optional": true, "items": [1282141666, 3884003354] },
+            { "name": "", "optional": true, "items": [3357231760, 1797283378, 493591231, 677738769] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [787198704, 630839635, 915014646, 2533252781, 1113837674, 2226497419, 1250307611, 865846625]
+            },
+            { "name": "", "optional": true, "items": [] },
+            { "name": "", "optional": true, "items": [1150006784, 1292979587, 2447176615, 3399065363] }
+          ]
+        },
+        {
+          "buildId": 990781,
+          "wins": 295,
+          "matches": 551,
+          "players": 189,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [1009965641, 968099481, 1235347618, 709540378, 1150006784, 3403085434, 1925087134]
+            },
+            { "name": "flex", "optional": true, "items": [3970837787, 3862866912, 2922054143, 2829638276] },
+            { "name": "", "optional": false, "items": [2081037738, 2603935618, 876563814, 1292979587, 3005970438] },
+            { "name": "", "optional": true, "items": [1644605047, 1047818222, 2447176615, 3731635960, 1378931225] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2226497419, 3357231760, 343572757, 915014646, 2519598785, 3919289022, 1193964439]
+            },
+            { "name": "", "optional": true, "items": [951866250, 2163598980, 3491236900, 1955841979, 865846625] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [1414025773, 1282141666, 2533252781, 3361811174, 630839635, 1152158042, 2820116164, 3884003354]
+            }
+          ]
+        },
+        {
+          "buildId": 969063,
+          "wins": 231,
+          "matches": 434,
+          "players": 88,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1009965641, 1925087134, 1235347618, 709540378, 1548066885, 3970837787, 2356412290, 1150006784,
+                2081037738, 2603935618, 3403085434, 3005970438
+              ]
+            },
+            { "name": "", "optional": false, "items": [787198704, 865846625, 2717651715, 2519598785] },
+            {
+              "name": "extra",
+              "optional": true,
+              "items": [3696726732, 1193964439, 2226497419, 343572757, 3919289022, 4075861416]
+            },
+            { "name": "", "optional": true, "items": [811521119] },
+            {
+              "name": "lane",
+              "optional": true,
+              "items": [
+                2829638276, 1672893796, 805079544, 1644605047, 112198670, 857669956, 2447176615, 3776945997, 968099481,
+                1813726886, 2064029594, 1144549437
+              ]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3731635960, 1955841979, 3140772621, 3491236900, 2163598980, 1250307611, 1378931225, 1414025773,
+                1662311306, 951866250, 3357231760, 2820116164
+              ]
+            },
+            { "name": "extra late", "optional": true, "items": [1292979587, 3884003354, 710436191] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [915014646, 2533252781, 493591231, 619484391, 3294954488, 3270001687, 1763073141]
+            }
+          ]
+        },
+        {
+          "buildId": 270816,
+          "wins": 227,
+          "matches": 408,
+          "players": 72,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1548066885, 2971868509, 3970837787, 1235347618, 2603935618, 2356412290, 2951612397]
+            },
+            {
+              "name": "option early",
+              "optional": true,
+              "items": [1710079648, 2829638276, 1672893796, 1009965641, 3862866912]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2081037738, 3294954488, 3403085434, 3696726732, 2717651715, 3005970438]
+            },
+            {
+              "name": "option",
+              "optional": true,
+              "items": [2447176615, 876563814, 1925087134, 7409189, 1144549437, 754480263]
+            },
+            { "name": "", "optional": false, "items": [865846625, 2519598785] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3357231760, 2226497419, 3919289022, 2533252781, 3884003354, 1292979587, 4075861416, 677738769,
+                3585132399, 493591231
+              ]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                112198670, 1414025773, 2163598980, 1955841979, 1113837674, 1662311306, 1047818222, 3731635960,
+                1644605047, 951866250
+              ]
+            },
+            { "name": "", "optional": true, "items": [3140772621, 3491236900, 1378931225, 1250307611, 2463960640] },
+            { "name": "", "optional": true, "items": [2037039379] }
+          ]
+        },
+        {
+          "buildId": 962959,
+          "wins": 231,
+          "matches": 398,
+          "players": 71,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [2356412290, 1009965641, 3970837787, 1150006784, 709540378]
+            },
+            {
+              "name": "flex",
+              "optional": true,
+              "items": [3862866912, 1925087134, 1644605047, 112198670, 1235347618, 2922054143]
+            },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [
+                2717651715, 876563814, 3270001687, 787198704, 3005970438, 343572757, 1193964439, 951866250, 2519598785,
+                865846625
+              ]
+            },
+            { "name": "", "optional": true, "items": [3696726732, 2226497419] },
+            { "name": "flex", "optional": true, "items": [3731635960, 2163598980, 1378931225] },
+            {
+              "name": "option late",
+              "optional": true,
+              "items": [
+                915014646, 3357231760, 1955841979, 2820116164, 1250307611, 677738769, 2533252781, 3491236900, 493591231,
+                3294954488, 3884003354, 3361811174
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 1061549,
+          "wins": 188,
+          "matches": 342,
+          "players": 109,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                3862866912, 1548066885, 1009965641, 2356412290, 1150006784, 709540378, 2717651715, 3270001687,
+                2603935618
+              ]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [876563814, 2081037738, 787198704, 3005970438, 865846625, 754480263, 7409189, 1193964439]
+            },
+            {
+              "name": "",
+              "optional": false,
+              "items": [2519598785, 1378931225, 343572757, 1047818222, 1955841979, 3357231760, 1102081447, 493591231]
+            }
+          ]
+        },
+        {
+          "buildId": 236324,
+          "wins": 107,
+          "matches": 218,
+          "players": 113,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [1009965641, 2829638276, 1150006784, 709540378, 968099481, 7409189]
+            },
+            { "name": "pick", "optional": false, "items": [2081037738, 1925087134] },
+            { "name": "", "optional": true, "items": [1672893796, 3862866912] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [3403085434, 876563814, 2447176615, 2603935618, 3776945997, 787198704, 3005970438]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3970837787, 1644605047, 805079544, 112198670, 1047818222, 3731635960, 1414025773, 2163598980,
+                1378931225, 3270001687
+              ]
+            },
+            {
+              "name": "late",
+              "optional": true,
+              "items": [
+                3357231760, 2519598785, 3884003354, 677738769, 915014646, 2533252781, 343572757, 951866250, 1250307611,
+                1955841979, 3491236900, 1797283378
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 312162,
+          "wins": 97,
+          "matches": 206,
+          "players": 105,
+          "categories": [
+            {
+              "name": "early",
+              "optional": false,
+              "items": [
+                2829638276, 2010028405, 2407033488, 1672893796, 4053935515, 2081037738, 1644605047, 2603935618,
+                876563814, 1292979587
+              ]
+            },
+            { "name": "", "optional": true, "items": [3970837787, 1235347618] },
+            {
+              "name": "mid",
+              "optional": false,
+              "items": [3403085434, 3696726732, 3005970438, 951866250, 380806748, 2226497419, 3261353684, 1797283378]
+            },
+            { "name": "maybe", "optional": true, "items": [3140772621, 2163598980, 3491236900, 2417568017] },
+            {
+              "name": "late",
+              "optional": false,
+              "items": [343572757, 2717651715, 2519598785, 493591231, 677738769, 1955841979, 3884003354, 3919289022]
+            },
+            { "name": "", "optional": true, "items": [1193964439, 787198704, 2617435668, 630839635] },
+            {
+              "name": "option",
+              "optional": true,
+              "items": [1414025773, 3731635960, 1378931225, 915014646, 3357231760]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [2820116164, 865846625, 1250307611, 3361811174, 2407781327, 1662311306, 2533252781]
+            }
+          ]
+        },
+        {
+          "buildId": 555468,
+          "wins": 100,
+          "matches": 192,
+          "players": 39,
+          "categories": [
+            {
+              "name": "lane",
+              "optional": false,
+              "items": [1009965641, 3970837787, 1235347618, 1925087134, 709540378, 1150006784, 2081037738, 2356412290]
+            },
+            { "name": "", "optional": false, "items": [3731635960, 1414025773, 2163598980, 1378931225] },
+            {
+              "name": "mid late",
+              "optional": false,
+              "items": [3696726732, 3005970438, 865846625, 4075861416, 3357231760]
+            },
+            { "name": "", "optional": false, "items": [2226497419, 3919289022, 3884003354, 2717651715, 3403085434] },
+            {
+              "name": "defens",
+              "optional": true,
+              "items": [1955841979, 3491236900, 1250307611, 2407781327, 2533252781, 876563814]
+            },
+            { "name": "situat", "optional": true, "items": [1113837674, 2037039379, 1282141666] },
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1102081447, 2603935618, 1193964439, 2519598785, 1662311306, 3361811174, 677738769, 3270001687,
+                1644605047, 112198670, 805079544
+              ]
+            }
+          ]
+        },
+        {
+          "buildId": 788510,
+          "wins": 98,
+          "matches": 178,
+          "players": 71,
+          "categories": [
+            {
+              "name": "",
+              "optional": false,
+              "items": [
+                1009965641, 1235347618, 1150006784, 709540378, 3970837787, 1144549437, 2603935618, 876563814,
+                2081037738, 2971868509
+              ]
+            },
+            { "name": "", "optional": true, "items": [1925087134, 2447176615] },
+            { "name": "", "optional": false, "items": [3005970438, 3696726732, 2717651715] },
+            { "name": "", "optional": true, "items": [4075861416, 2163598980, 2226497419, 3919289022] },
+            { "name": "", "optional": true, "items": [1797283378, 951866250, 1193964439, 493591231] },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3357231760, 2820116164, 2519598785, 2163598980, 1414025773, 3731635960, 3140772621, 865846625,
+                915014646, 3491236900, 1955841979, 3884003354
+              ]
+            },
+            {
+              "name": "",
+              "optional": true,
+              "items": [
+                3361811174, 2064029594, 3791587546, 1378931225, 343572757, 2533252781, 3261353684, 677738769,
+                3403085434, 1250307611, 2407033488
+              ]
+            },
+            { "name": "", "optional": false, "items": [] }
+          ]
+        }
+      ]
+    }
+  ]
+}

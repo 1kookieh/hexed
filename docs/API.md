@@ -1,0 +1,93 @@
+# deadlock-api
+
+Single source of statistics and builds. Confirm parameters and responses in `/openapi.json`.
+
+| Endpoint | Use | Local cache |
+|---|---|---|
+| `/v1/assets/heroes?only_active=true` | playable heroes | 24 h |
+| `/v1/assets/items` | items, cost, category, components | 24 h |
+| `/v1/assets/ranks` | names and badges | 24 h |
+| `/v2/patches` | patch notes; the last balance patch starts the period | 1 h |
+| `/v1/analytics/hero-build-stats` | wins and matches per published build | 6 h |
+| `/v1/builds` | build content: categories, items, notes, ability order. Filters `build_id`, `hero_id`, `search_name`, `only_latest` | 6 h |
+| `/v1/analytics/item-stats` | result per item. `bucket=hero` returns all heroes in one call. Filters `hero_id`, `enemy_hero_ids`, `same_lane_filter`, `min_bought_at_s`, `max_bought_at_s` | 6 h |
+| `/v1/analytics/item-wpa-stats` | effect of each item on the chance to win | 6 h |
+| `/v1/analytics/scoreboards/players` | mains of a hero: `hero_id`, `sort_by=matches`, `min_matches` | 6 h |
+| `/v1/analytics/player-performance-curve` | average souls of a hero per minute, with `resolution=0` | 6 h |
+| `/v1/analytics/game-stats` | average match length | 6 h |
+| `/v1/analytics/ability-order-tree` | ability order | 6 h |
+| `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
+| `/v1/matches/demo/live/query` | live roster (SSE) | session |
+| `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 10 min |
+| `/v1/players/{account_id}/rank` | current badge of one player, for the Profile | 10 min |
+| `/v1/players/steam?account_ids=` | name and picture of players | 72 h |
+
+## Common filters
+`game_mode=normal`, `min_average_badge=81` or `91`, `min_unix_timestamp` set to the later of the start of the balance patch and 30 days ago. Always send `same_lane_filter`: its default changes between endpoints.
+
+**Balance patch**: patch notes with at least `MAJOR_PATCH_CHANGES` lines that change a number, and not about Street Brawl. Small fixes do not restart the period.
+
+**Purchasable items**: `shopable` and not `disabled`, except images in `/items/seasonal/` and `/items/brawl/`.
+
+**Mains**: `item-stats`, `hero-stats` and `hero-build-stats` accept `account_ids` with 500 IDs in the URL (about 5,200 characters). `player-performance-curve` with that filter answers 504. The IDs are public, stay only in memory and in the disk cache of the player list, and never go to logs, fixtures or screens.
+
+**Player profile.** The Profile screen reads the three player endpoints above. Filters: `game_mode` 1, and `match_mode` 1 (unranked) or 4 (ranked). Other matches are left out.
+- Win or loss: `player_match_outcome` 1 is a win and 2 is a loss. 3 and above do not count. 0 is an old match: then the app compares `match_result` with `player_team`.
+- The account ID goes only to deadlock-api. It is not written to logs, fixtures, docs or screens.
+- Cost, checked on 2026-12-24: about 0.5 MB of the read budget, and an answer of 2.6 MB for a player with 4,323 matches.
+- Not tested in the game. Calculation: `CALCULATION.md`, "Profile numbers".
+
+## Live roster
+```sql
+SELECT "m_steamID", "m_iTeamNum", "m_PlayerDataGlobal__m_nHeroID", "m_nAssignedLane"
+FROM CCitadelPlayerController
+```
+The server sends one row per player on each update: close the connection as soon as all 12 have a hero. Bots have `m_steamID` 0. A match that has not started yet returns an error: retry with increasing intervals.
+
+## Limits and cost
+Measured on 2026-12-23 with real calls, badge 81 and up, 27 days, unless noted.
+
+**Limits, per IP.** The statistics endpoints share two sliding windows: 26,000 MB per minute and 65,000 MB per hour. With a key: 104,000 and 520,000. A request is admitted while any budget is left. At most 16 requests may run at once; more gives 429 with `Retry-After: 1`. The client sends 8. Responses stay cached on the server for 1 h, so repeating the same URL costs little.
+
+**Cost of a call** is the compressed megabytes that it read: header `x-ch-read-compressed-bytes` divided by 1e6.
+- The `ratelimit-*` headers only show the tighter window, usually the minute. The app counts the hour itself.
+- `/v1/builds`, `/v1/assets` and patches do not count.
+- `cf-cache-status: HIT` costs nothing. Its limit headers belong to whoever asked first, so the app ignores them.
+
+| Call | Cost (MB) | Note |
+|---|---|---|
+| `hero-stats` | 26 | |
+| `item-stats`, `bucket=hero` | 850 | all heroes in one call |
+| `hero-build-stats`, all heroes | 88 to 114 | |
+| `item-wpa-stats` | 398 | |
+| `hero-counter-stats` | 133 to 156 | all heroes in one call |
+| `item-stats`, `hero_id` and `bucket=enemy_hero` | 23 to 47 | one hero against the enemies. The app uses this |
+| `item-stats`, `bucket=hero` and `enemy_hero_ids` | 2,339 per enemy | 103,000 for all heroes. This used up the limit on 2026-12-23 |
+| `player-performance-curve`, one hero | 129 to 168 | |
+| `scoreboards/players` | 3 to 4 | with 40 to 179 `account_ids` |
+| `hero-stats`, with `account_ids` | 660 to 746 | replaced by the scoreboard: the sum of matches is the same (23,380 and 860) |
+| `hero-build-stats`, with `account_ids` | 186 | |
+| `item-stats`, with `account_ids` | 389 to 406 | |
+| `item-stats`, `hero_build_id` for everybody | 5 to 44 | |
+
+The cheap form (`hero_id` and `bucket=enemy_hero`) and the old form (`bucket=hero` with `enemy_hero_ids`) gave the same numbers: 122 items compared, 0 differences.
+
+**How the app stays inside the limit.** Not tested in the game: this is API behaviour only.
+- Each installation calls the API directly, with the limit of its own network. There is no server and no shared key.
+- `src/data/budget.ts` books the expected cost of each call before it is sent, then settles it with the real cost. It keeps the spend of the last hour in `budget.json`, in the cache folder. The CLI keeps it in `.cache/budget.json`.
+- A call that was never made costs `UNKNOWN_COST` (500 MB) until its answer tells the real cost.
+- `src/data/client.ts` uses only a `share` of each limit. `API_SHARE` (0.85) is the share for everything. `API_DAILY_SHARE` (0.6) is the share of the daily run in the app, so there is always room for a match. The CLI uses `API_SHARE`.
+- When less than 10% of a window is left, the client waits for its reset.
+- A call waits for room for up to 90 s. A longer wait fails, and the caller tries again later.
+- Constants are in `src/core/config.ts`.
+- Statistics stay on the disk for 30 h (`STATS_TTL` in `src/data/api.ts`). The daily run renews what is older than 6 h (`DAILY_TTL`), and matches and hero pages read the same answers for the rest of the day. The souls curve keeps 72 h (`SLOW_TTL`).
+- Purchases and the totals they are divided by always come from the same run. When the daily run cannot renew a statistic, it fails instead of using the old answer, and the hero keeps its previous base. When a run stopped halfway, a match asks again for whatever is more than 6 h older than the rest (`sameRun`).
+- After a normal run, matches and hero pages ask for nothing. The exception is a match with fewer than `MIN_MATCHUP_MATCHES` matches against an enemy, usual in the first days of a patch. It widens to 30 days, about 2,500 MB the first time each day, out of the share that the daily run leaves free.
+- A call that never reached the database costs nothing in the count: no network, or a 429. A timeout and a 504 keep their estimate, and neither is repeated. An answer that breaks off costs what its header says.
+- After a 429, a 5xx other than 504, or without a network, a hero waits for the next try. It never gets a base from a lower rank or without its mains for that reason.
+- Two processes can share the file: each one adds what the other wrote.
+- The daily run gets part of the heroes done. The rest go to `todo` and continue 30 minutes later (`RETRY_MS.bases`). Rounds that bring nothing new wait longer, up to 2 h. Each hero keeps its bases from before until then.
+
+## Sources we do not use
+- **Statlocker**: its own API requires an approved key and covers matches and profiles, not builds. Its raw data already comes from the deadlock-api.
+- **Blitz site and app**: no public API. Its builds come in through those published in the game (`search_name=BLITZ.GG`), with the same result and without depending on scraping, which breaks with every site change.

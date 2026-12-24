@@ -1,0 +1,66 @@
+# Getting builds into the game
+
+| Build | When | Path | Needs the mod |
+|---|---|---|---|
+| Bases (one per style, all heroes), and the first version of the Match builds | game closed | `cached_hero_builds.kv3` | no |
+| Match (one per style of the hero) | game open | code pasted into the store | yes. Without it, the build goes to the clipboard and the player pastes it (see "Without the mod") |
+
+## Names
+- Base: `<Hero> Base <Style> | Hexed`, where the style is `Gun`, `Spirit` or `Melee`. Example: `Calico Base Gun | Hexed`.
+- Match: `<Hero> Match <Style> | Hexed`, one for each style of the hero. Example: `Calico Match Spirit | Hexed`.
+- The last line of the description carries the marker `[mf:base:<hero>:<gun|other>:<format>]` or `[mf:match:<gun|other>:<match id>]`. Example: `[mf:match:gun:77]`. A match build that has not met a match yet uses `none` as its match ID. Only builds that have the marker and belong to the local account can be changed.
+
+## Base installation
+1. Find the account: the one in the log, then the most recent one in `loginusers.vdf`; if in doubt, ask once and store the answer.
+2. Confirm that `deadlock.exe` is closed.
+3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
+4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The Match build of each style is only created here, with the marker `[mf:match:<gun|other>:none]`. After that, only a match changes it, by pasting. Create the missing ones with the lowest free ID from 1 to 1000.
+5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes if the "Always start from the base" option is on (`keepSelected`).
+6. Backup with date and hash in `%APPDATA%/Hexed/backups`, keeping the 20 most recent plus the oldest one of each kind.
+7. Write to a temporary file in the same folder, check again that the game is closed, rename, reread and compare. If they differ, restore.
+8. If the file does not exist, instruct the user to open the game once. Do not invent one from scratch.
+
+The bases go in with the game closed because the game reads the file only at startup, about 4 seconds after it opens (`FACTS.md`, C6 and C7). A base written while the game is open is not seen until the next start. Not tested in the game.
+
+**Steam Cloud.** On the next game launch, compare the file with what was written. If the cloud has replaced it, reinstall when the game closes and warn the user. If this happens two times in a row, show the conflict on screen instead of insisting.
+
+For local builds, `publish_timestamp` is absent or 0. The pasted code uses another set of fields (fact B3): treat the two formats separately.
+
+## Styles
+One base per style, and one match build per style, for each hero. A hero played in two ways has two bases, and the first one is the main base. Not tested in the game.
+- A style that the hero loses loses its base. Its match build goes too: `planInstall` removes a match build only when the hero no longer has a base of that style. A hero whose calculation failed keeps its builds.
+- A selection that pointed to a removed build goes to the main base.
+- With "Always start from the base" on, a selection of one of Hexed's bases stays. Otherwise the main base is selected when the builds are updated. The setting text in the app says "the base of the hero", so the two may differ for a hero with two bases. See `INTERFACE.md`.
+- The match starts from the style set for the hero in the settings (`styles`). Without one, or when that style has no base, it starts from the main base. The hero page sets it.
+- When a hero has two styles, a match makes two builds. The first one is the style chosen for the hero, and `alt` is the other style. The game takes the first one, then the second one (see "Match import").
+
+## Layout in the game
+| Line | Queued | Optional, beside it |
+|---|---|---|
+| 1 | Early Game | Early options |
+| 2 | Mid Game | Mid options |
+| 3 | Late Game, with the sell order in the description | Late options |
+| 4 | Hyper Late, for a match longer than the average | |
+| 5 | | Options for the whole match |
+
+A line holds 11 items. A phase with more items breaks into rows, and its options keep the same height.
+
+## Match import
+1. The mod notes in the log that the store was opened.
+2. The app saves all clipboard content, puts the code there and responds. If the content cannot be saved, it does not replace it and offers manual copy.
+3. The mod creates or reuses the build with `mf:match` for that style, pastes, checks the name and saves.
+4. The mod confirms in the log. If the match has a second style, the app then offers the second build, and the mod pastes it the same way. The app marks the first build as in the game (`isHalfway`). At the end, the mod selects the first build again. The app restores the previous clipboard content, unless the user has copied something else.
+5. Failure: up to two new attempts on the next store opening. After that, the window shows "Copy to game".
+
+The previous build with `mf:match` for the same hero and style is replaced, so each hero has one match build per style. The full history stays in the app. The history keeps `halfwayAt`, the time of the first import, for matches that had a second build. Not tested in the game.
+
+## Without the mod
+When the mod is not active and was not set up, the app copies the build of the match to the clipboard by itself (setting `autoCopy`, on by default). It does this once the team is complete, because a copied build does not change. The clipboard holds one build at a time, so only the first build of the match is copied by itself. The window then says: "Build copied. In the shop, edit `<Hero> Match <Style> | Hexed`, paste and save."
+1. Open the shop and edit the Match build of the hero for that style.
+2. Paste the build (the paste button of the game).
+3. Save.
+
+The second style is copied only when the player presses "Copy to game" for that style. This path does not restore the clipboard afterwards. "Copy to game" in the window copies the style that is shown, at any time. Not tested in the game.
+
+## Restore
+Settings has "Remove the Hexed builds" and "Restore backup", in the parts Builds and Backups (see `INTERFACE.md`). Both require the game closed.

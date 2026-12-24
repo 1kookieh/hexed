@@ -1,0 +1,4 @@
+src/renderer/sample/*.json
+docs/
+out/
+release/

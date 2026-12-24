@@ -1,0 +1,211 @@
+/** Everything that crosses between the main process and the screens. */
+import { z } from "zod";
+import type { Delivery, MatchStatus } from "./matchState.ts";
+import type { HeroArt, StyleKey } from "./types.ts";
+import type { Insights } from "./insights.ts";
+import type { Profile } from "./profile.ts";
+import type { BuildView, HeroPage, HeroView } from "./view.ts";
+
+export const SETUP_STEPS = ["account", "log", "mod", "builds", "startup"] as const;
+export type SetupStepId = (typeof SETUP_STEPS)[number];
+
+export const setupStepSchema = z.object({
+  id: z.enum(SETUP_STEPS),
+  state: z.enum(["pending", "running", "done", "waiting", "failed"]),
+  /** Result or reason, in words. */
+  text: z.string(),
+});
+export type SetupStep = z.infer<typeof setupStepSchema>;
+
+export interface Notice {
+  id: string;
+  tone: "info" | "warning" | "danger";
+  text: string;
+  /** The cause is still there, so it cannot be dismissed. It leaves on its own. */
+  sticky?: true;
+  action?: { label: string; action: Action };
+}
+
+export interface MatchView {
+  matchId: string;
+  status: MatchStatus;
+  delivery: Delivery;
+  hero: HeroView | null;
+  enemies: HeroView[];
+  laneEnemies: number[];
+  partial: boolean;
+  build: BuildView | null;
+}
+
+export interface HeroRow extends HeroView {
+  art: HeroArt;
+  /** Result of the hero at the chosen rank. "pick" is the share of matches with the hero. */
+  numbers: { winRate: number; matches: number; pick: number } | null;
+  /** "waiting" goes into the game when Deadlock closes. "none" has no build at all. */
+  base: "installed" | "waiting" | "preparing" | "off" | "none";
+  /** One base per way to play the hero, the main one first. The match build starts from the chosen one. */
+  styles: { key: StyleKey; name: string; winRate: number; matches: number; at: number; chosen: boolean }[];
+  /** Why there is no base. */
+  reason: string | null;
+  lastMatchAt: number | null;
+}
+
+export interface BackupRow {
+  id: string;
+  at: number;
+  label: string;
+}
+
+/** A package in the addons folder of the game. */
+export interface ModRow {
+  file: string;
+  /** What it changes, such as "Sounds". Empty when the file cannot be read. */
+  changes: string[];
+  /** "off" is a mod that a mod manager keeps there without loading it. */
+  state: "ours" | "on" | "off" | "rival";
+}
+
+export interface HistoryRow {
+  matchId: string;
+  at: number;
+  hero: HeroView;
+  enemies: HeroView[];
+  swaps: number;
+  delivery: Delivery;
+  partial: boolean;
+}
+
+export const settingsSchema = z.object({
+  minBadge: z.number().int().min(0).max(116),
+  accountId: z.number().int().positive().nullable(),
+  keepSelected: z.boolean(),
+  startWithWindows: z.boolean(),
+  /** Without the mod, the build of the match goes to the clipboard as soon as it is ready. */
+  autoCopy: z.boolean(),
+  /** A Windows notification when the build of the match is ready. */
+  notify: z.boolean(),
+  /** New versions of the app download by themselves. */
+  autoUpdate: z.boolean(),
+  /** Closing the window leaves the app next to the clock. */
+  closeToTray: z.boolean(),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
+/** "available" is a version that this copy cannot install by itself, because it came without the installer. */
+export interface UpdateView {
+  version: string;
+  status: "none" | "available" | "downloading" | "ready";
+  next: string | null;
+}
+
+export interface AppState {
+  update: UpdateView;
+  /** False until the lists of heroes and items are loaded for the first time. */
+  loaded: boolean;
+  setup: {
+    /** The player left the setup. Settings opens it again. */
+    done: boolean;
+    running: boolean;
+    steps: SetupStep[];
+    accounts: { id: number; name: string }[];
+  };
+  /** One sentence about the current match. */
+  status: string;
+  match: MatchView | null;
+  paused: boolean;
+  gameOpen: boolean;
+  mod: "active" | "installed" | "missing";
+  /** "key" changes when any number of the heroes does. "scope" is the rank and the period of these numbers. */
+  data: { at: number | null; offline: boolean; key: string; scope: string | null };
+  /** Progress of the daily calculation while it runs. */
+  updating: { done: number; total: number } | null;
+  heroes: HeroRow[];
+  notices: Notice[];
+  settings: Settings;
+  ranks: { badge: number; name: string; image: string | null }[];
+  hasApiKey: boolean;
+  /** "chosen" tells that the player picked the game folder by hand. */
+  folders: { game: string | null; chosen: boolean; data: string };
+}
+
+export const actionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("setup"), step: z.enum(SETUP_STEPS).optional() }),
+  z.object({ type: z.literal("setup-close"), done: z.boolean() }),
+  z.object({ type: z.literal("account"), accountId: z.number().int().positive() }),
+  z.object({ type: z.literal("settings"), settings: settingsSchema.partial() }),
+  z.object({ type: z.literal("api-key"), key: z.string().regex(/^[\x21-\x7e]{0,200}$/) }),
+  /** One of the builds of the match. */
+  z.object({ type: z.literal("copy"), style: z.enum(["gun", "other"]).optional() }),
+  z.object({ type: z.literal("copy-base"), heroId: z.number().int().positive(), style: z.enum(["gun", "other"]) }),
+  z.object({ type: z.literal("copy-community"), buildId: z.number().int().positive() }),
+  /** The last build made in the Planner. */
+  z.object({ type: z.literal("copy-plan"), style: z.enum(["gun", "other"]).optional() }),
+  /** Puts the builds in the game first, and then opens it. */
+  z.object({ type: z.literal("play") }),
+  /** Looks for a new version of the app, or restarts into the one that is ready. */
+  z.object({ type: z.literal("update"), step: z.enum(["check", "apply"]) }),
+  /** Which base the match build of this hero starts from. */
+  z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: z.enum(["gun", "other"]) }),
+  z.object({ type: z.literal("rebuild") }),
+  z.object({ type: z.literal("update-bases") }),
+  z.object({ type: z.literal("mod"), install: z.boolean() }),
+  z.object({ type: z.literal("remove-builds") }),
+  z.object({ type: z.literal("restore"), id: z.string().regex(/^\d+_[a-z]+(?:-\d+)?_[0-9a-f]{16}\.bak$/) }),
+  /** Asks for the folder of Deadlock, or goes back to finding it. The path never comes from the screen. */
+  z.object({ type: z.literal("game-folder"), choose: z.boolean() }),
+  z.object({ type: z.literal("open-folder"), folder: z.enum(["game", "backups"]) }),
+  z.object({ type: z.literal("pause"), paused: z.boolean() }),
+  z.object({ type: z.literal("dismiss"), id: z.string().max(40) }),
+]);
+export type Action = z.infer<typeof actionSchema>;
+
+/** The text says what happened, or what to do when it did not work. */
+export interface ActionResult {
+  ok: boolean;
+  text: string;
+}
+
+/** A team that the player wrote by hand. */
+export const planSchema = z.object({
+  heroId: z.number().int().positive(),
+  enemies: z.array(z.number().int().positive()).min(1).max(6),
+});
+export type Plan = z.infer<typeof planSchema>;
+export type PlanResult = { build: BuildView } | { error: string };
+
+/** What the preload offers to the screens. */
+export interface Bridge {
+  state(): Promise<AppState>;
+  onState(listener: (state: AppState) => void): () => void;
+  hero(heroId: number): Promise<HeroPage | null>;
+  history(): Promise<HistoryRow[]>;
+  past(matchId: string): Promise<BuildView | null>;
+  backups(): Promise<BackupRow[]>;
+  mods(): Promise<ModRow[]>;
+  insights(): Promise<Insights>;
+  /** The player and the last matches. Null when the account or its data is not known. */
+  profile(): Promise<Profile | null>;
+  /** The build of a hero against any team, or why there is none. */
+  plan(plan: Plan): Promise<PlanResult>;
+  act(action: Action): Promise<ActionResult>;
+  /** Only with sample data: changes the state shown. */
+  scenario?(name: string): Promise<void>;
+}
+
+export const STATE_CHANNEL = "hexed:state";
+/** One channel per question, plus "act". */
+export const CALLS = [
+  "state",
+  "hero",
+  "history",
+  "past",
+  "backups",
+  "mods",
+  "insights",
+  "profile",
+  "plan",
+  "act",
+  "scenario",
+] as const;
+export type CallName = (typeof CALLS)[number];
+export const channelOf = (name: CallName): string => `hexed:${name}`;

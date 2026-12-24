@@ -1,0 +1,69 @@
+/** Lines of console.log that matter: the lobby of a match, the clock and the messages of the mod. */
+
+export type LogEvent =
+  | { type: "match-created"; matchId: string }
+  | { type: "match-destroyed"; matchId: string }
+  /** The clock started. The Hideout writes the same line, so it means nothing without a match. */
+  | { type: "clock-started" }
+  | { type: "mod-loaded"; version: string }
+  /** Heroes as the mod wrote them: IDs, or names in the client's language. */
+  | { type: "team"; me: string; enemies: string[]; laneEnemies: string[]; total: number }
+  | { type: "want-match" }
+  | { type: "import-done"; ok: boolean; reason: string };
+
+const TIME = /^(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d) /;
+/** Only channel tags may come before the message, so that chat text cannot imitate the mod. */
+const MOD = /^(?:\[\w+\] )*\[Hexed\] (.*)$/;
+
+/** The mod percent-encodes each name, because hero names have spaces. Throws on a broken escape. */
+const list = (text: string | undefined): string[] =>
+  text ? text.split(",").filter(Boolean).map(decodeURIComponent) : [];
+
+function parseMod(message: string): LogEvent | null {
+  const loaded = /^v(\S+) loaded$/.exec(message);
+  if (loaded) return { type: "mod-loaded", version: loaded[1] ?? "" };
+  if (message === "want match") return { type: "want-match" };
+  const done = /^done (?:(ok)|failed(?:: (.*))?)$/.exec(message);
+  if (done) return { type: "import-done", ok: done[1] === "ok", reason: done[2] ?? "" };
+  if (!message.startsWith("team ")) return null;
+  const fields = new Map(
+    message
+      .split(" ")
+      .slice(1)
+      .map((part) => part.split("=", 2) as [string, string]),
+  );
+  const total = Number(fields.get("n"));
+  const me = fields.get("me");
+  if (!me || !Number.isInteger(total)) return null;
+  try {
+    const [enemies, laneEnemies] = [list(fields.get("enemies")), list(fields.get("lane"))];
+    return { type: "team", me: decodeURIComponent(me), enemies, laneEnemies, total };
+  } catch {
+    return null;
+  }
+}
+
+/** Local time of a line in ms. The log has no year: a date in the future belongs to the year before. */
+export function lineTime(line: string, now: number): number | null {
+  const parts = TIME.exec(line.replace(/^\uFEFF/, ""))
+    ?.slice(1)
+    .map(Number);
+  if (!parts) return null;
+  const [month = 1, day = 1, hour, minute, second] = parts;
+  const at = (year: number): number => new Date(year, month - 1, day, hour, minute, second).getTime();
+  const year = new Date(now).getFullYear();
+  return at(year) > now + 86_400_000 ? at(year - 1) : at(year);
+}
+
+export function parseLogLine(line: string): LogEvent | null {
+  const text = line
+    .replace(/^\uFEFF/, "")
+    .replace(TIME, "")
+    .trimEnd();
+  const mod = MOD.exec(text)?.[1];
+  if (mod !== undefined) return parseMod(mod);
+  const lobby = /^Lobby \d+ for Match (\d+) (created|destroyed)$/.exec(text);
+  if (lobby) return { type: lobby[2] === "created" ? "match-created" : "match-destroyed", matchId: lobby[1] ?? "" };
+  if (text === "OnGameStateChanged: GameInProgress (7)") return { type: "clock-started" };
+  return null;
+}

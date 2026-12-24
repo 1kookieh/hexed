@@ -1,0 +1,99 @@
+/** "Set up everything": steps that can be repeated, each with its own result. */
+import { SETUP_STEPS, type SetupStep, type SetupStepId } from "../core/contract.ts";
+import type { Backups } from "../game/files.ts";
+import { closeSteam, enableCondebug, openSteam, type SettingsContext } from "../game/gameSettings.ts";
+import type { Installation, Processes } from "../game/steam.ts";
+import type { Orchestrator } from "./orchestrator.ts";
+import type { SettingsStore } from "./store.ts";
+
+export interface SetupDeps {
+  orchestrator: Orchestrator;
+  settings: SettingsStore;
+  processes: Processes;
+  backups: Backups;
+  locate(accountId: number | null): Promise<Installation>;
+  /** Returns what it did, in words. */
+  installMod(context: SettingsContext): Promise<string>;
+  setStartup(on: boolean): void;
+}
+
+/** Runs every step, or only one of them. The account always comes first: the others depend on it. */
+export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<void> {
+  const { orchestrator, settings, processes } = deps;
+  if (orchestrator.state.setup.running) throw new Error("The setup is already running.");
+  const runs = (id: SetupStepId): boolean => !only || id === only || id === "account";
+  const before = settings.value.setupSteps;
+  const steps = SETUP_STEPS.map((id): SetupStep => {
+    const old = before.find((step) => step.id === id);
+    return runs(id) || !old ? { id, state: "pending", text: "" } : old;
+  });
+  const show = (running: boolean): void =>
+    orchestrator.setSetup({ running, steps: steps.map((step) => ({ ...step })) });
+  const step = async (id: SetupStepId, work: () => Promise<string>): Promise<void> => {
+    const entry = steps.find((other) => other.id === id);
+    if (!entry || !runs(id)) return;
+    entry.state = "running";
+    show(true);
+    try {
+      entry.text = await work();
+      entry.state = "done";
+    } catch (error) {
+      entry.text = error instanceof Error ? error.message : String(error);
+      entry.state = "failed";
+    }
+    show(true);
+  };
+
+  try {
+    let context: SettingsContext | undefined;
+    await step("account", async () => {
+      const chosen = settings.value.accountId;
+      const installation = await deps.locate(chosen);
+      if (installation.accounts.length > 1 && !chosen) {
+        throw new Error("There is more than one Steam account here. Choose the one that plays Deadlock.");
+      }
+      await settings.update({ accountId: installation.accountId });
+      orchestrator.settingsChanged();
+      context = { installation, backups: deps.backups, processes };
+      return `Deadlock found, playing as ${installation.names[installation.accountId] ?? "this account"}.`;
+    });
+    if (!context) return;
+    const found = context;
+    const gameClosed = async (): Promise<void> => {
+      if (await processes.isRunning("deadlock.exe")) throw new Error("Close Deadlock, then try this step again.");
+    };
+    // One turn for everything that changes Steam or game files: no other write gets in between.
+    await orchestrator.exclusive(async () => {
+      await step("log", async () => {
+        await gameClosed(); // Closing Steam would also close the game.
+        const steamWasOpen = await processes.isRunning("steam.exe");
+        try {
+          if (!(await closeSteam(found))) throw new Error("Steam did not close. Close it yourself, then try again.");
+          const changed = await enableCondebug(found);
+          return changed ? "The game log is on. Steam was restarted." : "The game log was already on.";
+        } finally {
+          if (steamWasOpen) openSteam(found);
+        }
+      });
+      await step("mod", async () => {
+        await gameClosed();
+        const text = await deps.installMod(found);
+        await settings.update({ modWanted: true });
+        return text;
+      });
+    });
+    // The bases need neither the log nor the mod, so they go in even if a step above failed.
+    await step("builds", async () => {
+      await orchestrator.enableInstall();
+      return "The builds go into My Builds on their own from now on.";
+    });
+    await step("startup", async () => {
+      deps.setStartup(true);
+      await settings.update({ startWithWindows: true });
+      return "Hexed starts with Windows, in the tray.";
+    });
+  } finally {
+    await settings.update({ setupSteps: steps });
+    show(false);
+  }
+}

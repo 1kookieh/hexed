@@ -1,0 +1,239 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: 28%;
+  color: var(--dim);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bar .me {
+  flex: none;
+  border-radius: 50%;
+  -webkit-app-region: no-drag;
+}
+.me .avatar {
+  border-radius: 50%;
+}
+.me:hover .avatar,
+.me[aria-current] .avatar {
+  outline: 2px solid var(--hero);
+  outline-offset: 2px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px 40px;
+  align-items: center;
+  padding: 20px 26px;
+  background: color-mix(in srgb, var(--panel), transparent 8%);
+  border-radius: var(--r-l);
+}
+.summary > a {
+  text-decoration: none;
+}
+.summary > a:hover strong {
+  color: var(--hero);
+}
+.person {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.person > div {
+  display: grid;
+  gap: 5px;
+}
+.person strong {
+  max-width: 260px;
+  overflow: hidden;
+  font: 800 31px/1.1 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--fast);
+}
+.person div > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--dim);
+}
+.person div > span img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* A win stands above the line and a loss hangs below it, so the run is clear without any color. */
+.form {
+  display: flex;
+  grid-area: 2 / 1 / auto / span 2;
+  height: 82px;
+}
+.form li {
+  flex: 0 1 64px;
+  height: 46px;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: var(--r-s);
+}
+.form li + li {
+  margin-left: 4px;
+}
+.form .won {
+  border-bottom: 4px solid var(--good);
+}
+.form .lost {
+  align-self: end;
+  border-top: 4px solid var(--bad);
+}
+.form img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.form .lost img {
+  filter: saturate(0.35) brightness(0.75);
+}
+
+.numbers {
+  display: flex;
+  gap: 30px;
+  margin: 0;
+}
+.numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+}
+.numbers dt {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.numbers dd {
+  margin: 0;
+  font: 800 34px/1 var(--display);
+}
+
+.result {
+  margin-right: 10px;
+}
+.result.won {
+  color: var(--good);
+}
+.result.lost {
+  color: var(--bad);
+}
+
+.mine {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.mine a {
+  position: relative;
+  display: block;
+  height: 208px;
+  overflow: hidden;
+  background: linear-gradient(color-mix(in oklch, var(--raw), #000 12%), color-mix(in oklch, var(--raw), #000 62%));
+  border-radius: var(--r-l);
+  text-decoration: none;
+}
+.mine a > :first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transition: scale 380ms var(--out);
+}
+.mine a:hover > :first-child {
+  scale: 1.07;
+}
+.mine a > :last-child {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 44px 14px 13px;
+  background: linear-gradient(transparent, #000d 55%);
+}
+.mine strong {
+  display: block;
+  font: 800 25px/1.1 var(--display);
+  text-transform: uppercase;
+}
+.mine span span {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.played {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.played li {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.4fr) 90px repeat(3, minmax(120px, 1fr));
+  gap: 18px;
+  align-items: center;
+  padding: 9px 20px 9px 10px;
+  background: var(--panel);
+  border-radius: var(--r);
+  font-variant-numeric: tabular-nums;
+}
+.played b {
+  color: var(--dim);
+}
+.played .won b {
+  color: var(--good);
+}
+.played .lost b {
+  color: var(--bad);
+}
+.played small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+.played a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-decoration: none;
+}
+.played a img {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  background: var(--raised);
+  border-radius: var(--r-s);
+}
+.played strong,
+.played time {
+  display: block;
+}
+.played a:hover strong {
+  color: var(--hero);
+}
+.played time {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .mine {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .played li {
+    grid-template-columns: minmax(170px, 1.3fr) 74px repeat(3, minmax(96px, 1fr));
+    gap: 14px;
+  }
+}

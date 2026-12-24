@@ -1,0 +1,230 @@
+/** Turns the state of the orchestrator into what the screens show. Pure. */
+import type { AppState, HeroRow, HistoryRow, MatchView, Notice, SetupStep, UpdateView } from "../core/contract.ts";
+import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
+import { isActive } from "../core/matchState.ts";
+import { rankText } from "../core/present.ts";
+import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
+import { type BuildView, buildView, heroView, scopeText } from "../core/view.ts";
+import type { CoreState } from "./orchestrator.ts";
+import type { MatchRecord, Settings } from "./store.ts";
+
+const noAssets: Assets = { heroes: [], items: [], abilities: [], ranks: [] };
+
+/** The view of a build is large, and the state goes out several times per second while something runs. */
+const views = new WeakMap<BaseBuild | MatchBuild, { assets: Assets; view: BuildView }>();
+export function viewOf(build: BaseBuild | MatchBuild, assets: Assets): BuildView {
+  const known = views.get(build);
+  if (known?.assets === assets) return known.view;
+  const view = buildView(build, assets);
+  views.set(build, { assets, view });
+  return view;
+}
+
+function matchView(core: CoreState, assets: Assets): MatchView | null {
+  const { match } = core;
+  if (!isActive(match) || !match.matchId) return null;
+  return {
+    matchId: match.matchId,
+    status: match.status,
+    delivery: match.delivery,
+    hero: match.roster && heroView(assets, match.roster.heroId),
+    enemies: (match.roster?.enemies ?? []).map((id) => heroView(assets, id)),
+    laneEnemies: match.roster?.laneEnemies ?? [],
+    partial: match.partial,
+    build: match.build && viewOf(match.build, assets),
+  };
+}
+
+/** One sentence about now, for the header and the tray. */
+export function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): string {
+  if (core.paused) return "Paused. Hexed does nothing until you resume.";
+  if (!view) return core.gameRunning ? "Deadlock is open. Waiting for a match." : "Waiting for Deadlock.";
+  const { error } = core.match;
+  switch (view.status) {
+    case "found":
+      return "Match found. Reading the heroes.";
+    case "roster":
+    case "calculating":
+      if (error) return `The calculation failed and runs again soon: ${error}`;
+      return view.status === "roster" ? "Reading the enemy team." : "Calculating the build for this match.";
+    case "imported":
+      return view.build?.alt
+        ? "Both builds for this match are in the game."
+        : "The build for this match is in the game.";
+    default:
+  }
+  if (view.delivery === "copied")
+    return `Build copied. In the shop, edit "${view.build?.title ?? "Match"}", paste and save.`;
+  if (view.delivery === "failed") {
+    const what = core.match.isHalfway ? "the second build" : "the build";
+    return `The game did not take ${what}. Use Copy to game and paste it in My Builds.`;
+  }
+  if (core.match.isHalfway)
+    return `${view.build?.title ?? "The first build"} is in the game. The other style follows while the shop is open.`;
+  return hasMod ? "Build ready. It goes in when you open the shop." : "Build ready. Copy it, and paste it in the shop.";
+}
+
+function notices(core: CoreState, settings: Settings): Notice[] {
+  const list: Notice[] = [];
+  if (core.locateError)
+    list.push({
+      ...{ id: "locate", tone: "danger", text: core.locateError },
+      action: { label: "Choose the game folder", action: { type: "game-folder", choose: true } },
+    });
+  if (core.install === "conflict") {
+    list.push({
+      id: "conflict",
+      tone: "danger",
+      text: "Steam Cloud removed the builds twice in a row, so Hexed stopped installing them.",
+      action: { label: "Install again", action: { type: "setup", step: "builds" } },
+    });
+  }
+  if (core.install === "missing-file") {
+    list.push({
+      id: "missing-file",
+      tone: "warning",
+      text: "Deadlock has not created its build file yet. Open the game, save any build, and close it.",
+    });
+  }
+  const waiting = core.bases?.todo.length ?? 0;
+  if (waiting > 0 && !core.updating) {
+    const heroes = waiting === 1 ? "1 hero is" : `${waiting} heroes are`;
+    list.push({
+      id: "data",
+      tone: "warning",
+      text: `${heroes} waiting for today's data. Hexed tries again on its own, and the last base stays in use.`,
+    });
+  }
+  if (settings.modWanted && core.gameRunning && core.modVersion === null && isActive(core.match)) {
+    list.push({
+      id: "mod-silent",
+      tone: "warning",
+      text: "The mod did not answer in this match. The heroes come from the API, and the build has to be pasted by hand.",
+    });
+  }
+  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...core.notices];
+}
+
+function setupSteps(core: CoreState, settings: Settings): SetupStep[] {
+  return SETUP_STEPS.map((id): SetupStep => {
+    const step = core.setup.steps.find((entry) => entry.id === id) ?? { id, state: "pending", text: "" };
+    if (id !== "builds" || step.state !== "done" || !settings.autoInstall) return step;
+    if (core.install === "installed") return { ...step, text: "The builds are in My Builds." };
+    if (core.install === "waiting-game") {
+      return { ...step, state: "waiting", text: "The builds go in when Deadlock closes." };
+    }
+    if (core.install === "pending") {
+      const { updating } = core;
+      const text = updating ? `Calculating: ${updating.done} of ${updating.total} heroes.` : "Preparing the builds.";
+      return { ...step, state: "waiting", text };
+    }
+    return step;
+  });
+}
+
+const BASE: Record<CoreState["install"], HeroRow["base"]> = {
+  installed: "installed",
+  "waiting-game": "waiting",
+  pending: "preparing",
+  off: "off",
+  conflict: "off",
+  "missing-file": "off",
+};
+
+function heroRows(core: CoreState, assets: Assets, { settings: { styles }, history }: ScreenContext): HeroRow[] {
+  const results = new Map(core.bases?.results.map((entry) => [entry.heroId, entry]));
+  return assets.heroes
+    .map((hero): HeroRow => {
+      const entry = results.get(hero.id);
+      const build = entry && "build" in entry ? entry.build : null;
+      const list = entry && "build" in entry ? [entry.build, ...(entry.alt ? [entry.alt] : [])] : [];
+      const chosen = list.find(({ style }) => style.key === styles[hero.id]) ?? build;
+      const own = core.meta?.heroes.get(hero.id);
+      return {
+        ...heroView(assets, hero.id),
+        art: hero.art,
+        numbers: own ? { winRate: own.wins / own.matches, matches: own.matches, pick: own.pick } : null,
+        base: build ? BASE[core.install] : "none",
+        styles: list.map((base) => ({
+          key: base.style.key,
+          name: base.style.name,
+          winRate: base.sample.wins / Math.max(1, base.sample.matches),
+          matches: base.sample.matches,
+          at: base.sample.until * 1000,
+          chosen: base === chosen,
+        })),
+        reason: entry && "reason" in entry ? entry.reason : null,
+        lastMatchAt: history.find((record) => record.build.heroId === hero.id)?.startedAt ?? null,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+export interface ScreenContext {
+  settings: Settings;
+  history: readonly MatchRecord[];
+  dataDir: string;
+  update: UpdateView;
+}
+
+/** Every rank that the builds can start from. The first one, without a name for its players, stands for all. */
+export const rankRows = (assets: Assets): AppState["ranks"] =>
+  assets.ranks.map(({ tier, image }) => {
+    const badge = tier === 0 ? 0 : tier * 10 + 1;
+    return { badge, name: rankText(assets, badge), image: image ?? null };
+  });
+
+export function screenState(core: CoreState, context: ScreenContext): AppState {
+  const { settings } = context;
+  const assets = core.assets ?? noAssets;
+  const match = matchView(core, assets);
+  const numbers = core.meta?.heroes.values().next().value;
+  return {
+    update: context.update,
+    loaded: core.assets !== null,
+    setup: {
+      done: settings.setupClosed,
+      running: core.setup.running,
+      steps: setupSteps(core, settings),
+      accounts: (core.installation?.accounts ?? []).map((id) => ({
+        id,
+        name: core.installation?.names[id] ?? String(id),
+      })),
+    },
+    status: statusText(core, match, core.modVersion !== null),
+    match,
+    paused: core.paused,
+    gameOpen: core.gameRunning,
+    mod: core.gameRunning && core.modVersion !== null ? "active" : settings.modWanted ? "installed" : "missing",
+    data: {
+      at: core.bases?.updatedAt ?? null,
+      offline: (core.bases?.todo.length ?? 0) > 0,
+      key: `${core.bases?.updatedAt} ${core.metaKey}`,
+      scope: numbers ? scopeText(assets, numbers) : null,
+    },
+    updating: core.updating,
+    heroes: heroRows(core, assets, context),
+    notices: notices(core, settings),
+    settings: chosenSchema.parse(settings),
+    ranks: rankRows(assets),
+    hasApiKey: settings.apiKey !== null,
+    folders: {
+      game: core.installation?.citadel ?? settings.gameDir,
+      chosen: settings.gameDir !== null,
+      data: context.dataDir,
+    },
+  };
+}
+
+export function historyRows(records: readonly MatchRecord[], assets: Assets | null): HistoryRow[] {
+  const list = assets ?? noAssets;
+  return records.map(({ matchId, startedAt, delivery, build }) => ({
+    matchId,
+    at: startedAt,
+    hero: heroView(list, build.heroId),
+    enemies: build.enemies.map((id) => heroView(list, id)),
+    swaps: build.swaps.length,
+    delivery,
+    partial: build.partial,
+  }));
+}

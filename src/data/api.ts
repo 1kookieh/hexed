@@ -1,0 +1,766 @@
+import { z } from "zod";
+import {
+  API_MIN_PURCHASES,
+  DAY_S,
+  MAJOR_PATCH_CHANGES,
+  MAX_COPIED_NOTE_BYTES,
+  MAX_DESCRIPTION_BYTES,
+  MAX_NAME_CHARS,
+  MAX_PERIOD_DAYS,
+  MIN_BUILD_MATCHES,
+  MAX_MAINS,
+  MIN_MAIN_MATCHES,
+  MIN_MAINS_BUILD_MATCHES,
+  MIN_MAINS_BUILD_PLAYERS,
+  MIN_STYLE_PLAYERS,
+  POPULAR_BUILDS,
+} from "../core/config.ts";
+import type { HeroBuild } from "../core/heroBuild.ts";
+import { cut } from "../core/present.ts";
+import type { PlayedMatch } from "../core/profile.ts";
+import type {
+  AbilityNode,
+  Assets,
+  Author,
+  Hero,
+  HeroNumbers,
+  Item,
+  ItemPower,
+  ItemStat,
+  PublishedBuild,
+  Sample,
+  Scope,
+  WinCount,
+} from "../core/types.ts";
+import type { Client, Fetched, Params } from "./client.ts";
+
+const HOUR_MS = 3_600_000;
+/**
+ * Longer than a day: the daily run renews the statistics, and everything else that day reads them from the disk.
+ * Only a computer that was off for days asks again before its next run.
+ */
+const STATS_TTL = 30 * HOUR_MS;
+/** The daily run accepts what it already has from this long ago: a run that the limit stopped goes on for free. */
+export const DAILY_TTL = 6 * HOUR_MS;
+const ASSETS_TTL = 24 * HOUR_MS;
+/** The API refreshes a player at most every five minutes. */
+const PLAYER_TTL = HOUR_MS / 6;
+/** Expensive answers that a day more or less does not change: a month of souls, or of purchases of the mains. */
+const SLOW_TTL = 72 * HOUR_MS;
+
+const id = z.number().int().nonnegative();
+const count = z.number().int().nonnegative();
+const text = z.string().nullish();
+const flag = z.boolean().nullish();
+
+const heroSchema = z.array(
+  z.object({
+    id,
+    class_name: z.string(),
+    name: z.string(),
+    player_selectable: flag,
+    disabled: flag,
+    images: z
+      .object({
+        icon_image_small_webp: text,
+        icon_image_small: text,
+        icon_hero_card_webp: text,
+        top_bar_vertical_image_webp: text,
+        background_image_webp: text,
+        name_image: text,
+      })
+      .nullish(),
+    colors: z.object({ style_hex: text }).nullish(),
+    items: z.record(z.string(), z.string().nullable()).nullish(),
+  }),
+);
+
+const itemSchema = z.array(
+  z.object({
+    id,
+    class_name: z.string(),
+    name: z.string(),
+    type: z.string(),
+    image: text,
+    image_webp: text,
+    shop_image: text,
+    shop_image_webp: text,
+    item_slot_type: text,
+    item_tier: z.number().nullish(),
+    cost: z.number().nullish(),
+    is_active_item: flag,
+    properties: z
+      .record(z.string(), z.object({ value: z.union([z.string(), z.number()]).nullish() }).nullish())
+      .nullish(),
+    shopable: flag,
+    disabled: flag,
+    imbue: text,
+    component_items: z.array(z.string()).nullish(),
+  }),
+);
+const rankSchema = z.array(
+  z.object({ tier: z.number().int(), name: z.string(), images: z.object({ large_webp: z.string() }).optional() }),
+);
+type RawHero = z.infer<typeof heroSchema>[number];
+type RawItem = z.infer<typeof itemSchema>[number];
+
+const patchSchema = z.array(z.object({ title: z.string(), pub_date: z.string(), content: text }));
+const bigDaySchema = z.array(z.string());
+const buildStatSchema = z.array(
+  z.object({ hero_id: id, hero_build_id: id, wins: count, matches: count, players: count }),
+);
+const itemStatSchema = z.array(
+  z.object({ item_id: id, bucket: id, wins: count, matches: count, avg_buy_time_s: z.number(), sold: count.nullish() }),
+);
+const curveSchema = z.array(z.object({ game_time: z.number(), net_worth_avg: z.number() }));
+const gameSchema = z.array(z.object({ avg_duration_s: z.number().positive() })).min(1);
+const playerSchema = z.array(z.object({ account_id: id, matches: count }));
+const powerSchema = z.array(
+  z.object({
+    item_id: id,
+    bucket: id,
+    wpa: z.number(),
+    wpa_low: z.number(),
+    wpa_high: z.number(),
+    purchases: count,
+  }),
+);
+const heroStatSchema = z.array(
+  z.object({
+    hero_id: id,
+    wins: count,
+    matches: count,
+    total_kills: count.nullish(),
+    total_deaths: count.nullish(),
+    total_assists: count.nullish(),
+    total_net_worth: count.nullish(),
+    total_player_damage: count.nullish(),
+    total_boss_damage: count.nullish(),
+    total_last_hits: count.nullish(),
+  }),
+);
+const counterSchema = z.array(z.object({ hero_id: id, enemy_hero_id: id, wins: count, matches_played: count }));
+const treeSchema = z.array(z.object({ abilities: z.array(id), wins: count, matches: count }));
+
+const buildMod = z.object({ ability_id: id, imbue_target_ability_id: id.nullish() });
+const buildCategory = z.object({ name: text, optional: flag, mods: z.array(buildMod).nullish() });
+const abilityChange = z.object({ ability_id: id, delta: z.number().nullish() });
+const buildSchema = z.array(
+  z.object({
+    hero_build: z.object({
+      hero_id: id,
+      hero_build_id: id,
+      author_account_id: id.nullish(),
+      name: z.string(),
+      details: z.object({
+        mod_categories: z.array(buildCategory).nullish(),
+        ability_order: z.object({ currency_changes: z.array(abilityChange).nullish() }).nullish(),
+      }),
+    }),
+    num_weekly_favorites: count.nullish(),
+  }),
+);
+
+const maybe = <T extends z.ZodType>(type: T) => type.nullish().transform((value) => value ?? undefined);
+/** The same answer with all that the author wrote, to copy the build as it is. */
+export const wholeBuildSchema = z.array(
+  z.object({
+    hero_build: z.object({
+      hero_id: id,
+      hero_build_id: id,
+      author_account_id: maybe(id),
+      name: z.string(),
+      description: maybe(z.string()),
+      language: maybe(count),
+      version: maybe(count),
+      tags: maybe(z.array(id)),
+      details: z.object({
+        mod_categories: maybe(
+          z.array(
+            z.object({
+              name: text,
+              description: maybe(z.string()),
+              width: maybe(z.number()),
+              height: maybe(z.number()),
+              optional: maybe(z.boolean()),
+              mods: maybe(
+                z.array(
+                  z.object({
+                    ability_id: id,
+                    annotation: maybe(z.string()),
+                    required_flex_slots: maybe(count),
+                    sell_priority: maybe(count),
+                    imbue_target_ability_id: maybe(id),
+                  }),
+                ),
+              ),
+            }),
+          ),
+        ),
+        ability_order: maybe(
+          z.object({
+            currency_changes: maybe(
+              z.array(
+                z.object({
+                  ability_id: id,
+                  currency_type: z.number().int(),
+                  delta: z.number().int(),
+                  annotation: maybe(z.string()),
+                }),
+              ),
+            ),
+          }),
+        ),
+      }),
+    }),
+  }),
+);
+/** Only what the page shows: the answer also has the real name, the country and the friends. */
+const profileSchema = z.array(
+  z.object({ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish() }),
+);
+/** Only the normal mode, unranked and ranked: no bots, private lobbies or Street Brawl. */
+const NORMAL_MODE = 1;
+const [UNRANKED, RANKED] = [1, 4];
+const playedSchema = z.array(
+  z.object({
+    ...{ match_id: id, hero_id: id, start_time: count, match_duration_s: count, player_team: id, match_result: id },
+    ...{ player_kills: count, player_deaths: count, player_assists: count, net_worth: count },
+    ...{ game_mode: id, match_mode: id, player_match_outcome: id.nullish(), ranked_delta: z.number().nullish() },
+  }),
+);
+const badgeSchema = z.object({ badge: count });
+type RawPlayed = z.infer<typeof playedSchema>[number];
+/** 0 is a match from before the API knew the outcome. From 3 on, the match did not count for the player. */
+function wonOf({ player_match_outcome: outcome, match_result: winner, player_team: team }: RawPlayed): boolean | null {
+  if (!outcome) return winner === team;
+  return outcome > 2 ? null : outcome === 1;
+}
+
+const AVATAR = /^https:\/\/avatars\.(?:[a-z]+\.)*steamstatic\.com\/[\w./-]+$/;
+
+/** Rank and period of a query, with the label that goes into the cache key. */
+export interface Period extends Scope {
+  variant: string;
+}
+
+export interface BuildCandidate extends Sample {
+  heroId: number;
+  buildId: number;
+  players: number;
+}
+
+/**
+ * Items that souls can buy in the normal mode. The API also marks seasonal items (given by the
+ * Broker) and Street Brawl legendaries as shopable: only the image path tells them apart.
+ */
+function isPurchasable(raw: RawItem): boolean {
+  const image = raw.shop_image_webp ?? raw.shop_image ?? "";
+  return raw.type === "upgrade" && raw.shopable === true && !raw.disabled && !/\/items\/(seasonal|brawl)\//.test(image);
+}
+
+/** True when the item raises melee damage in any way. "Melee resist" is a defense. */
+const isMelee = (raw: RawItem): boolean =>
+  Object.entries(raw.properties ?? {}).some(
+    ([name, property]) =>
+      /melee/i.test(name) && !/resist|armor/i.test(name) && Number.parseFloat(String(property?.value ?? 0)) > 0,
+  );
+
+export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks"]): Assets {
+  const byClass = new Map(raw.map((entry) => [entry.class_name, entry]));
+  const items: Item[] = [];
+  for (const entry of raw) {
+    const slot = entry.item_slot_type;
+    if (!isPurchasable(entry) || (slot !== "weapon" && slot !== "vitality" && slot !== "spirit")) continue;
+    items.push({
+      id: entry.id,
+      className: entry.class_name,
+      name: entry.name,
+      tier: entry.item_tier ?? 0,
+      cost: entry.cost ?? 0,
+      slot,
+      active: entry.is_active_item === true,
+      melee: isMelee(entry),
+      imbue: !entry.imbue ? false : entry.imbue.includes("non_ult") ? "non-ultimate" : "any",
+      components: (entry.component_items ?? []).flatMap((name) => byClass.get(name)?.id ?? []),
+      image: entry.shop_image_webp ?? entry.shop_image ?? null,
+    });
+  }
+  const playable = heroes
+    .filter((hero) => hero.player_selectable !== false && !hero.disabled)
+    .map((hero): Hero => ({
+      id: hero.id,
+      className: hero.class_name,
+      name: hero.name,
+      image: hero.images?.icon_image_small_webp ?? hero.images?.icon_image_small ?? null,
+      art: {
+        card: hero.images?.icon_hero_card_webp ?? null,
+        tall: hero.images?.top_bar_vertical_image_webp ?? null,
+        background: hero.images?.background_image_webp ?? null,
+        logo: hero.images?.name_image ?? null,
+        // It ends up in a style, so nothing but a color goes through.
+        color: /^#[0-9a-f]{6}$/i.exec(hero.colors?.style_hex ?? "")?.[0] ?? null,
+      },
+      abilities: [1, 2, 3, 4].flatMap((slot) => byClass.get(hero.items?.[`signature${slot}`] ?? "")?.id ?? []),
+    }));
+  const used = new Set(playable.flatMap((hero) => hero.abilities));
+  const abilities = raw
+    .filter((entry) => used.has(entry.id))
+    .map((entry) => ({
+      id: entry.id,
+      className: entry.class_name,
+      name: entry.name,
+      image: entry.image_webp ?? entry.image ?? null,
+    }));
+  return { ranks, heroes: playable, items, abilities };
+}
+
+/** How many lines of the patch notes describe a changed number. */
+export function countChanges(html: string): number {
+  return html
+    .replace(/<br\s*\/?>|<\/(p|li|div)>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .split("\n")
+    .filter((line) => /\bfrom\b.+\bto\b|\b(increased|reduced|decreased)\b/i.test(line)).length;
+}
+
+function toPublished({ hero_build: build }: z.infer<typeof buildSchema>[number]): PublishedBuild {
+  return {
+    heroId: build.hero_id,
+    buildId: build.hero_build_id,
+    ...(build.author_account_id ? { authorId: build.author_account_id } : {}),
+    name: build.name,
+    categories: (build.details.mod_categories ?? []).map((category) => ({
+      name: category.name ?? "",
+      optional: category.optional === true,
+      mods: (category.mods ?? []).map((mod) => ({
+        itemId: mod.ability_id,
+        ...(mod.imbue_target_ability_id ? { imbueAbilityId: mod.imbue_target_ability_id } : {}),
+      })),
+    })),
+    abilityOrder: (build.details.ability_order?.currency_changes ?? [])
+      .filter((change) => (change.delta ?? 0) < 0)
+      .map((change) => change.ability_id),
+  };
+}
+
+/** The build of another player, ready to paste. The game makes the new copy ours, so the IDs stay out. */
+export function toHeroBuild({ hero_build: build }: z.infer<typeof wholeBuildSchema>[number]): HeroBuild {
+  const { description, language, version, tags, details } = build;
+  return {
+    heroId: build.hero_id,
+    name: build.name.slice(0, MAX_NAME_CHARS),
+    ...(description ? { description: cut(description, MAX_DESCRIPTION_BYTES) } : {}),
+    language: language ?? 0,
+    version: version ?? 1,
+    originId: build.hero_build_id,
+    categories: (details.mod_categories ?? []).map((category) => ({
+      name: category.name ?? "",
+      ...(category.description ? { description: category.description } : {}),
+      ...(category.width === undefined ? {} : { width: category.width }),
+      ...(category.height === undefined ? {} : { height: category.height }),
+      optional: category.optional === true,
+      mods: (category.mods ?? []).map((mod) => ({
+        itemId: mod.ability_id,
+        ...(mod.annotation ? { note: cut(mod.annotation, MAX_COPIED_NOTE_BYTES) } : {}),
+        ...(mod.required_flex_slots === undefined ? {} : { requiredFlexSlots: mod.required_flex_slots }),
+        ...(mod.sell_priority === undefined ? {} : { sellPriority: mod.sell_priority }),
+        ...(mod.imbue_target_ability_id === undefined ? {} : { imbueAbilityId: mod.imbue_target_ability_id }),
+      })),
+    })),
+    abilitySteps: (details.ability_order?.currency_changes ?? []).map((change) => ({
+      abilityId: change.ability_id,
+      currency: change.currency_type,
+      delta: change.delta,
+      ...(change.annotation ? { note: change.annotation } : {}),
+    })),
+    ...(tags?.length ? { tags } : {}),
+  };
+}
+
+/** Rows with a hero in "bucket", split by hero and then by item. */
+function byHero<R extends { bucket: number; item_id: number }, T>(
+  rows: readonly R[],
+  convert: (row: R) => T,
+): Map<number, Map<number, T>> {
+  const heroes = new Map<number, Map<number, T>>();
+  for (const row of rows) {
+    const hero = heroes.get(row.bucket) ?? new Map<number, T>();
+    heroes.set(row.bucket, hero.set(row.item_id, convert(row)));
+  }
+  return heroes;
+}
+
+/** From the requested period to the wider ones: 30 days, then lower ranks, in this order. */
+export function periods(
+  minBadge: number,
+  patchStart: number | null,
+  nowS: number,
+  fallback: readonly number[],
+): Period[] {
+  const monthAgo = Math.floor(nowS / DAY_S - MAX_PERIOD_DAYS) * DAY_S;
+  const month = (badge: number): Period => ({ minBadge: badge, since: monthAgo, until: nowS, variant: "30d" });
+  const list = [month(minBadge), ...fallback.filter((badge) => badge < minBadge).map(month)];
+  if (patchStart !== null && patchStart > monthAgo && patchStart < nowS) {
+    list.unshift({ minBadge, since: patchStart, until: nowS, variant: `patch-${patchStart}` });
+  }
+  return list;
+}
+
+/** Period of an answer: a cached one can start on an earlier day, and it ends when the response arrived. */
+function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
+  return {
+    minBadge: period.minBadge,
+    since: Number(fetched.sent.min_unix_timestamp ?? period.since),
+    until: Math.floor(fetched.at / 1000),
+  };
+}
+
+/** Players that a query is limited to. The label goes into the cache key: the list itself changes every day. */
+interface Group {
+  label: string;
+  players: readonly number[];
+}
+
+export type Api = ReturnType<typeof createApi>;
+
+export function createApi(client: Client) {
+  function stats<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    period: Period,
+    extra: Params,
+    options: { fresh?: boolean; group?: Group; ttlMs?: number } = {},
+  ) {
+    const { fresh = false, group, ttlMs = fresh ? DAILY_TTL : STATS_TTL } = options;
+    const params = {
+      game_mode: "normal",
+      min_average_badge: period.minBadge,
+      min_unix_timestamp: period.since,
+      ...extra,
+    };
+    return client.get({
+      path,
+      params,
+      schema,
+      ttlMs,
+      variant: group ? `${period.variant}|${group.label}` : period.variant,
+      ...(group ? { unkeyed: { account_ids: group.players.join() } } : {}),
+      fresh,
+    });
+  }
+  const toStat = (row: z.infer<typeof itemStatSchema>[number]): ItemStat => ({
+    itemId: row.item_id,
+    wins: row.wins,
+    matches: row.matches,
+    buyTime: row.avg_buy_time_s,
+    ...(row.sold == null ? {} : { sold: row.sold }),
+  });
+
+  return {
+    client,
+
+    async assets(fresh = false): Promise<{ assets: Assets; at: number; stale: boolean }> {
+      const language = "english";
+      const [heroes, items, ranks] = await Promise.all([
+        client.get({
+          path: "/v1/assets/heroes",
+          params: { only_active: true, language },
+          schema: heroSchema,
+          ttlMs: ASSETS_TTL,
+          fresh,
+        }),
+        client.get({ path: "/v1/assets/items", params: { language }, schema: itemSchema, ttlMs: ASSETS_TTL, fresh }),
+        client.get({ path: "/v1/assets/ranks", params: { language }, schema: rankSchema, ttlMs: ASSETS_TTL, fresh }),
+      ]);
+      return {
+        assets: toAssets(
+          heroes.data,
+          items.data,
+          ranks.data.map(({ tier, name, images }) => ({ tier, name, ...(images ? { image: images.large_webp } : {}) })),
+        ),
+        at: Math.min(heroes.at, items.at, ranks.at),
+        stale: heroes.stale || items.stale || ranks.stale,
+      };
+    },
+
+    /** Start of the last balance patch in seconds, or null when none is recognized. */
+    async patchStart(fresh = false): Promise<number | null> {
+      // Between two runs the period stays the same: another one would ask for all the statistics again.
+      const ttlMs = fresh ? HOUR_MS : STATS_TTL;
+      const [feed, big] = await Promise.all([
+        client.get({ path: "/v2/patches", schema: patchSchema, ttlMs, fresh }),
+        client.get({ path: "/v1/patches/big-days", schema: bigDaySchema, ttlMs, fresh }),
+      ]);
+      const notes = feed.data.filter(
+        (patch) => !/street brawl/i.test(patch.title) && countChanges(patch.content ?? "") >= MAJOR_PATCH_CHANGES,
+      );
+      const times = [...notes.map((patch) => patch.pub_date), ...big.data]
+        .map((date) => Date.parse(date) / 1000)
+        .filter(Number.isFinite);
+      return times.length > 0 ? Math.floor(Math.max(...times)) : null;
+    },
+
+    /** Published builds of all heroes, in one call. */
+    async buildStats(period: Period, fresh = false): Promise<BuildCandidate[]> {
+      const extra = { min_matches: MIN_BUILD_MATCHES };
+      const result = await stats("/v1/analytics/hero-build-stats", buildStatSchema, period, extra, { fresh });
+      const scope = sentScope(result, period);
+      return result.data
+        .filter((row) => row.players >= MIN_STYLE_PLAYERS)
+        .map((row) => ({
+          heroId: row.hero_id,
+          buildId: row.hero_build_id,
+          wins: row.wins,
+          matches: row.matches,
+          players: row.players,
+          ...scope,
+        }));
+    },
+
+    async heroStats(period: Period, fresh = false): Promise<Map<number, HeroNumbers>> {
+      const result = await stats("/v1/analytics/hero-stats", heroStatSchema, period, {}, { fresh });
+      const scope = sentScope(result, period);
+      const rows = result.data.filter(({ matches }) => matches > 0);
+      // Each match has 12 heroes, all different.
+      const total = rows.reduce((sum, { matches }) => sum + matches, 0) / 12;
+      return new Map(
+        rows.map((row) => {
+          const { wins, matches } = row;
+          const per = (sum: number | null | undefined): number => (sum ?? 0) / matches;
+          const perMatch = {
+            kills: per(row.total_kills),
+            deaths: per(row.total_deaths),
+            assists: per(row.total_assists),
+            souls: per(row.total_net_worth),
+            damage: per(row.total_player_damage),
+            objectives: per(row.total_boss_damage),
+            lastHits: per(row.total_last_hits),
+          };
+          return [row.hero_id, { wins, matches, ...scope, pick: matches / total, perMatch }];
+        }),
+      );
+    },
+
+    /** Items of all heroes, in one call: hero -> item -> result. */
+    async itemStats(period: Period, fresh = false): Promise<Map<number, Map<number, ItemStat>>> {
+      const extra = { bucket: "hero", min_matches: API_MIN_PURCHASES, same_lane_filter: false };
+      const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { fresh });
+      return byHero(data, toStat);
+    },
+
+    /**
+     * Items of one hero against each enemy, in any lane: enemy -> item -> result. Asking for one enemy at a time
+     * gives the same numbers, but reads a hundred times more.
+     */
+    async itemStatsByEnemy(period: Period, heroId: number, fresh = false): Promise<Map<number, Map<number, ItemStat>>> {
+      const extra = { hero_id: heroId, bucket: "enemy_hero", min_matches: API_MIN_PURCHASES, same_lane_filter: false };
+      const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { fresh });
+      return byHero(data, toStat);
+    },
+
+    /** Average length of a match, in seconds. */
+    async matchLength(period: Period): Promise<number | undefined> {
+      const { data } = await stats("/v1/analytics/game-stats", gameSchema, period, {});
+      return data[0]?.avg_duration_s;
+    },
+
+    /** Average souls of the hero's players along the match. Limited to the mains, this query times out. */
+    async income(period: Period, heroId: number): Promise<{ time: number; souls: number }[]> {
+      const extra = { hero_ids: heroId, resolution: 0 };
+      const { data } = await stats("/v1/analytics/player-performance-curve", curveSchema, period, extra, {
+        ttlMs: SLOW_TTL,
+      });
+      return data.map((row) => ({ time: row.game_time, souls: row.net_worth_avg })).sort((a, b) => a.time - b.time);
+    },
+
+    /** Public account IDs of the players who main the hero at that rank, most matches first. */
+    async mains(period: Period, heroId: number, fresh = false): Promise<number[]> {
+      const extra = {
+        hero_id: heroId,
+        sort_by: "matches",
+        sort_direction: "desc",
+        min_matches: MIN_MAIN_MATCHES,
+        limit: MAX_MAINS,
+      };
+      const { data } = await stats("/v1/analytics/scoreboards/players", playerSchema, period, extra, { fresh });
+      return data.map((row) => row.account_id);
+    },
+
+    /** How many matches the given players have with the hero. */
+    async matchesOf(period: Period, heroId: number, players: readonly number[], fresh = false): Promise<number> {
+      const extra = { hero_id: heroId, sort_by: "matches", min_matches: 1, limit: players.length };
+      const group: Group = { label: `mains-${heroId}`, players };
+      const { data } = await stats("/v1/analytics/scoreboards/players", playerSchema, period, extra, { group, fresh });
+      return data.reduce((sum, row) => sum + row.matches, 0);
+    },
+
+    /** The hero's matches of the given players: total, and builds they used. */
+    async resultsOf(period: Period, heroId: number, players: readonly number[], fresh = false) {
+      const group: Group = { label: `mains-${heroId}`, players };
+      const [matches, builds] = await Promise.all([
+        this.matchesOf(period, heroId, players, fresh),
+        stats(
+          "/v1/analytics/hero-build-stats",
+          buildStatSchema,
+          period,
+          { hero_ids: heroId, min_matches: MIN_MAINS_BUILD_MATCHES },
+          { group, fresh },
+        ),
+      ]);
+      const scope = sentScope(builds, period);
+      return {
+        matches,
+        candidates: builds.data
+          .filter((row) => row.players >= MIN_MAINS_BUILD_PLAYERS)
+          .map((row): BuildCandidate => ({
+            heroId,
+            buildId: row.hero_build_id,
+            wins: row.wins,
+            matches: row.matches,
+            players: row.players,
+            ...scope,
+          })),
+      };
+    },
+
+    /** Items of everybody who follows one published build of the hero. */
+    async itemStatsWith(
+      period: Period,
+      heroId: number,
+      buildId: number,
+      fresh = false,
+    ): Promise<Map<number, ItemStat>> {
+      const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: 5 };
+      const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { fresh });
+      return new Map(data.map((row) => [row.item_id, toStat(row)]));
+    },
+
+    /**
+     * Items of the given players with the hero, in all matches or only with one published build. Their share comes
+     * from "resultsOf", so both keep for the same time: old purchases over new matches look like abandoned items.
+     */
+    async itemStatsOf(
+      period: Period,
+      heroId: number,
+      players: readonly number[],
+      { buildId, fresh = false }: { buildId?: number; fresh?: boolean } = {},
+    ): Promise<Map<number, ItemStat>> {
+      const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: 10 };
+      const group: Group = { label: `mains-${heroId}`, players };
+      const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { group, fresh });
+      return new Map(data.map((row) => [row.item_id, toStat(row)]));
+    },
+
+    /** Effect of each item on the chance to win, for all heroes in one call. Percentage points become fractions. */
+    async itemPower(period: Period, fresh = false): Promise<Map<number, Map<number, ItemPower>>> {
+      const { data } = await stats("/v1/analytics/item-wpa-stats", powerSchema, period, { bucket: "hero" }, { fresh });
+      return byHero(data, (row) => ({
+        value: row.wpa / 100,
+        low: row.wpa_low / 100,
+        high: row.wpa_high / 100,
+        purchases: row.purchases,
+      }));
+    },
+
+    /** Matchups: hero -> enemy -> result. The API defaults to the same lane only; this asks for any lane. */
+    async counters(period: Period, fresh = false): Promise<Map<number, Map<number, WinCount>>> {
+      const extra = { min_matches: API_MIN_PURCHASES, same_lane_filter: false };
+      const { data } = await stats("/v1/analytics/hero-counter-stats", counterSchema, period, extra, { fresh });
+      const heroes = new Map<number, Map<number, WinCount>>();
+      for (const row of data) {
+        const enemies = heroes.get(row.hero_id) ?? new Map<number, WinCount>();
+        enemies.set(row.enemy_hero_id, { wins: row.wins, matches: row.matches_played });
+        heroes.set(row.hero_id, enemies);
+      }
+      return heroes;
+    },
+
+    async abilityTree(period: Period, heroId: number): Promise<AbilityNode[]> {
+      const extra = { hero_id: heroId, min_matches: API_MIN_PURCHASES };
+      return (await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra)).data;
+    },
+
+    async publishedBuild(buildId: number): Promise<PublishedBuild | null> {
+      const { data } = await client.get({
+        path: "/v1/builds",
+        params: { build_id: buildId, only_latest: true },
+        schema: buildSchema,
+        ttlMs: STATS_TTL,
+      });
+      return data[0] ? toPublished(data[0]) : null;
+    },
+
+    /** A published build with everything that its author wrote. */
+    async wholeBuild(buildId: number): Promise<HeroBuild | null> {
+      const { data } = await client.get({
+        path: "/v1/builds",
+        params: { build_id: buildId, only_latest: true },
+        schema: wholeBuildSchema,
+        ttlMs: HOUR_MS,
+        fresh: true, // The player copies what the author has now.
+        variant: "whole",
+      });
+      return data[0] ? toHeroBuild(data[0]) : null;
+    },
+
+    /** Every match of a player in the normal mode, in no order. */
+    async played(accountId: number): Promise<PlayedMatch[]> {
+      const { data } = await client.get({
+        path: `/v1/players/${accountId}/match-history`,
+        params: {},
+        schema: playedSchema,
+        ttlMs: PLAYER_TTL,
+        fresh: true, // The match that just ended is what the player looks for.
+      });
+      return data
+        .filter((row) => row.game_mode === NORMAL_MODE && [UNRANKED, RANKED].includes(row.match_mode))
+        .map((row) => ({
+          ...{ matchId: row.match_id, heroId: row.hero_id, at: row.start_time, duration: row.match_duration_s },
+          ...{ kills: row.player_kills, deaths: row.player_deaths, assists: row.player_assists, souls: row.net_worth },
+          ...{ won: wonOf(row), ranked: row.match_mode === RANKED, change: row.ranked_delta ?? null },
+        }));
+    },
+
+    /** Rank of a player as tier and division, such as 85. */
+    async badge(accountId: number): Promise<number> {
+      const path = `/v1/players/${accountId}/rank`;
+      return (await client.get({ path, params: {}, schema: badgeSchema, ttlMs: PLAYER_TTL, fresh: true })).data.badge;
+    },
+
+    /** Name and picture of players, by account. */
+    async profiles(accountIds: readonly number[]): Promise<Map<number, Author>> {
+      const ids = [...new Set(accountIds)].sort((a, b) => a - b);
+      if (ids.length === 0) return new Map();
+      const { data } = await client.get({
+        path: "/v1/players/steam",
+        params: { account_ids: ids.join() },
+        schema: profileSchema,
+        ttlMs: SLOW_TTL,
+      });
+      return new Map(
+        data.map(({ account_id: accountId, personaname: name, avatarmedium: image }) => [
+          accountId,
+          { name, image: image && AVATAR.test(image) ? image : null },
+        ]),
+      );
+    },
+
+    /** The hero's most marked builds of the week: how their authors imbue, and what the hero page shows. */
+    async popularBuilds(heroId: number): Promise<(PublishedBuild & { favorites: number | null })[]> {
+      const { data } = await client.get({
+        path: "/v1/builds",
+        params: {
+          hero_id: heroId,
+          sort_by: "weekly_favorites",
+          sort_direction: "desc",
+          limit: POPULAR_BUILDS,
+          only_latest: true,
+        },
+        schema: buildSchema,
+        ttlMs: ASSETS_TTL,
+      });
+      return data.map((row) => ({ ...toPublished(row), favorites: row.num_weekly_favorites ?? null }));
+    },
+  };
+}

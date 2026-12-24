@@ -1,0 +1,782 @@
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { lineTime, parseLogLine } from "../src/core/logParser.ts";
+import { decodeBuildCode } from "../src/core/buildCode.ts";
+import { decodeHeroBuild, unwrapBuild } from "../src/core/heroBuild.ts";
+import { decodeKv3, encodeKv3, type Kv3Document, type Kv3Value, TAG } from "../src/core/kv3.ts";
+import type { Assets, BaseBuild, BaseResult, MatchBuild, Roster } from "../src/core/types.ts";
+import { createBackups } from "../src/game/files.ts";
+import { buildCacheFile, consoleLogFile, type Installation } from "../src/game/steam.ts";
+import { loadHeroNames, parseHeroNames } from "../src/game/heroNames.ts";
+import { createLease } from "../src/main/clipboard.ts";
+import { assertSandboxed, resolveEnv } from "../src/main/env.ts";
+import { createOrchestrator, type CoreState, type DataPort, type Orchestrator } from "../src/main/orchestrator.ts";
+import { type BasesFile, openHistory, openSettings, parseSettings } from "../src/main/store.ts";
+import { NO_ART } from "./helpers.ts";
+
+const hero = (id: number) => ({
+  id,
+  className: `hero_${id}`,
+  name: `Hero ${id}`,
+  image: null,
+  art: NO_ART,
+  abilities: [901, 902, 903, 904],
+});
+const assets = {
+  ranks: [{ tier: 8, name: "Oracle" }],
+  heroes: Array.from({ length: 9 }, (_, index) => hero(index + 1)),
+  items: [],
+  abilities: [],
+} as unknown as Assets;
+const START = new Date(2026, 11, 23, 10, 0, 0).getTime();
+const baseOf = (heroId: number, itemId = 100): BaseBuild => ({
+  heroId,
+  style: { key: "gun", name: "Gun", gun: 1 },
+  source: { kind: "computed" },
+  path: { early: [{ itemId }], mid: [{ itemId: 101 }], late: [{ itemId: 102 }], hyper: [] },
+  options: { early: [], mid: [], late: [] },
+  situational: [],
+  abilityOrder: [],
+  core: [],
+  sell: [],
+  cleanup: [],
+  missing: [],
+  sample: { wins: 60, matches: 100, minBadge: 81, since: 0, until: 0 },
+});
+
+let folder: string,
+  time: number,
+  running: boolean,
+  board: { text: string; writes: number },
+  calls: Record<string, number>;
+let live: () => Promise<Roster>;
+let settings: Awaited<ReturnType<typeof openSettings>>;
+let changeBases: (results: BaseResult[]) => BaseResult[];
+let place: Installation, orchestrator: Orchestrator, state: CoreState, failMatch: boolean, baseItem: number;
+const kv3 = (unpublished: Kv3Value[] = []): Kv3Document => ({
+  format: Buffer.alloc(16, 5),
+  root: {
+    tag: TAG.object,
+    value: [
+      ["LastUsedBuilds", { tag: TAG.object, value: [] }],
+      ["Favorites", { tag: TAG.array, value: [] }],
+      ["Unpublished", { tag: TAG.array, value: unpublished }],
+      ["SavedLastUsed", { tag: TAG.array, value: [] }],
+    ],
+  },
+});
+const names = async (): Promise<string[]> => {
+  const members = decodeKv3(await readFile(buildCacheFile(place))).root.value as [string, Kv3Value][];
+  const list = members.find(([key]) => key === "Unpublished")?.[1].value as Kv3Value[];
+  return list.map(({ value }) => decodeHeroBuild(unwrapBuild(value as Buffer)).name);
+};
+const data: DataPort = {
+  assets: () => Promise.resolve({ assets, at: time, stale: false }),
+  meta: () => Promise.reject(new Error("not in this test")),
+  bases(_assets, { heroIds, now }) {
+    calls.bases = (calls.bases ?? 0) + 1;
+    const results = (heroIds ?? assets.heroes.map(({ id }) => id)).map((id): BaseResult => {
+      const build = baseOf(id, baseItem);
+      return { heroId: id, build: { ...build, sample: { ...build.sample, until: now } } };
+    });
+    return Promise.resolve(changeBases(results));
+  },
+  match(_assets, request) {
+    calls.match = (calls.match ?? 0) + 1;
+    if (failMatch) return Promise.reject(new Error("no network"));
+    const { matchId, roster, partial, base } = request;
+    const { path, options, situational, sell } = base;
+    return Promise.resolve({
+      matchId,
+      partial,
+      base,
+      ...roster,
+      path,
+      options,
+      situational,
+      sell,
+      swaps: [],
+      scope: { minBadge: 81, since: 0, until: 0 },
+    } satisfies MatchBuild);
+  },
+  roster: () => {
+    calls.roster = (calls.roster ?? 0) + 1;
+    return live();
+  },
+};
+async function launch(): Promise<void> {
+  settings = await openSettings(folder);
+  const backups = createBackups(join(folder, "backups"), () => time);
+  const clipboard = createLease({
+    clipboard: {
+      read: () =>
+        Promise.resolve([
+          { types: ["text/plain"], getType: () => Promise.resolve(new Blob([board.text], { type: "text/plain" })) },
+        ] as never),
+      readText: () => Promise.resolve(board.text),
+      writeText: (text) => {
+        board = { text, writes: board.writes + 1 };
+        return Promise.resolve();
+      },
+      write: async ([item]) => {
+        board = {
+          text: await (item as unknown as { "text/plain": Blob })["text/plain"].text(),
+          writes: board.writes + 1,
+        };
+      },
+      clear: () => {
+        board.text = "";
+      },
+    },
+    createItem: (parts) => parts as never,
+  });
+  orchestrator = createOrchestrator({
+    now: () => time,
+    locate: () => {
+      calls.locate = (calls.locate ?? 0) + 1;
+      return Promise.resolve(place);
+    },
+    processes: { isRunning: () => Promise.resolve(running) },
+    data,
+    settings,
+    history: await openHistory(folder),
+    clipboard,
+    backups: {
+      ...backups,
+      save: async (kind, bytes) => {
+        await duringWrite?.();
+        return backups.save(kind, bytes);
+      },
+    },
+    bases: {
+      initial: saved,
+      save: (next) => {
+        saved = next;
+        return Promise.resolve();
+      },
+    },
+    loadHeroNames,
+    repairMod: () => {
+      calls.mod = (calls.mod ?? 0) + 1;
+      return Promise.resolve();
+    },
+    onState: (next) => {
+      state = next;
+    },
+    log: () => undefined,
+  });
+}
+async function rounds(count: number, stepMs = 500): Promise<void> {
+  for (let index = 0; index < count; index++) {
+    await orchestrator.tick();
+    await orchestrator.settle();
+    time += stepMs;
+  }
+}
+let saved: BasesFile | null;
+let duringWrite: (() => Promise<void>) | null;
+beforeEach(async () => {
+  saved = null;
+  duringWrite = null;
+  folder = await mkdtemp(join(tmpdir(), "hexed-main-"));
+  place = { steam: join(folder, "steam"), citadel: join(folder, "citadel"), accountId: 7, accounts: [7], names: {} };
+  await mkdir(join(buildCacheFile(place), ".."), { recursive: true });
+  await mkdir(place.citadel, { recursive: true });
+  await writeFile(buildCacheFile(place), encodeKv3(kv3()));
+  live = () => Promise.reject(new Error("not started"));
+  changeBases = (results) => results;
+  [time, running, board, calls, failMatch, baseItem] = [START, false, { text: "mine", writes: 0 }, {}, false, 100];
+});
+afterEach(() => rm(folder, { recursive: true, force: true }));
+const session = async (): Promise<string[]> =>
+  (await readFile("test/fixtures/simulated-session.log", "utf8")).split("\n").filter(Boolean);
+const at = (line: string): number => lineTime(line, START) ?? 0;
+
+test("a whole old log with the game closed starts no work and touches nothing", async () => {
+  await writeFile(consoleLogFile(place), (await session()).join("\r\n") + "\r\n");
+  time = START + 4 * 3_600_000;
+  await launch();
+  await rounds(40);
+  expect(calls.match).toBeUndefined();
+  expect(board).toEqual({ text: "mine", writes: 0 });
+  expect(await names()).toEqual([]);
+  expect(state.match.status).toBe("ended");
+  expect(state.install).toBe("off");
+});
+
+test("a killed game leaves a match without an end: it is closed, not calculated", async () => {
+  await writeFile(consoleLogFile(place), (await session()).slice(0, 13).join("\n") + "\n");
+  time = START + 4 * 3_600_000;
+  await launch();
+  await rounds(5);
+  expect(state.match.status).toBe("ended");
+  expect(calls.match).toBeUndefined();
+});
+
+test("the live session gives one build per match, borrows the clipboard only when asked, and survives a restart", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  const seen = new Set<string>();
+  let restarted = false;
+  for (const line of await session()) {
+    while (time < at(line)) {
+      await orchestrator.tick();
+      await orchestrator.settle();
+      if (board.text !== "mine") seen.add(board.text);
+      time += 1000;
+    }
+    if (!restarted && line.includes("10:55:30")) {
+      restarted = true;
+      await orchestrator.stop();
+      await launch();
+      await rounds(2, 1);
+      expect(state.match).toMatchObject({ status: "imported", matchId: "900001" });
+    }
+    await appendFile(consoleLogFile(place), `${line}\r\n`);
+    await rounds(1, 100);
+    if (board.text !== "mine") seen.add(board.text);
+  }
+  expect(calls.match).toBe(2);
+  expect([...seen].map((code) => decodeBuildCode(code).name)).toEqual([
+    "Hero 1 Match Gun | Hexed",
+    "Hero 2 Match Gun | Hexed",
+  ]);
+  expect(board.text).toBe("mine");
+  const history = await openHistory(folder);
+  expect(history.list().map(({ matchId, delivery, endedAt }) => [matchId, delivery, endedAt !== null])).toEqual([
+    ["900002", "imported", true],
+    ["900001", "imported", true],
+  ]);
+}, 30_000);
+
+test("a failing calculation waits between attempts", async () => {
+  running = true;
+  failMatch = true;
+  await writeFile(consoleLogFile(place), (await session()).slice(6, 11).join("\n") + "\n");
+  time = at((await session())[10] ?? "") + 1000;
+  await launch();
+  await rounds(120);
+  expect(calls.match).toBeGreaterThan(2);
+  expect(calls.match).toBeLessThan(7);
+  expect(state.match.error).toBe("no network");
+});
+
+test("installs only after it was allowed and the game closed, then follows the cloud rule", async () => {
+  await launch();
+  await rounds(60);
+  expect(await names()).toEqual([]);
+  running = true;
+  await rounds(24);
+  await orchestrator.enableInstall();
+  await rounds(24);
+  expect(state.install).toBe("waiting-game");
+  expect(await names()).toEqual([]);
+  running = false;
+  await rounds(40);
+  expect(await names()).toHaveLength(18);
+  expect(state.install).toBe("installed");
+  const lose = async (): Promise<void> => {
+    running = true;
+    await rounds(24);
+    await writeFile(buildCacheFile(place), encodeKv3(kv3()));
+    running = false;
+    await rounds(40);
+  };
+  await lose();
+  expect(await names()).toHaveLength(18);
+  expect(state.notices.map(({ id }) => id)).toEqual(["cloud"]);
+  await lose();
+  expect(await names()).toEqual([]);
+  expect(state.install).toBe("conflict");
+  await orchestrator.stop();
+  await launch();
+  await rounds(40);
+  expect(await names()).toEqual([]);
+  await orchestrator.enableInstall();
+  await rounds(5);
+  expect(await names()).toHaveLength(18);
+  await orchestrator.removeBuilds();
+  await rounds(40);
+  expect(await names()).toEqual([]);
+  expect(state.install).toBe("off");
+});
+
+test("a loss, a good session and another loss are not two in a row", async () => {
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(40);
+  const play = async (lose: boolean): Promise<void> => {
+    running = true;
+    await rounds(24);
+    if (lose) await writeFile(buildCacheFile(place), encodeKv3(kv3()));
+    running = false;
+    await rounds(40);
+  };
+  await play(true);
+  await play(false);
+  await play(true);
+  expect(await names()).toHaveLength(18);
+});
+
+test("the bases are calculated again on another day, and not during a match", async () => {
+  await launch();
+  await rounds(5);
+  expect(calls.bases).toBe(1);
+  time += 86_400_000;
+  await rounds(3);
+  expect(calls.bases).toBe(2);
+});
+
+test("opening the app again reads the saved bases, and a new day starts at four in the morning", async () => {
+  const [first, night, morning] = [new Date(START), new Date(START + 86_400_000), new Date(START + 86_400_000)];
+  night.setHours(3, 59, 0);
+  morning.setHours(4, 1, 0);
+  for (const [at, runs] of [
+    [first, 1],
+    [new Date(START + 6 * 3_600_000), 1],
+    [night, 1],
+    [morning, 2],
+    [new Date(START + 86_400_000), 2],
+  ] as const) {
+    time = at.getTime();
+    await launch();
+    await rounds(5);
+    expect(state.bases?.results).toHaveLength(9);
+    expect(calls.bases).toBe(runs);
+    await orchestrator.stop();
+  }
+});
+
+test("the clipboard keeps what the player copied during the loan, and stays intact when it cannot be saved", async () => {
+  let text = "old";
+  const items = [{ types: ["x"], getType: () => Promise.reject(new Error("unreadable")) }];
+  const clipboard = {
+    read: () => Promise.resolve([] as never),
+    readText: () => Promise.resolve(text),
+    writeText: (next: string) => {
+      text = next;
+      return Promise.resolve();
+    },
+    write: () => Promise.resolve(),
+    clear: () => {
+      text = "";
+    },
+  };
+  const lease = createLease({ clipboard, createItem: (parts) => parts as never });
+  await lease.lend("code");
+  text = "newer";
+  await lease.giveBack();
+  expect(text).toBe("newer");
+  expect(lease.active).toBe(false);
+  const refusing = createLease({
+    clipboard: { ...clipboard, read: () => Promise.resolve(items as never) },
+    createItem: (parts) => parts as never,
+  });
+  await expect(refusing.lend("code")).rejects.toThrow("unreadable");
+  expect([text, refusing.active]).toEqual(["newer", false]);
+});
+
+test("development and tests refuse real folders", () => {
+  for (const path of ["C:/Program Files (x86)/Steam", homedir(), tmpdir(), join(tmpdir(), "..", "x")])
+    expect(() => assertSandboxed(path)).toThrow("temporary folder");
+  const dev = { packaged: false, appData: "C:/x" };
+  expect(() => resolveEnv({ HEXED_STEAM: "C:/Program Files (x86)/Steam", HEXED_DATA: folder }, dev)).toThrow();
+  expect(resolveEnv({ HEXED_DATA: folder }, dev).real).toBe(false);
+  expect(resolveEnv({}, { packaged: true, appData: "C:/x" })).toMatchObject({
+    real: true,
+    dataDir: join("C:/x", "Hexed"),
+  });
+  expect(resolveEnv({ HEXED_DATA: folder }, { packaged: true, appData: "C:/x" }).real).toBe(false);
+});
+
+test("log time, encoded names and settings with one bad value", () => {
+  expect(lineTime("12/31 23:59:00 x", new Date(2027, 0, 1, 0, 5).getTime())).toBe(
+    new Date(2026, 11, 31, 23, 59).getTime(),
+  );
+  expect(parseLogLine("[Hexed] team me=Grey%20Talon enemies=Mo%20%26%20Krill,Haze lane= n=3")).toMatchObject({
+    me: "Grey Talon",
+    enemies: ["Mo & Krill", "Haze"],
+  });
+  expect(parseLogLine("[Hexed] team me=%E0%A4%A enemies= n=3")).toBeNull();
+  expect(parseSettings({ minBadge: "x", accountId: 3, autoInstall: "yes" })).toMatchObject({
+    minBadge: 81,
+    accountId: 3,
+    autoInstall: false,
+  });
+});
+
+test("a match written by the game is never replaced by a seed, and only the base follows the day", async () => {
+  const { planInstall } = await import("../src/core/buildCache.ts");
+  const { baseHeroBuild, matchMarker, seedHeroBuild } = await import("../src/core/present.ts");
+  const { encodeHeroBuild, wrapBuild } = await import("../src/core/heroBuild.ts");
+  const pair = (item: number, id = 1) => [
+    baseHeroBuild(baseOf(id, item), assets),
+    seedHeroBuild(baseOf(id, item), assets),
+  ];
+  const first = planInstall(kv3(), 7, pair(100), 1);
+  expect([first.created, first.ids.size]).toEqual([2, 1]);
+  expect(planInstall(first.document, 7, pair(100), 2)).toMatchObject({ created: 0, updated: 0, removed: 0 });
+  expect(planInstall(first.document, 7, pair(200), 2)).toMatchObject({ created: 0, updated: 1 });
+  for (const authorId of [7, 99]) {
+    const played = {
+      ...seedHeroBuild(baseOf(1), assets),
+      id: 3,
+      authorId,
+      description: `Text\n${matchMarker("gun", "55")}`,
+    };
+    const file = kv3([{ tag: TAG.blob, value: wrapBuild(encodeHeroBuild(played)) }]);
+    expect(planInstall(file, 7, pair(200), 2)).toMatchObject({ created: 1, updated: 0 });
+  }
+});
+const line = (offset: number, text: string): string => {
+  const d = new Date(START + offset);
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())} ${text}\r\n`;
+};
+const say = (text: string): Promise<void> => appendFile(consoleLogFile(place), line(time - START, text));
+const old = "[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12";
+
+test("the teams of the last match never count for the next one, however long the scoreboard shows them", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(3);
+  await say(old);
+  await rounds(2);
+  await say("Lobby 1 for Match 71 created");
+  await rounds(2);
+  await say("OnGameStateChanged: GameInProgress (7)");
+  await say(old);
+  await rounds(60);
+  expect([calls.match, state.match.roster]).toEqual([undefined, null]);
+  await say("[Hexed] team me=2 enemies=1,3,4,5,6,7 lane= n=12");
+  await rounds(3);
+  expect(state.match).toMatchObject({ status: "ready", build: { heroId: 2 } });
+});
+
+test("a live roster that arrives while the game takes the build waits, and the import still counts", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(3);
+  await say("Lobby 1 for Match 72 created");
+  await say("OnGameStateChanged: GameInProgress (7)");
+  await rounds(2);
+  await say("[Hexed] team me=1 enemies=2,3 lane= n=3");
+  await rounds(400);
+  expect(state.match).toMatchObject({ status: "ready", partial: true });
+  let answer: (roster: Roster) => void = () => undefined;
+  live = () =>
+    new Promise((done) => {
+      answer = done;
+    });
+  const before = calls.roster ?? 0;
+  while ((calls.roster ?? 0) === before) {
+    await orchestrator.tick();
+    await new Promise((done) => setTimeout(done, 1));
+    time += 500;
+  }
+  await say("[Hexed] want match");
+  await orchestrator.tick();
+  await orchestrator.tick();
+  expect(board.text).not.toBe("mine");
+  answer({ heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [] });
+  await say("[Hexed] done ok");
+  await rounds(3);
+  expect(state.match).toMatchObject({ status: "imported", delivery: "imported" });
+  expect(board.text).toBe("mine");
+});
+
+test("a removal that fails keeps the automatic installation, and the mod is repaired only when wanted and closed", async () => {
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(40);
+  running = true;
+  await rounds(24);
+  await expect(orchestrator.removeBuilds()).rejects.toThrow("Close Deadlock first");
+  running = false;
+  await writeFile(buildCacheFile(place), encodeKv3(kv3()));
+  await rounds(40);
+  expect(await names()).toHaveLength(18);
+  expect(calls.mod).toBeUndefined();
+});
+
+test("a killed match keeps the same end in every start of the app", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(3);
+  await say("Lobby 1 for Match 73 created");
+  await say(old);
+  await rounds(3);
+  await orchestrator.stop();
+  running = false;
+  time += 60_000;
+  await launch();
+  await rounds(3);
+  const first = (await openHistory(folder)).get("73")?.endedAt;
+  await orchestrator.stop();
+  time += 60_000;
+  await launch();
+  await rounds(3);
+  expect(first).toBeTypeOf("number");
+  expect((await openHistory(folder)).get("73")?.endedAt).toBe(first);
+});
+
+test("names of the scoreboard in another language", async () => {
+  expect(
+    parseHeroNames(
+      '\uFEFF"lang"\r\n\t"hero_haze:n" "#|f|#Bruma"\r\n\t"hero_haze_search:n" "x"\r\n\t"Steam_RP_hero_haze" "y"',
+    ),
+  ).toEqual([["bruma", "hero_haze"]]);
+  const folderOf = join(place.citadel, "resource", "localization", "citadel_gc_hero_names");
+  await mkdir(folderOf, { recursive: true });
+  await writeFile(
+    join(folderOf, "a_brazilian.txt"),
+    '\uFEFF"hero_1:n" "#|f|#Bruma"\r\n"hero_2:n" "Dupla"\r\n"hero_3:n" "Dupla"\r\n',
+  );
+  const find = await loadHeroNames(place.citadel);
+  expect(["BRUMA", "Hero 4", "5", "Dupla", "?"].map((name) => find(name, assets.heroes))).toEqual([
+    1,
+    4,
+    5,
+    null,
+    null,
+  ]);
+});
+
+test("the build written by a match wins over an empty one, whoever signed it and whatever its date", async () => {
+  const { planInstall } = await import("../src/core/buildCache.ts");
+  const { matchMarker, seedHeroBuild } = await import("../src/core/present.ts");
+  const { encodeHeroBuild, wrapBuild } = await import("../src/core/heroBuild.ts");
+  const seed = { ...seedHeroBuild(baseOf(1), assets), id: 3, authorId: 7, updatedAt: 999 };
+  const played = { ...seed, id: 4, description: `Text\n${matchMarker("gun", "55")}`, updatedAt: undefined };
+  const file = (...builds: object[]) =>
+    kv3(builds.map((build) => ({ tag: TAG.blob, value: wrapBuild(encodeHeroBuild(build as never)) })));
+  const left = (document: Kv3Document): number[] =>
+    ((document.root.value as [string, Kv3Value][])[2]?.[1].value as Kv3Value[]).map(
+      ({ value }) => decodeHeroBuild(unwrapBuild(value as Buffer)).id ?? 0,
+    );
+  expect(left(planInstall(file(seed, played), 7, [seed], 1).document)).toEqual([4]);
+  expect(left(planInstall(file(played, seed), 7, [seed], 1).document)).toEqual([4]);
+  expect(planInstall(file({ ...played, authorId: 99 }), 7, [seedHeroBuild(baseOf(1), assets)], 1)).toMatchObject({
+    created: 0,
+    removed: 0,
+  });
+});
+
+test("a leftover game folder in another library is not the game", async () => {
+  const { locate } = await import("../src/game/steam.ts");
+  const [steam, other] = [join(folder, "s"), join(folder, "other")];
+  await mkdir(join(steam, "config"), { recursive: true });
+  await mkdir(join(steam, "steamapps", "common", "Deadlock", "game", "citadel"), { recursive: true });
+  await mkdir(join(other, "steamapps", "common", "Deadlock", "game", "citadel"), { recursive: true });
+  await writeFile(join(other, "steamapps", "appmanifest_1422450.acf"), '"AppState"\n{\n"installdir" "Deadlock"\n}\n');
+  await writeFile(
+    join(steam, "steamapps", "libraryfolders.vdf"),
+    `"libraryfolders"\n{\n"1"\n{\n"path" "${other.replaceAll("\\", "\\\\")}"\n}\n}\n`,
+  );
+  await writeFile(
+    join(steam, "config", "loginusers.vdf"),
+    `"users"\n{\n"76561197960265738"\n{\n"MostRecent" "1"\n}\n}\n`,
+  );
+  expect((await locate({ steamRoot: steam })).citadel).toContain("other");
+});
+
+const otherStyle = (heroId: number): BaseBuild => ({
+  ...baseOf(heroId, 200),
+  style: { key: "other", name: "Spirit", gun: 0 },
+  sample: { ...baseOf(heroId).sample, until: START / 1000 },
+});
+
+test("a second style that is only late stays installed, and one that is really gone leaves", async () => {
+  changeBases = (results) =>
+    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, alt: otherStyle(1) } : entry));
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(40);
+  expect(await names()).toHaveLength(20);
+  // Another rank starts from an empty list, and the hourly limit stops the second style of hero 1.
+  await settings.update({ minBadge: 71 });
+  changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
+  orchestrator.settingsChanged();
+  await rounds(40);
+  expect(state.bases).toMatchObject({ minBadge: 71, todo: [1] });
+  expect(await names()).toHaveLength(20);
+  changeBases = (results) => results;
+  time += 3_600_000;
+  await rounds(40);
+  expect(state.bases?.todo).toEqual([]);
+  expect(await names()).toHaveLength(18);
+});
+
+test("a hero that never gets its data is asked for less and less, and progress brings the short wait back", async () => {
+  await launch();
+  await orchestrator.enableInstall();
+  changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
+  await rounds(10);
+  const runs: number[] = [];
+  for (let half = 0; half < 12; half++) {
+    time += 30 * 60_000;
+    await rounds(2);
+    runs.push(calls.bases ?? 0);
+  }
+  // Six hours in rounds of 30 minutes would be 12 more.
+  expect((runs.at(-1) ?? 0) - 1).toBeLessThanOrEqual(5);
+  expect((runs.at(-1) ?? 0) - 1).toBeGreaterThanOrEqual(3);
+});
+
+test("an update asked for by the player is tried again when it fails", async () => {
+  await launch();
+  await rounds(10);
+  expect(calls.bases).toBe(1);
+  changeBases = () => {
+    throw new Error("broken");
+  };
+  await orchestrator.updateBases();
+  await rounds(4);
+  changeBases = (results) => results;
+  time += 31 * 60_000;
+  await rounds(4);
+  expect(calls.bases).toBe(3);
+});
+
+test("another account chosen during a write gets its own builds", async () => {
+  const first = place;
+  duringWrite = async () => {
+    duringWrite = null;
+    place = { ...first, accountId: 8, accounts: [7, 8] };
+    await mkdir(join(buildCacheFile(place), ".."), { recursive: true });
+    await writeFile(buildCacheFile(place), encodeKv3(kv3()));
+    await settings.update({ accountId: 8 });
+    orchestrator.settingsChanged();
+    await orchestrator.tick();
+  };
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(60);
+  expect(duringWrite).toBeNull();
+  expect(state.installation?.accountId).toBe(8);
+  expect(await names()).toHaveLength(18);
+  expect(state.install).toBe("installed");
+  expect(state.notices).toEqual([]);
+});
+
+const complete = "[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12";
+/** Starts a match with the given team, through the log of the game. */
+async function playMatch(team: string): Promise<void> {
+  await say("Lobby 1 for Match 74 created");
+  await say("OnGameStateChanged: GameInProgress (7)");
+  await rounds(2);
+  await say(team);
+}
+
+test("without the mod, a complete team is copied to the clipboard by itself, once", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(3);
+  await playMatch(complete);
+  await rounds(6);
+  expect(state.match).toMatchObject({ status: "ready", delivery: "copied", matchId: "74" });
+  expect(board.writes).toBe(1);
+  expect(decodeBuildCode(board.text).name).toBe("Hero 1 Match Gun | Hexed");
+  await rounds(10);
+  expect(board.writes).toBe(1);
+});
+
+test("with the automatic copy off, nothing is copied", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await settings.update({ autoCopy: false });
+  await rounds(3);
+  await playMatch(complete);
+  await rounds(10);
+  expect(state.match).toMatchObject({ status: "ready", delivery: "none" });
+  expect(board).toEqual({ text: "mine", writes: 0 });
+});
+
+test("when the mod is wanted, nothing is copied by the app", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await settings.update({ modWanted: true });
+  await rounds(3);
+  await playMatch(complete);
+  await rounds(10);
+  expect(state.match).toMatchObject({ status: "ready", delivery: "none" });
+  expect(board).toEqual({ text: "mine", writes: 0 });
+});
+
+test("an incomplete team is not copied while the live roster may complete it, and the full build is copied after", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  live = () => Promise.resolve({ heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [] });
+  await launch();
+  await rounds(3);
+  await playMatch("[Hexed] team me=1 enemies=2,3 lane= n=3");
+  await rounds(10);
+  expect(state.match).toMatchObject({ status: "roster", delivery: "none" });
+  expect(board).toEqual({ text: "mine", writes: 0 });
+  await rounds(80);
+  expect(state.match).toMatchObject({ status: "ready", delivery: "copied" });
+  expect(state.match.roster?.enemies).toHaveLength(6);
+  expect(board.writes).toBe(1);
+  expect(decodeBuildCode(board.text).name).toBe("Hero 1 Match Gun | Hexed");
+});
+
+test("the plan of a team gives a build and changes neither the match nor the clipboard", async () => {
+  await launch();
+  await rounds(5);
+  const before = orchestrator.state.match;
+  const build = await orchestrator.plan({ heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [] });
+  expect(build).toMatchObject({ heroId: 1, enemies: [2, 3, 4, 5, 6, 7] });
+  expect(orchestrator.state.match).toEqual(before);
+  expect(board).toEqual({ text: "mine", writes: 0 });
+});
+
+test("after the game folder is changed and settings are told, the game is located again", async () => {
+  await launch();
+  await rounds(3);
+  expect(calls.locate).toBe(1);
+  await settings.update({ gameDir: join(folder, "elsewhere") });
+  orchestrator.settingsChanged();
+  await rounds(3);
+  expect(calls.locate).toBe(2);
+});
+
+test("an app that opens again between the two builds of a match still gives the second one", async () => {
+  running = true;
+  changeBases = (results) =>
+    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, alt: otherStyle(1) } : entry));
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(6);
+  await say("[Hexed] v1 loaded");
+  await say("Lobby 1 for Match 73 created");
+  await say("OnGameStateChanged: GameInProgress (7)");
+  await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
+  await rounds(6);
+  expect(state.match.build?.alt).toBeDefined();
+  time += 5000;
+  await say("[Hexed] want match");
+  await rounds(2);
+  await say("[Hexed] done ok");
+  await rounds(3);
+  expect(state.match).toMatchObject({ isHalfway: true, delivery: "none" });
+  // The log of the game still holds the first answer when the app reads it again.
+  await orchestrator.stop();
+  await launch();
+  await rounds(6);
+  expect(state.match).toMatchObject({ isHalfway: true, delivery: "none" });
+  time += 5000;
+  await say("[Hexed] want match");
+  await rounds(2);
+  await say("[Hexed] done ok");
+  await rounds(3);
+  expect(state.match).toMatchObject({ delivery: "imported" });
+});

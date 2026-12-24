@@ -1,0 +1,70 @@
+/** The only door between the screens and the main process. Every request is validated here. */
+import { ipcMain, type IpcMainInvokeEvent, type WebContents } from "electron";
+import { z } from "zod";
+import {
+  type Action,
+  type ActionResult,
+  actionSchema,
+  type AppState,
+  type BackupRow,
+  type CallName,
+  channelOf,
+  planSchema,
+  type Plan,
+  type PlanResult,
+  type HistoryRow,
+  type ModRow,
+} from "../core/contract.ts";
+import type { Insights } from "../core/insights.ts";
+import type { Profile } from "../core/profile.ts";
+import type { BuildView, HeroPage } from "../core/view.ts";
+
+export interface Handlers {
+  state(): AppState;
+  hero(heroId: number): Promise<HeroPage | null>;
+  history(): HistoryRow[];
+  past(matchId: string): BuildView | null;
+  backups(): Promise<BackupRow[]>;
+  mods(): Promise<ModRow[]>;
+  insights(): Insights;
+  profile(): Promise<Profile | null>;
+  plan(plan: Plan): Promise<BuildView>;
+  /** Returns what happened, in words. Throws with what to do when it did not work. */
+  act(action: Action): Promise<string>;
+}
+
+const heroId = z.number().int().positive();
+const matchId = z.string().regex(/^\d{1,20}$/);
+
+export function registerIpc(handlers: Handlers, main: () => WebContents | null): void {
+  function answer(name: CallName, work: (request: unknown) => unknown): void {
+    ipcMain.handle(channelOf(name), async (event: IpcMainInvokeEvent, request: unknown): Promise<unknown> => {
+      if (event.sender !== main() || event.senderFrame !== event.sender.mainFrame) throw new Error("Not allowed");
+      return work(request);
+    });
+  }
+  answer("state", () => handlers.state());
+  answer("hero", (request) => handlers.hero(heroId.parse(request)));
+  answer("history", () => handlers.history());
+  answer("past", (request) => handlers.past(matchId.parse(request)));
+  answer("backups", () => handlers.backups());
+  answer("mods", () => handlers.mods());
+  answer("insights", () => handlers.insights());
+  answer("profile", () => handlers.profile());
+  answer("plan", async (request): Promise<PlanResult> => {
+    try {
+      return { build: await handlers.plan(planSchema.parse(request)) };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  });
+  answer("act", async (request): Promise<ActionResult> => {
+    const action = actionSchema.safeParse(request);
+    if (!action.success) return { ok: false, text: "This value is not valid." };
+    try {
+      return { ok: true, text: await handlers.act(action.data) };
+    } catch (error) {
+      return { ok: false, text: error instanceof Error ? error.message : String(error) };
+    }
+  });
+}

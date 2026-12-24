@@ -1,0 +1,291 @@
+/** Types shared by calculation, data, game, main process and interface. */
+
+export type SlotType = "weapon" | "vitality" | "spirit";
+export type Phase = "early" | "mid" | "late";
+export const PHASES: readonly Phase[] = ["early", "mid", "late"];
+/** Part of the purchase path. "hyper" is what an average match does not pay for: it only comes in a long one. */
+export type Step = Phase | "hyper";
+export const STEPS: readonly Step[] = [...PHASES, "hyper"];
+
+/** Addresses of the game's art for a hero, and the color that the game gives it. */
+export interface HeroArt {
+  /** Half-length portrait without a background. */
+  card: string | null;
+  /** Narrow portrait with a background. */
+  tall: string | null;
+  background: string | null;
+  /** Name drawn as a logo, in SVG. */
+  logo: string | null;
+  /** "#AC6133" */
+  color: string | null;
+}
+
+export interface Hero {
+  id: number;
+  className: string;
+  name: string;
+  image: string | null;
+  art: HeroArt;
+  /** IDs of the four abilities, in bar order. */
+  abilities: number[];
+}
+
+export interface Item {
+  id: number;
+  className: string;
+  name: string;
+  tier: number;
+  cost: number;
+  slot: SlotType;
+  active: boolean;
+  /** Makes melee attacks stronger, whatever its slot. */
+  melee: boolean;
+  /** Item that needs a target ability, and whether that can be the ultimate. */
+  imbue: false | "any" | "non-ultimate";
+  /** IDs of the components that the upgrade consumes. */
+  components: number[];
+  image: string | null;
+}
+
+/** Hero ability: only what the interface shows. */
+export interface Ability {
+  id: number;
+  className: string;
+  name: string;
+  image: string | null;
+}
+
+export interface Rank {
+  tier: number;
+  name: string;
+  /** Address of the emblem. */
+  image?: string;
+}
+
+export interface Assets {
+  ranks: Rank[];
+  heroes: Hero[];
+  items: Item[];
+  abilities: Ability[];
+}
+
+/** Rank and period actually used. Every statistic carries one. */
+export interface Scope {
+  minBadge: number;
+  /** Unix seconds. */
+  since: number;
+  until: number;
+}
+
+export interface WinCount {
+  wins: number;
+  matches: number;
+}
+
+export interface Sample extends Scope, WinCount {}
+
+/** What a hero does in an average match, next to its result. */
+export interface HeroNumbers extends Sample {
+  /** Share of the matches with this hero in them. */
+  pick: number;
+  perMatch: Record<HeroMeasure, number>;
+}
+export const HERO_MEASURES = ["kills", "deaths", "assists", "souls", "damage", "objectives", "lastHits"] as const;
+export type HeroMeasure = (typeof HERO_MEASURES)[number];
+
+/** Numbers and matchups of every hero at one rank, for the screens. */
+export interface Meta {
+  heroes: ReadonlyMap<number, HeroNumbers>;
+  /** Hero -> enemy -> result. */
+  against: ReadonlyMap<number, ReadonlyMap<number, WinCount>>;
+}
+
+/** Result of one item for one hero. */
+export interface ItemStat extends WinCount {
+  itemId: number;
+  /** Average purchase time in seconds. */
+  buyTime: number;
+  /** Matches in which the item left the inventory: sold, or consumed by an upgrade. */
+  sold?: number;
+}
+
+/**
+ * Effect of buying the item on the chance to win, as a fraction: 0.015 is 1.5 points. The API compares it with
+ * items of the same tier bought by the same hero at a similar moment and with a similar chance to win.
+ */
+export interface ItemPower {
+  value: number;
+  /** 95% interval. */
+  low: number;
+  high: number;
+  purchases: number;
+}
+
+/** Numbers shown with an item. */
+export interface ItemFacts {
+  /** Share of the matches in which the item was bought. */
+  share: number;
+  /** Matches behind that share. */
+  matches: number;
+  /** Whose matches: those with this build, all matches of the players who main the hero, or everybody's. */
+  group: "build" | "mains" | "all";
+  /** Seconds. */
+  buyTime: number;
+  power?: ItemPower;
+}
+
+/** Node of the ability order tree: a prefix of the order and its result. */
+export interface AbilityNode extends WinCount {
+  abilities: number[];
+}
+
+/** Build from the in-game build browser. */
+export interface PublishedBuild {
+  heroId: number;
+  buildId: number;
+  authorId?: number;
+  name: string;
+  categories: { name: string; optional: boolean; mods: { itemId: number; imbueAbilityId?: number }[] }[];
+  /** Ability IDs in spending order. */
+  abilityOrder: number[];
+}
+
+/** Published build with what players think of it. */
+export interface CommunityBuild extends PublishedBuild {
+  /** Players who marked it this week. */
+  favorites: number | null;
+  /** Result at the rank of the app. Null with too few matches. */
+  result: Sample | null;
+  /** Public Steam profile of the author. */
+  author: Author | null;
+}
+export interface Author {
+  name: string;
+  image: string | null;
+}
+
+export interface BuildItem {
+  itemId: number;
+  imbueAbilityId?: number;
+  /** Base only: the enemies that make players buy it. */
+  against?: EnemyLift[];
+  /** Match build only: how much more the whole enemy team makes players buy it. */
+  team?: TeamLift;
+  facts?: ItemFacts;
+}
+
+/** Extra data that the API did not deliver. The build works without it, with less precision. */
+export type MissingData = "mains" | "income" | "power" | "imbue" | "matchups";
+
+/** Way to play a hero. The key names the slot in "My Builds", so it stays the same when the name changes. */
+export type StyleKey = "gun" | "other";
+export interface Style {
+  key: StyleKey;
+  name: "Gun" | "Spirit" | "Melee";
+  /** Share of the souls for damage that go to guns. */
+  gun: number;
+}
+
+export interface BuildSource {
+  kind: "published" | "computed";
+  /** Set only when the build came from the build browser. */
+  buildId?: number;
+  name?: string;
+  isBlitz?: boolean;
+}
+
+/** Players who main the hero, behind the choice of the build and the purchase order. */
+export interface Mains {
+  players: number;
+  /** Their matches with the hero in the rank and period of the base. */
+  matches: number;
+  /** Their matches with the published build. */
+  buildMatches: number;
+}
+
+/** Items of a build. Only the path enters the game's purchase queue. */
+export interface BuildContent {
+  path: Record<Step, BuildItem[]>;
+  /** Alternatives of each phase, shown next to it. */
+  options: Record<Phase, BuildItem[]>;
+  /** Alternatives for the whole match, shown at the bottom. */
+  situational: BuildItem[];
+  /** Items to sell when the slots are full, first to last. */
+  sell: number[];
+}
+
+export interface BaseBuild extends BuildContent {
+  heroId: number;
+  style: Style;
+  source: BuildSource;
+  /** Up to 16 ability IDs: the first occurrence unlocks, the others upgrade. */
+  abilityOrder: number[];
+  /** Items that the match build never swaps. */
+  core: number[];
+  /** Result of the published build. With "mains", only in their matches. */
+  sample: Sample;
+  mains?: Mains;
+  /** Replacements made during cleanup. */
+  cleanup: { outItemId: number; inItemId: number; reason: "abandoned" | "weaker" }[];
+  missing: MissingData[];
+}
+
+/** The bases of a hero, or the reason why there is none. */
+export type BaseResult =
+  /** "alt" is the base of the other style, for a hero that is played in two ways. */
+  | { heroId: number; build: BaseBuild; alt?: BaseBuild; temporary?: boolean }
+  /** Temporary: the network or the hourly limit failed, so something is missing that may come later today. */
+  | { heroId: number; reason: string; temporary?: boolean };
+
+/** How much more a hero's players buy an item against one enemy. */
+export interface EnemyLift {
+  heroId: number;
+  /** 2 = bought twice as often as in the hero's average match. */
+  ratio: number;
+  /** Matches of the hero against this enemy. */
+  matches: number;
+  /** The numbers are from all heroes together, because this one has too few purchases. */
+  everyone?: true;
+}
+
+/** How much more a hero's players are expected to buy an item against all the enemies together. */
+export interface TeamLift {
+  /** 2 = twice as often as in the hero's average match. */
+  ratio: number;
+  /** Matches behind the number, over all the enemies with data. */
+  matches: number;
+  /** Some of the matches are from all heroes, because this one has too few purchases. */
+  everyone?: true;
+}
+
+export interface Swap {
+  phase: Step;
+  inItemId: number;
+  /** The item that made room. Without one, there were souls and slots for one more. */
+  outItemId?: number;
+  /** Score of the item that enters, against this team (docs/CALCULATION.md). */
+  score: number;
+  /** The other item was not given up: it moved to Hyper Late. */
+  later: boolean;
+  /** What the whole team does to the purchases of the item that enters. */
+  team: TeamLift;
+}
+
+export interface Roster {
+  heroId: number;
+  enemies: number[];
+  /** Enemies in the same lane, when known. */
+  laneEnemies: number[];
+}
+
+export interface MatchBuild extends Roster, BuildContent {
+  matchId: string;
+  base: BaseBuild;
+  swaps: Swap[];
+  /** True when the read time ran out before the roster was complete. */
+  partial: boolean;
+  /** Rank and period of the results against the enemies. */
+  scope: Scope;
+  /** The build of the other style against the same team, for a hero that is played in two ways. */
+  alt?: MatchBuild;
+}

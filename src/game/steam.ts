@@ -1,0 +1,141 @@
+/** Finds Steam, the game and the local account, and tells which programs are running. */
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { findVdf, parseVdf } from "../core/vdf.ts";
+
+export const APP_ID = "1422450";
+const STEAM_ID_BASE = 76561197960265728n;
+const run = promisify(execFile);
+
+export interface Installation {
+  /** Folder of Steam. */
+  steam: string;
+  /** Folder "game/citadel" of Deadlock. */
+  citadel: string;
+  accountId: number;
+  /** Every account that has used Steam here, most recent first. */
+  accounts: number[];
+  /** Name shown by Steam for each account. */
+  names: Record<number, string>;
+}
+
+export const buildCacheFile = ({ steam, accountId }: Installation): string =>
+  join(steam, "userdata", String(accountId), APP_ID, "remote", "cfg", "cached_hero_builds.kv3");
+export const launchOptionsFile = ({ steam, accountId }: Installation): string =>
+  join(steam, "userdata", String(accountId), "config", "localconfig.vdf");
+export const consoleLogFile = ({ citadel }: Installation): string => join(citadel, "console.log");
+
+async function registry(key: string, name: string): Promise<string | null> {
+  try {
+    const { stdout } = await run("reg", ["query", key, "/v", name], { windowsHide: true });
+    return /REG_\w+\s+(.+?)\s*$/m.exec(stdout)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function readVdf(file: string): Promise<ReturnType<typeof parseVdf>> {
+  try {
+    return parseVdf(await readFile(file, "utf8"));
+  } catch {
+    return [];
+  }
+}
+
+/** Accounts of loginusers.vdf, most recent first. */
+async function loginAccounts(steam: string): Promise<{ id: number; name: string }[]> {
+  const users = findVdf(await readVdf(join(steam, "config", "loginusers.vdf")), "users")?.children ?? [];
+  return users
+    .filter(({ key }) => /^\d{17}$/.test(key))
+    .map((user) => ({
+      id: Number(BigInt(user.key) - STEAM_ID_BASE),
+      name: findVdf(user.children ?? [], "PersonaName")?.value ?? "Unnamed account",
+      recent: findVdf(user.children ?? [], "MostRecent")?.value === "1",
+      at: Number(findVdf(user.children ?? [], "Timestamp")?.value ?? 0),
+    }))
+    .sort((a, b) => Number(b.recent) - Number(a.recent) || b.at - a.at || a.id - b.id)
+    .map(({ id, name }) => ({ id, name }));
+}
+
+async function findGame(steam: string): Promise<string | null> {
+  const folders = findVdf(await readVdf(join(steam, "steamapps", "libraryfolders.vdf")), "libraryfolders");
+  const libraries = (folders?.children ?? []).flatMap((entry) => findVdf(entry.children ?? [], "path")?.value ?? []);
+  let leftover: string | null = null;
+  for (const library of [steam, ...libraries]) {
+    const manifest = await readVdf(join(library, "steamapps", `appmanifest_${APP_ID}.acf`));
+    const folder = findVdf(manifest, "AppState", "installdir")?.value ?? "Deadlock";
+    const citadel = join(library, "steamapps", "common", folder, "game", "citadel");
+    if (!existsSync(citadel)) continue;
+    if (manifest.length > 0) return resolve(citadel);
+    leftover ??= resolve(citadel); // Moving the game to another library can leave a folder behind.
+  }
+  return leftover;
+}
+
+/**
+ * The folder "game/citadel" for a folder that the player pointed at: the one of the game, any folder inside it, or
+ * the Steam library that holds it. Null when Deadlock is not there.
+ */
+export function findCitadel(folder: string): string | null {
+  const isCitadel = (path: string): boolean =>
+    /^citadel$/i.test(basename(path)) && ["gameinfo.gi", "pak01_dir.vpk"].every((file) => existsSync(join(path, file)));
+  const below = ["steamapps/common/Deadlock", "common/Deadlock", "Deadlock"].map((path) => join(folder, path));
+  const above = [folder];
+  for (let path = folder; above.length < 6 && dirname(path) !== path; path = dirname(path)) above.push(dirname(path));
+  for (const start of [...above, ...below]) {
+    const found = [start, join(start, "citadel"), join(start, "game", "citadel")].find(isCitadel);
+    if (found) return resolve(found);
+  }
+  return null;
+}
+
+export interface LocateOptions {
+  /** Steam folder to use instead of the installed one: tests and the sample-data mode. */
+  steamRoot?: string;
+  /** Folder "game/citadel" to use instead of the one in the Steam libraries. */
+  gameDir?: string;
+  /** Account chosen by the user. */
+  accountId?: number;
+}
+
+export async function locate(options: LocateOptions = {}): Promise<Installation> {
+  const steam = options.steamRoot ?? (await registry("HKCU\\Software\\Valve\\Steam", "SteamPath"));
+  if (!steam || !existsSync(steam)) throw new Error("Steam was not found. Install Steam and sign in once.");
+  if (options.gameDir && !existsSync(options.gameDir))
+    throw new Error("Deadlock is not in the chosen folder anymore. Choose the game folder again.");
+  const citadel = options.gameDir ?? (await findGame(steam));
+  if (!citadel) throw new Error("Deadlock was not found in any Steam library. Choose the game folder.");
+  const logins = await loginAccounts(steam);
+  const accounts = logins.map(({ id }) => id);
+  const names = Object.fromEntries(logins.map(({ id, name }) => [id, name]));
+  const active = options.steamRoot
+    ? 0
+    : Number(await registry("HKCU\\Software\\Valve\\Steam\\ActiveProcess", "ActiveUser"));
+  if (options.accountId && !accounts.includes(options.accountId)) {
+    throw new Error("The chosen Steam account is no longer on this computer. Choose another one in Settings.");
+  }
+  const wanted = [options.accountId, active, ...accounts].find((id) => id && accounts.includes(id));
+  if (!wanted) throw new Error("No Steam account was found. Sign in to Steam once.");
+  return { steam: resolve(steam), citadel, accountId: wanted, accounts, names };
+}
+
+export interface Processes {
+  isRunning(name: "deadlock.exe" | "steam.exe"): Promise<boolean>;
+}
+
+/** Answers from the Windows process list. A failure counts as "running", which blocks writes. */
+export const windowsProcesses: Processes = {
+  async isRunning(name) {
+    try {
+      const { stdout } = await run("tasklist", ["/FI", `IMAGENAME eq ${name}`, "/FO", "CSV", "/NH"], {
+        windowsHide: true,
+      });
+      return stdout.toLowerCase().includes(`"${name}"`);
+    } catch {
+      return true;
+    }
+  },
+};

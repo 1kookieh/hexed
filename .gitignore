@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+release/
+coverage/
+.cache/
+src/renderer/sample/*.local.json
+*.log
+!test/fixtures/**/*.log
+.env
+.env.*
+!.env.example
