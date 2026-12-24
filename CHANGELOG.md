@@ -2,6 +2,10 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- The app speaks 12 languages: English, Portuguese, Spanish (Latin America and Spain), French, German, Polish, Turkish, Russian, Chinese, Korean and Japanese. It follows Windows, and Settings has the choice. The names of heroes and items and the notes of the builds in the game change too.
+
 ## 1.5.0 - 2026-12-24
 
 - Tier lists from S to F, inside Heroes and Items. Look at the items of all heroes or of one.

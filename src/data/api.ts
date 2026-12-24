@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Level } from "../core/abilities.ts";
+import { spoken } from "../core/text.ts";
 import {
   API_MIN_PURCHASES,
   DAY_S,
@@ -522,7 +523,7 @@ export function createApi(client: Client) {
     client,
 
     async assets(fresh = false): Promise<{ assets: Assets; at: number; stale: boolean }> {
-      const language = "english";
+      const language = spoken().game;
       const [heroes, items, ranks] = await Promise.all([
         client.get({
           path: "/v1/assets/heroes",

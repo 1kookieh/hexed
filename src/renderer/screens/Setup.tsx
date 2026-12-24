@@ -1,4 +1,5 @@
 import type { SetupStep, SetupStepId } from "../../core/contract.ts";
+import { t } from "../../core/text.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
 import { Icon, Wordmark } from "../design/icons.tsx";
 import { Answer, Button, tint } from "../design/ui.tsx";
@@ -6,24 +7,26 @@ import { Scenarios } from "../App.tsx";
 import "./setup.css";
 
 const STEPS: Record<SetupStepId, { name: string; text: string }> = {
-  account: { name: "Find the game", text: "Your Steam account and the folder of Deadlock." },
+  account: { name: t("Find the game"), text: t("Your Steam account and the folder of Deadlock.") },
   log: {
-    name: "Read your matches",
-    text: "Adds -condebug to the launch options, so that the game writes a log. Your other options stay.",
+    name: t("Read your matches"),
+    text: t("Adds -condebug to the launch options, so that the game writes a log. Your other options stay."),
   },
   mod: {
-    name: "Install the mod",
-    text: "A small shop mod, which puts the build of each match in the game. It takes a file name that no other mod uses.",
+    name: t("Install the mod"),
+    text: t(
+      "A small shop mod, which puts the build of each match in the game. It takes a file name that no other mod uses.",
+    ),
   },
-  builds: { name: "Install the builds", text: "A build for every hero goes to My Builds, next to yours." },
-  startup: { name: "Start with Windows", text: "The app waits in the tray." },
+  builds: { name: t("Install the builds"), text: t("A build for every hero goes to My Builds, next to yours.") },
+  startup: { name: t("Start with Windows"), text: t("The app waits in the tray.") },
 };
 const STATE: Record<SetupStep["state"], string> = {
   pending: "",
-  running: "Working",
-  done: "Done",
-  waiting: "Waiting",
-  failed: "Failed",
+  running: t("Working"),
+  done: t("Done"),
+  waiting: t("Waiting"),
+  failed: t("Failed"),
 };
 
 export function Setup() {
@@ -46,7 +49,7 @@ export function Setup() {
           <Icon name="logo" size={60} />
           <Wordmark height={34} />
         </div>
-        <h1>Put the builds in your game</h1>
+        <h1>{t("Put the builds in your game")}</h1>
         <ol>
           {steps.map(({ id, state, text }) => (
             <li key={id} className={state} title={text || STEPS[id].text}>
@@ -54,18 +57,18 @@ export function Setup() {
               <div>
                 <h2>{STEPS[id].name}</h2>
                 {id === "account" ? (
-                  <p>{folders.game ?? "Deadlock was not found. Choose its folder."}</p>
+                  <p>{folders.game ?? t("Deadlock was not found. Choose its folder.")}</p>
                 ) : (
                   state !== "pending" && state !== "done" && <p>{text || STEPS[id].text}</p>
                 )}
               </div>
               {state === "failed" ? (
                 <Button busy={isBusy} onClick={() => void run({ type: "setup", step: id })}>
-                  Try again
+                  {t("Try again")}
                 </Button>
               ) : id === "account" && !isBusy ? (
                 <Button disabled={gameOpen} onClick={() => void run({ type: "game-folder", choose: true })}>
-                  {folders.game ? "Change" : "Choose"}
+                  {folders.game ? t("Change") : t("Choose")}
                 </Button>
               ) : (
                 <span>{STATE[state]}</span>
@@ -75,14 +78,14 @@ export function Setup() {
         </ol>
         {accounts.length > 1 && (
           <label className="setup-account">
-            Steam account
+            {t("Steam account")}
             <select
               id="setup-account"
               value={settings.accountId ?? ""}
               disabled={isBusy}
               onChange={({ target }) => void run({ type: "account", accountId: Number(target.value) })}
             >
-              {settings.accountId === null && <option value="">Choose one</option>}
+              {settings.accountId === null && <option value="">{t("Choose one")}</option>}
               {accounts.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
@@ -92,25 +95,26 @@ export function Setup() {
           </label>
         )}
         <p className="setup-risk">
-          Steam closes and opens again, and Settings can undo everything. A mod is at your own risk: Valve has no
-          published rules about them.
+          {t(
+            "Steam closes and opens again, and Settings can undo everything. A mod is at your own risk: Valve has no published rules about them.",
+          )}
         </p>
         <div className="setup-go">
           {ran && !isBusy && !failed ? (
             <Button kind="main" onClick={leave}>
-              Go to the app
+              {t("Go to the app")}
             </Button>
           ) : (
             <>
               <Button kind="main" busy={isBusy} disabled={gameOpen} onClick={() => void run({ type: "setup" })}>
-                {isBusy ? "Setting up" : ran ? "Try everything again" : "Set up everything"}
+                {isBusy ? t("Setting up") : ran ? t("Try everything again") : t("Set up everything")}
               </Button>
               <Button kind="quiet" disabled={isBusy} onClick={leave}>
-                {ran ? "Go on without it" : "Later"}
+                {ran ? t("Go on without it") : t("Later")}
               </Button>
             </>
           )}
-          {gameOpen && (failed || !ran) && <span>Close Deadlock to go on.</span>}
+          {gameOpen && (failed || !ran) && <span>{t("Close Deadlock to go on.")}</span>}
           <Answer result={result} />
         </div>
       </main>

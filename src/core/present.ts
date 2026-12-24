@@ -26,6 +26,7 @@ import type {
   Step,
   StyleKey,
 } from "./types.ts";
+import { count, list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout changes, so installed bases are written again. */
 const FORMAT_VERSION = 7;
@@ -39,11 +40,18 @@ const STEP_TITLES: Record<Step, string> = {
 
 const minute = (seconds: number): number => Math.round(seconds / 60);
 /** When each phase happens. The game and the app show the same words. */
-export const STEP_TEXTS: Record<Step, string> = {
-  early: `The first ${minute(EARLY_END_S)} minutes, in lane.`,
-  mid: `Minutes ${minute(EARLY_END_S)} to ${minute(MID_END_S)}, after the lane.`,
-  late: `From minute ${minute(MID_END_S)}, until your slots are full.`,
-  hyper: "Long matches, after the late game items.",
+export const phaseText = (step: Step): string => {
+  const [early, mid] = [minute(EARLY_END_S), minute(MID_END_S)];
+  switch (step) {
+    case "early":
+      return t("The first {early} minutes, in lane.", { early });
+    case "mid":
+      return t("Minutes {early} to {mid}, after the lane.", { early, mid });
+    case "late":
+      return t("From minute {mid}, until your slots are full.", { mid });
+    case "hyper":
+      return t("Long matches, after the late game items.");
+  }
 };
 
 /** Ends the name of every build made by Hexed. */
@@ -81,14 +89,14 @@ export function cut(text: string, maxBytes: number): string {
 }
 
 const day = (seconds: number): string =>
-  new Date(seconds * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-export const period = ({ since, until }: { since: number; until: number }): string => `${day(since)} to ${day(until)}`;
-const percent = (value: number): string => `${(value * 100).toFixed(1)}%`;
+  new Date(seconds * 1000).toLocaleDateString(spoken().locale, { month: "short", day: "numeric", timeZone: "UTC" });
+export const period = ({ since, until }: { since: number; until: number }): string =>
+  t("{since} to {until}", { since: day(since), until: day(until) });
 
 /** The rank of a badge and every one above it, with the names of the API: "Oracle+". */
 export function rankText(assets: Pick<Assets, "ranks">, badge: number): string {
   const tier = Math.floor(badge / 10);
-  if (tier === 0) return "All ranks";
+  if (tier === 0) return t("All ranks");
   return `${assets.ranks.find((rank) => rank.tier === tier)?.name ?? `Badge ${badge}`}+`;
 }
 
@@ -96,56 +104,90 @@ export function rankText(assets: Pick<Assets, "ranks">, badge: number): string {
 export function sampleText(assets: Pick<Assets, "ranks">, sample: Sample): string {
   const wins = rate(sample);
   const result =
-    wins === null ? "No data" : `${percent(wins)} win rate in ${sample.matches.toLocaleString("en-US")} matches`;
+    wins === null
+      ? t("No data")
+      : plural(sample.matches, "{wins} win rate in 1 match", "{wins} win rate in {n} matches", { wins: percent(wins) });
   return `${result}, ${rankText(assets, sample.minBadge)}, ${period(sample)}`;
 }
 
 const nameOf = (list: readonly { id: number; name: string }[], id: number, kind: string): string =>
   list.find((entry) => entry.id === id)?.name ?? `${kind} ${id}`;
-export const count = (value: number): string => value.toLocaleString("en-US");
-const joinNames = (names: readonly string[]): string =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+export { count };
 
 /**
  * "Buy it against Mirage (2.3x as often, 5,157 matches) and Infernus (1.8x, 16,814 matches)."
  * "(150,000 matches, all heroes)" marks a number that is not only from this hero.
  */
 export function liftText(against: readonly EnemyLift[], heroes: Assets["heroes"]): string {
-  const parts = against.map(
-    ({ heroId, ratio, matches, everyone }, index) =>
-      `${nameOf(heroes, heroId, "hero")} (${ratio.toFixed(1)}x${index === 0 ? " as often" : ""}, ${count(matches)} matches${everyone ? ", all heroes" : ""})`,
-  );
-  return `Buy it against ${joinNames(parts)}.`;
+  const parts = against.map(({ heroId, ratio, matches, everyone }) => {
+    const values = { hero: nameOf(heroes, heroId, "hero"), times: times(ratio) };
+    return everyone
+      ? plural(matches, "{hero} ({times}, 1 match, all heroes)", "{hero} ({times}, {n} matches, all heroes)", values)
+      : plural(matches, "{hero} ({times}, 1 match)", "{hero} ({times}, {n} matches)", values);
+  });
+  return t("Bought more often against {heroes}.", { heroes: list(parts) });
 }
 
-/** "Mostly for Haze and Mirage. Bought 2.1x as often against this team (98,120 matches)." The whole team counts. */
-export function teamText({ ratio, matches, everyone, top = [] }: TeamLift, heroes: Assets["heroes"]): string {
-  const why = top.length > 0 ? `Mostly for ${joinNames(top.map((id) => nameOf(heroes, id, "hero")))}. ` : "";
-  return `${why}Bought ${ratio.toFixed(1)}x as often against this team (${count(matches)} matches${everyone ? ", some of other heroes" : ""}).`;
+/** "Mostly for Haze and Mirage.", "Bought 2.1x as often against this team (98,120 matches)." The whole team counts. */
+function teamSentences({ ratio, matches, everyone, top = [] }: TeamLift, heroes: Assets["heroes"]): string[] {
+  const names = list(top.map((id) => nameOf(heroes, id, "hero")));
+  const values = { times: times(ratio) };
+  const fact = everyone
+    ? plural(
+        matches,
+        "Bought {times} as often against this team (1 match, some of other heroes).",
+        "Bought {times} as often against this team ({n} matches, some of other heroes).",
+        values,
+      )
+    : plural(
+        matches,
+        "Bought {times} as often against this team (1 match).",
+        "Bought {times} as often against this team ({n} matches).",
+        values,
+      );
+  return names ? [t("Mostly for {heroes}.", { heroes: names }), fact] : [fact];
 }
+export const teamText = (team: TeamLift, heroes: Assets["heroes"]): string => teamSentences(team, heroes).join(" ");
 
 /** Names of the optional categories. The game does not queue what is in them. */
-const OPTION_TITLES: Record<Phase, string> = { early: "Early options", mid: "Mid options", late: "Late options" };
+const optionTitle = (phase: Phase): string =>
+  ({ early: t("Early options"), mid: t("Mid options"), late: t("Late options") })[phase];
+
+/** Who the items and their order come from. */
+export const mainsText = ({ players, matches }: NonNullable<BaseBuild["mains"]>, hero: string): string =>
+  t("Items and order from {players} players who main {hero}, in {matches} matches.", { players, hero, matches });
 
 type Content = BuildContent & Pick<BaseBuild, "abilityOrder">;
 
 /** Why an item is in the build: the enemies that call for it, how many matches have it, and how much it wins. */
 export function itemNote({ itemId, against, team, facts }: BuildItem, assets: Assets): string {
   const parts: string[] = [];
-  if (team) parts.push(teamText(team, assets.heroes));
+  if (team) parts.push(...teamSentences(team, assets.heroes));
   else if (against?.length) parts.push(liftText(against, assets.heroes));
   // An answer to an enemy is rare in the other matches, so its usual share would say the opposite.
   else if (facts) {
-    const share = facts.share < 0.01 ? "Under 1%" : `${Math.round(facts.share * 100)}%`;
+    const share = facts.share < 0.01 ? t("Under {percent}", { percent: percent(0.01, 0) }) : percent(facts.share, 0);
     // The description of the build already has the number of its matches.
-    if (facts.group === "build") parts.push(`${share} of matches with this build have it.`);
+    if (facts.group === "build") parts.push(t("{share} of matches with this build have it.", { share }));
     else
-      parts.push(`${share} of ${count(facts.matches)} matches${facts.group === "mains" ? " of mains" : ""} have it.`);
+      parts.push(
+        facts.group === "mains"
+          ? plural(facts.matches, "{share} of 1 match of mains has it.", "{share} of {n} matches of mains have it.", {
+              share,
+            })
+          : plural(facts.matches, "{share} of 1 match has it.", "{share} of {n} matches have it.", { share }),
+      );
     const tier = assets.items.find(({ id }) => id === itemId)?.tier;
     const { power } = facts;
     if (tier && power && power.low > 0) {
-      const points = (power.value * 100).toFixed(1);
-      parts.push(`Wins ${points} points more than other tier ${tier} items (${count(power.purchases)} purchases).`);
+      parts.push(
+        plural(
+          power.purchases,
+          "Wins {points} points more than other tier {tier} items (1 purchase).",
+          "Wins {points} points more than other tier {tier} items ({n} purchases).",
+          { points: number(power.value * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), tier },
+        ),
+      );
     }
   }
   // Whole sentences only: one that does not fit is left out.
@@ -170,9 +212,13 @@ export function sellIn(step: Step, { path, sell, trades = [] }: BuildContent): n
 /** Text of a category. The game's own sell priority stays empty: players choose what to sell. */
 export function stepText(step: Step, content: BuildContent, assets: Pick<Assets, "items">): string {
   const names = sellIn(step, content).map((id) => nameOf(assets.items, id, "item"));
-  if (names.length === 0) return STEP_TEXTS[step];
-  const goal = step === "late" ? "finish Late Game" : "finish the build";
-  return `${STEP_TEXTS[step]} Sell priority to ${goal}: ${names.join(" > ")}.`;
+  if (names.length === 0) return phaseText(step);
+  const items = names.join(" > ");
+  const sales =
+    step === "late"
+      ? t("Sell priority to finish Late Game: {items}.", { items })
+      : t("Sell priority to finish the build: {items}.", { items });
+  return `${phaseText(step)} ${sales}`;
 }
 
 /** Category with room for that many items per row. Without a size, the game hides the items. */
@@ -206,8 +252,8 @@ function line(
   const rows = Math.ceil(mods.length / columns);
   const main = category(STEP_TITLES[step], mods, columns, { optional: false, rows, description });
   if (options.length === 0 || step === "hyper") return [main];
-  const text = "Buy one if this match needs it. Auto-buy skips these.";
-  return [main, category(OPTION_TITLES[step], options, options.length, { optional: true, rows, description: text })];
+  const text = t("Buy one if this match needs it. Auto-buy skips these.");
+  return [main, category(optionTitle(step), options, options.length, { optional: true, rows, description: text })];
 }
 
 function toHeroBuild(heroId: number, name: string, description: string, content: Content, assets: Assets): HeroBuild {
@@ -224,15 +270,15 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
     description,
     language: 0,
     categories: [
-      ...line("early", mods(path.early), mods(options.early), STEP_TEXTS.early),
-      ...line("mid", mods(path.mid), mods(options.mid), STEP_TEXTS.mid),
+      ...line("early", mods(path.early), mods(options.early), phaseText("early")),
+      ...line("mid", mods(path.mid), mods(options.mid), phaseText("mid")),
       ...line("late", mods(path.late), mods(options.late), stepText("late", content, assets)),
       ...line("hyper", mods(path.hyper), [], stepText("hyper", content, assets)),
       ...(situational.length > 0
         ? [
-            category("Any time", mods(situational), Math.min(situational.length, CATEGORY_ROW), {
+            category(t("Any time"), mods(situational), Math.min(situational.length, CATEGORY_ROW), {
               optional: true,
-              description: "They fit any phase. Auto-buy skips these.",
+              description: t("They fit any phase. Auto-buy skips these."),
             }),
           ]
         : []),
@@ -256,25 +302,25 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
   const hero = heroOf(assets, base.heroId);
   const source =
     base.source.kind === "published"
-      ? `Based on published build ${base.source.buildId}.`
-      : "Built from item results, because no published build has enough matches.";
-  const mains = base.mains
-    ? ` Purchase order from ${count(base.mains.players)} players who main ${hero.name}, ${count(base.mains.matches)} matches.`
-    : "";
-  const text = `${base.style.name} build, updated every day. ${sampleText(assets, base.sample)}. ${source}${mains}`;
+      ? t("Based on published build {id}.", { id: String(base.source.buildId) })
+      : t("Based on item results, because no published build has enough matches.");
+  const mains = base.mains ? ` ${mainsText(base.mains, hero.name)}` : "";
+  const text = `${t("{style} build, updated every day.", { style: t(base.style.name) })} ${sampleText(assets, base.sample)}. ${source}${mains}`;
   return toHeroBuild(hero.id, baseName(hero, base), describe(text, baseMarker(hero.id, base.style.key)), base, assets);
 }
 
+/** The ending is never translated, because the mod finds the builds by it. A long hero name gives way. */
+const named = (hero: string, ending: string): string => hero.slice(0, MAX_NAME_CHARS - ending.length) + ending;
 export const baseName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
-  `${hero.name} Base ${style.name}${NAME_SUFFIX}`;
+  named(hero.name, ` Base ${style.name}${NAME_SUFFIX}`);
 /** One name per style, so a hero that is played in two ways has two match builds. The mod looks for this ending. */
 export const matchName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
-  `${hero.name} Match ${style.name}${NAME_SUFFIX}`;
+  named(hero.name, ` Match ${style.name}${NAME_SUFFIX}`);
 
 /** A match build before the first match: same items as its base, so that it can always be selected. */
 export function seedHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
   const hero = heroOf(assets, base.heroId);
-  const text = "A copy of the base until your next match starts. Then Hexed changes it for the enemy team.";
+  const text = t("A copy of the base until your next match starts. Then Hexed changes it for the enemy team.");
   return toHeroBuild(
     hero.id,
     matchName(hero, base),
@@ -287,7 +333,11 @@ export function seedHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
 export function matchHeroBuild(build: MatchBuild, assets: Assets): HeroBuild {
   const names = build.enemies.map((id) => nameOf(assets.heroes, id, "hero"));
   const { length } = build.swaps;
-  const text = `Against ${names.join(", ")}. ${length} ${length === 1 ? "item" : "items"} changed from the ${build.base.style.name} base. ${sampleText(assets, build.base.sample)}.`;
+  const against = t("Against {heroes}.", { heroes: list(names) });
+  const changed = plural(length, "1 item changed from the {style} base.", "{n} items changed from the {style} base.", {
+    style: t(build.base.style.name),
+  });
+  const text = `${against} ${changed} ${sampleText(assets, build.base.sample)}.`;
   const hero = heroOf(assets, build.heroId);
   const content = { ...build, abilityOrder: build.base.abilityOrder };
   const marker = matchMarker(build.base.style.key, build.matchId);

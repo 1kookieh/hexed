@@ -10,15 +10,19 @@ import { fold } from "./heroNames.ts";
 const LINE = /^\s*"(\w+)"\s+"(?:#\|\w*\|#)?([^"]+)"/gm;
 
 export interface OfferNames {
-  /** Class name -> English name. */
-  english: ReadonlyMap<string, string>;
+  /** Class name -> name in the language of the app, or in English. */
+  names: ReadonlyMap<string, string>;
   /** Name as the shop writes it, folded -> class name. */
   classes: ReadonlyMap<string, string>;
 }
 
 /** Each event brings its own folder of texts, so the one that has the items is the right one. */
-export async function loadOfferNames(citadel: string, offers: NonNullable<Assets["offers"]>): Promise<OfferNames> {
-  const [english, classes] = [new Map<string, string>(), new Map<string, string>()];
+export async function loadOfferNames(
+  citadel: string,
+  offers: NonNullable<Assets["offers"]>,
+  mine = "english",
+): Promise<OfferNames> {
+  const [names, classes] = [new Map<string, string>(), new Map<string, string>()];
   const wanted = new Set(offers.map(({ className }) => className));
   const root = join(citadel, "resource", "localization");
   const read = (folder: string, language: string): Promise<string> =>
@@ -27,21 +31,26 @@ export async function loadOfferNames(citadel: string, offers: NonNullable<Assets
     const text = await read(folder, "english");
     const known = [...text.matchAll(LINE)].filter(([, token = ""]) => wanted.has(token));
     if (known.length === 0) continue;
-    for (const [, token = "", name = ""] of known) english.set(token, name);
+    for (const [, token = "", name = ""] of known) names.set(token, name);
     for (const file of await readdir(join(root, folder)).catch(() => [] as string[])) {
       const language = file.endsWith(".txt") && file.startsWith(`${folder}_`) ? file.slice(folder.length + 1, -4) : "";
       if (!language) continue;
       for (const [, token = "", name = ""] of (await read(folder, language)).matchAll(LINE))
-        if (wanted.has(token)) classes.set(fold(name), token);
+        if (wanted.has(token)) {
+          if (language === mine) names.set(token, name);
+          const other = classes.get(fold(name));
+          // Two items with one name: no label is better than the label of the other one.
+          classes.set(fold(name), other === undefined || other === token ? token : "");
+        }
     }
   }
-  return { english, classes };
+  return { names, classes };
 }
 
-export const withNames = (assets: Assets, { english }: OfferNames): Assets => ({
+export const withNames = (assets: Assets, { names }: OfferNames): Assets => ({
   ...assets,
   ...(assets.offers
-    ? { offers: assets.offers.map((offer) => ({ ...offer, name: english.get(offer.className) ?? offer.name })) }
+    ? { offers: assets.offers.map((offer) => ({ ...offer, name: names.get(offer.className) ?? offer.name })) }
     : {}),
 });
 

@@ -1,5 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
+import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
@@ -16,8 +17,8 @@ export function Hero({ heroId }: { heroId: number }) {
   if (!row)
     return (
       <div className="page">
-        <Empty title="This hero is not in the game now">
-          <a href="#heroes">See all heroes</a>
+        <Empty title={t("This hero is not in the game now")}>
+          <a href="#heroes">{t("See all heroes")}</a>
         </Empty>
       </div>
     );
@@ -45,8 +46,10 @@ export function Hero({ heroId }: { heroId: number }) {
         {build ? (
           <Base build={build} />
         ) : (
-          <Empty title={page === undefined ? "Opening the build" : "No build for this hero yet"}>
-            <p className="dim">{page === undefined ? "" : (row.reason ?? "Check back after the next daily update.")}</p>
+          <Empty title={page === undefined ? t("Opening the build") : t("No build for this hero yet")}>
+            <p className="dim">
+              {page === undefined ? "" : (row.reason ?? t("Check back after the next daily update."))}
+            </p>
           </Empty>
         )}
         {page && (
@@ -85,21 +88,17 @@ function Banner({
         {numbers && (
           <dl>
             <div>
-              <dt>Win rate</dt>
+              <dt>{t("Win rate")}</dt>
               <dd>{percent(numbers.winRate)}</dd>
-              <dd className="place">
-                Rank {places.wins} of {places.of}
-              </dd>
+              <dd className="place">{t("Rank {rank} of {of}", { rank: places.wins, of: places.of })}</dd>
             </div>
             <div>
-              <dt>Picked in</dt>
+              <dt>{t("Picked in")}</dt>
               <dd>{percent(numbers.pick, 0)}</dd>
-              <dd className="place">
-                Rank {places.pick} of {places.of}
-              </dd>
+              <dd className="place">{t("Rank {rank} of {of}", { rank: places.pick, of: places.of })}</dd>
             </div>
             <div>
-              <dt>Matches</dt>
+              <dt>{t("Matches")}</dt>
               <dd>{compact(numbers.matches)}</dd>
             </div>
           </dl>
@@ -117,16 +116,14 @@ function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(in
   const heroId = row.id;
   const words = ({ name, winRate, matches }: HeroRow["styles"][number]) => (
     <>
-      <strong>{name}</strong>
-      <span>
-        {percent(winRate)} in {count(matches)} matches
-      </span>
+      <strong>{t(name)}</strong>
+      <span>{plural(matches, "{rate} in 1 match", "{rate} in {n} matches", { rate: percent(winRate) })}</span>
     </>
   );
   return (
     <div className="styles">
       {row.styles.length > 1 ? (
-        <div role="tablist" aria-label="Ways to play">
+        <div role="tablist" aria-label={t("Ways to play")}>
           {row.styles.map((entry, at) => (
             <button key={entry.key} type="button" role="tab" aria-selected={at === index} onClick={() => onPick(at)}>
               {words(entry)}
@@ -139,10 +136,10 @@ function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(in
       <div className="styles-actions">
         {row.styles.length > 1 &&
           (style.chosen ? (
-            <p>Used in your matches</p>
+            <p>{t("Used in your matches")}</p>
           ) : (
             <Button busy={busy} onClick={() => void run({ type: "style", heroId, style: style.key })}>
-              Use in my matches
+              {t("Use in my matches")}
             </Button>
           ))}
         <Button
@@ -151,7 +148,7 @@ function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(in
           busy={busy}
           onClick={() => void run({ type: "copy-base", heroId, style: style.key })}
         >
-          Copy to game
+          {t("Copy to game")}
         </Button>
         <Answer result={result} />
       </div>
@@ -165,13 +162,13 @@ function Base({ build }: { build: BuildView }) {
       <BuildPath build={build} travel />
       <section className="hero-order">
         <div>
-          <h2>Ability points</h2>
+          <h2>{t("Ability points")}</h2>
           <div className="scroll">
             <AbilityOrder abilities={build.abilities} />
           </div>
         </div>
         <div className="hero-source">
-          <h3>Where it comes from</h3>
+          <h3>{t("Where it comes from")}</h3>
           <p>{build.source}</p>
           <p>{build.sample}</p>
           {build.missing.map((text) => (
@@ -193,20 +190,17 @@ function Measures({ page }: { page: HeroPage }) {
   const widest = Math.max(0.1, ...parts.map(({ change }) => Math.abs(change)));
   return (
     <section>
-      <h2>In an average match</h2>
-      <p className="dim">Against the average of all heroes</p>
+      <h2>{t("In an average match")}</h2>
+      <p className="dim">{t("Against the average of all heroes")}</p>
       <ul className="measures">
         {parts.map(({ key, value, change }) => (
           <li key={key}>
             <span>{MEASURES[key]}</span>
-            <strong>{value < 100 ? value.toFixed(1) : count(value)}</strong>
+            <strong>{value < 100 ? decimal(value) : count(value)}</strong>
             <span className="scale">
               <i className={change < 0 ? "less" : "more"} style={{ width: `${(Math.abs(change) / widest) * 50}%` }} />
             </span>
-            <span>
-              {change > 0 ? "+" : ""}
-              {(change * 100).toFixed(0)}%
-            </span>
+            <span>{number(change, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 0 })}</span>
           </li>
         ))}
       </ul>
@@ -224,7 +218,7 @@ function Matchups({ page: { against } }: { page: HeroPage }) {
       <h3>{title}</h3>
       <ol className="matchups">
         {rows.map(({ hero, winRate, change, matches }) => (
-          <li key={hero.id} title={`${count(matches)} matches`}>
+          <li key={hero.id} title={plural(matches, "1 match", "{n} matches")}>
             <Face hero={hero} size={34} />
             <span className="meter">
               <i className={change < 0 ? "less" : "more"} style={{ width: `${(Math.abs(change) / widest) * 100}%` }} />
@@ -238,20 +232,20 @@ function Matchups({ page: { against } }: { page: HeroPage }) {
   );
   return (
     <section>
-      <h2>Against other heroes</h2>
-      <p className="dim">Win rate, and points above or below usual</p>
+      <h2>{t("Against other heroes")}</h2>
+      <p className="dim">{t("Win rate, and points above or below usual")}</p>
       <div className="matchup-lists">
         {all ? (
-          list("Best to worst", against)
+          list(t("Best to worst"), against)
         ) : (
           <>
-            {list("Wins more", against.slice(0, half))}
-            {list("Wins less", against.slice(-half).toReversed())}
+            {list(t("Wins more"), against.slice(0, half))}
+            {list(t("Wins less"), against.slice(-half).toReversed())}
           </>
         )}
       </div>
       <Button kind="quiet" onClick={() => setAll(!all)}>
-        {all ? "Show only the extremes" : `Show all ${against.length}`}
+        {all ? t("Show only the extremes") : t("Show all {total}", { total: against.length })}
       </Button>
     </section>
   );
@@ -261,8 +255,8 @@ function Community({ builds, name }: { builds: CommunityView[]; name: string }) 
   if (builds.length === 0) return null;
   return (
     <section>
-      <h2>Community builds for {name}</h2>
-      <p className="dim">Most played, {builds[0]?.result.scope}</p>
+      <h2>{t("Community builds for {name}", { name })}</h2>
+      <p className="dim">{t("Most played, {scope}", { scope: builds[0]?.result.scope ?? "" })}</p>
       <ol className="community">
         {builds.map((build, index) => (
           <Shared key={build.id} build={build} index={index} />
@@ -292,7 +286,7 @@ function Shared({ build, index }: { build: CommunityView; index: number }) {
           <Picture src={author?.image ?? null} className="shared-author" />
           <span className="shared-name">
             <strong>{name}</strong>
-            <span>{author ? `by ${author.name}` : "Published in the game"}</span>
+            <span>{author ? t("by {name}", { name: author.name }) : t("Published in the game")}</span>
           </span>
           <span className="shared-items">
             {preview(build).map((item) => (
@@ -302,11 +296,11 @@ function Shared({ build, index }: { build: CommunityView; index: number }) {
             ))}
           </span>
           <span className="shared-numbers">
-            <span title={`${count(played.matches)} matches`}>
-              <strong>{compact(played.matches)}</strong> matches
+            <span title={plural(played.matches, "1 match", "{n} matches")}>
+              <strong>{compact(played.matches)}</strong> {plural(played.matches, "match", "matches")}
             </span>
             <span>
-              <strong>{percent(played.winRate)}</strong> won
+              <strong>{percent(played.winRate)}</strong> {t("won")}
             </span>
           </span>
           <Icon name="down" />
@@ -331,7 +325,7 @@ function Shared({ build, index }: { build: CommunityView; index: number }) {
         busy={busy}
         onClick={() => void run({ type: "copy-community", buildId: id })}
       >
-        {result?.ok ? "Copied" : "Copy"}
+        {result?.ok ? t("Copied") : t("Copy")}
       </Button>
       <Answer result={result} />
     </li>

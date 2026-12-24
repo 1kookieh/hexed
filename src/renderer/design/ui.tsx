@@ -2,9 +2,13 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "../../core/contract.ts";
 import { UPGRADE_COSTS } from "../../core/abilities.ts";
+import type { SlotType } from "../../core/types.ts";
 import type { AbilityView, BuildView, HeroView, ItemView } from "../../core/view.ts";
+import { plural, t } from "../../core/text.ts";
 import { count, picture } from "../format.ts";
 import { Icon, type IconName } from "./icons.tsx";
+
+const SLOT: Record<SlotType, string> = { weapon: t("Weapon"), vitality: t("Vitality"), spirit: t("Spirit") };
 
 /** A picture that leaves its space empty instead of a broken icon when the network fails. */
 export function Picture({ src, className, lazy }: { src: string | null; className?: string; lazy?: boolean }) {
@@ -160,7 +164,7 @@ export function ItemCard({ item, index, travel = false }: { item: ItemView; inde
       onBlur={() => setAt(null)}
     >
       <Picture src={item.image} className="item-picture" />
-      {item.imbue && <span className="item-imbue">On {item.imbue}</span>}
+      {item.imbue && <span className="item-imbue">{t("On {imbue}", { imbue: item.imbue })}</span>}
       <span className="item-name">
         {item.name}
         <span>{count(item.price)}</span>
@@ -188,10 +192,10 @@ function ItemTip({ item, at }: { item: ItemView; at: DOMRect }) {
     <span ref={box} popover="manual" role="tooltip" className={`tip ${item.slot}`}>
       <strong>{item.name}</strong>
       <span className="tip-price">
-        {count(item.price)} souls, tier {item.tier} {item.slot}
+        {t("{price} souls, tier {tier} {slot}", { price: item.price, tier: item.tier, slot: SLOT[item.slot] })}
       </span>
-      {item.isAnswer && <span className="tip-tag">For this enemy team</span>}
-      {item.imbue && <span>Imbue {item.imbue}.</span>}
+      {item.isAnswer && <span className="tip-tag">{t("For this enemy team")}</span>}
+      {item.imbue && <span>{t("Imbue {imbue}.", { imbue: item.imbue })}</span>}
       <span>{item.note}</span>
     </span>
   );
@@ -218,7 +222,7 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
             </ol>
             {sell.length > 0 && (
               <div className="sell">
-                <p>Sell priority</p>
+                <p>{t("Sell priority")}</p>
                 <ol className="items small">
                   {sell.map((item) => (
                     <li key={item.id}>
@@ -230,7 +234,7 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
             )}
             {options.length > 0 && (
               <div className="options">
-                <p>Options for this phase</p>
+                <p>{t("Options for this phase")}</p>
                 <ul className="items small">
                   {options.map((item) => (
                     <li key={item.id}>
@@ -246,8 +250,8 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
       {build.situational.length > 0 && (
         <section className="phase">
           <header>
-            <h3>Any time</h3>
-            <p>Auto-buy skips these.</p>
+            <h3>{t("Any time")}</h3>
+            <p>{t("Auto-buy skips these.")}</p>
           </header>
           <ul className="items small">
             {build.situational.map((item) => (
@@ -291,14 +295,14 @@ export function AbilityOrder({ abilities }: { abilities: AbilityView[] }) {
                   </span>
                   <span>
                     {ability.name}
-                    <small>{full ? `Full at level ${full}` : ""}</small>
+                    <small>{full ? t("Full at level {level}", { level: full }) : ""}</small>
                   </span>
                 </th>
                 {abilities.map(({ id, level }, index) => {
                   if (id !== ability.id) return <td key={index} />;
                   const cost = [0, ...UPGRADE_COSTS][taken++] ?? 0;
-                  const what = !cost ? "unlock" : `upgrade for ${cost} ${cost === 1 ? "point" : "points"}`;
-                  const text = level ? `Level ${level}: ${what}` : what;
+                  const what = !cost ? t("unlock") : plural(cost, "upgrade for {n} point", "upgrade for {n} points");
+                  const text = level ? t("Level {level}: {what}", { level, what }) : what;
                   return (
                     <td key={index} title={text}>
                       <span className={`point cost-${cost}`} style={{ "--deal": index } as CSSProperties}>
@@ -314,7 +318,7 @@ export function AbilityOrder({ abilities }: { abilities: AbilityView[] }) {
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">Level</th>
+            <th scope="row">{t("Level")}</th>
             {abilities.map(({ level }, index) => (
               <td key={index}>{level}</td>
             ))}

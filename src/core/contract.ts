@@ -1,5 +1,6 @@
 /** Everything that crosses between the main process and the screens. */
 import { z } from "zod";
+import { LANGUAGE_CODES, type LanguageCode } from "./text.ts";
 import type { Delivery, MatchStatus } from "./matchState.ts";
 import type { HeroArt, StyleKey } from "./types.ts";
 import type { Insights } from "./insights.ts";
@@ -96,6 +97,8 @@ export const settingsSchema = z.object({
   hardwareAcceleration: z.boolean(),
   /** "season" is the winter theme from December 1 to January 6, and the classic one after it. */
   theme: z.enum(["season", "christmas", "classic"]),
+  /** "auto" follows Windows. */
+  language: z.enum(["auto", ...LANGUAGE_CODES]),
   /** In percent. */
   textSize: z.literal([100, 112, 125]),
   strongContrast: z.boolean(),
@@ -114,6 +117,8 @@ export interface UpdateView {
 }
 
 export interface AppState {
+  /** The one of the texts and names in this state. The page opens again when it changes. */
+  language: LanguageCode;
   update: UpdateView;
   /** A setting only counts after the app starts again. */
   needsRestart: boolean;

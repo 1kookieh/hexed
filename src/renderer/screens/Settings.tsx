@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Action, ModRow, Settings as Values, UpdateView } from "../../core/contract.ts";
+import { LANGUAGE_CODES, LANGUAGES, plural, t } from "../../core/text.ts";
 import { bridge, useAction, useAppState, useChoice, useLoaded } from "../bridge.ts";
 import { Icon, type IconName } from "../design/icons.tsx";
 import { Button, Choice, Picture, Switch } from "../design/ui.tsx";
@@ -7,12 +8,12 @@ import { when } from "../format.ts";
 import "./settings.css";
 
 const PARTS = {
-  builds: { name: "Builds", icon: "builds", Part: Builds },
-  match: { name: "Matches", icon: "match", Part: InMatch },
-  game: { name: "Game and mods", icon: "folder", Part: Game },
-  look: { name: "Look", icon: "look", Part: Look },
-  app: { name: "App", icon: "settings", Part: App },
-  advanced: { name: "Advanced", icon: "shield", Part: Advanced },
+  builds: { name: t("Builds"), icon: "builds", Part: Builds },
+  match: { name: t("Matches"), icon: "match", Part: InMatch },
+  game: { name: t("Game and mods"), icon: "folder", Part: Game },
+  look: { name: t("Look"), icon: "look", Part: Look },
+  app: { name: t("App"), icon: "settings", Part: App },
+  advanced: { name: t("Advanced"), icon: "shield", Part: Advanced },
 } as const satisfies Record<string, { name: string; icon: IconName; Part: ComponentType }>;
 type Part = keyof typeof PARTS;
 const KEYS = Object.keys(PARTS) as Part[];
@@ -50,8 +51,8 @@ export function Settings() {
   }, [wanted]);
   return (
     <div className="page settings" ref={page}>
-      <nav className="marked" aria-label="Parts of the settings">
-        <h1>Settings</h1>
+      <nav className="marked" aria-label={t("Parts of the settings")}>
+        <h1>{t("Settings")}</h1>
         {KEYS.map((key) => (
           <a
             key={key}
@@ -88,13 +89,13 @@ function Ranks() {
   return (
     <div className="line ranks">
       <div>
-        <h3>Rank of the builds</h3>
-        {!rankChange && <p>The builds come from matches of this rank and higher.</p>}
+        <h3>{t("Rank of the builds")}</h3>
+        {!rankChange && <p>{t("The builds come from matches of this rank and higher.")}</p>}
         <p className="answer" role="status">
           {rankChange}
         </p>
       </div>
-      <ul className="marked" aria-label="Rank of the builds">
+      <ul className="marked" aria-label={t("Rank of the builds")}>
         {ranks.map(({ badge, name, image }) => (
           <li key={badge}>
             <button aria-pressed={badge === value} onClick={() => badge !== value && choose(badge)}>
@@ -114,18 +115,27 @@ function Builds() {
     <>
       <Ranks />
       <Toggle
-        name="Start matches on the Hexed build"
-        text="Each update selects it for every hero. With this off, the game keeps the build you used last."
+        name={t("Start matches on the Hexed build")}
+        text={t("Each update selects it for every hero. With this off, the game keeps the build you used last.")}
         on={settings.keepSelected}
         set={(keepSelected) => change({ keepSelected })}
       />
       <Line
-        name="Daily update"
-        text={`New builds for every hero, each day after 04:00. ${data.at ? `Last one ${when(data.at)}.` : "It did not run yet."}`}
+        name={t("Daily update")}
+        text={
+          data.at
+            ? t("New builds for every hero, each day after 04:00. Last one {when}.", { when: when(data.at) })
+            : t("New builds for every hero, each day after 04:00. It did not run yet.")
+        }
       >
         {(run, busy) => (
           <Button busy={busy || updating !== null} onClick={() => run({ type: "update-bases" })}>
-            {updating ? `${updating.done} of ${updating.total} heroes` : "Update now"}
+            {updating
+              ? plural(updating.total, "{done} of {total} hero", "{done} of {total} heroes", {
+                  done: updating.done,
+                  total: updating.total,
+                })
+              : t("Update now")}
           </Button>
         )}
       </Line>
@@ -138,22 +148,22 @@ function InMatch() {
   return (
     <>
       <Toggle
-        name="Tell me when the build is ready"
-        text="A Windows notification when the build against the enemy team is done."
+        name={t("Tell me when the build is ready")}
+        text={t("A Windows notification when the build against the enemy team is done.")}
         on={settings.notify}
         set={(notify) => change({ notify })}
       />
       {mod === "missing" && (
         <Toggle
-          name="Copy the match build for me"
-          text="You do not have the shop mod. The build goes to the clipboard, and you paste it in the shop."
+          name={t("Copy the match build for me")}
+          text={t("You do not have the shop mod. The build goes to the clipboard, and you paste it in the shop.")}
           on={settings.autoCopy}
           set={(autoCopy) => change({ autoCopy })}
         />
       )}
       <Toggle
-        name="Pause Hexed"
-        text="No match builds and no automatic changes to the game, until you turn this off."
+        name={t("Pause Hexed")}
+        text={t("No match builds and no automatic changes to the game, until you turn this off.")}
         on={paused}
         set={(on) => ({ type: "pause", paused: on })}
       />
@@ -162,15 +172,15 @@ function InMatch() {
 }
 
 const MOD = {
-  active: "Working in this game. The build of the match goes in when you open the shop.",
-  installed: "Installed. In a match, the build goes in when you open the shop.",
-  missing: "Puts the build of each match in the shop for you. Without it, you paste the build there yourself.",
+  active: t("Working in this game. The build of the match goes in when you open the shop."),
+  installed: t("Installed. In a match, the build goes in when you open the shop."),
+  missing: t("Puts the build of each match in the shop for you. Without it, you paste the build there yourself."),
 };
 const MOD_STATE: Record<ModRow["state"], string> = {
   ours: "Hexed",
-  on: "On",
-  off: "Turned off",
-  rival: "Conflicts with Hexed",
+  on: t("On"),
+  off: t("Turned off"),
+  rival: t("Conflicts with Hexed"),
 };
 
 function Game() {
@@ -178,10 +188,14 @@ function Game() {
   const [changes, setChanges] = useState(0);
   const changed = (): void => setChanges((times) => times + 1);
   const mods = useLoaded(() => bridge.mods(), `${folders.game} ${mod} ${changes}`);
-  const closed = gameOpen ? "Close Deadlock first" : undefined;
+  const closed = gameOpen ? t("Close Deadlock first") : undefined;
   return (
     <>
-      <Line name="Game folder" text={folders.game ?? "Deadlock was not found. Choose its folder."} onDone={changed}>
+      <Line
+        name={t("Game folder")}
+        text={folders.game ?? t("Deadlock was not found. Choose its folder.")}
+        onDone={changed}
+      >
         {(run, busy) => (
           <div className="sure">
             {folders.chosen && (
@@ -192,22 +206,26 @@ function Game() {
                 title={closed}
                 onClick={() => run({ type: "game-folder", choose: false })}
               >
-                Find it for me
+                {t("Find it for me")}
               </Button>
             )}
-            {folders.game && <Button onClick={() => run({ type: "open-folder", folder: "game" })}>Open</Button>}
+            {folders.game && <Button onClick={() => run({ type: "open-folder", folder: "game" })}>{t("Open")}</Button>}
             <Button
               busy={busy}
               disabled={gameOpen}
               title={closed}
               onClick={() => run({ type: "game-folder", choose: true })}
             >
-              {folders.game ? "Change" : "Choose"}
+              {folders.game ? t("Change") : t("Choose")}
             </Button>
           </div>
         )}
       </Line>
-      <Line name="Shop mod" text={gameOpen ? `${MOD[mod]} Close Deadlock to change this.` : MOD[mod]} onDone={changed}>
+      <Line
+        name={t("Shop mod")}
+        text={gameOpen ? t("{mod} Close Deadlock to change this.", { mod: MOD[mod] }) : MOD[mod]}
+        onDone={changed}
+      >
         {(run, busy) => (
           <Button
             busy={busy}
@@ -215,7 +233,7 @@ function Game() {
             title={closed}
             onClick={() => run({ type: "mod", install: mod === "missing" })}
           >
-            {mod === "missing" ? "Install the mod" : "Remove the mod"}
+            {mod === "missing" ? t("Install the mod") : t("Remove the mod")}
           </Button>
         )}
       </Line>
@@ -229,9 +247,11 @@ function Mods({ mods }: { mods: ModRow[] }) {
   const rivals = mods.filter(({ state }) => state === "rival").length;
   return (
     <More
-      name="Mods in the game folder"
-      text={`${mods.length === 1 ? "1 file" : `${mods.length} files`}. ${
-        rivals > 0 ? `${rivals} of them also change the shop.` : "None of them gets in the way of Hexed."
+      name={t("Mods in the game folder")}
+      text={`${plural(mods.length, "1 file", "{n} files")}. ${
+        rivals > 0
+          ? plural(rivals, "{n} of them also changes the shop.", "{n} of them also change the shop.")
+          : t("None of them gets in the way of Hexed.")
       }`}
       open={rivals > 0}
     >
@@ -239,7 +259,7 @@ function Mods({ mods }: { mods: ModRow[] }) {
         {mods.map(({ file, changes: kinds, state }) => (
           <li key={file} className={state}>
             <strong>{file}</strong>
-            <span>{kinds.join(", ") || "Unreadable"}</span>
+            <span>{kinds.join(", ") || t("Unreadable")}</span>
             <em>{MOD_STATE[state]}</em>
           </li>
         ))}
@@ -251,10 +271,10 @@ function Mods({ mods }: { mods: ModRow[] }) {
 function Account({ id, accounts }: { id: number | null; accounts: { id: number; name: string }[] }) {
   const { value, choose } = useChoice(id ?? 0, (accountId) => ({ type: "account", accountId }));
   return (
-    <Row name="Steam account" text="The builds go to this account.">
+    <Row name={t("Steam account")} text={t("The builds go to this account.")}>
       <select
         id="account"
-        aria-label="Steam account"
+        aria-label={t("Steam account")}
         value={value || ""}
         onChange={({ target }) => choose(Number(target.value))}
       >
@@ -268,29 +288,47 @@ function Account({ id, accounts }: { id: number | null; accounts: { id: number; 
   );
 }
 
-const THEMES = { season: "By season", christmas: "Christmas", classic: "Classic" };
-const SIZES = { s100: "Normal", s112: "Large", s125: "Larger" };
+const THEMES = { season: t("By season"), christmas: t("Christmas"), classic: t("Classic") };
+const SIZES = { s100: t("Normal"), s112: t("Large"), s125: t("Larger") };
 
 function Look() {
   const { settings } = useAppState();
   const theme = useChoice(settings.theme, (next) => change({ theme: next }));
+  const language = useChoice(settings.language, (next) => change({ language: next }));
   const size = useChoice(settings.textSize, (textSize) => change({ textSize }));
   return (
     <>
-      <Row name="Theme" text="By season shows Christmas from December 1 to January 6, and Classic on the other days.">
-        <Choice options={THEMES} value={theme.value} onChange={theme.choose} label="Theme" />
+      <Row
+        name={t("Theme")}
+        text={t("By season shows Christmas from December 1 to January 6, and Classic on the other days.")}
+      >
+        <Choice options={THEMES} value={theme.value} onChange={theme.choose} label={t("Theme")} />
       </Row>
-      <Row name="Text size" text="Makes everything in the window larger.">
+      <Row name={t("Language")} text={t("Also for the names of heroes and items, and for the builds in the game.")}>
+        <select
+          value={language.value}
+          onChange={({ target }) => language.choose(target.value as Values["language"])}
+          aria-label={t("Language")}
+        >
+          <option value="auto">{t("Same as Windows")}</option>
+          {LANGUAGE_CODES.map((code) => (
+            <option key={code} value={code} lang={code}>
+              {LANGUAGES[code].name}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row name={t("Text size")} text={t("Makes everything in the window larger.")}>
         <Choice
           options={SIZES}
           value={`s${size.value}`}
           onChange={(key) => size.choose(Number(key.slice(1)) as Values["textSize"])}
-          label="Text size"
+          label={t("Text size")}
         />
       </Row>
       <Toggle
-        name="Stronger contrast"
-        text="Brighter text and clearer edges."
+        name={t("Stronger contrast")}
+        text={t("Brighter text and clearer edges.")}
         on={settings.strongContrast}
         set={(strongContrast) => change({ strongContrast })}
       />
@@ -300,9 +338,9 @@ function Look() {
 
 const UPDATE: Record<UpdateView["status"], (next: string) => string> = {
   none: () => "",
-  downloading: (next) => ` Version ${next} is downloading.`,
-  ready: (next) => ` Version ${next} is ready.`,
-  available: (next) => ` Version ${next} is out.`,
+  downloading: (next) => t("Version {version} is downloading.", { version: next }),
+  ready: (next) => t("Version {version} is ready.", { version: next }),
+  available: (next) => t("Version {version} is out.", { version: next }),
 };
 
 function App() {
@@ -310,7 +348,10 @@ function App() {
   const canApply = update.status === "ready" || update.status === "available";
   return (
     <>
-      <Line name="Version" text={`You have ${update.version}.${UPDATE[update.status](update.next ?? "")}`}>
+      <Line
+        name={t("Version")}
+        text={`${t("You have {version}.", { version: update.version })} ${UPDATE[update.status](update.next ?? "")}`}
+      >
         {(run, busy) =>
           update.reachable && (
             <Button
@@ -319,31 +360,31 @@ function App() {
               onClick={() => run({ type: "update", step: canApply ? "apply" : "check" })}
             >
               {update.status === "ready"
-                ? "Restart and update"
+                ? t("Restart and update")
                 : update.status === "available"
-                  ? "Get the new version"
-                  : "Check for updates"}
+                  ? t("Get the new version")
+                  : t("Check for updates")}
             </Button>
           )
         }
       </Line>
       {update.reachable && (
         <Toggle
-          name="Automatic updates"
-          text="New versions download by themselves, and go in when Hexed restarts."
+          name={t("Automatic updates")}
+          text={t("New versions download by themselves, and go in when Hexed restarts.")}
           on={settings.autoUpdate}
           set={(autoUpdate) => change({ autoUpdate })}
         />
       )}
       <Toggle
-        name="Start with Windows"
-        text="Hexed opens next to the clock, without a window. Then it is ready before your first match."
+        name={t("Start with Windows")}
+        text={t("Hexed opens next to the clock, without a window. Then it is ready before your first match.")}
         on={settings.startWithWindows}
         set={(startWithWindows) => change({ startWithWindows })}
       />
       <Toggle
-        name="Keep running when I close the window"
-        text="Hexed stays next to the clock, because it makes your match builds while you play."
+        name={t("Keep running when I close the window")}
+        text={t("Hexed stays next to the clock, because it makes your match builds while you play.")}
         on={settings.closeToTray}
         set={(closeToTray) => change({ closeToTray })}
       />
@@ -360,15 +401,17 @@ function Graphics() {
   const { run, busy } = useAction();
   return (
     <Row
-      name="Hardware acceleration"
-      text="The graphics card draws the window. Turn it off to leave the card to the game: the snow and the animations stop too."
+      name={t("Hardware acceleration")}
+      text={t(
+        "The graphics card draws the window. Turn it off to leave the card to the game: the snow and the animations stop too.",
+      )}
     >
       {needsRestart && (
         <Button kind="main" busy={busy} disabled={match !== null} onClick={() => void run({ type: "restart" })}>
-          {match ? "Restart after the match" : "Restart to apply"}
+          {match ? t("Restart after the match") : t("Restart to apply")}
         </Button>
       )}
-      <Switch label="Hardware acceleration" on={value} onChange={choose} />
+      <Switch label={t("Hardware acceleration")} on={value} onChange={choose} />
     </Row>
   );
 }
@@ -379,46 +422,58 @@ function Advanced() {
   const backups = useLoaded(() => bridge.backups(), `${data.at} ${changes}`);
   return (
     <>
-      <Line name="API key" text="Optional, from deadlock-api.com.">
+      <Line name={t("API key")} text={t("Optional, from deadlock-api.com.")}>
         {(run, busy) => <ApiKey hasKey={hasApiKey} busy={busy} onSave={(key) => run({ type: "api-key", key })} />}
       </Line>
       <Line
-        name="First setup"
-        text="The steps that find the game and put in the mod and the builds. You can run any of them again."
+        name={t("First setup")}
+        text={t("The steps that find the game and put in the mod and the builds. You can run any of them again.")}
       >
-        {(run) => <Button onClick={() => run({ type: "setup-close", done: false })}>Open the setup</Button>}
+        {(run) => <Button onClick={() => run({ type: "setup-close", done: false })}>{t("Open the setup")}</Button>}
       </Line>
       <Line
-        name="Remove the Hexed builds"
-        text={`Takes them out of My Builds. The builds you made stay.${gameOpen ? " Close Deadlock first." : ""}`}
+        name={t("Remove the Hexed builds")}
+        text={
+          gameOpen
+            ? t("Takes them out of My Builds. The builds you made stay. Close Deadlock first.")
+            : t("Takes them out of My Builds. The builds you made stay.")
+        }
       >
         {(run, busy) => (
           <Sure
             busy={busy}
             disabled={gameOpen || !folders.game}
-            label="Remove"
-            sure="Yes, remove them"
+            label={t("Remove")}
+            sure={t("Yes, remove them")}
             onSure={() => run({ type: "remove-builds" })}
           />
         )}
       </Line>
       <More
-        name="Backups"
-        text={`Hexed copies each game file before it changes it. ${backups?.[0] ? `Last copy ${when(backups[0].at)}.` : "No copies yet."}`}
+        name={t("Backups")}
+        text={`${t("Hexed copies each game file before it changes it.")} ${
+          backups?.[0] ? t("Last copy {when}.", { when: when(backups[0].at) }) : t("No copies yet.")
+        }`}
       >
         <Line
-          name="All the copies"
-          text={`The oldest ones are only in the folder.${gameOpen ? " Close Deadlock to put one back." : ""}`}
+          name={t("All the copies")}
+          text={
+            gameOpen
+              ? t("The oldest ones are only in the folder. Close Deadlock to put one back.")
+              : t("The oldest ones are only in the folder.")
+          }
         >
-          {(run) => <Button onClick={() => run({ type: "open-folder", folder: "backups" })}>Open the folder</Button>}
+          {(run) => (
+            <Button onClick={() => run({ type: "open-folder", folder: "backups" })}>{t("Open the folder")}</Button>
+          )}
         </Line>
         {backups?.slice(0, 8).map(({ id, at, label }) => (
           <Line key={id} name={label} text={when(at)} onDone={() => setChanges(changes + 1)}>
             {(run, busy) => (
               <Sure
                 busy={busy}
-                label="Restore"
-                sure="Yes, put it back"
+                label={t("Restore")}
+                sure={t("Yes, put it back")}
                 disabled={gameOpen}
                 onSure={() => run({ type: "restore", id })}
               />
@@ -523,13 +578,13 @@ function ApiKey({ hasKey, busy, onSave }: { hasKey: boolean; busy: boolean; onSa
         type="password"
         className="field"
         autoComplete="off"
-        aria-label="API key"
-        placeholder={hasKey ? "A key is saved" : "Paste the key"}
+        aria-label={t("API key")}
+        placeholder={hasKey ? t("A key is saved") : t("Paste the key")}
         value={text}
         onChange={({ target }) => setText(target.value)}
       />
       <Button submit busy={busy} disabled={!text.trim() && !hasKey}>
-        {hasKey && !text.trim() ? "Remove" : "Save"}
+        {hasKey && !text.trim() ? t("Remove") : t("Save")}
       </Button>
     </form>
   );
@@ -558,10 +613,10 @@ function Sure({
       <Button
         busy={busy}
         disabled={disabled}
-        title={disabled ? "Close Deadlock first" : undefined}
+        title={disabled ? t("Close Deadlock first") : undefined}
         onClick={() => setAsking(!asking)}
       >
-        {asking ? "Cancel" : label}
+        {asking ? t("Cancel") : label}
       </Button>
       {asking && (
         <Button

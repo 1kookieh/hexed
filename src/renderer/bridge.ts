@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Action, ActionResult, AppState, Bridge } from "../core/contract.ts";
+import { t } from "../core/text.ts";
 
 declare global {
   interface Window {
@@ -81,7 +82,7 @@ export function useAction(): { run(action: Action): Promise<boolean>; busy: bool
       setResult(null);
       const answer = await bridge.act(action).catch((error: unknown) => ({
         ok: false,
-        text: error instanceof Error ? error.message : "It did not work. Try again.",
+        text: error instanceof Error ? error.message : t("It did not work. Try again."),
       }));
       setResult(answer);
       setBusy(false);

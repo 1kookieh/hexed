@@ -7,6 +7,7 @@ import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView, scopeText } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
 import type { MatchRecord, Settings } from "./store.ts";
+import { plural, spoken, t } from "../core/text.ts";
 
 const noAssets: Assets = { heroes: [], items: [], abilities: [], ranks: [] };
 
@@ -37,29 +38,32 @@ function matchView(core: CoreState, assets: Assets): MatchView | null {
 
 /** One sentence about now, for the header and the tray. */
 function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): string {
-  if (core.paused) return "Paused.";
-  if (!view) return core.gameRunning ? "Deadlock is open. Waiting for a match." : "Waiting for Deadlock.";
+  if (core.paused) return t("Paused.");
+  if (!view) return core.gameRunning ? t("Deadlock is open. Waiting for a match.") : t("Waiting for Deadlock.");
   const { error } = core.match;
   switch (view.status) {
     case "found":
-      return "Match found. Reading the heroes.";
+      return t("Match found. Reading the heroes.");
     case "roster":
     case "calculating":
-      if (error) return `Calculation failed, trying again: ${error}`;
-      return view.status === "roster" ? "Reading the enemy team." : "Calculating the build for this match.";
+      if (error) return t("Calculation failed, trying again: {error}", { error });
+      return view.status === "roster" ? t("Reading the enemy team.") : t("Calculating the build for this match.");
     case "imported":
-      return view.build?.alt ? "Both builds are in the game." : "The build is in the game.";
+      return view.build?.alt ? t("Both builds are in the game.") : t("The build is in the game.");
     default:
   }
   if (view.delivery === "copied")
-    return `Build copied. In the shop, edit "${view.build?.title ?? "Match"}", paste and save.`;
+    return t('Build copied. In the shop, edit "{name}", paste and save.', { name: view.build?.title ?? "Match" });
   if (view.delivery === "failed") {
-    const what = core.match.isHalfway ? "the second build" : "the build";
-    return `The game did not take ${what}. Use Copy to game and paste it in My Builds.`;
+    return core.match.isHalfway
+      ? t("The game did not take the second build. Use Copy to game and paste it in My Builds.")
+      : t("The game did not take the build. Use Copy to game and paste it in My Builds.");
   }
   if (core.match.isHalfway)
-    return `${view.build?.title ?? "The first build"} is in the game. The other style follows while the shop is open.`;
-  return hasMod ? "Build ready. Open the shop to install it." : "Build ready to copy.";
+    return t("{name} is in the game. The other style follows while the shop is open.", {
+      name: view.build?.title ?? t("The first build"),
+    });
+  return hasMod ? t("Build ready. Open the shop to install it.") : t("Build ready to copy.");
 }
 
 function notices(core: CoreState, settings: Settings): Notice[] {
@@ -69,37 +73,40 @@ function notices(core: CoreState, settings: Settings): Notice[] {
       id: "locate",
       tone: "danger",
       text: core.locateError,
-      action: { label: "Choose the game folder", action: { type: "game-folder", choose: true } },
+      action: { label: t("Choose the game folder"), action: { type: "game-folder", choose: true } },
     });
   if (core.install === "conflict") {
     list.push({
       id: "conflict",
       tone: "danger",
-      text: "Steam Cloud removed the builds twice in a row, so Hexed stopped installing them.",
-      action: { label: "Install again", action: { type: "setup", step: "builds" } },
+      text: t("Steam Cloud removed the builds twice in a row, so Hexed stopped installing them."),
+      action: { label: t("Install again"), action: { type: "setup", step: "builds" } },
     });
   }
   if (core.install === "missing-file") {
     list.push({
       id: "missing-file",
       tone: "warning",
-      text: "Deadlock has not created its build file yet. Open the game, save any build, and close it.",
+      text: t("Deadlock has not created its build file yet. Open the game, save any build, and close it."),
     });
   }
   const waiting = core.bases?.todo.length ?? 0;
   if (waiting > 0 && !core.updating) {
-    const heroes = waiting === 1 ? "1 hero is" : `${waiting} heroes are`;
     list.push({
       id: "data",
       tone: "warning",
-      text: `${heroes} waiting for today's data. Until then they keep the last build.`,
+      text: plural(
+        waiting,
+        "1 hero is waiting for today's data. Until then it keeps the last build.",
+        "{n} heroes are waiting for today's data. Until then they keep the last build.",
+      ),
     });
   }
   if (settings.modWanted && core.gameRunning && core.modVersion === null && isActive(core.match)) {
     list.push({
       id: "mod-silent",
       tone: "warning",
-      text: "The mod did not answer in this match. Paste the build by hand.",
+      text: t("The mod did not answer in this match. Paste the build by hand."),
     });
   }
   return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...core.notices];
@@ -109,13 +116,13 @@ function setupSteps(core: CoreState, settings: Settings): SetupStep[] {
   return SETUP_STEPS.map((id): SetupStep => {
     const step = core.setup.steps.find((entry) => entry.id === id) ?? { id, state: "pending", text: "" };
     if (id !== "builds" || step.state !== "done" || !settings.autoInstall) return step;
-    if (core.install === "installed") return { ...step, text: "The builds are in My Builds." };
+    if (core.install === "installed") return { ...step, text: t("The builds are in My Builds.") };
     if (core.install === "waiting-game") {
-      return { ...step, state: "waiting", text: "The builds install when Deadlock closes." };
+      return { ...step, state: "waiting", text: t("The builds install when Deadlock closes.") };
     }
     if (core.install === "pending") {
       const { updating } = core;
-      const text = updating ? `Calculating: ${updating.done} of ${updating.total} heroes.` : "Preparing the builds.";
+      const text = updating ? t("Calculating: {done} of {total} heroes.", updating) : t("Preparing the builds.");
       return { ...step, state: "waiting", text };
     }
     return step;
@@ -153,16 +160,16 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
           at: base.sample.until * 1000,
           chosen: base === chosen,
         })),
-        reason: entry && "reason" in entry ? entry.reason : null,
+        reason: entry && "reason" in entry ? t(entry.reason) : null,
         lastMatchAt: history.find((record) => record.build.heroId === hero.id)?.startedAt ?? null,
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+    .sort((a, b) => a.name.localeCompare(b.name, spoken().locale));
 }
 
 function rankChange(core: CoreState, { minBadge }: Settings): string | null {
   if (!core.bases || core.bases.minBadge === minBadge) return null;
-  return "The next daily update, after 04:00, makes the builds of this rank.";
+  return t("The next daily update, after 04:00, makes the builds of this rank.");
 }
 
 export interface ScreenContext {
@@ -186,6 +193,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
   const match = matchView(core, assets);
   const numbers = core.meta?.heroes.values().next().value;
   return {
+    language: spoken().code,
     update: context.update,
     needsRestart: context.needsRestart,
     loaded: core.assets !== null,

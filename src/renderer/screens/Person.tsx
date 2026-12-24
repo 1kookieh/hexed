@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 import { PROFILE_FORM } from "../../core/config.ts";
 import type { Form, PlayedView, Profile } from "../../core/profile.ts";
 import { formOf } from "../../core/record.ts";
+import { decimal, plural, t } from "../../core/text.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Picture } from "../design/ui.tsx";
@@ -49,7 +50,7 @@ export function useProfile(other?: number): Profile | null | undefined {
   return answer ?? last.get(account) ?? answer;
 }
 
-export const result = (won: boolean | null): string => (won === null ? "Not counted" : won ? "Won" : "Lost");
+export const result = (won: boolean | null): string => (won === null ? t("Not counted") : won ? t("Won") : t("Lost"));
 
 export function Avatar({ profile, size }: { profile: Profile | null | undefined; size: number }) {
   const image = profile?.person?.image;
@@ -63,15 +64,21 @@ export function Avatar({ profile, size }: { profile: Profile | null | undefined;
 /** Newest on the right, as a line that goes up with a win and down with a loss. */
 function FormLine({ list }: { list: readonly PlayedView[] }) {
   return (
-    <ol className="form" aria-label="Last matches, oldest first">
+    <ol className="form" aria-label={t("Last matches, oldest first")}>
       {list.toReversed().map(({ matchId, hero, won, kills, deaths, assists }) => (
         <li
           key={matchId}
           className={won ? "won" : "lost"}
-          title={`${hero.name}: ${result(won)}, ${kills}/${deaths}/${assists}`}
+          title={t("{hero}: {result}, {kills}/{deaths}/{assists}", {
+            hero: hero.name,
+            result: result(won),
+            kills,
+            deaths,
+            assists,
+          })}
         >
           <Picture src={hero.image} />
-          <span className="hidden">{`${hero.name}, ${result(won)}`}</span>
+          <span className="hidden">{t("{hero}, {result}", { hero: hero.name, result: result(won) })}</span>
         </li>
       ))}
     </ol>
@@ -83,15 +90,15 @@ function Numbers({ form }: { form: Form }) {
   return (
     <dl className="numbers">
       <div>
-        <dt>{`Won in the last ${matches}`}</dt>
+        <dt>{t("Won in the last {matches}", { matches })}</dt>
         <dd>{percent(wins / matches, 0)}</dd>
       </div>
       <div>
-        <dt title="Kills and assists for each death">KDA</dt>
-        <dd>{kda.toFixed(1)}</dd>
+        <dt title={t("Kills and assists for each death")}>{t("KDA")}</dt>
+        <dd>{decimal(kda)}</dd>
       </div>
       <div>
-        <dt>Souls per minute</dt>
+        <dt>{t("Souls per minute")}</dt>
         <dd>{count(Math.round(soulsPerMinute))}</dd>
       </div>
     </dl>
@@ -107,10 +114,10 @@ function Refresh({ profile, size, onDone }: { profile: Profile; size: number; on
       const next = await bridge.profile({ refresh: true });
       const known = new Set(profile.list.map(({ matchId }) => matchId));
       const fresh = next?.list.filter(({ matchId }) => !known.has(matchId)).length ?? 0;
-      onDone(!next ? "Did not update. Try again." : fresh ? `${fresh} new` : "No new matches");
+      onDone(!next ? t("Did not update. Try again.") : fresh ? plural(fresh, "1 new", "{n} new") : t("No new matches"));
       if (next) loadAgain();
     } catch {
-      onDone("Did not update. Try again.");
+      onDone(t("Did not update. Try again."));
     } finally {
       setBusy(false);
     }
@@ -120,7 +127,7 @@ function Refresh({ profile, size, onDone }: { profile: Profile; size: number; on
       <Avatar profile={profile} size={size} />
       <span>
         <Icon name="refresh" size={26} />
-        {busy ? "Updating" : "Refresh"}
+        {busy ? t("Updating") : t("Refresh")}
       </span>
     </button>
   );
@@ -141,17 +148,23 @@ function Person({ profile, place }: { profile: Profile; place: Place }) {
         <Avatar profile={profile} size={size} />
       )}
       <div>
-        <strong>{person?.name ?? (place === "other" ? "Player" : "You")}</strong>
+        <strong>{person?.name ?? (place === "other" ? t("Player") : t("You"))}</strong>
         <span>
           {rank && <Picture src={rank.image} />}
-          {rank?.name ?? "No rank yet"}
+          {rank?.name ?? t("No rank yet")}
           {rank?.points && (
-            <b title="Points in this division, of what the next one takes">
+            <b title={t("Points in this division, of what the next one takes")}>
               {`${count(rank.points.have)} / ${count(rank.points.need)}`}
             </b>
           )}
         </span>
-        {place !== "link" && <small role="status">{`Updated ${when(profile.at)}${news && `. ${news}`}`}</small>}
+        {place !== "link" && (
+          <small role="status">
+            {news
+              ? t("Updated {when}. {news}", { when: when(profile.at), news })
+              : t("Updated {when}", { when: when(profile.at) })}
+          </small>
+        )}
       </div>
     </div>
   );
@@ -164,7 +177,7 @@ export function Summary({ profile, place = "own" }: { profile: Profile; place?: 
   if (!form && place === "link") return null;
   const who = <Person profile={profile} place={place} />;
   return (
-    <section className="summary" aria-label="Last matches">
+    <section className="summary" aria-label={t("Last matches")}>
       {place === "link" ? <a href="#profile">{who}</a> : who}
       <FormLine list={recent} />
       {form && <Numbers form={form} />}

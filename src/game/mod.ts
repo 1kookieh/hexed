@@ -15,6 +15,7 @@ import {
 } from "../core/modPackage.ts";
 import { BusyError } from "./files.ts";
 import { addonsEnabled, disableAddons, enableAddons, repairAddons, type SettingsContext } from "./gameSettings.ts";
+import { t } from "../core/text.ts";
 
 /** The game changed the page of the shop that the mod replaces. Only a new version of the app solves it. */
 export class ModOutdatedError extends Error {
@@ -99,7 +100,7 @@ function freeName(mods: readonly ModRow[]): string {
   const taken = new Set(mods.map(({ file }) => Number(/pak(\d+)(?:_dir)?\.vpk/i.exec(file)?.[1])));
   for (let slot = LAST_SLOT; slot > 0; slot--)
     if (!taken.has(slot)) return `pak${String(slot).padStart(2, "0")}_dir.vpk`;
-  throw new Error("There is no free place for the mod: pak01 to pak99 are all in use by other mods.");
+  throw new Error(t("There is no free place for the mod: pak01 to pak99 are all in use by other mods."));
 }
 
 async function writePackage(context: SettingsContext, name: string, bytes: Buffer): Promise<void> {
@@ -154,12 +155,17 @@ export async function installMod(
   await repairAddons(context);
   if (!(await fitsGame(context)))
     throw new ModOutdatedError(
-      "Deadlock changed its shop, and this version of the mod does not fit it. Update Hexed. Until then, Copy to game does the same by hand.",
+      t(
+        "Deadlock changed its shop, and this version of the mod does not fit it. Update Hexed. Until then, Copy to game does the same by hand.",
+      ),
     );
   const { mods, ours, rival } = await readAddons(context);
   if (rival)
     throw new Error(
-      `Another mod (${rival}) already changes the builds page of the shop. Turn that one off first: the game can only use one.`,
+      t(
+        "Another mod ({rival}) already changes the builds page of the shop. Turn that one off first: the game can only use one.",
+        { rival },
+      ),
     );
   const file = ours ?? freeName(mods);
   const isCurrent = ours !== null && (await readFile(join(addonsFolder(context), ours))).equals(pack.bytes);

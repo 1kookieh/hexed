@@ -1,6 +1,7 @@
 /** The file that the game loads: a VPK with the shop layout of the game plus our script, both as compiled resources. */
 import { crc32 } from "node:zlib";
 import type { BrokerMarks } from "./broker.ts";
+import { t } from "./text.ts";
 
 const SIGNATURE = 0x55aa1234;
 const LAYOUT = "panorama/layout/citadel_shop_mods_build.vxml_c";
@@ -96,19 +97,19 @@ export const isOurs = (entries: readonly VpkEntry[]): boolean =>
 export const changesShop = (entries: readonly VpkEntry[]): boolean => entries.some(({ path }) => path === LAYOUT);
 
 /** Kind of each file by where the game keeps it. The first that matches wins. */
-const KINDS: [RegExp, string][] = [
-  [/^panorama\/|^resource\//, "Interface"],
-  [/^sounds?\/|^soundevents\/|\.vsnd_c$/, "Sounds"],
-  [/^particles\//, "Effects"],
-  [/^models\/|^materials\/|^characters\/|\.v(?:mdl|mat|tex)_c$/, "Looks"],
-  [/^maps\//, "Map"],
-  [/^scripts\//, "Game text and values"],
+const KINDS: [RegExp, () => string][] = [
+  [/^panorama\/|^resource\//, () => t("Interface")],
+  [/^sounds?\/|^soundevents\/|\.vsnd_c$/, () => t("Sounds")],
+  [/^particles\//, () => t("Effects")],
+  [/^models\/|^materials\/|^characters\/|\.v(?:mdl|mat|tex)_c$/, () => t("Looks")],
+  [/^maps\//, () => t("Map")],
+  [/^scripts\//, () => t("Game text and values")],
 ];
 /** What a mod changes, in words, most files first. */
 export function changesOf(entries: readonly VpkEntry[]): string[] {
   const counts = new Map<string, number>();
   for (const { path } of entries) {
-    const kind = KINDS.find(([pattern]) => pattern.test(path))?.[1] ?? "Other files";
+    const kind = KINDS.find(([pattern]) => pattern.test(path))?.[1]() ?? t("Other files");
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([kind]) => kind);

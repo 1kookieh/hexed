@@ -5,6 +5,7 @@ import { closeSteam, enableCondebug, openSteam, type SettingsContext } from "../
 import type { Installation, Processes } from "../game/steam.ts";
 import type { Orchestrator } from "./orchestrator.ts";
 import type { SettingsStore } from "./store.ts";
+import { t } from "../core/text.ts";
 
 export interface SetupDeps {
   orchestrator: Orchestrator;
@@ -20,7 +21,7 @@ export interface SetupDeps {
 /** Runs every step, or only one of them. The account always comes first: the others depend on it. */
 export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<void> {
   const { orchestrator, settings, processes } = deps;
-  if (orchestrator.state.setup.running) throw new Error("The setup is already running.");
+  if (orchestrator.state.setup.running) throw new Error(t("The setup is already running."));
   const runs = (id: SetupStepId): boolean => !only || id === only || id === "account";
   const before = settings.value.setupSteps;
   const steps = SETUP_STEPS.map((id): SetupStep => {
@@ -50,17 +51,18 @@ export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<voi
       const chosen = settings.value.accountId;
       const installation = await deps.locate(chosen);
       if (installation.accounts.length > 1 && !chosen) {
-        throw new Error("There is more than one Steam account here. Choose the one that plays Deadlock.");
+        throw new Error(t("There is more than one Steam account here. Choose the one that plays Deadlock."));
       }
       await settings.update({ accountId: installation.accountId });
       orchestrator.settingsChanged();
       context = { installation, backups: deps.backups, processes };
-      return `Deadlock found, playing as ${installation.names[installation.accountId] ?? "this account"}.`;
+      const name = installation.names[installation.accountId];
+      return name ? t("Deadlock found, playing as {name}.", { name }) : t("Deadlock found.");
     });
     if (!context) return;
     const found = context;
     const gameClosed = async (): Promise<void> => {
-      if (await processes.isRunning("deadlock.exe")) throw new Error("Close Deadlock, then try this step again.");
+      if (await processes.isRunning("deadlock.exe")) throw new Error(t("Close Deadlock, then try this step again."));
     };
     // One turn for everything that changes Steam or game files: no other write gets in between.
     await orchestrator.exclusive(async () => {
@@ -68,9 +70,9 @@ export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<voi
         await gameClosed(); // Closing Steam would also close the game.
         const steamWasOpen = await processes.isRunning("steam.exe");
         try {
-          if (!(await closeSteam(found))) throw new Error("Steam did not close. Close it yourself, then try again.");
+          if (!(await closeSteam(found))) throw new Error(t("Steam did not close. Close it yourself, then try again."));
           const changed = await enableCondebug(found);
-          return changed ? "The game log is on. Steam was restarted." : "The game log was already on.";
+          return changed ? t("The game log is on. Steam was restarted.") : t("The game log was already on.");
         } finally {
           if (steamWasOpen) openSteam(found);
         }
@@ -85,12 +87,12 @@ export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<voi
     // The bases need neither the log nor the mod, so they go in even if a step above failed.
     await step("builds", async () => {
       await orchestrator.enableInstall();
-      return "Hexed updates the builds in My Builds while Deadlock is closed.";
+      return t("Hexed updates the builds in My Builds while Deadlock is closed.");
     });
     await step("startup", async () => {
       deps.setStartup(true);
       await settings.update({ startWithWindows: true });
-      return "Hexed starts with Windows, in the tray.";
+      return t("Hexed starts with Windows, in the tray.");
     });
   } finally {
     await settings.update({ setupSteps: steps });

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Grade } from "../../core/tiers.ts";
+import { t } from "../../core/text.ts";
 
 /** Icons and the name. All come from the mask of the logo: cut in facets, lit from the left, with an eye that glows. */
 
@@ -308,7 +309,7 @@ export const GradeMark = ({ grade, height = 28 }: { grade: Grade; height?: numbe
     viewBox="-1 -1 86 102"
     fill="currentColor"
     role="img"
-    aria-label={`Grade ${grade}`}
+    aria-label={t("Grade {grade}", { grade })}
   >
     {facets(LETTERS[grade])}
   </svg>

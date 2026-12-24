@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { findVdf, parseVdf } from "../core/vdf.ts";
+import { t } from "../core/text.ts";
 
 export const APP_ID = "1422450";
 const STEAM_ID_BASE = 76561197960265728n;
@@ -120,11 +121,11 @@ export interface LocateOptions {
 
 export async function locate(options: LocateOptions = {}): Promise<Installation> {
   const steam = options.steamRoot ?? (await findSteam());
-  if (!steam || !existsSync(steam)) throw new Error("Steam was not found. Install Steam and sign in once.");
+  if (!steam || !existsSync(steam)) throw new Error(t("Steam was not found. Install Steam and sign in once."));
   if (options.gameDir && !existsSync(options.gameDir))
-    throw new Error("Deadlock is not in the chosen folder anymore. Choose the game folder again.");
+    throw new Error(t("Deadlock is not in the chosen folder anymore. Choose the game folder again."));
   const citadel = options.gameDir ?? (await findGame(steam, options.steamRoot ? () => [] : usualLibraries));
-  if (!citadel) throw new Error("Deadlock was not found in any Steam library. Choose the game folder.");
+  if (!citadel) throw new Error(t("Deadlock was not found in any Steam library. Choose the game folder."));
   const logins = await loginAccounts(steam);
   const accounts = logins.map(({ id }) => id);
   const names = Object.fromEntries(logins.map(({ id, name }) => [id, name]));
@@ -132,10 +133,10 @@ export async function locate(options: LocateOptions = {}): Promise<Installation>
     ? 0
     : Number(await registry("HKCU\\Software\\Valve\\Steam\\ActiveProcess", "ActiveUser"));
   if (options.accountId && !accounts.includes(options.accountId)) {
-    throw new Error("The chosen Steam account is no longer on this computer. Choose another one in Settings.");
+    throw new Error(t("The chosen Steam account is no longer on this computer. Choose another one in Settings."));
   }
   const wanted = [options.accountId, active, ...accounts].find((id) => id && accounts.includes(id));
-  if (!wanted) throw new Error("No Steam account was found. Sign in to Steam once.");
+  if (!wanted) throw new Error(t("No Steam account was found. Sign in to Steam once."));
   return { steam: resolve(steam), citadel, accountId: wanted, accounts, names };
 }
 

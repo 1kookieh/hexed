@@ -45,7 +45,9 @@ const {
 const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 export function openSample(): Bridge {
-  let state = start;
+  // Only the texts of the screens: the sample was saved in English.
+  const language = (sessionStorage.getItem("language") ?? "en") as AppState["language"];
+  let state: AppState = { ...start, language, settings: { ...start.settings, language } };
   const listeners = new Set<(state: AppState) => void>();
   const set = (change: Partial<AppState>): void => {
     state = { ...state, ...change };
@@ -183,6 +185,10 @@ export function openSample(): Bridge {
       switch (action.type) {
         case "settings":
           set({ settings: { ...state.settings, ...action.settings } });
+          if (action.settings.language) {
+            sessionStorage.setItem("language", action.settings.language);
+            location.reload();
+          }
           set({ needsRestart: !state.settings.hardwareAcceleration });
           if (action.settings.minBadge !== undefined) {
             const isSame = action.settings.minBadge === start.settings.minBadge;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
+import { list, plural, spoken, t } from "../../core/text.ts";
 import { bridge, morph, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Bars, Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
@@ -8,18 +9,19 @@ import { HeroTiers } from "./Tiers.tsx";
 import "./heroes.css";
 
 const SORTS = {
-  name: { label: "Name", by: (a: HeroRow, b: HeroRow) => a.name.localeCompare(b.name, "en") },
+  name: { label: t("Name"), by: (a: HeroRow, b: HeroRow) => a.name.localeCompare(b.name, spoken().locale) },
   wins: {
-    label: "Win rate",
+    label: t("Win rate"),
     by: (a: HeroRow, b: HeroRow) => (b.numbers?.winRate ?? 0) - (a.numbers?.winRate ?? 0) || a.id - b.id,
   },
   pick: {
-    label: "Most played",
+    label: t("Most played"),
     by: (a: HeroRow, b: HeroRow) => (b.numbers?.pick ?? 0) - (a.numbers?.pick ?? 0) || a.id - b.id,
   },
   last: {
-    label: "Your last played",
-    by: (a: HeroRow, b: HeroRow) => (b.lastMatchAt ?? 0) - (a.lastMatchAt ?? 0) || a.name.localeCompare(b.name, "en"),
+    label: t("Your last played"),
+    by: (a: HeroRow, b: HeroRow) =>
+      (b.lastMatchAt ?? 0) - (a.lastMatchAt ?? 0) || a.name.localeCompare(b.name, spoken().locale),
   },
 };
 const LABELS = Object.fromEntries(Object.entries(SORTS).map(([key, { label }]) => [key, label])) as Record<
@@ -28,14 +30,14 @@ const LABELS = Object.fromEntries(Object.entries(SORTS).map(([key, { label }]) =
 >;
 const BASE = {
   installed: "",
-  waiting: "Installs when Deadlock closes",
-  preparing: "Installing",
-  off: "Not in the game",
-  none: "No build yet",
+  waiting: t("Installs when Deadlock closes"),
+  preparing: t("Installing"),
+  off: t("Not in the game"),
+  none: t("No build yet"),
 } as const;
 // Kept while the hero page is open.
 const kept = { search: "", sort: "pick" as keyof typeof SORTS, tiers: false };
-const LOOKS = { cards: "Cards", table: "Table", tiers: "Tier list" };
+const LOOKS = { cards: t("Cards"), table: t("Table"), tiers: t("Tier list") };
 type Look = keyof typeof LOOKS;
 
 export function Heroes() {
@@ -53,14 +55,14 @@ export function Heroes() {
   return (
     <div className="page">
       <header className="heroes-head">
-        <h1>Heroes</h1>
+        <h1>{t("Heroes")}</h1>
         <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
             id="hero-search"
             type="search"
-            placeholder="Name or style"
-            aria-label="Find a hero or a style"
+            placeholder={t("Name or style")}
+            aria-label={t("Find a hero or a style")}
             value={search}
             onChange={({ target }) => setSearch((kept.search = target.value))}
           />
@@ -70,7 +72,7 @@ export function Heroes() {
             options={LABELS}
             value={sort}
             onChange={(key) => morph(() => setSort((kept.sort = key)))}
-            label="Order"
+            label={t("Order")}
           />
         )}
         <Choice<Look>
@@ -81,14 +83,16 @@ export function Heroes() {
             if (!kept.tiers) void bridge.act({ type: "settings", settings: { heroesTable: key === "table" } });
             morph(() => setLook(key));
           }}
-          label="Look"
+          label={t("Look")}
         />
       </header>
-      {data.scope && look !== "tiers" && <p className="dim">Win rates and picks: {data.scope}</p>}
+      {data.scope && look !== "tiers" && (
+        <p className="dim">{t("Win rates and picks: {scope}", { scope: data.scope })}</p>
+      )}
       {shown.length === 0 ? (
-        <Empty title={loaded ? `No hero called "${search}"` : "Loading the heroes"}>
+        <Empty title={loaded ? t('No hero called "{search}"', { search }) : t("Loading the heroes")}>
           <p className="dim">
-            {loaded ? "Try part of a name, or a style like gun." : "Hexed needs a connection the first time."}
+            {loaded ? t("Try part of a name, or a style like gun.") : t("Hexed needs a connection the first time.")}
           </p>
         </Empty>
       ) : look === "tiers" ? (
@@ -104,10 +108,19 @@ export function Heroes() {
                 <span className="cast-text">
                   <strong>{hero.name}</strong>
                   <span>
-                    <b>{hero.numbers ? percent(hero.numbers.winRate) : "No data"}</b>
-                    {hero.numbers && `${compact(hero.numbers.matches)} matches`}
+                    <b>{hero.numbers ? percent(hero.numbers.winRate) : t("No data")}</b>
+                    {hero.numbers &&
+                      plural(hero.numbers.matches, "{amount} match", "{amount} matches", {
+                        amount: compact(hero.numbers.matches),
+                      })}
                   </span>
-                  <span>{BASE[hero.base] || hero.styles.map(({ name }) => name).join(" or ")}</span>
+                  <span>
+                    {BASE[hero.base] ||
+                      list(
+                        hero.styles.map(({ name }) => t(name)),
+                        "disjunction",
+                      )}
+                  </span>
                 </span>
               </a>
             </li>
@@ -130,11 +143,11 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
     <table className="hero-table">
       <thead>
         <tr>
-          <th scope="col">Hero</th>
-          <th scope="col">Builds</th>
-          <th scope="col">Win rate</th>
-          <th scope="col">Picked in</th>
-          <th scope="col">Matches</th>
+          <th scope="col">{t("Hero")}</th>
+          <th scope="col">{t("Builds")}</th>
+          <th scope="col">{t("Win rate")}</th>
+          <th scope="col">{t("Picked in")}</th>
+          <th scope="col">{t("Matches")}</th>
         </tr>
       </thead>
       <tbody>
@@ -145,7 +158,7 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
                 <Face hero={hero} size={48} />
               </a>
             </th>
-            <td>{hero.styles.map(({ name }) => name).join(", ") || BASE[hero.base]}</td>
+            <td>{hero.styles.map(({ name }) => t(name)).join(", ") || BASE[hero.base]}</td>
             {hero.numbers ? (
               <>
                 <td>
@@ -159,7 +172,7 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
                 <td>{compact(hero.numbers.matches)}</td>
               </>
             ) : (
-              <td colSpan={3}>No data</td>
+              <td colSpan={3}>{t("No data")}</td>
             )}
           </tr>
         ))}

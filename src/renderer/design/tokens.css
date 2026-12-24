@@ -26,8 +26,10 @@
   /* "--raw" is the color of a hero in the game files. "--hero" is the same hue, bright enough for black text on it. */
   --raw: #b98a3e;
 
-  --display: "Big Shoulders Display Variable", "Arial Narrow", sans-serif;
-  --text: "Outfit Variable", "Segoe UI", sans-serif;
+  /* After the fonts of the app, the ones of Windows for the letters that they lack: Cyrillic, Chinese, Korean, Japanese. */
+  --display:
+    "Big Shoulders Display Variable", "Bahnschrift", "Microsoft YaHei UI", "Malgun Gothic", "Yu Gothic UI", sans-serif;
+  --text: "Outfit Variable", "Segoe UI", "Microsoft YaHei UI", "Malgun Gothic", "Yu Gothic UI", sans-serif;
 
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -38,6 +40,14 @@
   --r-s: 9px;
   --r: 14px;
   --r-l: 24px;
+}
+:root:lang(ko) {
+  --display: "Big Shoulders Display Variable", "Malgun Gothic", sans-serif;
+  --text: "Outfit Variable", "Malgun Gothic", sans-serif;
+}
+:root:lang(ja) {
+  --display: "Big Shoulders Display Variable", "Yu Gothic UI", sans-serif;
+  --text: "Outfit Variable", "Yu Gothic UI", sans-serif;
 }
 :root,
 [style*="--raw"] {
@@ -87,6 +97,7 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
+  font-stretch: condensed;
   font-weight: 800;
   line-height: 1;
   text-transform: uppercase;

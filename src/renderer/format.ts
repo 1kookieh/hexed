@@ -1,28 +1,21 @@
-/** Numbers, dates and names as the screens write them. */
+/** Dates, pictures and names as the screens write them. Numbers and words come from src/core/text.ts. */
+import { spoken, t } from "../core/text.ts";
 import type { HeroMeasure } from "../core/types.ts";
 
-const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-const short = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+export { compact, count, percent, points } from "../core/text.ts";
 
-export const count = (value: number): string => whole.format(value);
-export const compact = (value: number): string => short.format(value);
-export const percent = (rate: number, digits = 1): string => `${(rate * 100).toFixed(digits)}%`;
-/** With the sign, in percentage points. */
-export const points = (change: number): string => `${change > 0 ? "+" : ""}${(change * 100).toFixed(1)}`;
 export const clock = (at: number): string =>
-  new Date(at).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+  new Date(at).toLocaleTimeString(spoken().locale, { hour: "2-digit", minute: "2-digit", hour12: false });
 
 const DAY_MS = 86_400_000;
 /** "today at 04:12", "yesterday at 23:10" or "December 3 at 20:41". */
 export function when(at: number, now = Date.now()): string {
   const start = new Date(now).setHours(0, 0, 0, 0);
-  const day =
-    at >= start
-      ? "today"
-      : at >= start - DAY_MS
-        ? "yesterday"
-        : new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  return `${day} at ${clock(at)}`;
+  const time = clock(at);
+  if (at >= start) return t("today at {time}", { time });
+  if (at >= start - DAY_MS) return t("yesterday at {time}", { time });
+  const day = new Date(at).toLocaleDateString(spoken().locale, { month: "long", day: "numeric" });
+  return t("{day} at {time}", { day, time });
 }
 
 /** The web prototype carries its own copy of the pictures, because its page cannot load others. */
@@ -37,11 +30,11 @@ export const picture = (url: string): string =>
     : url;
 
 export const MEASURES: Record<HeroMeasure, string> = {
-  kills: "Kills",
-  deaths: "Deaths",
-  assists: "Assists",
-  souls: "Souls",
-  damage: "Player damage",
-  objectives: "Objective damage",
-  lastHits: "Last hits",
+  kills: t("Kills"),
+  deaths: t("Deaths"),
+  assists: t("Assists"),
+  souls: t("Souls"),
+  damage: t("Player damage"),
+  objectives: t("Objective damage"),
+  lastHits: t("Last hits"),
 };

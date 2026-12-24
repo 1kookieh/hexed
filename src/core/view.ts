@@ -3,14 +3,14 @@ import { levelsOf } from "./abilities.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import {
   baseName,
-  count,
   itemNote,
+  mainsText,
   matchName,
   period,
   rankText,
   sampleText,
   sellIn,
-  STEP_TEXTS,
+  phaseText,
   teamText,
 } from "./present.ts";
 import type {
@@ -30,6 +30,7 @@ import type {
   Scope,
 } from "./types.ts";
 import { HERO_MEASURES, PHASES, STEPS } from "./types.ts";
+import { t } from "./text.ts";
 
 export interface ItemView {
   id: number;
@@ -114,20 +115,17 @@ export interface HeroPage {
   scope: string | null;
 }
 
-export const STEP_TITLES: Record<Step, string> = {
-  early: "Early game",
-  mid: "Mid game",
-  late: "Late game",
-  hyper: "Hyper Late",
-};
+export const stepTitle = (step: Step): string =>
+  ({ early: t("Early game"), mid: t("Mid game"), late: t("Late game"), hyper: "Hyper Late" })[step];
 
-const MISSING: Record<MissingData, string> = {
-  mains: "No data from players who main this hero, so the order comes from everybody at this rank.",
-  income: "No data about souls per minute, so the path was not checked against an average match.",
-  power: "No data about the effect of each item, so win rates took its place.",
-  imbue: "No data about how other authors imbue.",
-  matchups: "No data about the enemies that call for each item.",
-};
+const missingText = (data: MissingData): string =>
+  ({
+    mains: t("No data from players who main this hero, so the order comes from everybody at this rank."),
+    income: t("No data about souls per minute, so the path was not checked against an average match."),
+    power: t("No data about the effect of each item, so win rates took its place."),
+    imbue: t("No data about how other authors imbue."),
+    matchups: t("No data about the enemies that call for each item."),
+  })[data];
 
 export function heroView(assets: Assets, id: number): HeroView {
   const hero = assets.heroes.find((entry) => entry.id === id);
@@ -182,11 +180,11 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
   const { source, mains } = base;
   const origin =
     source.kind === "published"
-      ? `Based on published build ${source.buildId}${source.name ? `, "${source.name}"` : ""}.`
-      : "Based on item results, because no published build has enough matches.";
-  const people = mains
-    ? ` Items and order from ${count(mains.players)} players who main ${hero.name}, in ${count(mains.matches)} matches.`
-    : "";
+      ? source.name
+        ? t('Based on published build {id}, "{name}".', { id: String(source.buildId), name: source.name })
+        : t("Based on published build {id}.", { id: String(source.buildId) })
+      : t("Based on item results, because no published build has enough matches.");
+  const people = mains ? ` ${mainsText(mains, hero.name)}` : "";
   const owner = assets.heroes.find(({ id }) => id === base.heroId);
   const table = owner?.levels ?? [];
   const levels = levelsOf(base.abilityOrder, table);
@@ -197,8 +195,8 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
     hero,
     steps: STEPS.map((step) => ({
       step,
-      title: STEP_TITLES[step],
-      text: STEP_TEXTS[step],
+      title: stepTitle(step),
+      text: phaseText(step),
       items: content.path[step].map(itemView),
       options: step === "hyper" ? [] : content.options[step].map(itemView),
       sell: sellIn(step, content).map(single),
@@ -216,18 +214,17 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
     }),
     swaps: (match?.swaps ?? []).map((swap) => ({
       in: single(swap.inItemId),
-      title:
-        STEP_TITLES[
-          STEPS.find((step) => content.path[step].some((entry) => entry.itemId === swap.inItemId)) ?? swap.phase
-        ],
+      title: stepTitle(
+        STEPS.find((step) => content.path[step].some((entry) => entry.itemId === swap.inItemId)) ?? swap.phase,
+      ),
       out: swap.outItemId === undefined ? null : single(swap.outItemId),
       later: swap.later,
       reason: teamText(swap.team, assets.heroes),
     })),
     sample: sampleText(assets, base.sample),
     source: origin + people,
-    scope: match ? `Numbers against the enemies: ${scopeText(assets, match.scope)}` : null,
-    missing: base.missing.map((name) => MISSING[name]),
+    scope: match ? t("Numbers against the enemies: {scope}", { scope: scopeText(assets, match.scope) }) : null,
+    missing: base.missing.map((name) => missingText(name)),
     ...(match?.alt ? { alt: buildView(match.alt, assets) } : {}),
   };
 }
@@ -239,7 +236,8 @@ export const scopeText = (assets: Assets, scope: Scope): string =>
 /** Names that the game translates: "#Citadel_HeroBuilds_EarlyGame" becomes "Early game". */
 function groupName(name: string): string {
   const step = /^#Citadel_HeroBuilds_(Early|Mid|Late|Lane)/.exec(name)?.[1];
-  return step ? `${step === "Lane" ? "Early" : step} game` : name.trim();
+  if (!step) return name.trim();
+  return stepTitle(step === "Mid" ? "mid" : step === "Late" ? "late" : "early");
 }
 
 function communityView(build: CommunityBuild, assets: Assets): CommunityView {

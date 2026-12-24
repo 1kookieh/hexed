@@ -4,12 +4,13 @@ import type { Profile as Data, Stats } from "../../core/profile.ts";
 import { isIn, statsOf } from "../../core/record.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
+import { decimal, plural, t } from "../../core/text.ts";
 import { count, percent } from "../format.ts";
 import { length, Matches } from "./Matches.tsx";
 import { Summary, useProfile } from "./Person.tsx";
 import "./profile.css";
 
-const MODES = { all: "All matches", ranked: "Ranked", unranked: "Unranked" };
+const MODES = { all: t("All matches"), ranked: t("Ranked"), unranked: t("Unranked") };
 const HEROES_SHOWN = 6;
 
 /** Everything about the player: who, the numbers, the heroes, and each match with the build that Hexed made for it. */
@@ -21,16 +22,18 @@ export function Profile() {
   if ((profile?.list.length ?? 0) + (builds?.length ?? 0) === 0)
     return (
       <div className="page">
-        <Empty title={profile ? "No matches yet" : "Your matches did not load"}>
+        <Empty title={profile ? t("No matches yet") : t("Your matches did not load")}>
           <p className="dim">
-            {profile ? "Matches with a Hexed build show up here." : "Check your connection and open this page again."}
+            {profile
+              ? t("Matches with a Hexed build show up here.")
+              : t("Check your connection and open this page again.")}
           </p>
         </Empty>
       </div>
     );
   return (
     <div className="page profile">
-      <h1 className="hidden">Your profile</h1>
+      <h1 className="hidden">{t("Your profile")}</h1>
       {profile && <Summary profile={profile} />}
       {profile ? <Record profile={profile} builds={builds ?? []} /> : <Matches list={[]} builds={builds ?? []} />}
     </div>
@@ -43,14 +46,14 @@ export function Player({ accountId }: { accountId: number }) {
   if (profile === undefined) return <div className="page" aria-busy="true" />;
   return (
     <div className="page profile">
-      <h1 className="hidden">{profile?.person?.name ?? "Player"}</h1>
+      <h1 className="hidden">{profile?.person?.name ?? t("Player")}</h1>
       {profile && <Summary profile={profile} place="other" />}
       {profile && profile.list.length > 0 ? (
         <Record key={accountId} profile={profile} builds={null} />
       ) : (
-        <Empty title={profile ? "No matches here" : "These matches did not load"}>
+        <Empty title={profile ? t("No matches here") : t("These matches did not load")}>
           <p className="dim">
-            {profile ? "The statistics service knows no match of this player." : "Try again in a minute."}
+            {profile ? t("The statistics service knows no match of this player.") : t("Try again in a minute.")}
           </p>
         </Empty>
       )}
@@ -92,14 +95,14 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
     <>
       <div className="record-filter">
         <Choice
-          options={{ all: "All time", ...Object.fromEntries(seasons.map(({ id, name }) => [id, name])) }}
+          options={{ all: t("All time"), ...Object.fromEntries(seasons.map(({ id, name }) => [id, name])) }}
           value={season}
           onChange={setSeason}
-          label="Season"
+          label={t("Season")}
         />
-        <Choice options={MODES} value={mode} onChange={setMode} label="Mode" />
-        <select value={heroId} onChange={(event) => setHeroId(Number(event.target.value))} aria-label="Hero">
-          <option value={0}>All heroes</option>
+        <Choice options={MODES} value={mode} onChange={setMode} label={t("Mode")} />
+        <select value={heroId} onChange={(event) => setHeroId(Number(event.target.value))} aria-label={t("Hero")}>
+          <option value={0}>{t("All heroes")}</option>
           {heroes.map(({ id, name }) => (
             <option key={id} value={id}>
               {name}
@@ -112,7 +115,7 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
           <Numbers stats={stats} />
           {heroId === 0 && (
             <section>
-              <h2>{builds ? "Your heroes" : "Heroes"}</h2>
+              <h2>{builds ? t("Your heroes") : t("Heroes")}</h2>
               <ol className="mine strips">
                 {stats.heroes.slice(0, HEROES_SHOWN).map((own) => (
                   <Mine key={own.hero.id} own={own} />
@@ -122,7 +125,7 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
           )}
         </>
       ) : (
-        <p className="dim">No match counted here.</p>
+        <p className="dim">{t("No match counted here.")}</p>
       )}
       <Matches
         key={`${season} ${mode} ${heroId}`}
@@ -134,29 +137,29 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
 }
 
 const inARow = (streak: number): string =>
-  `${Math.abs(streak)} ${streak > 0 ? (streak === 1 ? "win" : "wins") : streak === -1 ? "loss" : "losses"}`;
+  streak > 0 ? plural(streak, "1 win", "{n} wins") : plural(Math.abs(streak), "1 loss", "{n} losses");
 
 function Numbers({ stats }: { stats: Stats }) {
   const { all, ranked } = stats;
   const rows: [label: string, value: string, detail?: string][] = [
-    ["Won", percent(all.wins / all.matches, 0), `${count(all.wins)} of ${count(all.matches)}`],
-    ["KDA", all.kda.toFixed(1), [stats.kills, stats.deaths, stats.assists].map((mean) => mean.toFixed(1)).join(" / ")],
-    ["Souls per minute", count(Math.round(all.soulsPerMinute))],
-    ["Average match", length(stats.duration)],
-    ["Time in matches", `${count(Math.round(stats.played / 3600))} h`],
+    [t("Won"), percent(all.wins / all.matches, 0), t("{wins} of {matches}", { wins: all.wins, matches: all.matches })],
+    [t("KDA"), decimal(all.kda), [stats.kills, stats.deaths, stats.assists].map((mean) => decimal(mean)).join(" / ")],
+    [t("Souls per minute"), count(Math.round(all.soulsPerMinute))],
+    [t("Average match"), length(stats.duration)],
+    [t("Time in matches"), t("{hours} h", { hours: Math.round(stats.played / 3600) })],
     [
-      "Ranked won",
+      t("Ranked won"),
       ranked.matches ? percent(ranked.wins / ranked.matches, 0) : "-",
-      `${count(ranked.wins)} of ${count(ranked.matches)}`,
+      t("{wins} of {matches}", { wins: ranked.wins, matches: ranked.matches }),
     ],
-    ["Current streak", inARow(stats.streak)],
-    ["Best streak", stats.bestStreak ? inARow(stats.bestStreak) : "-"],
-    ["Most kills", count(stats.mostKills)],
-    ["Most souls", count(stats.mostSouls)],
+    [t("Current streak"), inARow(stats.streak)],
+    [t("Best streak"), stats.bestStreak ? inARow(stats.bestStreak) : "-"],
+    [t("Most kills"), count(stats.mostKills)],
+    [t("Most souls"), count(stats.mostSouls)],
   ];
   return (
     <section>
-      <h2>Statistics</h2>
+      <h2>{t("Statistics")}</h2>
       <dl className="record">
         {rows.map(([label, value, detail]) => (
           <div key={label}>
@@ -180,8 +183,8 @@ function Mine({ own: { hero, wins, matches, kda } }: { own: Stats["heroes"][numb
         <Picture src={hero.image} />
         <span>
           <strong>{hero.name}</strong>
-          <b>{percent(wins / matches, 0)}</b> {`won of ${matches}`}
-          <span>{`KDA ${kda.toFixed(1)}`}</span>
+          <b>{percent(wins / matches, 0)}</b> {t("won of {matches}", { matches })}
+          <span>{t("KDA {kda}", { kda: decimal(kda) })}</span>
         </span>
       </a>
     </li>

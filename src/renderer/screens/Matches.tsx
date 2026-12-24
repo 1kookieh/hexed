@@ -6,18 +6,19 @@ import type { HeroView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Button, Choice, Face, Picture, tint } from "../design/ui.tsx";
-import { count, when } from "../format.ts";
+import { decimal, plural, t } from "../../core/text.ts";
+import { when } from "../format.ts";
 import { Build, useStyles } from "./Match.tsx";
 import { result } from "./Person.tsx";
 import "./matches.css";
 
 const DELIVERY: Record<HistoryRow["delivery"], string> = {
-  none: "Not used in the game.",
-  imported: "Installed by the mod.",
-  copied: "Copied by hand.",
-  failed: "Did not install.",
+  none: t("Not used in the game."),
+  imported: t("Installed by the mod."),
+  copied: t("Copied by hand."),
+  failed: t("Did not install."),
 };
-const SHOWN = { all: "All", builds: "With a Hexed build" };
+const SHOWN = { all: t("All"), builds: t("With a Hexed build") };
 
 /** One match. The API knows how it ended some minutes later, and only Hexed knows its build. */
 interface Entry {
@@ -54,8 +55,8 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
   return (
     <section>
       <header className="played-head">
-        <h2>Matches</h2>
-        {isMixed && <Choice options={SHOWN} value={shown} onChange={setShown} label="Matches to show" />}
+        <h2>{t("Matches")}</h2>
+        {isMixed && <Choice options={SHOWN} value={shown} onChange={setShown} label={t("Matches to show")} />}
       </header>
       <ol className="played">
         {rows.slice(start, start + PROFILE_PAGE).map((entry) => (
@@ -68,15 +69,19 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
         ))}
       </ol>
       {last > 0 && (
-        <nav className="pages" aria-label="Pages of matches">
+        <nav className="pages" aria-label={t("Pages of matches")}>
           <Button disabled={start === 0} onClick={() => setPage(start / PROFILE_PAGE - 1)}>
-            Newer
+            {t("Newer")}
           </Button>
           <span role="status">
-            {`${start + 1} to ${Math.min(start + PROFILE_PAGE, rows.length)} of ${count(rows.length)}`}
+            {t("{from} to {to} of {total}", {
+              from: start + 1,
+              to: Math.min(start + PROFILE_PAGE, rows.length),
+              total: rows.length,
+            })}
           </span>
           <Button disabled={start / PROFILE_PAGE === last} onClick={() => setPage(start / PROFILE_PAGE + 1)}>
-            Older
+            {t("Older")}
           </Button>
         </nav>
       )}
@@ -87,7 +92,7 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
 export const length = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const changes = (swaps: number): string =>
-  swaps === 0 ? "Same as the base" : swaps === 1 ? "1 item changed" : `${swaps} items changed`;
+  swaps === 0 ? t("Same as the base") : plural(swaps, "1 item changed", "{n} items changed");
 
 function Row({ entry, isOpen, onToggle }: { entry: Entry; isOpen: boolean; onToggle(): void }) {
   const { hero, at, played, build } = entry;
@@ -100,7 +105,11 @@ function Row({ entry, isOpen, onToggle }: { entry: Entry; isOpen: boolean; onTog
         <strong>{hero.name}</strong>
         <time dateTime={new Date(at).toISOString()}>{when(at)}</time>
       </span>
-      {played ? <Numbers match={played} /> : <span className="played-late">Result available in a few minutes</span>}
+      {played ? (
+        <Numbers match={played} />
+      ) : (
+        <span className="played-late">{t("Result available in a few minutes")}</span>
+      )}
       {build ? (
         <span className="played-build">
           {changes(build.swaps)}
@@ -134,15 +143,21 @@ function Numbers({ match }: { match: PlayedView }) {
       <b>{result(won)}</b>
       <span>
         {`${kills} / ${deaths} / ${assists}`}
-        <small>{`KDA ${((kills + assists) / Math.max(1, deaths)).toFixed(1)}`}</small>
+        <small>{t("KDA {kda}", { kda: decimal((kills + assists) / Math.max(1, deaths)) })}</small>
       </span>
       <span>
-        {`${count(souls)} souls`}
-        <small>{`${count(Math.round(souls / Math.max(1, duration / 60)))} per minute`}</small>
+        {t("{souls} souls", { souls })}
+        <small>{t("{souls} per minute", { souls: Math.round(souls / Math.max(1, duration / 60)) })}</small>
       </span>
       <span>
         {length(duration)}
-        <small>{ranked ? (change ? `Ranked, ${change > 0 ? "+" : ""}${change}` : "Ranked") : "Unranked"}</small>
+        <small>
+          {ranked
+            ? change
+              ? t("Ranked, {change}", { change: `${change > 0 ? "+" : ""}${change}` })
+              : t("Ranked")
+            : t("Unranked")}
+        </small>
       </span>
     </>
   );
@@ -156,13 +171,13 @@ function Past({ row: { matchId, enemies, delivery, partial } }: { row: HistoryRo
   return (
     <div className="played-past">
       <div className="played-enemies">
-        <span>Against</span>
+        <span>{t("Against")}</span>
         {enemies.map((enemy) => (
           <Face key={enemy.id} hero={enemy} bare size={46} />
         ))}
-        <span className="dim">{partial ? "Some enemies were missing." : DELIVERY[delivery]}</span>
+        <span className="dim">{partial ? t("Some enemies were missing.") : DELIVERY[delivery]}</span>
       </div>
-      {shown ? <Build build={shown} styles={styles} /> : <p>The build of this match is gone.</p>}
+      {shown ? <Build build={shown} styles={styles} /> : <p>{t("The build of this match is gone.")}</p>}
     </div>
   );
 }

@@ -29,6 +29,7 @@ import type { Lobby } from "../core/lobby.ts";
 import type { PlayerView } from "../core/players.ts";
 import type { Profile } from "../core/profile.ts";
 import type { BuildView, HeroPage } from "../core/view.ts";
+import { t } from "../core/text.ts";
 
 export interface Handlers {
   state(): AppState;
@@ -81,7 +82,7 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   });
   answer("act", async (request): Promise<ActionResult> => {
     const action = actionSchema.safeParse(request);
-    if (!action.success) return { ok: false, text: "This value is not valid." };
+    if (!action.success) return { ok: false, text: t("This value is not valid.") };
     try {
       return { ok: true, text: await handlers.act(action.data) };
     } catch (error) {

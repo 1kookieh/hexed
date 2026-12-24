@@ -1,6 +1,7 @@
 /** The menu next to the clock. It is a small window of its own, made when it opens. */
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { Action } from "../core/contract.ts";
+import { t } from "../core/text.ts";
 import { useAction, useAppState, useChoice } from "./bridge.ts";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { tint } from "./design/ui.tsx";
@@ -46,11 +47,11 @@ export function Tray() {
         </div>
       </header>
       <div role="menu" aria-label="Hexed" ref={menu} onKeyDown={move}>
-        {item("window", { type: "open" }, "Open Hexed")}
-        {!gameOpen && item("play", { type: "play" }, "Play Deadlock")}
-        {match?.build && item("copy", { type: "copy" }, "Copy the match build")}
-        {update.status === "ready" && !match && item("down", { type: "update", step: "apply" }, "Restart to update")}
-        {item("settings", { type: "open", place: "settings" }, "Settings")}
+        {item("window", { type: "open" }, t("Open Hexed"))}
+        {!gameOpen && item("play", { type: "play" }, t("Play Deadlock"))}
+        {match?.build && item("copy", { type: "copy" }, t("Copy the match build"))}
+        {update.status === "ready" && !match && item("down", { type: "update", step: "apply" }, t("Restart to update"))}
+        {item("settings", { type: "open", place: "settings" }, t("Settings"))}
         <button
           type="button"
           role="menuitemcheckbox"
@@ -58,13 +59,13 @@ export function Tray() {
           onClick={() => pause.choose(!pause.value)}
         >
           <Icon name="pause" size={20} />
-          Pause
+          {t("Pause")}
           <span className="switch" aria-checked={pause.value} aria-hidden>
             <span />
           </span>
         </button>
         <hr />
-        {item("quit", { type: "quit" }, "Quit")}
+        {item("quit", { type: "quit" }, t("Quit"))}
       </div>
     </div>
   );

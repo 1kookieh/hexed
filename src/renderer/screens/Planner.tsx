@@ -5,7 +5,8 @@ import { rankHeroes, rankItems } from "../../core/rank.ts";
 import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Answer, Button, Empty, Face, ItemCard, Picture, tint } from "../design/ui.tsx";
-import { count, points } from "../format.ts";
+import { plural, t, times } from "../../core/text.ts";
+import { points } from "../format.ts";
 import { Build, useStyles } from "./Match.tsx";
 import "./planner.css";
 
@@ -48,28 +49,28 @@ export function Planner() {
   return (
     <div className="page planner" style={tint(mine?.art.color)}>
       <header className="planner-head">
-        <h1>Planner</h1>
+        <h1>{t("Planner")}</h1>
         {match?.hero && match.enemies.length > 0 && (
           <Button onClick={() => change({ me: match.hero?.id ?? null, enemies: match.enemies.map(({ id }) => id) })}>
-            Use the current match
+            {t("Use the current match")}
           </Button>
         )}
         <Button kind="quiet" disabled={!me && enemies.length === 0} onClick={() => change({ me: null, enemies: [] })}>
-          Clear
+          {t("Clear")}
         </Button>
       </header>
 
       <div className="board" ref={teams}>
         <Slot
           hero={mine}
-          label="Your hero"
+          label={t("Your hero")}
           active={target === "me"}
           onClick={() => {
             change({ me: null });
             setTarget("me");
           }}
         />
-        <span className="board-vs">vs</span>
+        <span className="board-vs">{t("vs")}</span>
         <ol className="strips">
           {Array.from({ length: TEAM }, (_, index) => {
             const enemy = rowOf(enemies[index] ?? null);
@@ -77,7 +78,7 @@ export function Planner() {
               <li key={index}>
                 <Slot
                   hero={enemy}
-                  label={`Enemy ${index + 1}`}
+                  label={t("Enemy {number}", { number: index + 1 })}
                   active={target === "enemies" && index === enemies.length}
                   onClick={() => {
                     change({ enemies: enemies.filter((_, place) => place !== index) });
@@ -94,7 +95,11 @@ export function Planner() {
       {isPicking && (
         <Picker
           heroes={heroes}
-          label={target === "me" ? "Choose your hero" : `Choose the enemies: ${enemies.length} of ${TEAM}`}
+          label={
+            target === "me"
+              ? t("Choose your hero")
+              : t("Choose the enemies: {picked} of {total}", { picked: enemies.length, total: TEAM })
+          }
           chosen={target === "me" ? (me ? [me] : []) : enemies}
           isFull={target === "enemies" && enemies.length === TEAM}
           blocked={target === "me" ? null : me}
@@ -128,7 +133,9 @@ function Slot({
       type="button"
       className={`slot ${active ? "active" : ""}`}
       style={tint(hero?.art.color)}
-      aria-label={hero ? `${label}: ${hero.name}. Remove` : `${label}: empty. Choose`}
+      aria-label={
+        hero ? t("{label}: {name}. Remove", { label, name: hero.name }) : t("{label}: empty. Choose", { label })
+      }
       onClick={onClick}
     >
       {hero && <Picture src={hero.art.card ?? hero.image} />}
@@ -165,8 +172,8 @@ function Picker({
           <input
             id="planner-search"
             type="search"
-            placeholder="Find a hero"
-            aria-label="Find a hero to pick"
+            placeholder={t("Find a hero")}
+            aria-label={t("Find a hero to pick")}
             value={search}
             onChange={({ target }) => setSearch(target.value)}
             onKeyDown={({ key }) => {
@@ -220,10 +227,10 @@ function Rankings({
   return (
     <div className="rankings">
       <section>
-        <h2>Best heroes against them</h2>
-        <p className="dim">Change of the usual win rate, in points. {insights.scope}</p>
+        <h2>{t("Best heroes against them")}</h2>
+        <p className="dim">{t("Change of the usual win rate, in points. {scope}", { scope: insights.scope ?? "" })}</p>
         {best.length === 0 ? (
-          <p>No data for this team yet.</p>
+          <p>{t("No data for this team yet.")}</p>
         ) : (
           <ol>
             {best.slice(0, SHOWN).map(({ heroId, change, matches }) => {
@@ -240,7 +247,7 @@ function Rankings({
                         />
                       </span>
                       <strong className={change < 0 ? "bad" : "good"}>{points(change)}</strong>
-                      <span className="dim">{count(matches)} matches</span>
+                      <span className="dim">{plural(matches, "1 match", "{n} matches")}</span>
                     </button>
                   </li>
                 )
@@ -250,17 +257,17 @@ function Rankings({
         )}
       </section>
       <section>
-        <h2>What everybody buys against them</h2>
-        <p className="dim">Compared with usual, across all heroes.</p>
+        <h2>{t("What everybody buys against them")}</h2>
+        <p className="dim">{t("Compared with usual, across all heroes.")}</p>
         {items.length === 0 ? (
-          <p>Nothing special against this team.</p>
+          <p>{t("Nothing special against this team.")}</p>
         ) : (
           <ul className="wanted">
             {items.map(({ row, score, matches }) => (
               <li key={row.item.id}>
                 <ItemCard item={row.item} />
                 <span>
-                  <b>{Math.exp(score).toFixed(1)}x</b> as often, {count(matches)} matches
+                  <b>{times(Math.exp(score))}</b> {t("as often")}, {plural(matches, "1 match", "{n} matches")}
                 </span>
               </li>
             ))}
@@ -278,7 +285,7 @@ function Plan({ hero, enemies }: { hero: HeroRow; enemies: number[] }) {
   return (
     <section className="plan">
       <header className="planner-head">
-        <h2>{hero.name} against this team</h2>
+        <h2>{t("{hero} against this team", { hero: hero.name })}</h2>
         <Answer result={answer} />
         <Button
           kind="main"
@@ -287,18 +294,18 @@ function Plan({ hero, enemies }: { hero: HeroRow; enemies: number[] }) {
           disabled={!build}
           onClick={() => void run({ type: "copy-plan", ...(build && { style: build.style.key }) })}
         >
-          Copy to game
+          {t("Copy to game")}
         </Button>
       </header>
       {build ? (
         <Build build={build} styles={styles} />
       ) : result === undefined ? (
         <p className="dim" role="status">
-          Making the build.
+          {t("Making the build.")}
         </p>
       ) : (
-        <Empty title="No build for this plan">
-          <p className="dim">{result && "error" in result ? result.error : "Try again in a moment."}</p>
+        <Empty title={t("No build for this plan")}>
+          <p className="dim">{result && "error" in result ? result.error : t("Try again in a moment.")}</p>
         </Empty>
       )}
     </section>

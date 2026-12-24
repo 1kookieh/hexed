@@ -6,6 +6,7 @@ import { bridge, morph, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
 import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
 import { compact, count, percent, points } from "../format.ts";
+import { plural, t } from "../../core/text.ts";
 import { RankPicker } from "./Broker.tsx";
 import "./tiers.css";
 
@@ -43,10 +44,10 @@ function Rows<Row extends { grade: Grade | null }>({
 
 const Nothing = ({ view }: { view: null | undefined }) =>
   view === undefined ? (
-    <p className="dim">Loading the grades.</p>
+    <p className="dim">{t("Loading the grades.")}</p>
   ) : (
-    <Empty title="No grades yet">
-      <p className="dim">There are too few matches, or Hexed is offline. Try again later.</p>
+    <Empty title={t("No grades yet")}>
+      <p className="dim">{t("There are too few matches, or Hexed is offline. Try again later.")}</p>
     </Empty>
   );
 
@@ -58,13 +59,21 @@ export function HeroTiers({ wanted }: { wanted: ReadonlySet<number> }) {
   const byId = new Map(heroes.map((hero) => [hero.id, hero]));
   return (
     <>
-      <p className="dim">By win rate, with a little more for heroes that many people play. {view.scope}</p>
+      <p className="dim">
+        {t("By win rate, with a little more for heroes that many people play. {scope}", { scope: view.scope })}
+      </p>
       <Rows strips rows={view.heroes.filter(({ heroId }) => wanted.has(heroId))}>
         {({ heroId, winRate, pick, matches }) => {
           const hero = byId.get(heroId);
           return (
             <li key={heroId} style={tint(hero?.art.color)}>
-              <a href={`#hero-${heroId}`} title={`${compact(matches)} matches, in ${percent(pick)} of all`}>
+              <a
+                href={`#hero-${heroId}`}
+                title={plural(matches, "{amount} match, in {share} of all", "{amount} matches, in {share} of all", {
+                  amount: compact(matches),
+                  share: percent(pick),
+                })}
+              >
                 <Picture src={hero?.art.card ?? hero?.image ?? null} />
                 <span>
                   <strong>{hero?.name}</strong>
@@ -86,11 +95,11 @@ function HeroSelect({ value, onChange }: { value: number | null; onChange(heroId
   return (
     <select
       className="field"
-      aria-label="Hero"
+      aria-label={t("Hero")}
       value={value ?? ""}
       onChange={({ target }) => onChange(Number(target.value) || null)}
     >
-      <option value="">All heroes</option>
+      <option value="">{t("All heroes")}</option>
       {heroes.map(({ id, name }) => (
         <option key={id} value={id}>
           {name}
@@ -120,17 +129,17 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
         const groups = view?.items.map(({ price, rows }): ItemGroup => ({
           key: String(price),
           name: count(price),
-          rows: rows.map((row) => ({ ...row, result: `${points(row.power)} to win` })),
+          rows: rows.map((row) => ({ ...row, result: t("{change} to win", { change: points(row.power) }) })),
         }));
         return view && groups ? { scope: view.scope, groups } : null;
       }
       const view = await bridge.broker({ heroId, minBadge: rank });
       const groups = view?.tiers.map(({ tier, offers }): ItemGroup => ({
         key: String(tier),
-        name: `Tier ${tier}`,
+        name: t("Tier {tier}", { tier }),
         rows: offers
           .toSorted((a, b) => b.lift - a.lift || a.item.id - b.item.id)
-          .map((row) => ({ ...row, pick: row.share, result: `${percent(row.winRate)} won` })),
+          .map((row) => ({ ...row, pick: row.share, result: t("{rate} won", { rate: percent(row.winRate) }) })),
       }));
       return view && groups ? { scope: view.scope, groups } : null;
     },
@@ -149,8 +158,8 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
         <HeroSelect value={heroId} onChange={(next) => change({ heroId: next })} />
         {/* Numbers as keys would jump in front of "all", so the keys here are words. */}
         <Choice
-          label={broker ? "Tier" : "Price"}
-          options={Object.fromEntries([["all", "All"], ...groups.map(({ key, name }) => [`g${key}`, name])])}
+          label={broker ? t("Tier") : t("Price")}
+          options={Object.fromEntries([["all", t("All")], ...groups.map(({ key, name }) => [`g${key}`, name])])}
           value={isOne ? `g${group}` : "all"}
           onChange={(key) => change({ group: key.replace(/^g/, "") })}
         />
@@ -162,8 +171,10 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
         <>
           <p className="dim">
             {broker
-              ? "By win rate against the other picks of the same tier. The share is part of what was picked, not of what was offered."
-              : "By what one purchase adds to the chance to win, against items of the same price."}{" "}
+              ? t(
+                  "By win rate against the other picks of the same tier. The share is part of what was picked, not of what was offered.",
+                )
+              : t("By what one purchase adds to the chance to win, against items of the same price.")}{" "}
             {list.scope}
           </p>
           <Rows rows={rows}>
@@ -173,13 +184,17 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
                   <Picture src={item.image} />
                   <strong>{item.name}</strong>
                   <span>
-                    <b>{percent(pick)}</b> {broker ? "picked" : "buy it"}
+                    <b>{percent(pick)}</b> {broker ? t("picked") : t("buy it")}
                   </span>
                   <span>{result}</span>
                 </>
               );
               return (
-                <li key={item.id} className={`tier-item ${item.slot}`} title={`${count(matches)} matches`}>
+                <li
+                  key={item.id}
+                  className={`tier-item ${item.slot}`}
+                  title={plural(matches, "1 match", "{n} matches")}
+                >
                   {broker ? <div>{inside}</div> : <a href={`#items-${item.id}`}>{inside}</a>}
                 </li>
               );
@@ -187,7 +202,7 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
           </Rows>
           {ungraded > 0 && (
             <p className="dim">
-              {ungraded} {ungraded === 1 ? "item has" : "items have"} too few picks for a grade.
+              {plural(ungraded, "1 item has too few picks for a grade.", "{n} items have too few picks for a grade.")}
             </p>
           )}
         </>

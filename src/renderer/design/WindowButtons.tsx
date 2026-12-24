@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../../core/text.ts";
 import { bridge } from "../bridge.ts";
 import { Icon } from "./icons.tsx";
 
@@ -14,9 +15,9 @@ export function WindowButtons() {
     return () => removeEventListener("resize", update);
   }, []);
   const buttons = [
-    { step: "minimize", icon: "minimize", label: "Minimize" },
-    { step: "maximize", icon: isLarge ? "restore" : "maximize", label: isLarge ? "Restore" : "Maximize" },
-    { step: "close", icon: "shut", label: "Close" },
+    { step: "minimize", icon: "minimize", label: t("Minimize") },
+    { step: "maximize", icon: isLarge ? "restore" : "maximize", label: isLarge ? t("Restore") : t("Maximize") },
+    { step: "close", icon: "shut", label: t("Close") },
   ] as const;
   return (
     <div className="window-buttons">

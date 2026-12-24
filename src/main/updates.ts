@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { app, shell } from "electron";
 import electronUpdater from "electron-updater";
 import type { UpdateView } from "../core/contract.ts";
+import { t } from "../core/text.ts";
 
 const FIRST_CHECK_MS = 8000; // After the window and the first reading of the log.
 const CHECK_EVERY_MS = 6 * 3_600_000;
@@ -46,17 +47,19 @@ export function createUpdates(deps: {
   });
 
   async function check(): Promise<string> {
-    if (!app.isPackaged) return "Only the installed app looks for new versions.";
-    if (view.status === "ready" || view.status === "downloading") return "A new version is already on its way.";
+    if (!app.isPackaged) return t("Only the installed app looks for new versions.");
+    if (view.status === "ready" || view.status === "downloading") return t("A new version is already on its way.");
     try {
       const result = await autoUpdater.checkForUpdates();
       set({ reachable: true });
       // The "error" event tells about a download that fails.
       result?.downloadPromise?.catch(() => undefined);
-      return result?.isUpdateAvailable ? `Version ${result.updateInfo.version} is out.` : "This is the newest version.";
+      return result?.isUpdateAvailable
+        ? t("Version {version} is out.", { version: result.updateInfo.version })
+        : t("This is the newest version.");
     } catch (error) {
       if (/\b404\b/.test(String(error))) set({ reachable: false });
-      return "No answer from GitHub. Hexed can look again later.";
+      return t("No answer from GitHub. Hexed can look again later.");
     }
   }
   const quietly = (): void => {
@@ -75,7 +78,7 @@ export function createUpdates(deps: {
     async apply() {
       if (view.status === "available") {
         await shell.openExternal(PAGE);
-        return "The page with the new version is open in your browser.";
+        return t("The page with the new version is open in your browser.");
       }
       if (view.status !== "ready") return check();
       await deps.release();
@@ -84,9 +87,9 @@ export function createUpdates(deps: {
       autoUpdater.quitAndInstall(true, true);
       if (failure) {
         set({ status: "none", next: null });
-        return "The new version did not install. Check for updates to download it again.";
+        return t("The new version did not install. Check for updates to download it again.");
       }
-      return "Hexed closes and comes back in the new version.";
+      return t("Hexed closes and comes back in the new version.");
     },
   };
 }

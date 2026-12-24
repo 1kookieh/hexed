@@ -48,12 +48,13 @@ import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, writeBases } from "./store.ts";
 import { createUpdates } from "./updates.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
+import { languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
 const TICK_MS = 500;
 /** With the game closed there is no log to follow. */
 const IDLE_TICK_MS = 2000;
 const TELL_LIMIT_MS = 10 * 60_000;
-const COPIED = "Copied. In the shop, edit any build of the hero, paste and save.";
+const copied = (): string => t("Copied. In the shop, edit any build of the hero, paste and save.");
 const STOP_LIMIT_MS = 10_000;
 /** The game reads the builds only when it opens, so "Play" waits this long for a write to end. */
 const PLAY_LIMIT_MS = 25_000;
@@ -107,6 +108,22 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     openHistory(env.dataDir),
     readBases(env.dataDir),
   ]);
+  const useLanguage = (): Promise<void> =>
+    speak(languageFor(settings.value.language, app.getPreferredSystemLanguages())).catch((error: unknown) =>
+      log(`language: ${String(error)}`),
+    );
+  await useLanguage();
+  async function changeLanguage(): Promise<void> {
+    await useLanguage();
+    await orchestrator.languageChanged();
+    insights = null;
+    offerNames = null;
+    // What a finished step said is in the old language.
+    const { running, steps } = orchestrator.state.setup;
+    const quiet = steps.map((step) => (step.state === "done" ? { ...step, text: "" } : step));
+    orchestrator.setSetup({ running, steps: quiet });
+    await settings.update({ setupSteps: quiet });
+  }
   let apiKey: string | undefined;
   if (settings.value.apiKey) {
     try {
@@ -155,7 +172,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     const citadel = orchestrator.installation?.citadel;
     if (!assets?.offers || !citadel) return assets;
     if (offerNames?.offers !== assets.offers)
-      offerNames = { offers: assets.offers, names: await loadOfferNames(citadel, assets.offers) };
+      offerNames = { offers: assets.offers, names: await loadOfferNames(citadel, assets.offers, spoken().game) };
     return withNames(assets, offerNames.names);
   }
   /** What the mod shows in the window of the Broker. It changes with the daily run, and ends with the event. */
@@ -177,9 +194,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     const { file, lineAdded, others } = await installMod(context, mod);
     // The first installation is the one that knows: later ones find the line already there.
     if (lineAdded) await settings.update({ addonsLineAdded: true });
-    const beside =
-      others === 0 ? "" : ` It does not touch your ${others === 1 ? "other mod" : `other ${others} mods`}.`;
-    return `The mod is in the game as ${file}, a name that was free.${beside}`;
+    const placed = t("The mod is in the game as {file}, a name that was free.", { file });
+    if (others === 0) return placed;
+    return `${placed} ${plural(others, "It does not touch your other mod.", "It does not touch your other {n} mods.")}`;
   }
 
   let windows: Windows | null = null;
@@ -247,7 +264,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     },
   });
   async function canClose(): Promise<void> {
-    if (isActive(orchestrator.state.match)) throw new Error("A match is running. Try again after it.");
+    if (isActive(orchestrator.state.match)) throw new Error(t("A match is running. Try again after it."));
     await orchestrator.exclusive(() => Promise.resolve()); // A write that has started ends first.
   }
   const updates = createUpdates({
@@ -267,15 +284,19 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
 
   async function setKey(key: string): Promise<string> {
     if (key && !(await safeStorage.isAsyncEncryptionAvailable()))
-      throw new Error("Windows could not encrypt the key, so it was not saved.");
+      throw new Error(t("Windows could not encrypt the key, so it was not saved."));
     await settings.update({ apiKey: key ? (await safeStorage.encryptStringAsync(key)).toString("base64") : null });
     apiKey = key || undefined;
     orchestrator.settingsChanged();
-    return key ? "Key saved." : "Key removed.";
+    return key ? t("Key saved.") : t("Key removed.");
   }
 
   const labelOf = (kind: string): string =>
-    kind.startsWith("builds") ? "Builds" : kind.startsWith("launch") ? "Steam launch options" : "Game search paths";
+    kind.startsWith("builds")
+      ? t("Builds")
+      : kind.startsWith("launch")
+        ? t("Steam launch options")
+        : t("Game search paths");
 
   async function act(action: Action): Promise<string> {
     switch (action.type) {
@@ -286,8 +307,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const failed = orchestrator.state.setup.steps.filter(
           ({ id, state }) => state === "failed" && (!action.step || id === action.step || id === "account"),
         ).length;
-        if (failed > 0) throw new Error(failed === 1 ? "One step needs you." : `${failed} steps need you.`);
-        return action.step ? "Done." : "Everything is set up.";
+        if (failed > 0) throw new Error(plural(failed, "One step needs you.", "{n} steps need you."));
+        return action.step ? t("Done.") : t("Everything is set up.");
       }
       case "setup-close":
         await settings.update({ setupClosed: action.done });
@@ -296,12 +317,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "account":
         await settings.update({ accountId: action.accountId });
         orchestrator.settingsChanged();
-        return "Account chosen.";
+        return t("Account chosen.");
       case "settings":
         await settings.update(action.settings);
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
+        if (action.settings.language !== undefined) await changeLanguage();
         orchestrator.settingsChanged();
-        return "Saved.";
+        return t("Saved.");
       case "restart":
         await canClose();
         app.relaunch({
@@ -314,21 +336,21 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return setKey(action.key);
       case "copy":
         await orchestrator.copyMatch(action.style);
-        return COPIED;
+        return copied();
       case "copy-base":
         await orchestrator.copyBase(action.heroId, action.style);
-        return COPIED;
+        return copied();
       case "copy-plan": {
         const { assets } = orchestrator.state;
-        if (!planned || !assets) throw new Error("Choose a hero and a team first.");
+        if (!planned || !assets) throw new Error(t("Choose a hero and a team first."));
         const { alt } = planned;
         const wanted = alt && alt.base.style.key === action.style ? alt : planned;
         await orchestrator.copyBuild(matchHeroBuild(wanted, assets));
-        return COPIED;
+        return copied();
       }
       case "play": {
-        if (orchestrator.state.gameRunning) throw new Error("Deadlock is already open.");
-        if (!env.real) throw new Error("This copy of the app runs on test files, so it does not open the game.");
+        if (orchestrator.state.gameRunning) throw new Error(t("Deadlock is already open."));
+        if (!env.real) throw new Error(t("This copy of the app runs on test files, so it does not open the game."));
         const limit = Date.now() + PLAY_LIMIT_MS;
         const isWriting = (): boolean => {
           const { install, updating, bases, installation } = orchestrator.state;
@@ -336,28 +358,28 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         };
         while (isWriting() && Date.now() < limit) await new Promise((done) => setTimeout(done, TICK_MS));
         await shell.openExternal(`steam://rungameid/${APP_ID}`);
-        return "Deadlock is opening.";
+        return t("Deadlock is opening.");
       }
       case "update":
         return action.step === "check" ? updates.check() : updates.apply();
       case "copy-community": {
         const build = await api.wholeBuild(action.buildId);
-        if (!build) throw new Error("This build was deleted by its author.");
+        if (!build) throw new Error(t("This build was deleted by its author."));
         await orchestrator.copyBuild(build);
-        return COPIED;
+        return copied();
       }
       case "style":
         await orchestrator.setStyle(action.heroId, action.style);
-        return "Saved. Your next match uses this build.";
+        return t("Saved. Your next match uses this build.");
       case "rebuild":
         orchestrator.rebuildMatch();
-        return "Calculating again.";
+        return t("Calculating again.");
       case "update-bases":
         orchestrator.updateBases();
-        return "Updating the builds.";
+        return t("Updating the builds.");
       case "mod": {
         const { installation } = orchestrator;
-        if (!installation) throw new Error("Deadlock was not found yet.");
+        if (!installation) throw new Error(t("Deadlock was not found yet."));
         const context = { installation, backups, processes };
         return orchestrator.exclusive(async () => {
           if (action.install) {
@@ -367,54 +389,54 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           }
           await removeMod(context, { undoLine: settings.value.addonsLineAdded });
           await settings.update({ modWanted: false, addonsLineAdded: false });
-          return "Mod removed.";
+          return t("Mod removed.");
         });
       }
       case "remove-builds":
         await orchestrator.removeBuilds();
-        return "Hexed builds removed.";
+        return t("Hexed builds removed.");
       case "restore": {
         const kind = action.id.split("_")[1] ?? "";
         const { installation } = orchestrator;
-        if (!installation) throw new Error("Steam was not found yet.");
+        if (!installation) throw new Error(t("Steam was not found yet."));
         if (kind.startsWith("builds")) await orchestrator.restoreBackup(action.id);
         else {
           const context = { installation, backups, processes };
           await orchestrator.exclusive(() => restoreSettings(context, kind, action.id));
         }
-        return "Backup restored.";
+        return t("Backup restored.");
       }
       case "game-folder": {
-        if (orchestrator.state.gameRunning) throw new Error("Close Deadlock first.");
+        if (orchestrator.state.gameRunning) throw new Error(t("Close Deadlock first."));
         let gameDir: string | null = null;
         if (action.choose) {
           const start = orchestrator.installation?.citadel;
           const { canceled, filePaths } = await dialog.showOpenDialog(shown.main, {
-            title: "Choose the folder of Deadlock",
+            title: t("Choose the folder of Deadlock"),
             properties: ["openDirectory"],
             ...(start ? { defaultPath: start } : {}),
           });
           if (canceled || !filePaths[0]) return "";
           gameDir = findCitadel(filePaths[0]);
-          if (!gameDir) return "Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.";
+          if (!gameDir) return t("Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.");
           if (!env.real) assertSandboxed(gameDir);
         }
         // The line that Hexed added belongs to the folder before this one.
         await settings.update({ gameDir, ...(gameDir === settings.value.gameDir ? {} : { addonsLineAdded: false }) });
         orchestrator.settingsChanged();
-        return gameDir ? "This is the game folder now." : "Finding the folder through Steam.";
+        return gameDir ? t("This is the game folder now.") : t("Finding the folder through Steam.");
       }
       case "open-folder": {
         const path = action.folder === "game" ? orchestrator.installation?.citadel : join(env.dataDir, "backups");
-        if (!path) throw new Error("The game was not found yet.");
+        if (!path) throw new Error(t("The game was not found yet."));
         if (action.folder === "backups") await mkdir(path, { recursive: true });
         const error = await shell.openPath(path);
-        if (error) throw new Error("This folder does not exist yet.");
-        return "Folder opened.";
+        if (error) throw new Error(t("This folder does not exist yet."));
+        return t("Folder opened.");
       }
       case "pause":
         await orchestrator.setPaused(action.paused);
-        return action.paused ? "Paused." : "Working again.";
+        return action.paused ? t("Paused.") : t("Working again.");
       case "window":
         shown.control(action.step);
         return "";
@@ -546,7 +568,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const others = [...new Set(enemies)].filter((id) => id !== heroId);
         const turn = ++plans;
         const build = await orchestrator.plan({ heroId, enemies: others, laneEnemies: [] });
-        if (!assets) throw new Error("The heroes are not loaded yet.");
+        if (!assets) throw new Error(t("The heroes are not loaded yet."));
         // A slow answer for a team that is no longer on the screen must not be the one to copy.
         if (turn === plans) planned = build;
         return buildView(build, assets);

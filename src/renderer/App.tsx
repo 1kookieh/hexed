@@ -6,7 +6,8 @@ import type { PlayerView } from "../core/players.ts";
 import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Empty, Face, Picture, tint } from "./design/ui.tsx";
-import { count, when } from "./format.ts";
+import { list, plural, t } from "../core/text.ts";
+import { when } from "./format.ts";
 import { themeOf } from "./look.ts";
 import { Hero } from "./screens/Hero.tsx";
 import { Heroes } from "./screens/Heroes.tsx";
@@ -20,13 +21,13 @@ import { Settings } from "./screens/Settings.tsx";
 import { Setup } from "./screens/Setup.tsx";
 
 const SCREENS: Record<string, { name: string; icon: IconName; tone: string; Screen: ComponentType }> = {
-  match: { name: "Match", icon: "match", tone: "#ff4b2e", Screen: Match },
-  lobby: { name: "Lobby", icon: "lobby", tone: "#ff8a3d", Screen: Lobby },
-  planner: { name: "Planner", icon: "planner", tone: "#2fd6ff", Screen: Planner },
-  heroes: { name: "Heroes", icon: "heroes", tone: "#ffc21f", Screen: Heroes },
-  items: { name: "Items", icon: "items", tone: "#b66dff", Screen: Items },
-  profile: { name: "Profile", icon: "person", tone: "#6be82f", Screen: Profile },
-  settings: { name: "Settings", icon: "settings", tone: "#ff7ac2", Screen: Settings },
+  match: { name: t("Match"), icon: "match", tone: "#ff4b2e", Screen: Match },
+  lobby: { name: t("Lobby"), icon: "lobby", tone: "#ff8a3d", Screen: Lobby },
+  planner: { name: t("Planner"), icon: "planner", tone: "#2fd6ff", Screen: Planner },
+  heroes: { name: t("Heroes"), icon: "heroes", tone: "#ffc21f", Screen: Heroes },
+  items: { name: t("Items"), icon: "items", tone: "#b66dff", Screen: Items },
+  profile: { name: t("Profile"), icon: "person", tone: "#6be82f", Screen: Profile },
+  settings: { name: t("Settings"), icon: "settings", tone: "#ff7ac2", Screen: Settings },
 };
 /** In the order of use: to play, to look something up, and the player. */
 const MAIN = [["match", "lobby", "planner"], ["heroes", "items"], ["profile"]];
@@ -50,9 +51,9 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
     if (!this.state.failed) return this.props.children;
     return (
       <div className="page">
-        <Empty title="This screen did not open">
-          <p className="dim">The other screens still work.</p>
-          <Button onClick={() => location.reload()}>Reload</Button>
+        <Empty title={t("This screen did not open")}>
+          <p className="dim">{t("The other screens still work.")}</p>
+          <Button onClick={() => location.reload()}>{t("Reload")}</Button>
         </Empty>
       </div>
     );
@@ -71,7 +72,7 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     const shown = heroId ? state.heroes.find(({ id }) => id === heroId)?.name : SCREENS[current]?.name;
-    document.title = `${shown ?? (playerId ? "Player" : "Hero")} - Hexed`;
+    document.title = `${shown ?? (playerId ? t("Player") : t("Hero"))} - Hexed`;
     // A new screen starts at its top, also for the keyboard and for a screen reader.
     main.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the place changes
@@ -120,11 +121,16 @@ export function App() {
       <footer>
         <p>
           {updating
-            ? `Calculating today's builds: ${updating.done} of ${updating.total} heroes`
+            ? plural(
+                updating.total,
+                "Calculating today's builds: {done} of {total} hero.",
+                "Calculating today's builds: {done} of {total} heroes.",
+                { done: updating.done, total: updating.total },
+              )
             : data.at
-              ? `Builds updated ${when(data.at)}`
-              : "No builds yet"}
-          {data.offline && ". Some heroes still wait for new data"}
+              ? t("Builds updated {when}.", { when: when(data.at) })
+              : t("No builds yet.")}
+          {data.offline && ` ${t("Some heroes still wait for new data.")}`}
         </p>
         {bridge.scenario && <Scenarios />}
       </footer>
@@ -139,10 +145,10 @@ function Play() {
       <Button
         icon="play"
         busy={busy}
-        title="Puts the builds in the game first"
+        title={t("Puts the builds in the game first")}
         onClick={() => void run({ type: "play" })}
       >
-        {busy ? "Opening" : "Play"}
+        {busy ? t("Opening") : t("Play")}
       </Button>
       {result && !result.ok && <Answer result={result} />}
     </>
@@ -155,7 +161,7 @@ function Restart({ next }: { next: string | null }) {
   return (
     <>
       <Button kind="main" busy={busy} onClick={() => void run({ type: "update", step: "apply" })}>
-        {`Update to ${next}`}
+        {t("Update to {version}", { version: next ?? "" })}
       </Button>
       {result && !result.ok && <Answer result={result} />}
     </>
@@ -177,7 +183,7 @@ function Notified({ notice: { id, tone, text, action, sticky } }: { notice: Noti
       )}
       {!sticky && (
         <Button kind="quiet" onClick={() => void run({ type: "dismiss", id })}>
-          Dismiss
+          {t("Dismiss")}
         </Button>
       )}
     </div>
@@ -193,7 +199,7 @@ function Rail({ current, heroes, live }: { current: string; heroes: HeroRow[]; l
     .slice(0, RECENT);
   const profile = useProfile();
   return (
-    <nav className="rail" aria-label="Screens">
+    <nav className="rail" aria-label={t("Screens")}>
       {MAIN.flatMap((group) => group.map((key, place) => ({ key, isFirst: place === 0 }))).map(
         ({ key, isFirst }, index) => {
           const screen = SCREENS[key];
@@ -213,14 +219,14 @@ function Rail({ current, heroes, live }: { current: string; heroes: HeroRow[]; l
                   <Icon name={screen.icon} size={30} />
                 )}
                 <span>{screen.name}</span>
-                {key === "match" && live && <i title="A match is running" />}
+                {key === "match" && live && <i title={t("A match is running")} />}
               </a>
             )
           );
         },
       )}
       {recent.length > 0 && (
-        <div role="group" aria-label="Played last">
+        <div role="group" aria-label={t("Played last")}>
           {recent.map((hero) => (
             <a
               key={hero.id}
@@ -255,8 +261,8 @@ function Gear({ isOpen }: { isOpen: boolean }) {
     <button
       type="button"
       className="gear"
-      title={isOpen ? "Close Settings" : "Settings (Ctrl+,)"}
-      aria-label={isOpen ? "Close Settings" : "Settings"}
+      title={isOpen ? t("Close Settings") : t("Settings (Ctrl+,)")}
+      aria-label={isOpen ? t("Close Settings") : t("Settings")}
       aria-pressed={isOpen}
       onClick={() => (location.hash = isOpen ? before.current : "settings")}
     >
@@ -313,11 +319,18 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
         ...heroes.filter(has).map((hero) => ({
           href: `#hero-${hero.id}`,
           view: hero,
-          about: hero.styles.map(({ name }) => name).join(" or "),
+          about: list(
+            hero.styles.map(({ name }) => t(name)),
+            "disjunction",
+          ),
         })),
         ...(items ?? [])
           .filter(({ item }) => has(item))
-          .map(({ item }) => ({ href: `#items-${item.id}`, view: item, about: `Item, ${count(item.price)}` })),
+          .map(({ item }) => ({
+            href: `#items-${item.id}`,
+            view: item,
+            about: t("Item, {price}", { price: item.price }),
+          })),
       ]
         // "me" is Metal Skin before Torment Pulse.
         .toSorted((one, two) => Number(starts(two.view.name)) - Number(starts(one.view.name)))
@@ -334,14 +347,14 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
   const note = !wanted
     ? null
     : players === undefined
-      ? "Looking for players"
+      ? t("Looking for players")
       : players === null
-        ? "The player search did not answer. Try again in a minute."
+        ? t("The player search did not answer. Try again in a minute.")
         : found.length > 0
           ? null
           : wanted.length < SEARCH_LENGTH.min
-            ? "Write one more letter to find players"
-            : "Nothing with this name";
+            ? t("Write one more letter to find players")
+            : t("Nothing with this name");
   useEffect(() => document.getElementById(`found-${active}`)?.scrollIntoView({ block: "nearest" }), [active]);
   const close = (): void => {
     setText("");
@@ -357,8 +370,8 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
         id="finder"
         ref={box}
         value={text}
-        placeholder="Find a hero, item or player"
-        aria-label="Find a hero, item or player"
+        placeholder={t("Find a hero, item or player")}
+        aria-label={t("Find a hero, item or player")}
         maxLength={SEARCH_LENGTH.max}
         spellCheck={false}
         autoComplete="off"
@@ -384,7 +397,7 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
       <kbd>Ctrl K</kbd>
       {wanted && (
         <div className="found">
-          <div id="found" role="listbox" aria-label="Heroes, items and players">
+          <div id="found" role="listbox" aria-label={t("Heroes, items and players")}>
             {found.map((entry, index) => (
               <a
                 key={entry.href}
@@ -412,7 +425,10 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
       )}
       {/* Always there: a screen reader only reads the changes of a region that it already knows. */}
       <p role="status" className="hidden">
-        {note ?? (players?.length ? `${players.length} players, the best rank first` : "")}
+        {note ??
+          (players?.length
+            ? plural(players.length, "1 player, the best rank first", "{n} players, the best rank first")
+            : "")}
       </p>
     </search>
   );
@@ -427,16 +443,21 @@ function FoundPerson({ player: { name, image, rank, matches } }: { player: Playe
         </span>
         <span className="face-name">{name}</span>
       </span>
-      <span className="found-rank" title={`${matches} matches in the last 30 days`}>
+      <span
+        className="found-rank"
+        title={plural(matches, "1 match in the last 30 days", "{n} matches in the last 30 days")}
+      >
         {rank ? (
           <>
             {rank.name}
             <Picture src={rank.image} lazy />
           </>
         ) : (
-          <span className="dim">No rank</span>
+          <span className="dim">{t("No rank")}</span>
         )}
-        <span className="hidden">, {matches} matches in the last 30 days</span>
+        <span className="hidden">
+          {plural(matches, "1 match in the last 30 days", "{n} matches in the last 30 days")}
+        </span>
       </span>
     </>
   );

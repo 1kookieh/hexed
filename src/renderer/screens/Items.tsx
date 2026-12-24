@@ -4,17 +4,18 @@ import type { ItemView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Choice, Empty, Face, Picture } from "../design/ui.tsx";
+import { plural, t, times } from "../../core/text.ts";
 import { count } from "../format.ts";
 import { ItemTiers } from "./Tiers.tsx";
 import "./items.css";
 
-const SLOTS = { all: "All", weapon: "Weapon", vitality: "Vitality", spirit: "Spirit" };
-const SORTS = { used: "Most used", name: "Name", price: "Price" };
-const PHASE = { early: "Early game", mid: "Mid game", late: "Late game", hyper: "Hyper Late" };
+const SLOTS = { all: t("All"), weapon: t("Weapon"), vitality: t("Vitality"), spirit: t("Spirit") };
+const SORTS = { used: t("Most used"), name: t("Name"), price: t("Price") };
+const PHASE = { early: t("Early game"), mid: t("Mid game"), late: t("Late game"), hyper: t("Hyper Late") };
 const EXTREMES = 6;
 /** Below this, players do not change their mind about the item because of the enemy. */
 const NOTABLE = 0.05;
-const VIEWS = { list: "List", tiers: "Tier list", broker: "Broker" };
+const VIEWS = { list: t("List"), tiers: t("Tier list"), broker: t("Broker") };
 type View = keyof typeof VIEWS;
 type Slot = keyof typeof SLOTS;
 type Sort = keyof typeof SORTS;
@@ -64,34 +65,34 @@ export function Items() {
   return (
     <div className="page item-browser">
       <header className="heroes-head">
-        <h1>Items</h1>
+        <h1>{t("Items")}</h1>
         <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
             id="item-search"
             type="search"
-            placeholder="Find an item"
-            aria-label="Find an item"
+            placeholder={t("Find an item")}
+            aria-label={t("Find an item")}
             value={search}
             onChange={({ target }) => change({ search: target.value })}
           />
         </label>
-        <Choice options={SLOTS} value={slot} onChange={(next) => change({ slot: next })} label="Kind" />
+        <Choice options={SLOTS} value={slot} onChange={(next) => change({ slot: next })} label={t("Kind")} />
         {view === "list" && (
-          <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label="Order" />
+          <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label={t("Order")} />
         )}
         <Choice<View>
           options={hasBroker ? { ...usual, broker } : (usual as typeof VIEWS)}
           value={view}
           onChange={(next) => change({ view: next })}
-          label="Look"
+          label={t("Look")}
         />
       </header>
       {view !== "list" ? (
         <ItemTiers key={view} broker={view === "broker"} accepts={accepts} />
       ) : shown.length === 0 || !row ? (
-        <Empty title={insights.items.length ? `No item called "${search}"` : "Loading the items"}>
-          {insights.items.length > 0 && <p className="dim">Try part of the name, or another category.</p>}
+        <Empty title={insights.items.length ? t('No item called "{search}"', { search }) : t("Loading the items")}>
+          {insights.items.length > 0 && <p className="dim">{t("Try part of the name, or another category.")}</p>}
         </Empty>
       ) : (
         <div className="item-columns">
@@ -112,7 +113,9 @@ export function Items() {
                     <strong>{entry.item.name}</strong>
                     <span>{count(entry.item.price)}</span>
                   </span>
-                  <span className="dim">{heroesOf(entry) === 0 ? "" : `${heroesOf(entry)} heroes`}</span>
+                  <span className="dim">
+                    {heroesOf(entry) === 0 ? "" : plural(heroesOf(entry), "1 hero", "{n} heroes")}
+                  </span>
                 </button>
               </li>
             ))}
@@ -138,9 +141,9 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
     <article className={`detail ${item.slot}`} aria-label={item.name}>
       <Title item={item} />
       <section>
-        <h3>In the builds of</h3>
+        <h3>{t("In the builds of")}</h3>
         {usedBy.length === 0 ? (
-          <p className="dim">No build uses it today, but it can still show up against some teams.</p>
+          <p className="dim">{t("No build uses it today, but it can still show up against some teams.")}</p>
         ) : (
           <ul className="detail-heroes">
             {usedBy.map(({ heroId, style, step }) => {
@@ -150,9 +153,7 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
                   <li key={`${heroId} ${style}`}>
                     <a href={`#hero-${heroId}`}>
                       <Face hero={hero} size={38} />
-                      <span className="dim">
-                        {style}, {PHASE[step].toLowerCase()}
-                      </span>
+                      <span className="dim">{t("{style}, {phase}", { style: t(style), phase: PHASE[step] })}</span>
                     </a>
                   </li>
                 )
@@ -162,16 +163,18 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
         )}
       </section>
       <section>
-        <h3>Against each enemy</h3>
-        <p className="dim">How often it is bought against each hero, compared with usual. {scope}</p>
+        <h3>{t("Against each enemy")}</h3>
+        <p className="dim">
+          {t("How often it is bought against each hero, compared with usual. {scope}", { scope: scope ?? "" })}
+        </p>
         {more.length + less.length === 0 ? (
-          <p>Bought about as often against everyone.</p>
+          <p>{t("Bought about as often against everyone.")}</p>
         ) : (
           <div className="detail-against">
             {(
               [
-                ["Bought more", more],
-                ["Bought less", less],
+                [t("Bought more"), more],
+                [t("Bought less"), less],
               ] as const
             ).map(
               ([title, list]) =>
@@ -183,9 +186,9 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
                         const hero = heroOf(heroId);
                         return (
                           hero && (
-                            <li key={heroId} title={`${count(matches)} matches`}>
+                            <li key={heroId} title={plural(matches, "1 match", "{n} matches")}>
                               <Face hero={hero} size={32} />
-                              <strong className={ratio < 1 ? "bad" : "good"}>{ratio.toFixed(2)}x</strong>
+                              <strong className={ratio < 1 ? "bad" : "good"}>{times(ratio, 2)}</strong>
                             </li>
                           )
                         );
@@ -206,9 +209,7 @@ const Title = ({ item }: { item: ItemView }) => (
     <Picture src={item.image} />
     <div>
       <h2>{item.name}</h2>
-      <p>
-        {count(item.price)} souls, tier {item.tier} {item.slot}
-      </p>
+      <p>{t("{price} souls, tier {tier} {slot}", { price: item.price, tier: item.tier, slot: SLOTS[item.slot] })}</p>
     </div>
   </header>
 );

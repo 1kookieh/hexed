@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import type { LobbyPerson, LobbyTeam } from "../../core/lobby.ts";
+import { plural, t } from "../../core/text.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Empty, Picture, tint } from "../design/ui.tsx";
@@ -24,9 +25,9 @@ export function Lobby() {
   if (!lobby)
     return (
       <div className="page">
-        <h1>Lobby</h1>
+        <h1>{t("Lobby")}</h1>
         {key && lobby === undefined ? (
-          <div className="duel" role="status" aria-label="Loading the players">
+          <div className="duel" role="status" aria-label={t("Loading the players")}>
             {[0, 1].map((side) => (
               <ol key={side} className="team strips">
                 {Array.from({ length: PARTY }, (_, index) => (
@@ -36,11 +37,11 @@ export function Lobby() {
             ))}
           </div>
         ) : (
-          <Empty title={match ? "Reading the players" : gameOpen ? "No party" : "Deadlock is closed"}>
+          <Empty title={match ? t("Reading the players") : gameOpen ? t("No party") : t("Deadlock is closed")}>
             <p>
               {match
-                ? "Names and ranks show up about a minute into the match."
-                : "Your party shows up here in the Hideout, and both teams during a match."}
+                ? t("Names and ranks show up about a minute into the match.")
+                : t("Your party shows up here in the Hideout, and both teams during a match.")}
             </p>
           </Empty>
         )}
@@ -50,14 +51,14 @@ export function Lobby() {
   if (enemies)
     return (
       <div className="page duel">
-        <h1 className="hidden">Lobby</h1>
-        <Team name="Your team" team={mine} />
-        <Team name="Enemy team" team={enemies} />
+        <h1 className="hidden">{t("Lobby")}</h1>
+        <Team name={t("Your team")} team={mine} />
+        <Team name={t("Enemy team")} team={enemies} />
       </div>
     );
   return (
     <div className="page">
-      <h1>Your party</h1>
+      <h1>{t("Your party")}</h1>
       <ol className="party strips">
         {mine.players.map((player, index) => (
           <li key={player.key} className={player.isMe ? "me" : ""} style={{ "--deal": index } as CSSProperties}>
@@ -73,13 +74,13 @@ export function Lobby() {
           <li key={`free-${index}`} className="free" aria-hidden />
         ))}
       </ol>
-      <p className="dim">Only players who join after you show up here.</p>
+      <p className="dim">{t("Only players who join after you show up here.")}</p>
     </div>
   );
 }
 
 const nameOf = ({ person, isBot, isMe }: LobbyPerson): string =>
-  person?.name ?? (isBot ? "Bot" : isMe ? "You" : "Private profile");
+  person?.name ?? (isBot ? t("Bot") : isMe ? t("You") : t("Private profile"));
 
 const Portrait = ({ src }: { src: string | null }) =>
   src ? (
@@ -93,7 +94,7 @@ const Portrait = ({ src }: { src: string | null }) =>
 const Rank = ({ player: { rank, isBot } }: { player: LobbyPerson }) => (
   <span className="plate-rank">
     {rank && <Picture src={rank.image} />}
-    {isBot ? "" : (rank?.name ?? "Unranked")}
+    {isBot ? "" : (rank?.name ?? t("Unranked"))}
   </span>
 );
 
@@ -104,9 +105,9 @@ function Team({ name, team: { average, players } }: { name: string; team: LobbyT
       <header>
         <h2>{name}</h2>
         {average && (
-          <p title={`Mean of the ${average.of} players with a rank`}>
+          <p title={plural(average.of, "Mean of the 1 player with a rank", "Mean of the {n} players with a rank")}>
             <Picture src={average.rank.image} />
-            {average.rank.name} average
+            {t("{rank} average", { rank: average.rank.name })}
           </p>
         )}
       </header>
@@ -124,11 +125,11 @@ function Team({ name, team: { average, players } }: { name: string; team: LobbyT
               <div className="plate">
                 <span className="plate-hero">
                   {player.hero?.name}
-                  {player.isMe && person && <small>You</small>}
+                  {player.isMe && person && <small>{t("You")}</small>}
                   {group && (
-                    <em title="Friends on Steam">
+                    <em title={t("Friends on Steam")}>
                       <Icon name="lobby" size={16} />
-                      <span className="hidden">{`Friends, group ${group}`}</span>
+                      <span className="hidden">{t("Friends, group {group}", { group })}</span>
                     </em>
                   )}
                 </span>

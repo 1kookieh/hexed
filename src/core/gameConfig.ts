@@ -1,5 +1,6 @@
 /** The two small changes in Steam and game settings. Every other byte stays the same. */
 import { escapeVdf, findVdf, parseVdf, type VdfNode } from "./vdf.ts";
+import { t } from "./text.ts";
 
 const FLAG = "-condebug";
 const ADDONS = "citadel/addons";
@@ -10,7 +11,7 @@ const insert = (text: string, at: number, added: string): string => text.slice(0
 
 function appBlock(text: string, appId: string): VdfNode {
   const block = findVdf(parseVdf(text), "UserLocalConfigStore", "Software", "Valve", "Steam", "apps", appId);
-  if (!block?.children) throw new Error("This Steam account has never started Deadlock. Open the game once.");
+  if (!block?.children) throw new Error(t("This Steam account has never started Deadlock. Open the game once."));
   return block;
 }
 
@@ -34,7 +35,7 @@ export function addCondebug(text: string, appId: string): string {
   const closing = lineStart(text, block.end);
   const indent = text.slice(closing, block.end);
   const line = `${indent}\t"LaunchOptions"\t\t"${FLAG}"${newlineOf(text)}`;
-  if (indent.trim() !== "") throw new Error("localconfig.vdf has an unknown layout");
+  if (indent.trim() !== "") throw new Error(t("localconfig.vdf has an unknown layout"));
   return insert(text, closing, line);
 }
 

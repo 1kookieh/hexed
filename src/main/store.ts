@@ -89,6 +89,7 @@ const defaultSettings: Settings = {
   closeToTray: true,
   hardwareAcceleration: true,
   theme: "season",
+  language: "auto",
   textSize: 100,
   strongContrast: false,
   heroesTable: false,

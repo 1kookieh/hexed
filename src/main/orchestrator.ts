@@ -53,6 +53,7 @@ import {
   mergeBases,
   type SettingsStore,
 } from "./store.ts";
+import { t as say } from "../core/text.ts";
 
 /** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
 export type InstallStatus = "off" | "pending" | "waiting-game" | "installed" | "missing-file" | "conflict";
@@ -141,6 +142,8 @@ export interface Orchestrator {
   setSetup(setup: CoreState["setup"]): void;
   /** Call it after settings change: finds Steam again when the account is another one. */
   settingsChanged(): void;
+  /** The texts are in another language: the names too, and then the builds in the game. */
+  languageChanged(): Promise<void>;
   /** The package of the mod is another one. It goes in when the game is closed. */
   modChanged(): void;
   notify(notice: Notice): void;
@@ -271,7 +274,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       build,
     };
     lastSave = history.save(entry).catch((error: unknown) => {
-      notify({ id: "history", tone: "warning", text: `This match was not saved: ${messageOf(error)}` });
+      notify({
+        id: "history",
+        tone: "warning",
+        text: say("This match was not saved: {error}", { error: messageOf(error) }),
+      });
     });
   }
 
@@ -309,7 +316,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   }
 
   async function copyBuild(build: HeroBuild): Promise<void> {
-    if (clipboard.active) throw new Error("The game is taking the build right now");
+    if (clipboard.active) throw new Error(say("The game is taking the build right now"));
     await clipboard.copy(encodeBuildCode({ ...build, id: 1, updatedAt: Math.floor(now() / 1000) }));
   }
 
@@ -350,7 +357,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       if (!result || !("build" in result)) {
         const request = { minBadge: (bases ?? settings.value).minBadge, now: seconds, heroIds: [roster.heroId] };
         [result] = await data.bases(list, request);
-        if (!result || !("build" in result)) throw new Error(result?.reason ?? "This hero has no base");
+        if (!result || !("build" in result)) throw new Error(result?.reason ?? say("This hero has no base"));
       }
       const build = await answer(list, result, { matchId, roster, partial, now: seconds });
       dispatch({ type: "built", build }, now());
@@ -367,7 +374,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     request: Omit<Parameters<typeof data.match>[1], "base">,
   ): Promise<MatchBuild> {
     const base = pick(result, result.heroId);
-    if (!base || !("build" in result)) throw new Error("This hero has no build yet");
+    if (!base || !("build" in result)) throw new Error(say("This hero has no build yet"));
     const other = result.alt && base === result.alt ? result.build : result.alt;
     const build = await data.match(list, { ...request, base });
     // Both read the same saved numbers. When the second one fails, the first is still worth it.
@@ -442,7 +449,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const others = resumes ? before.filter(({ heroId }) => !heroIds.includes(heroId)) : [];
     const merged = [...others, ...mergeBases(before, results)];
     // The first run of a new installation without network: there is nothing to keep.
-    if (!merged.some((entry) => "build" in entry)) throw new Error("No base could be calculated");
+    if (!merged.some((entry) => "build" in entry)) throw new Error(say("No base could be calculated"));
     bases = { schema: BUILD_SHAPE, rules: BASE_RULES, day, updatedAt: t, minBadge, todo, results: merged };
     installDue = true;
     await deps.bases.save(bases);
@@ -496,7 +503,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       notify({
         id: "cloud",
         tone: "warning",
-        text: "The builds had disappeared, probably replaced by Steam Cloud. They were installed again.",
+        text: say("The builds had disappeared, probably replaced by Steam Cloud. They were installed again."),
       });
     setInstall("installed", bases !== current); // New bases arrived during the write: go again.
   }
@@ -552,7 +559,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     // Lent for too long, or for a match that is over.
     if (clipboard.active && (!active || t - lentAt >= LEASE_MS)) {
       await clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
-      if (active) dispatch({ type: "import-done", ok: false, reason: "The mod did not answer" }, t);
+      if (active) dispatch({ type: "import-done", ok: false, reason: say("The mod did not answer") }, t);
     }
     if (settings.value.paused) return;
 
@@ -677,14 +684,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   async function changeBuilds(work: (target: InstallTarget) => Promise<string>): Promise<void> {
     const place = installation;
-    if (!place) throw new Error(locateError ?? "Steam was not found yet");
+    if (!place) throw new Error(locateError ?? say("Steam was not found yet"));
     // Off first: otherwise the next round would install everything again.
     const before = settings.value.autoInstall;
     await settings.update({ autoInstall: false });
     try {
       const status = await exclusive(() => work(targetOf(place)));
-      if (status === "deferred") throw new Error("Close Deadlock first");
-      if (status === "missing") throw new Error("The game has not created its build file yet");
+      if (status === "deferred") throw new Error(say("Close Deadlock first"));
+      if (status === "missing") throw new Error(say("The game has not created its build file yet"));
     } catch (error) {
       await settings.update({ autoInstall: before }); // Nothing was undone, so nothing changes.
       throw error;
@@ -720,37 +727,38 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     async copyMatch(style) {
       const { build } = match;
       const wanted = build?.alt && build.alt.base.style.key === style ? build.alt : build;
-      if (!wanted || !assets) throw new Error("There is no match build yet");
-      if (clipboard.active) throw new Error("The game is taking the build right now");
+      if (!wanted || !assets) throw new Error(say("There is no match build yet"));
+      if (clipboard.active) throw new Error(say("The game is taking the build right now"));
       await clipboard.copy(codeOf(wanted, assets));
       dispatch({ type: "copied" }, now());
     },
     async copyBase(heroId, style) {
       const base = baseOf(heroId, style);
-      if (!base || !assets) throw new Error("This hero has no build yet");
+      if (!base || !assets) throw new Error(say("This hero has no build yet"));
       await copyBuild(baseHeroBuild(base, assets));
     },
     async plan(roster) {
       const result = bases?.results.find((entry) => entry.heroId === roster.heroId);
-      if (!result || !assets) throw new Error("This hero has no build yet");
+      if (!result || !assets) throw new Error(say("This hero has no build yet"));
       return answer(assets, result, { matchId: "0", roster, partial: false, now: Math.floor(now() / 1000) });
     },
     copyBuild,
     async setStyle(heroId, style) {
-      if (!baseOf(heroId, style)) throw new Error("This hero has no base of that style");
+      if (!baseOf(heroId, style)) throw new Error(say("This hero has no base of that style"));
       await settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
       dirty = true;
       const { roster, matchId, build, delivery, isHalfway } = match;
       if (!isActive(match) || roster?.heroId !== heroId || build?.base.style.key === style) return;
       // Both styles are already on their way to the game, so there is nothing to make again.
       if (build?.alt && (isHalfway || delivery !== "none")) return;
-      if (clipboard.active) throw new Error("The game is taking the build right now. The next match uses this style.");
+      if (clipboard.active)
+        throw new Error(say("The game is taking the build right now. The next match uses this style."));
       waitUntil.delete(`match ${matchId}`);
       dispatch({ type: "rebuild" }, now());
     },
     rebuildMatch() {
-      if (clipboard.active) throw new Error("The game is taking the build right now");
-      if (!match.roster) throw new Error("The teams are not known yet");
+      if (clipboard.active) throw new Error(say("The game is taking the build right now"));
+      if (!match.roster) throw new Error(say("The teams are not known yet"));
       waitUntil.delete(`match ${match.matchId}`);
       dispatch({ type: "rebuild" }, now());
     },
@@ -781,6 +789,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     },
     setSetup(next) {
       setup = next;
+      dirty = true;
+    },
+    async languageChanged() {
+      // Offline the names stay, but every text is made again.
+      const old = assets && { ...assets };
+      assets = await data.assets(false).then(
+        (answer) => answer.assets,
+        () => old,
+      );
+      installDue = true;
       dirty = true;
     },
     modChanged() {

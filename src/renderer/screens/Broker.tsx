@@ -3,13 +3,14 @@ import type { OfferView } from "../../core/broker.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { GradeMark } from "../design/icons.tsx";
 import { Choice, ItemCard, Picture } from "../design/ui.tsx";
-import { count, percent, points } from "../format.ts";
+import { percent, points } from "../format.ts";
+import { plural, t } from "../../core/text.ts";
 import "./broker.css";
 
 /** When the Broker opens with the items of each tier, in minutes. */
 const OPENS: Record<number, number> = { 1: 7, 2: 14, 3: 21, 4: 28 };
 const TOP = 5;
-const ORDERS = { picked: "Most picked", best: "Best results" };
+const ORDERS = { picked: t("Most picked"), best: t("Best results") };
 type Order = keyof typeof ORDERS;
 const best = (offers: OfferView[]): OfferView[] =>
   offers.filter(({ grade }) => grade).toSorted((a, b) => b.lift - a.lift || a.item.id - b.item.id);
@@ -17,7 +18,7 @@ const best = (offers: OfferView[]): OfferView[] =>
 export function RankPicker({ value, onChange }: { value: number; onChange(badge: number): void }) {
   const { ranks } = useAppState();
   return (
-    <ul className="marked rank-picker" aria-label="Rank of the players">
+    <ul className="marked rank-picker" aria-label={t("Rank of the players")}>
       {ranks.map(({ badge, name, image }) => (
         <li key={badge}>
           <button aria-pressed={badge === value} aria-label={name} title={name} onClick={() => onChange(badge)}>
@@ -48,14 +49,16 @@ function Offers({ heroId, name }: { heroId: number; name: string }) {
     <section className="broker">
       <header>
         <div>
-          <h2>Broker items for {name}</h2>
-          <p className="dim">He offers three at random and you keep one. {view?.scope}</p>
+          <h2>{t("Broker items for {name}", { name })}</h2>
+          <p className="dim">
+            {t("He offers three at random and you keep one. {scope}", { scope: view?.scope ?? "" })}
+          </p>
         </div>
-        <Choice<Order> label="Order of the items" options={ORDERS} value={order} onChange={setOrder} />
+        <Choice<Order> label={t("Order of the items")} options={ORDERS} value={order} onChange={setOrder} />
       </header>
       <RankPicker value={rank} onChange={setRank} />
-      {view === undefined && <p className="dim">Loading this rank.</p>}
-      {view === null && <p className="dim">No picks of this rank with this hero yet.</p>}
+      {view === undefined && <p className="dim">{t("Loading this rank.")}</p>}
+      {view === null && <p className="dim">{t("No picks of this rank with this hero yet.")}</p>}
       {view && (
         <div className="broker-tiers">
           {view.tiers.map(({ tier, matches, offers }) => {
@@ -63,20 +66,25 @@ function Offers({ heroId, name }: { heroId: number; name: string }) {
             return (
               <div key={tier}>
                 <h3>
-                  Tier {tier}
-                  {OPENS[tier] && <span>at {OPENS[tier]} min</span>}
+                  {t("Tier {tier}", { tier })}
+                  {OPENS[tier] && <span>{t("at {minutes} min", { minutes: OPENS[tier] })}</span>}
                 </h3>
                 <ol className="items small">
                   {shown.map((offer, index) => (
                     <li key={offer.item.id}>
                       <ItemCard item={offer.item} index={index} />
-                      <span title={`${count(offer.matches)} of ${count(matches)} picks`}>
+                      <span
+                        title={plural(matches, "{picked} of {total} pick", "{picked} of {total} picks", {
+                          picked: offer.matches,
+                          total: matches,
+                        })}
+                      >
                         <strong>{offer.item.name}</strong>
                         <span>
-                          <b>{percent(offer.share)}</b> picked
+                          <b>{percent(offer.share)}</b> {t("picked")}
                         </span>
                         <span>
-                          <b>{percent(offer.winRate)}</b> won{" "}
+                          <b>{percent(offer.winRate)}</b> {t("won")}{" "}
                           <i className={offer.lift < 0 ? "bad" : "good"}>{points(offer.lift)}</i>
                         </span>
                       </span>
@@ -84,7 +92,7 @@ function Offers({ heroId, name }: { heroId: number; name: string }) {
                     </li>
                   ))}
                 </ol>
-                {shown.length === 0 && <p className="dim">Too few picks to compare.</p>}
+                {shown.length === 0 && <p className="dim">{t("Too few picks to compare.")}</p>}
               </div>
             );
           })}
