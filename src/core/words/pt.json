@@ -717,5 +717,7 @@
     "one": "{n} item tem poucas escolhas para ter nota.",
     "many": "{n} itens têm poucas escolhas para ter nota.",
     "other": "{n} itens têm poucas escolhas para ter nota."
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "A versão {version} não tem uma assinatura válida, então o Hexed não a aceitou.",
+  "Hexed looks for new versions and tells you. You download them.": "O Hexed procura versões novas e avisa. O download é com você."
 }

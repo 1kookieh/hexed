@@ -684,5 +684,7 @@
   "{n} items have too few picks for a grade.": {
     "one": "{n} Gegenstand hat zu wenige Auswahlen für eine Stufe.",
     "other": "{n} Gegenstände haben zu wenige Auswahlen für eine Stufe."
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "Version {version} hat keine gültige Signatur, daher hat Hexed sie nicht übernommen.",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed sucht nach neuen Versionen und sagt dir Bescheid. Du lädst sie selbst herunter."
 }

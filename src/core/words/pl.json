@@ -750,5 +750,7 @@
     "few": "{n} przedmioty mają zbyt mało wyborów na ocenę.",
     "many": "{n} przedmiotów ma zbyt mało wyborów na ocenę.",
     "other": "{n} przedmiotu ma zbyt mało wyborów na ocenę."
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "Wersja {version} nie ma ważnego podpisu, więc Hexed jej nie przyjął.",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed szuka nowych wersji i daje znać. Pobierasz je samodzielnie."
 }

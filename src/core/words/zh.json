@@ -651,5 +651,7 @@
   },
   "{n} items have too few picks for a grade.": {
     "other": "{n} 件物品的选择次数过少，无法评级。"
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "版本 {version} 没有有效签名，因此 Hexed 没有采用它。",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed 会查找新版本并通知你，由你自行下载。"
 }

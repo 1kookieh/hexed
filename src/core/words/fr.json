@@ -717,5 +717,7 @@
     "one": "{n} objet a trop peu de choix pour un palier.",
     "many": "{n} objets ont trop peu de choix pour un palier.",
     "other": "{n} objets ont trop peu de choix pour un palier."
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "La version {version} n’a pas de signature valide, Hexed ne l’a donc pas prise.",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed cherche les nouvelles versions et te prévient. Tu les télécharges toi-même."
 }

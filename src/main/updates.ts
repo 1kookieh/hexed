@@ -2,19 +2,56 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, shell } from "electron";
-import electronUpdater from "electron-updater";
+import electronUpdater, { type UpdateInfo } from "electron-updater";
 import type { UpdateView } from "../core/contract.ts";
 import { t } from "../core/text.ts";
+import { readBody } from "../data/body.ts";
+import { RELEASE_KEYS } from "./updateKeys.ts";
+import {
+  assertSigned,
+  installerOf,
+  isNewer,
+  isVersion,
+  MAX_PROOF_BYTES,
+  PROOF_FILE,
+  readProof,
+  type SignedFile,
+} from "./updateProof.ts";
 
 const FIRST_CHECK_MS = 8000; // After the window and the first reading of the log.
 const CHECK_EVERY_MS = 6 * 3_600_000;
-const PAGE = "https://github.com/1kookieh/hexed/releases/latest";
+const REPOSITORY = "https://github.com/1kookieh/hexed";
+const PAGE = `${REPOSITORY}/releases/latest`;
+/** GitHub, and where it keeps the files of a release. */
+const HOSTS = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
+const MAX_REDIRECTS = 4;
+const PROOF_TIMEOUT_MS = 30_000;
 
 export interface Updates {
   readonly view: UpdateView;
   check(): Promise<string>;
-  /** Restarts into the new version, or opens the page of the release for a copy without an installer. */
+  /** Restarts into the new version, or opens the page of the release for a copy that cannot replace itself. */
   apply(): Promise<string>;
+  /** Installs a version that is ready while the app closes. */
+  finish(): Promise<void>;
+}
+
+/** The proof of a release. A redirect only goes to the hosts of GitHub. */
+async function downloadProof(version: string): Promise<Buffer> {
+  const signal = AbortSignal.timeout(PROOF_TIMEOUT_MS);
+  let url = new URL(`${REPOSITORY}/releases/download/v${version}/${PROOF_FILE}`);
+  for (let step = 0; step <= MAX_REDIRECTS; step++) {
+    if (url.protocol !== "https:" || !HOSTS.includes(url.host)) throw new Error("The signature is on another site");
+    const response = await fetch(url, { redirect: "manual", signal });
+    const next = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && next) {
+      url = new URL(next, url);
+      continue;
+    }
+    if (!response.ok) throw new Error(`The signature answered ${response.status}`);
+    return readBody(response, MAX_PROOF_BYTES);
+  }
+  throw new Error("The signature has too many redirects");
 }
 
 export function createUpdates(deps: {
@@ -23,44 +60,106 @@ export function createUpdates(deps: {
   release(): Promise<void>;
   onChange(): void;
   log(message: string): void;
+  /** Tests bring their own. */
+  keys?: readonly string[];
+  proof?(version: string): Promise<Buffer>;
 }): Updates {
   const { autoUpdater } = electronUpdater;
-  let view: UpdateView = { version: app.getVersion(), status: "none", next: null, reachable: app.isPackaged };
+  const { keys = RELEASE_KEYS, proof = downloadProof } = deps;
+  // The uninstaller sits next to the program only when the installer put it there.
+  const isInstalled = existsSync(join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`));
+  let view: UpdateView = {
+    version: app.getVersion(),
+    status: "none",
+    next: null,
+    reachable: app.isPackaged,
+    automatic: isInstalled && keys.length > 0,
+  };
+  /** The installer that is ready, and what the owner signed about it. */
+  let ready: { path: string; signed: SignedFile } | null = null;
   const set = (next: Partial<UpdateView>): void => {
     view = { ...view, ...next };
     deps.onChange();
   };
-  // The uninstaller sits next to the program only when the installer put it there.
-  const isInstalled = existsSync(join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`));
-  autoUpdater.autoDownload = isInstalled;
+  // Nothing downloads or installs by itself: each step waits for its proof.
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.allowDowngrade = false;
+  autoUpdater.disableWebInstaller = true;
   autoUpdater.logger = null;
-  autoUpdater.on("update-available", ({ version }) =>
-    set({ status: isInstalled ? "downloading" : "available", next: version }),
-  );
-  autoUpdater.on("update-downloaded", ({ version }) => set({ status: "ready", next: version }));
   // Without this, an error in the background would stop the app.
   let failure = "";
   autoUpdater.on("error", ({ message }) => {
     failure = message;
     deps.log(`update: ${message.split("\n")[0]}`);
-    if (view.status === "downloading") set({ status: "none", next: null });
   });
+
+  const refuse = (version: string, error: unknown): string => {
+    ready = null;
+    deps.log(`update ${version}: ${String(error)}`);
+    set({ status: "refused", next: version });
+    return t("Version {version} has no valid signature, so Hexed did not take it.", { version });
+  };
+
+  async function download(signed: SignedFile, version: string): Promise<void> {
+    set({ status: "downloading", next: version });
+    try {
+      const [path] = await autoUpdater.downloadUpdate();
+      if (!path) throw new Error("There is no installer");
+      try {
+        await assertSigned(path, signed);
+      } catch (error) {
+        refuse(version, error);
+        return;
+      }
+      ready = { path, signed };
+      set({ status: "ready", next: version });
+    } catch (error) {
+      deps.log(`update: ${String(error).split("\n")[0]}`);
+      set({ status: "none", next: null });
+    }
+  }
 
   async function check(): Promise<string> {
     if (!app.isPackaged) return t("Only the installed app looks for new versions.");
     if (view.status === "ready" || view.status === "downloading") return t("A new version is already on its way.");
+    let info: UpdateInfo;
     try {
       const result = await autoUpdater.checkForUpdates();
       set({ reachable: true });
-      // The "error" event tells about a download that fails.
-      result?.downloadPromise?.catch(() => undefined);
-      return result?.isUpdateAvailable
-        ? t("Version {version} is out.", { version: result.updateInfo.version })
-        : t("This is the newest version.");
+      if (!result?.isUpdateAvailable) {
+        set({ status: "none", next: null });
+        return t("This is the newest version.");
+      }
+      info = result.updateInfo;
     } catch (error) {
       if (/\b404\b/.test(String(error))) set({ reachable: false });
       return t("No answer from GitHub. Hexed can look again later.");
     }
+    const { version, files } = info;
+    if (!isVersion(version) || !isNewer(version, app.getVersion())) return t("This is the newest version.");
+    if (keys.length > 0) {
+      let file: Buffer;
+      try {
+        file = await proof(version);
+      } catch (error) {
+        // Without an answer nothing is known. An answer without a signature is a release that nobody vouches for.
+        if (!/ 404$/.test(String(error))) return t("No answer from GitHub. Hexed can look again later.");
+        return refuse(version, error);
+      }
+      try {
+        const sha512 = files.find(({ url }) => url === `Hexed-${version}-setup.exe`)?.sha512 ?? "";
+        const signed = installerOf(readProof(file, keys), { current: app.getVersion(), version, sha512 });
+        if (isInstalled) {
+          void download(signed, version);
+          return t("Version {version} is out.", { version });
+        }
+      } catch (error) {
+        return refuse(version, error);
+      }
+    }
+    set({ status: "available", next: version });
+    return t("Version {version} is out.", { version });
   }
   const quietly = (): void => {
     if (deps.isOn()) void check().catch(() => undefined);
@@ -80,16 +179,35 @@ export function createUpdates(deps: {
         await shell.openExternal(PAGE);
         return t("The page with the new version is open in your browser.");
       }
-      if (view.status !== "ready") return check();
+      if (view.status !== "ready" || !ready) return check();
+      try {
+        // Again: the file waited on the disk, maybe for hours.
+        await assertSigned(ready.path, ready.signed);
+      } catch (error) {
+        return refuse(view.next ?? "", error);
+      }
       await deps.release();
       failure = "";
       // Silent, and back on the screen when it ends.
       autoUpdater.quitAndInstall(true, true);
       if (failure) {
+        ready = null;
         set({ status: "none", next: null });
         return t("The new version did not install. Check for updates to download it again.");
       }
+      ready = null;
       return t("Hexed closes and comes back in the new version.");
+    },
+    async finish() {
+      if (!ready || !deps.isOn()) return;
+      const { path, signed } = ready;
+      ready = null;
+      try {
+        await assertSigned(path, signed);
+        autoUpdater.quitAndInstall(true, false);
+      } catch (error) {
+        deps.log(`update: ${String(error)}`);
+      }
     },
   };
 }

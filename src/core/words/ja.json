@@ -651,5 +651,7 @@
   },
   "{n} items have too few picks for a grade.": {
     "other": "選択数が少なすぎてグレードを付けられないアイテムが{n}個あります。"
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "バージョン {version} には有効な署名がないため、Hexed は取り込みませんでした。",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed が新しいバージョンを探して知らせます。ダウンロードは自分で行います。"
 }

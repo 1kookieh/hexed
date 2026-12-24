@@ -325,6 +325,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         orchestrator.settingsChanged();
         return t("Saved.");
       case "restart":
+        // Both at once would start the old program while the installer replaces it.
+        if (updates.view.status === "ready") return updates.apply();
         await canClose();
         app.relaunch({
           args: process.argv.slice(1).filter((arg) => arg !== "--hidden"),
@@ -612,6 +614,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     // The settings have a limit of their own, so a slow answer of the API cannot cost the last choice.
     void Promise.race([stopped, limit])
       .then(() => settings.settled())
+      .then(() => updates.finish())
       .finally(() => {
         shown.release();
         app.quit();

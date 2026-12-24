@@ -107,13 +107,18 @@ export const settingsSchema = z.object({
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
-/** "available" is a version that this copy cannot install by itself, because it came without the installer. */
+/**
+ * "available" is a version that this copy cannot install by itself: it came without the installer, or it has no key to
+ * check a release with. "refused" is one without a valid signature.
+ */
 export interface UpdateView {
   version: string;
-  status: "none" | "available" | "downloading" | "ready";
+  status: "none" | "available" | "downloading" | "ready" | "refused";
   next: string | null;
   /** False when nobody can download the releases, as while their repository is private. Then the app offers nothing. */
   reachable: boolean;
+  /** This copy downloads and installs signed versions by itself. */
+  automatic: boolean;
 }
 
 export interface AppState {

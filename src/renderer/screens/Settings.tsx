@@ -341,6 +341,7 @@ const UPDATE: Record<UpdateView["status"], (next: string) => string> = {
   downloading: (next) => t("Version {version} is downloading.", { version: next }),
   ready: (next) => t("Version {version} is ready.", { version: next }),
   available: (next) => t("Version {version} is out.", { version: next }),
+  refused: (next) => t("Version {version} has no valid signature, so Hexed did not take it.", { version: next }),
 };
 
 function App() {
@@ -371,7 +372,11 @@ function App() {
       {update.reachable && (
         <Toggle
           name={t("Automatic updates")}
-          text={t("New versions download by themselves, and go in when Hexed restarts.")}
+          text={
+            update.automatic
+              ? t("New versions download by themselves, and go in when Hexed restarts.")
+              : t("Hexed looks for new versions and tells you. You download them.")
+          }
           on={settings.autoUpdate}
           set={(autoUpdate) => change({ autoUpdate })}
         />

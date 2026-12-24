@@ -82,7 +82,7 @@ export function openSample(): Bridge {
           delivery: "copied",
         },
       }),
-    update: () => set({ update: { version: "1.1.0", reachable: true, status: "ready", next: "1.2.0" } }),
+    update: () => set({ update: { version: "1.1.0", reachable: true, automatic: true, status: "ready", next: "1.2.0" } }),
     setup: () =>
       set({
         match: null,

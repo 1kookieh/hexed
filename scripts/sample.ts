@@ -94,7 +94,7 @@ for (const [index, [me, others]] of teams.entries()) {
 const own = meta.heroes.values().next().value;
 const state: AppState = {
   language: "en",
-  update: { version: "1.1.0", status: "none", next: null, reachable: true },
+  update: { version: "1.1.0", status: "none", next: null, reachable: true, automatic: true },
   needsRestart: false,
   loaded: true,
   setup: { done: true, running: false, steps: [], accounts: [{ id: 1, name: "Sample player" }] },

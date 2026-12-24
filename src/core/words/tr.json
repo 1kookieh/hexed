@@ -684,5 +684,7 @@
   "{n} items have too few picks for a grade.": {
     "one": "{n} eşyanın bir derece için seçimi çok az.",
     "other": "{n} eşyanın bir derece için seçimi çok az."
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "{version} sürümünün geçerli bir imzası yok, bu yüzden Hexed onu almadı.",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed yeni sürümleri arar ve sana haber verir. İndirmeyi sen yaparsın."
 }

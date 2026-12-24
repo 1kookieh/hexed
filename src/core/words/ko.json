@@ -651,5 +651,7 @@
   },
   "{n} items have too few picks for a grade.": {
     "other": "선택 수가 부족해 등급을 매길 수 없는 아이템이 {n}개 있어요."
-  }
+  },
+  "Version {version} has no valid signature, so Hexed did not take it.": "{version} 버전에 유효한 서명이 없어 Hexed가 받지 않았습니다.",
+  "Hexed looks for new versions and tells you. You download them.": "Hexed가 새 버전을 찾아 알려 줍니다. 다운로드는 직접 합니다."
 }
