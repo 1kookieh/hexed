@@ -21,6 +21,14 @@ extraFiles:
   - from: node_modules/@fontsource-variable/big-shoulders-display/LICENSE
     to: licenses/Big-Shoulders-Display-OFL-1.1.txt
 asar: true
+# The program runs only as Hexed, and only with the pages and the code that came with it.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
 win:
   icon: resources/icon.ico
   target:
