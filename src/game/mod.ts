@@ -46,6 +46,8 @@ interface Addons {
   mods: ModRow[];
   /** Our file, if it is there. */
   ours: string | null;
+  /** Every copy of our package, also one that a mod manager turned off. */
+  copies: string[];
   /** Another mod that replaces the same page of the shop. */
   rival: string | null;
 }
@@ -57,13 +59,14 @@ async function readAddons(context: SettingsContext): Promise<Addons> {
     if (error.code === "ENOENT") return [];
     throw error;
   });
-  const found: Addons = { mods: [], ours: null, rival: null };
+  const found: Addons = { mods: [], ours: null, copies: [], rival: null };
   // The numbered files beside a "_dir" one hold its data.
   for (const file of names.filter((name) => /\.vpk/i.test(name) && !/_\d{3}\.vpk/i.test(name)).sort()) {
     // A damaged package of another mod is not our business.
     const entries = await entriesOf(join(folder, file)).catch(() => []);
     const isLoaded = /^pak\d+_dir\.vpk$/i.test(file);
     let state: ModRow["state"] = isLoaded ? "on" : "off";
+    if (isOurs(entries)) found.copies.push(file);
     if (isLoaded && isOurs(entries)) {
       state = "ours";
       found.ours ??= file;
@@ -119,10 +122,11 @@ async function writePackage(context: SettingsContext, name: string, bytes: Buffe
   }
 }
 
-async function removePackages(context: SettingsContext): Promise<void> {
-  for (let { ours } = await readAddons(context); ours; { ours } = await readAddons(context)) {
+async function removePackages(context: SettingsContext, keep?: string): Promise<void> {
+  for (const file of (await readAddons(context)).copies) {
+    if (file === keep) continue;
     await ensureClosed(context);
-    await rm(join(addonsFolder(context), ours));
+    await rm(join(addonsFolder(context), file));
   }
 }
 
@@ -158,6 +162,8 @@ export async function installMod(
   const file = ours ?? freeName(mods);
   const isCurrent = ours !== null && (await readFile(join(addonsFolder(context), ours))).equals(pack.bytes);
   if (!isCurrent) await writePackage(context, file, pack.bytes);
+  // A mod manager could turn an old copy on again beside this one.
+  await removePackages(context, file);
   return { file, lineAdded: await enableAddons(context), others: mods.filter(({ state }) => state === "on").length };
 }
 

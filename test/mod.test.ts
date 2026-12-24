@@ -120,6 +120,35 @@ test("installs beside the other mods, updates in place, and removing gives every
   expect(await info()).toBe(gameinfo);
 });
 
+test("reads the files after one at the root, with its folder written as a space or as nothing", () => {
+  const entry = Buffer.concat([Buffer.alloc(16), Buffer.from([0xff, 0xff])]);
+  for (const root of [" ", ""]) {
+    const tree = Buffer.concat([
+      Buffer.from(`sqlite3\0${root}\0cache\0`),
+      entry,
+      Buffer.from("second\0"),
+      entry,
+      Buffer.from("\0\0vxml_c\0panorama/layout\0citadel_shop_mods_build\0"),
+      entry,
+      Buffer.alloc(3),
+    ]);
+    expect(readVpkTree(tree).map(({ path }) => path)).toEqual(["cache.sqlite3", "second.sqlite3", GAME_LAYOUT.path]);
+  }
+});
+
+test("a copy of ours that a mod manager turned off does not stay behind", async () => {
+  await mkdir(join(addons, ".disabled"), { recursive: true });
+  const off = [join(addons, "abc_pak50_dir.vpk"), join(addons, ".disabled", "pak51_dir.vpk")];
+  for (const file of off) await writeFile(file, pack.bytes);
+  const { file } = await installMod(context, pack);
+  expect((await listMods(context)).map((mod) => mod.file)).toEqual([file]);
+
+  for (const copy of off) await writeFile(copy, pack.bytes);
+  await removeMod(context, { undoLine: true });
+  expect(await listMods(context)).toEqual([]);
+  expect(await info()).toBe(gameinfo);
+});
+
 test("an update of the game that removed the line gets it back", async () => {
   await installMod(context, pack);
   await writeFile(join(citadel, "gameinfo.gi"), gameinfo);

@@ -69,11 +69,17 @@ export function readVpkTree(tree: Buffer): VpkEntry[] {
     at = end + 1;
     return value;
   };
+  // Some packers write the folder of a file at the root as "" and not " ", and "" is also the end of the list. A file
+  // comes next when a name and the end mark of its entry follow. The next extension has only text there.
+  const isRoot = (): boolean => {
+    const end = tree.indexOf(0, at);
+    return end > at && end + 19 <= tree.length && tree.readUInt16LE(end + 17) === 0xffff;
+  };
   for (let extension = text(); extension; extension = text()) {
-    for (let folder = text(); folder; folder = text()) {
+    for (let folder = text(); folder || isRoot(); folder = text()) {
       for (let name = text(); name; name = text()) {
         if (at + 18 > tree.length) throw new Error("The VPK package is cut");
-        const path = `${folder === " " ? "" : `${folder}/`}${name}.${extension}`;
+        const path = `${folder === " " || !folder ? "" : `${folder}/`}${name}.${extension}`;
         const [crc, preload] = [tree.readUInt32LE(at), tree.readUInt16LE(at + 4)];
         entries.push({ path, crc, offset: tree.readUInt32LE(at + 8), length: tree.readUInt32LE(at + 12) });
         at += 18 + preload;
