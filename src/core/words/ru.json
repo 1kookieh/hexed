@@ -619,12 +619,6 @@
     "many": "{n} шагов ждут вас.",
     "other": "{n} шагов ждут вас."
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "one": "{n} герой ждёт сегодняшних данных. До этого он сохраняет последнюю сборку.",
-    "few": "{n} героя ждут сегодняшних данных. До этого они сохраняют последнюю сборку.",
-    "many": "{n} героев ждут сегодняшних данных. До этого они сохраняют последнюю сборку.",
-    "other": "{n} героев ждут сегодняшних данных. До этого они сохраняют последнюю сборку."
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "one": "Считаем сегодняшние сборки героев: {done} из {total}.",
     "few": "Считаем сегодняшние сборки героев: {done} из {total}.",
@@ -752,5 +746,17 @@
     "other": "Для {n} предметов выборов слишком мало, чтобы дать оценку."
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "У версии {version} нет действительной подписи, поэтому Hexed её не принял.",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed ищет новые версии и сообщает о них. Скачиваете их вы сами."
+  "Hexed looks for new versions and tells you. You download them.": "Hexed ищет новые версии и сообщает о них. Скачиваете их вы сами.",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "Данные этого героя ещё не пришли. Сборка появится сама.",
+  "Notices": "Уведомления",
+  "Page {page}": "Страница {page}",
+  "Against {players} players of the last 30 days, of every rank": "По сравнению с {players} игроками всех рангов за последние 30 дней",
+  "Top {percent}%": "Лучшие {percent}%",
+  "Bottom {percent}%": "Худшие {percent}%",
+  "Kills per match": "Убийств за матч",
+  "Deaths per match": "Смертей за матч",
+  "Assists per match": "Помощи за матч",
+  "Patch": "Патч",
+  "Patch of {date}": "Патч от {date}",
+  "{patch}, now": "{patch}, текущий"
 }

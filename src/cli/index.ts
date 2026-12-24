@@ -1,10 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { text as textOf } from "node:stream/consumers";
 import { parseArgs } from "node:util";
-import { API_SHARE, BADGE_ORACLE } from "../core/config.ts";
+import { API_SHARE, BADGE_ORACLE, DAY_S } from "../core/config.ts";
 import { decodeBuildCode, encodeBuildCode } from "../core/buildCode.ts";
+import { crowdOf } from "../core/crowd.ts";
 import { decodeKv3 } from "../core/kv3.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { baseHeroBuild, itemNote, sampleText, seedHeroBuild, stepText, teamText } from "../core/present.ts";
@@ -43,6 +44,7 @@ const USAGE = `Usage: npm run cli -- <command>
   encode <hero>               build code of a base, as the in-game paste button reads it
   decode <code>               content of a build code
   publish <folder>            bases and statistics of one rank for everybody, as the daily workflow puts them online
+  crowd <file>                numbers of a random group of players, to compare a profile with
   cache <copy> [action]       install | remove | backups | restore <id>, on a copy of cached_hero_builds.kv3
 Options: --account <id> and --game-open to check for the game (cache), --badge <n> (default ${BADGE_ORACLE}, Oracle), --json,
   --style <gun|spirit|melee> for a hero with two bases (match, encode)`;
@@ -240,6 +242,18 @@ function report(result: InstallResult): void {
 
 const PUBLISH_TRIES = 10;
 const PUBLISH_WAIT_MS = 15 * 60_000;
+/** Three days ago in the evening of Europe, when many people play and every match is already in the database. */
+async function crowd(file = ""): Promise<void> {
+  if (!file) throw new Error(USAGE);
+  const today = Math.floor(now() / DAY_S) * DAY_S;
+  const rows = await api.crowd(today - 3 * DAY_S + 19 * 3600, today - 30 * DAY_S);
+  const result = crowdOf(rows, Date.now());
+  if (!result) throw new Error("Too few players");
+  await mkdir(dirname(resolve(file)), { recursive: true });
+  await writeFile(file, JSON.stringify(result));
+  print(`${file}: ${result.players} players`);
+}
+
 /** Every hero of one rank. What the hourly limit stops goes on later, from the answers that are already here. */
 async function publish(folder = ""): Promise<void> {
   if (!folder) throw new Error(USAGE);
@@ -252,6 +266,9 @@ async function publish(folder = ""): Promise<void> {
     if (missing === 0 && pool) {
       const request = { minBadge, now: now(), heroId: null };
       await Promise.all([loadMeta(api, request), loadTiers(api, assets, request), loadMarks(api, assets, request)]);
+      // The other older patches are asked for less often, and each app does it by itself.
+      const [, last, before] = await api.patches();
+      for (const patch of [last, before]) if (patch) await loadTiers(api, assets, { ...request, patch });
       const target = join(folder, PUBLISHED_VERSION, String(minBadge));
       const answers = await writePublished(target, CACHE, { minBadge, at: Date.now(), results, pool });
       return print(`${target}: ${answers} answers`);
@@ -295,6 +312,7 @@ const commands: Record<string, () => Promise<void>> = {
   encode: () => encode(positionals[1]),
   decode: () => decode(positionals[1]),
   publish: () => publish(positionals[1]),
+  crowd: () => crowd(positionals[1]),
   cache: () => cache(...positionals.slice(1)),
 };
 

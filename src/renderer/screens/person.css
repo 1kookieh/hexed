@@ -57,7 +57,7 @@
   object-fit: contain;
 }
 
-/* A win stands above the line and a loss hangs below it, so the run is clear without any color. */
+/* A win stands above the line and a loss hangs below it, so the run is clear without its colors. */
 .form {
   display: flex;
   grid-area: 2 / 1 / auto / span 2;
@@ -73,17 +73,18 @@
 .form li + li {
   margin-left: 4px;
 }
+.form .won {
+  background: color-mix(in oklch, var(--good), #000 52%);
+}
 .form .lost {
   align-self: end;
+  background: color-mix(in oklch, var(--red), #000 42%);
 }
 .form img {
   width: 100%;
   height: 100%;
   padding: 3px;
   object-fit: contain;
-}
-.form .lost img {
-  filter: saturate(0.35) brightness(0.75);
 }
 
 .numbers {

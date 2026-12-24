@@ -5,6 +5,7 @@ import type { TierList } from "../../core/tiers.ts";
 import type { Insights } from "../../core/insights.ts";
 import type { Lobby } from "../../core/lobby.ts";
 import type { PlayerView } from "../../core/players.ts";
+import type { Crowd } from "../../core/crowd.ts";
 import type { Profile } from "../../core/profile.ts";
 import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
 import sample from "./state.json";
@@ -105,12 +106,6 @@ export function openSample(): Bridge {
         updating: { done: 17, total: state.heroes.length },
         notices: [
           {
-            id: "data",
-            tone: "warning",
-            sticky: true,
-            text: "12 heroes are waiting for today's data. Until then they keep the last build.",
-          },
-          {
             id: "conflict",
             tone: "danger",
             sticky: true,
@@ -136,6 +131,7 @@ export function openSample(): Bridge {
       await wait(minBadge === start.settings.minBadge ? 0 : 400);
       return views[`${heroId} ${minBadge}`] ?? null;
     },
+    patches: () => Promise.resolve([1_795_716_000, 1_793_383_200, 1_790_100_000]),
     async tiers({ heroId }) {
       const views = (await import("./tiers.json")).default as unknown as Record<string, TierList>;
       return views[String(heroId)] ?? null;
@@ -159,8 +155,9 @@ export function openSample(): Bridge {
       ]),
     insights: async () => (await import("./insights.json")).default as unknown as Insights,
     async profile({ accountId } = {}) {
-      const profile = (await import("./profile.json")).default as unknown as Profile;
-      if (!accountId) return owner ?? profile;
+      const crowd = (await import("../../core/crowd.json")).default as Crowd;
+      const profile = { ...((await import("./profile.json")).default as unknown as Profile), crowd };
+      if (!accountId) return owner ? { ...profile, person: owner.person } : profile;
       const found = (await samplePlayers()).find((player) => player.accountId === accountId);
       return found ? { ...profile, person: found, rank: found.rank && { ...found.rank, points: null } } : null;
     },

@@ -7,6 +7,10 @@ export { compact, count, percent, points } from "../core/text.ts";
 export const clock = (at: number): string =>
   new Date(at).toLocaleTimeString(spoken().locale, { hour: "2-digit", minute: "2-digit", hour12: false });
 
+/** "Nov 26" */
+export const day = (at: number): string =>
+  new Date(at).toLocaleDateString(spoken().locale, { month: "short", day: "numeric" });
+
 const DAY_MS = 86_400_000;
 /** "today at 04:12", "yesterday at 23:10" or "December 3 at 20:41". */
 export function when(at: number, now = Date.now()): string {
@@ -14,8 +18,8 @@ export function when(at: number, now = Date.now()): string {
   const time = clock(at);
   if (at >= start) return t("today at {time}", { time });
   if (at >= start - DAY_MS) return t("yesterday at {time}", { time });
-  const day = new Date(at).toLocaleDateString(spoken().locale, { month: "long", day: "numeric" });
-  return t("{day} at {time}", { day, time });
+  const date = new Date(at).toLocaleDateString(spoken().locale, { month: "long", day: "numeric" });
+  return t("{day} at {time}", { day: date, time });
 }
 
 /** The web prototype carries its own copy of the pictures, because its page cannot load others. */

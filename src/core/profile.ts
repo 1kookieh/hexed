@@ -1,4 +1,5 @@
 /** What the profile shows about the player: the form of the last matches, the heroes played and each match. */
+import type { Crowd } from "./crowd.ts";
 import { type RankView, rankView } from "./lobby.ts";
 import { isIn } from "./record.ts";
 import type { Assets, Author } from "./types.ts";
@@ -62,6 +63,8 @@ export interface Profile {
   list: PlayedView[];
   /** When the API gave these matches, in ms. */
   at: number;
+  /** The numbers of other players, to compare with. */
+  crowd: Crowd | null;
 }
 
 /** What a group of matches says. */
@@ -104,6 +107,7 @@ export function profileOf(
     seasons: readonly Season[];
     matches: readonly PlayedMatch[];
     at: number;
+    crowd?: Crowd | null;
   },
 ): Profile {
   const matches = data.matches.toSorted((a, b) => b.at - a.at || b.matchId - a.matchId);
@@ -117,5 +121,6 @@ export function profileOf(
       .map(({ id, name, since, until }) => ({ id, name, since, until })),
     list: matches.map(({ heroId, ...match }) => ({ ...match, hero: heroView(assets, heroId) })),
     at: data.at,
+    crowd: data.crowd ?? null,
   };
 }

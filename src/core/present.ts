@@ -93,11 +93,12 @@ const day = (seconds: number): string =>
 export const period = ({ since, until }: { since: number; until: number }): string =>
   t("{since} to {until}", { since: day(since), until: day(until) });
 
-/** The rank of a badge and every one above it, with the names of the API: "Oracle+". */
+/** The rank of a badge and every one above it, with the names of the API: "Oracle+". Nothing is above the last one. */
 export function rankText(assets: Pick<Assets, "ranks">, badge: number): string {
   const tier = Math.floor(badge / 10);
   if (tier === 0) return t("All ranks");
-  return `${assets.ranks.find((rank) => rank.tier === tier)?.name ?? `Badge ${badge}`}+`;
+  const name = assets.ranks.find((rank) => rank.tier === tier)?.name ?? `Badge ${badge}`;
+  return assets.ranks.some((rank) => rank.tier > tier) ? `${name}+` : name;
 }
 
 /** "56.0% win rate in 12,223 matches, Oracle+, Nov 26 to Dec 23" */

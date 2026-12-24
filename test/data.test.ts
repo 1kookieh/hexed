@@ -88,8 +88,8 @@ function server(url: URL): Response {
     ]);
   if (path.endsWith("/v1/players/steam"))
     return Response.json([
-      { account_id: 77, personaname: "Sample", avatarmedium: "https://avatars.steamstatic.com/a_medium.jpg" },
-      { account_id: 78, personaname: "Other", avatarmedium: "https://example.com/track.png", realname: "Hidden" },
+      { account_id: 77, personaname: "Sample", avatarfull: "https://avatars.steamstatic.com/a_full.jpg" },
+      { account_id: 78, personaname: "Other", avatarfull: "https://example.com/track.png", realname: "Hidden" },
     ]);
   return Response.json([]);
 }
@@ -272,7 +272,7 @@ test("a build of the community shows who made it, with a picture only from Steam
   ]);
   expect(shown.map(({ author }) => author)).toEqual(
     expect.arrayContaining([
-      { name: "Sample", image: "https://avatars.steamstatic.com/a_medium.jpg" },
+      { name: "Sample", image: "https://avatars.steamstatic.com/a_full.jpg" },
       { name: "Other", image: null },
     ]),
   );
@@ -302,4 +302,19 @@ test("a copied build keeps its items, notes and points, and names the original",
   if (!mod) throw new Error("No item");
   mod.annotation = "é".repeat(2000);
   expect(() => encodeHeroBuild(toHeroBuild(whole))).not.toThrow();
+});
+
+test("the own picture is asked from Steam again, and the one of other people is not", async () => {
+  const asked: URL[] = [];
+  const client = createClient({
+    cacheDir: null,
+    fetch: (input) => {
+      asked.push(new URL(String(input)));
+      return Promise.resolve(Response.json([]));
+    },
+  });
+  const api = createApi(client);
+  await api.profiles([77], { live: true });
+  await api.profiles([78]);
+  expect(asked.map(({ searchParams }) => searchParams.get("refresh"))).toEqual(["true", null]);
 });

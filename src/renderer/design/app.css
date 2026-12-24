@@ -339,20 +339,42 @@ main {
   background: var(--raised);
   border: 0;
 }
+/* In the corner, over the page: a notice never pushes what the player is reading. */
+.notices {
+  position: fixed;
+  right: 22px;
+  bottom: 54px;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  width: min(400px, calc(100vw - 44px));
+}
 .notice {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 12px 10px;
   align-items: center;
-  margin: 12px 12px 0;
-  padding: 10px 14px 10px 20px;
+  justify-content: flex-end;
+  padding: 16px 18px;
   background: var(--raised);
-  border-radius: var(--r);
+  border-radius: var(--r-l);
+  box-shadow: 0 18px 44px #000a;
+  animation: rise 320ms var(--out);
+}
+.notice > div {
+  flex: 1 1 100%;
 }
 .notice p {
-  flex: 1;
+  line-height: 1.4;
 }
 .notice.danger {
   background: var(--red-deep);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
 }
 @keyframes drop {
   from {
@@ -397,9 +419,8 @@ main {
     flex-wrap: wrap;
     padding: 6px 16px;
   }
-  .notice {
-    flex-wrap: wrap;
-    padding: 10px 16px;
+  .notices {
+    bottom: 112px;
   }
 }
 /* A low window keeps the heroes that fit whole. */

@@ -586,9 +586,6 @@
   "{n} steps need you.": {
     "other": "{n}ステップであなたの対応が必要です。"
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "other": "{n}人のヒーローが今日のデータを待っています。それまでは前回のビルドを維持します。"
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "other": "今日のビルドを計算中: {done} / {total} ヒーロー。"
   },
@@ -653,5 +650,17 @@
     "other": "選択数が少なすぎてグレードを付けられないアイテムが{n}個あります。"
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "バージョン {version} には有効な署名がないため、Hexed は取り込みませんでした。",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed が新しいバージョンを探して知らせます。ダウンロードは自分で行います。"
+  "Hexed looks for new versions and tells you. You download them.": "Hexed が新しいバージョンを探して知らせます。ダウンロードは自分で行います。",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "このヒーローのデータはまだ届いていません。ビルドは自動で表示されます。",
+  "Notices": "お知らせ",
+  "Page {page}": "{page} ページ",
+  "Against {players} players of the last 30 days, of every rank": "過去 30 日間の全ランクのプレイヤー {players} 人との比較",
+  "Top {percent}%": "上位 {percent}%",
+  "Bottom {percent}%": "下位 {percent}%",
+  "Kills per match": "1 試合のキル",
+  "Deaths per match": "1 試合のデス",
+  "Assists per match": "1 試合のアシスト",
+  "Patch": "パッチ",
+  "Patch of {date}": "{date} のパッチ",
+  "{patch}, now": "{patch}（現在）"
 }

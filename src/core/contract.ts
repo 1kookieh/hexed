@@ -220,10 +220,16 @@ export const profileSchema = z.object({
 export type ProfileRequest = z.infer<typeof profileSchema>;
 
 /** Without a hero, the numbers of all of them. */
-export const tierSchema = z.object({ heroId: z.number().int().positive().nullable() });
+const heroOrAll = z.number().int().positive().nullable();
+export const tierSchema = z.object({
+  heroId: heroOrAll,
+  /** Start of an older patch, one of "patches". Null for the current one. */
+  patch: z.number().int().positive().nullable(),
+});
 export type TierRequest = z.infer<typeof tierSchema>;
 
-export const brokerSchema = tierSchema.extend({
+export const brokerSchema = z.object({
+  heroId: heroOrAll,
   minBadge: z.number().int().min(0).max(116),
 });
 export type BrokerRequest = z.infer<typeof brokerSchema>;
@@ -235,6 +241,8 @@ export interface Bridge {
   hero(heroId: number): Promise<HeroPage | null>;
   /** Grades at the rank of the builds. Null while there are no numbers. */
   tiers(request: TierRequest): Promise<TierList | null>;
+  /** Start of each patch that the tier lists know, in seconds, newest first. */
+  patches(): Promise<number[]>;
   /** What players take from the Broker during an event. Null without one. */
   broker(request: BrokerRequest): Promise<BrokerView | null>;
   history(): Promise<HistoryRow[]>;
@@ -262,6 +270,7 @@ export const CALLS = [
   "hero",
   "broker",
   "tiers",
+  "patches",
   "history",
   "past",
   "backups",

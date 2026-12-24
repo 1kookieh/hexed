@@ -1,4 +1,5 @@
 /** What a group of matches of the player says. The screens use it too, so it imports nothing that needs Node. */
+import type { Crowd, CrowdMetric } from "./crowd.ts";
 import type { Form, PlayedMatch, PlayedView, Stats } from "./profile.ts";
 
 type Result = Omit<PlayedMatch, "heroId">;
@@ -55,4 +56,23 @@ export function statsOf(list: readonly PlayedView[]): Stats | null {
     mostKills: Math.max(...counted.map(({ kills }) => kills)),
     mostSouls: Math.max(...counted.map(({ souls }) => souls)),
   };
+}
+
+export interface Standing {
+  side: "top" | "bottom";
+  /** From 1 to 50. */
+  percent: number;
+}
+
+/** "Top 12" is better than 88% of the players. Fewer deaths are better. */
+export function standingOf(crowd: Crowd, metric: CrowdMetric, value: number): Standing {
+  const list = crowd.metrics[metric];
+  // Several steps can have the same value, as with a win rate of 50%: the player stands in the middle of them.
+  const under = list.filter((step) => step < value).length;
+  const same = list.filter((step) => step === value).length;
+  const share = (under + same / 2) / list.length;
+  const better = metric === "deaths" ? 1 - share : share;
+  const side = better >= 0.5 ? "top" : "bottom";
+  const percent = Math.round((side === "top" ? 1 - better : better) * 100);
+  return { side, percent: Math.min(50, Math.max(1, percent)) };
 }

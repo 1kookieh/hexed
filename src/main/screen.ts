@@ -7,7 +7,7 @@ import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView, scopeText } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
 import type { MatchRecord, Settings } from "./store.ts";
-import { plural, spoken, t } from "../core/text.ts";
+import { spoken, t } from "../core/text.ts";
 
 const noAssets: Assets = { heroes: [], items: [], abilities: [], ranks: [] };
 
@@ -90,18 +90,6 @@ function notices(core: CoreState, settings: Settings): Notice[] {
       text: t("Deadlock has not created its build file yet. Open the game, save any build, and close it."),
     });
   }
-  const waiting = core.bases?.todo.length ?? 0;
-  if (waiting > 0 && !core.updating) {
-    list.push({
-      id: "data",
-      tone: "warning",
-      text: plural(
-        waiting,
-        "1 hero is waiting for today's data. Until then it keeps the last build.",
-        "{n} heroes are waiting for today's data. Until then they keep the last build.",
-      ),
-    });
-  }
   if (settings.modWanted && core.gameRunning && core.modVersion === null && isActive(core.match)) {
     list.push({
       id: "mod-silent",
@@ -138,6 +126,10 @@ const BASE: Record<CoreState["install"], HeroRow["base"]> = {
   "missing-file": "off",
 };
 
+/** The reason in the file is the one of the API, for the log. */
+const whyNone = ({ reason, temporary }: { reason: string; temporary?: boolean }): string =>
+  temporary ? t("The data of this hero has not arrived yet. The build shows up by itself.") : t(reason);
+
 function heroRows(core: CoreState, assets: Assets, { settings: { styles }, history }: ScreenContext): HeroRow[] {
   const results = new Map(core.bases?.results.map((entry) => [entry.heroId, entry]));
   return assets.heroes
@@ -160,7 +152,7 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
           at: base.sample.until * 1000,
           chosen: base === chosen,
         })),
-        reason: entry && "reason" in entry ? t(entry.reason) : null,
+        reason: entry && "reason" in entry ? whyNone(entry) : null,
         lastMatchAt: history.find((record) => record.build.heroId === hero.id)?.startedAt ?? null,
       };
     })

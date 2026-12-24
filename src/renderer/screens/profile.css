@@ -59,6 +59,17 @@
   color: var(--dim);
   font: 400 14px/1 var(--text);
 }
+.standing {
+  display: block;
+  margin-top: 7px;
+  font: 700 15px/1.1 var(--text);
+}
+.standing.top {
+  color: var(--good);
+}
+.standing.bottom {
+  color: var(--bad);
+}
 @media (max-width: 1160px) {
   .record {
     grid-template-columns: repeat(4, minmax(0, 1fr));

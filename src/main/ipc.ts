@@ -36,6 +36,7 @@ export interface Handlers {
   hero(heroId: number): Promise<HeroPage | null>;
   broker(request: BrokerRequest): Promise<BrokerView | null>;
   tiers(request: TierRequest): Promise<TierList | null>;
+  patches(): Promise<number[]>;
   history(): HistoryRow[];
   past(matchId: string): BuildView | null;
   backups(): Promise<BackupRow[]>;
@@ -69,6 +70,7 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   answer("backups", () => handlers.backups());
   answer("mods", () => handlers.mods());
   answer("tiers", (request) => handlers.tiers(tierSchema.parse(request)));
+  answer("patches", () => handlers.patches());
   answer("insights", () => handlers.insights());
   answer("profile", (request) => handlers.profile(profileSchema.parse(request ?? {})));
   answer("players", (request) => handlers.players(search.parse(request)));

@@ -26,9 +26,15 @@ export async function loadMeta(api: Api, request: { minBadge: number; now: numbe
 export async function loadTiers(
   api: Api,
   assets: Assets,
-  request: { heroId: number | null; minBadge: number; now: number },
+  request: { heroId: number | null; minBadge: number; now: number; patch?: number | null },
 ): Promise<TierList | null> {
-  const period = await currentPeriod(api, request.minBadge, request.now);
+  const { minBadge, now, patch } = request;
+  const patches = patch ? await api.patches() : [];
+  const next = patches[patches.indexOf(patch ?? 0) - 1];
+  const period: Period =
+    patch && next
+      ? { minBadge, since: patch, until: next, variant: `patch-${patch}-${next}`, isOver: true }
+      : await currentPeriod(api, minBadge, now);
   const [, [heroes, items, power]] = await orShorter(period, (each) =>
     Promise.all([api.heroStats(each), api.itemStats(each), api.itemPower(each)]),
   );

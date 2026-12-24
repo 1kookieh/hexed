@@ -5,13 +5,41 @@ import type { ItemView } from "../../core/view.ts";
 import { bridge, morph, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
 import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
-import { compact, count, percent, points } from "../format.ts";
+import { compact, count, day, percent, points } from "../format.ts";
 import { plural, t } from "../../core/text.ts";
 import { RankPicker } from "./Broker.tsx";
 import "./tiers.css";
 
 // Kept while another screen is open.
-const kept = { heroId: null as number | null, group: "all", rank: null as number | null };
+const kept = {
+  heroId: null as number | null,
+  group: "all",
+  rank: null as number | null,
+  patch: null as number | null,
+};
+
+/** The patches have no number, only the day they came out. */
+function PatchSelect({ value, onChange }: { value: number | null; onChange(patch: number | null): void }) {
+  const patches = useLoaded(() => bridge.patches(), "patches", { name: "patches" }) ?? [];
+  if (patches.length < 2) return null;
+  const [current, ...older] = patches;
+  const name = (start: number | undefined): string => t("Patch of {date}", { date: day((start ?? 0) * 1000) });
+  return (
+    <select
+      className="field"
+      aria-label={t("Patch")}
+      value={value ?? ""}
+      onChange={({ target }) => onChange(Number(target.value) || null)}
+    >
+      <option value="">{t("{patch}, now", { patch: name(current) })}</option>
+      {older.map((start) => (
+        <option key={start} value={start}>
+          {name(start)}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /** One line for each letter. A letter that nobody got stays away. */
 function Rows<Row extends { grade: Grade | null }>({
@@ -54,11 +82,26 @@ const Nothing = ({ view }: { view: null | undefined }) =>
 /** "wanted" is what the search of the screen left. */
 export function HeroTiers({ wanted }: { wanted: ReadonlySet<number> }) {
   const { heroes, data } = useAppState();
-  const view = useLoaded(() => bridge.tiers({ heroId: null }), `all ${data.key}`, { name: "hero-tiers" });
-  if (!view) return <Nothing view={view} />;
+  const [patch, setPatch] = useState(kept.patch);
+  const view = useLoaded(() => bridge.tiers({ heroId: null, patch }), `all ${patch} ${data.key}`, {
+    name: "hero-tiers",
+  });
   const byId = new Map(heroes.map((hero) => [hero.id, hero]));
+  const filters = (
+    <div className="tier-filters">
+      <PatchSelect value={patch} onChange={(next) => morph(() => setPatch((kept.patch = next)))} />
+    </div>
+  );
+  if (!view)
+    return (
+      <>
+        {filters}
+        <Nothing view={view} />
+      </>
+    );
   return (
     <>
+      {filters}
       <p className="dim">
         {t("By win rate, with a little more for heroes that many people play. {scope}", { scope: view.scope })}
       </p>
@@ -120,12 +163,12 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
   const { settings, data } = useAppState();
   const [chosen, setChosen] = useState({ ...kept });
   const change = (next: Partial<typeof kept>): void => morph(() => setChosen({ ...Object.assign(kept, next) }));
-  const { heroId, group } = chosen;
+  const { heroId, group, patch } = chosen;
   const rank = chosen.rank ?? settings.minBadge;
   const list = useLoaded(
     async () => {
       if (!broker) {
-        const view = await bridge.tiers({ heroId });
+        const view = await bridge.tiers({ heroId, patch });
         const groups = view?.items.map(({ price, rows }): ItemGroup => ({
           key: String(price),
           name: count(price),
@@ -143,7 +186,7 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
       }));
       return view && groups ? { scope: view.scope, groups } : null;
     },
-    `${broker} ${heroId} ${broker ? rank : ""} ${data.key}`,
+    `${broker} ${heroId} ${broker ? rank : patch} ${data.key}`,
     { name: broker ? "broker-tiers" : "item-tiers" },
   );
   const groups = list?.groups ?? [];
@@ -156,6 +199,7 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
     <>
       <div className="tier-filters">
         <HeroSelect value={heroId} onChange={(next) => change({ heroId: next })} />
+        {!broker && <PatchSelect value={patch} onChange={(next) => change({ patch: next })} />}
         {/* Numbers as keys would jump in front of "all", so the keys here are words. */}
         <Choice
           label={broker ? t("Tier") : t("Price")}

@@ -619,12 +619,6 @@
     "many": "{n} kroków wymaga twojej uwagi.",
     "other": "{n} kroku wymagającego twojej uwagi."
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "one": "{n} bohater czeka na dzisiejsze dane. Do tego czasu zachowuje ostatni build.",
-    "few": "{n} bohaterowie czekają na dzisiejsze dane. Do tego czasu zachowują ostatni build.",
-    "many": "{n} bohaterów czeka na dzisiejsze dane. Do tego czasu zachowuje ostatni build.",
-    "other": "{n} bohatera czeka na dzisiejsze dane. Do tego czasu zachowuje ostatni build."
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "one": "Obliczanie dzisiejszych buildów: {done} z {total} bohatera.",
     "few": "Obliczanie dzisiejszych buildów: {done} z {total} bohaterów.",
@@ -752,5 +746,17 @@
     "other": "{n} przedmiotu ma zbyt mało wyborów na ocenę."
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "Wersja {version} nie ma ważnego podpisu, więc Hexed jej nie przyjął.",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed szuka nowych wersji i daje znać. Pobierasz je samodzielnie."
+  "Hexed looks for new versions and tells you. You download them.": "Hexed szuka nowych wersji i daje znać. Pobierasz je samodzielnie.",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "Dane tego bohatera jeszcze nie dotarły. Build pojawi się sam.",
+  "Notices": "Powiadomienia",
+  "Page {page}": "Strona {page}",
+  "Against {players} players of the last 30 days, of every rank": "Na tle {players} graczy z ostatnich 30 dni, ze wszystkich rang",
+  "Top {percent}%": "Górne {percent}%",
+  "Bottom {percent}%": "Dolne {percent}%",
+  "Kills per match": "Zabójstwa na mecz",
+  "Deaths per match": "Śmierci na mecz",
+  "Assists per match": "Asysty na mecz",
+  "Patch": "Patch",
+  "Patch of {date}": "Patch z {date}",
+  "{patch}, now": "{patch}, obecny"
 }

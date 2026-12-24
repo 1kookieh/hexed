@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CrowdRow } from "../core/crowd.ts";
 import type { Level } from "../core/abilities.ts";
 import { spoken } from "../core/text.ts";
 import {
@@ -11,6 +12,9 @@ import {
   MAX_PERIOD_DAYS,
   MIN_BUILD_MATCHES,
   MAX_MAINS,
+  CROWD_PLAYERS,
+  PATCH_GROUP_DAYS,
+  PATCHES_SHOWN,
   MIN_MAIN_MATCHES,
   MIN_MAINS_BUILD_MATCHES,
   MIN_MAINS_BUILD_PLAYERS,
@@ -51,6 +55,8 @@ const ASSETS_TTL = 24 * HOUR_MS;
 const PLAYER_TTL = HOUR_MS / 12;
 /** Expensive answers that a day more or less does not change: a month of souls, or of purchases of the mains. */
 const SLOW_TTL = 72 * HOUR_MS;
+/** Statistics of an older patch. */
+const OVER_TTL = 30 * 24 * HOUR_MS;
 
 const id = z.number().int().nonnegative();
 const count = z.number().int().nonnegative();
@@ -112,6 +118,14 @@ type RawHero = z.infer<typeof heroSchema>[number];
 type RawItem = z.infer<typeof itemSchema>[number];
 
 const patchSchema = z.array(z.object({ title: z.string(), pub_date: z.string(), content: text }));
+/** Accounts in one call, as in the queries about mains. */
+const CROWD_BATCH = 500;
+const crowdRowSchema = z.array(
+  z.object({
+    ...{ account_id: id, matches_played: count, wins: count, time_played: count },
+    ...{ kills: count, deaths: count, assists: count, networth_per_min: z.number() },
+  }),
+);
 const bigDaySchema = z.array(z.string());
 const buildStatSchema = z.array(
   z.object({ hero_id: id, hero_build_id: id, wins: count, matches: count, players: count }),
@@ -229,13 +243,13 @@ export const wholeBuildSchema = z.array(
 );
 /** Only what the page shows: the answer also has the real name, the country and the friends. */
 const profileSchema = z.array(
-  z.object({ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish() }).extend({
+  z.object({ account_id: id, personaname: z.string(), avatarfull: z.string().nullish() }).extend({
     friends: z.array(z.object({ account_id: id })).nullish(),
   }),
 );
 const foundSchema = z.array(
   z.object({
-    ...{ account_id: id, personaname: z.string(), avatarmedium: z.string().nullish(), matches_played_last_30d: count },
+    ...{ account_id: id, personaname: z.string(), avatarfull: z.string().nullish(), matches_played_last_30d: count },
   }),
 );
 /** Only the normal mode, unranked and ranked: no bots, private lobbies or Street Brawl. */
@@ -278,6 +292,8 @@ const AVATAR = /^https:\/\/avatars\.(?:[a-z]+\.)*steamstatic\.com\/[\w./-]+$/;
 /** Rank and period of a query, with the label that goes into the cache key. */
 export interface Period extends Scope {
   variant: string;
+  /** It ended with a later patch, so its numbers do not change any more. */
+  isOver?: boolean;
 }
 
 export interface BuildCandidate extends Sample {
@@ -379,6 +395,32 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
 }
 
 /** How many lines of the patch notes describe a changed number. */
+/** The day in a title like "Minor Update - 11-26-2026", in seconds. Old notes were posted again much later. */
+function dayIn(title: string): number | null {
+  const [, month, day, year] = /\b(\d{2})-(\d{2})-(\d{4})\b/.exec(title) ?? [];
+  return year ? Date.UTC(Number(year), Number(month) - 1, Number(day), 18) / 1000 : null;
+}
+
+/** The patches of the game, newest first. Small updates count with the one some days before them. */
+export function patchStarts(newest: number, feed: readonly { title: string; pub_date: string }[]): number[] {
+  const starts = feed
+    .filter(({ title }) => !/street brawl/i.test(title))
+    .flatMap(({ title, pub_date: date }) => {
+      const [posted, day] = [Math.floor(Date.parse(date) / 1000), dayIn(title)];
+      const isPatch = day !== null || /update/i.test(title);
+      return isPatch && Number.isFinite(posted) ? [day === null ? posted : Math.min(posted, day)] : [];
+    })
+    .filter((start) => start < newest)
+    .sort((a, b) => a - b);
+  // From the oldest on, so that a hotfix never takes the place of its patch.
+  const apart: number[] = [];
+  for (const start of starts) {
+    if (start - (apart.at(-1) ?? -Infinity) >= PATCH_GROUP_DAYS * DAY_S) apart.push(start);
+  }
+  const older = apart.filter((start) => newest - start >= PATCH_GROUP_DAYS * DAY_S);
+  return [newest, ...older.reverse()].slice(0, PATCHES_SHOWN);
+}
+
 export function countChanges(html: string): number {
   return html
     .replace(/<br\s*\/?>|<\/(p|li|div)>/g, "\n")
@@ -505,11 +547,18 @@ export function createApi(client: Client) {
     extra: Params,
     options: { fresh?: boolean; group?: Group; ttlMs?: number; personal?: boolean; people?: z.ZodType } = {},
   ) {
-    const { fresh = false, group, ttlMs = fresh ? DAILY_TTL : STATS_TTL, personal = false, people } = options;
+    const {
+      fresh = false,
+      group,
+      ttlMs = period.isOver ? OVER_TTL : fresh ? DAILY_TTL : STATS_TTL,
+      personal = false,
+      people,
+    } = options;
     const params = {
       game_mode: "normal",
       min_average_badge: period.minBadge,
       min_unix_timestamp: period.since,
+      ...(period.isOver ? { max_unix_timestamp: period.until } : {}),
       ...extra,
     };
     return client.get({
@@ -583,6 +632,58 @@ export function createApi(client: Client) {
         .map((date) => Date.parse(date) / 1000)
         .filter(Number.isFinite);
       return times.length > 0 ? Math.floor(Math.max(...times)) : null;
+    },
+
+    /** Start of the patches that the numbers can go back to, in seconds, newest first. */
+    async patches(): Promise<number[]> {
+      const newest = await this.patchStart();
+      const { data } = await client.get({ path: "/v2/patches", schema: patchSchema, ttlMs: STATS_TTL });
+      return newest === null ? [] : patchStarts(newest, data);
+    },
+
+    /**
+     * What a random group of players did with each hero. The group comes from everybody who played in one hour, and
+     * nobody of it goes to the disk.
+     */
+    async crowd(hour: number, since: number): Promise<CrowdRow[]> {
+      const { data: everybody } = await client.get({
+        path: "/v1/analytics/scoreboards/players",
+        params: {
+          ...{ game_mode: "normal", sort_by: "matches", sort_direction: "desc", min_matches: 1, limit: 10_000 },
+          ...{ min_unix_timestamp: hour, max_unix_timestamp: hour + 3600 },
+        },
+        schema: playerSchema,
+        ttlMs: 0,
+        variant: "crowd",
+        personal: true,
+      });
+      // The product spreads the numbers, so that old and new accounts have the same chance.
+      const mixed = everybody
+        .map((row) => row.account_id)
+        .toSorted((a, b) => ((a * 7919) % 104_729) - ((b * 7919) % 104_729) || a - b)
+        .slice(0, CROWD_PLAYERS);
+      const rows: CrowdRow[] = [];
+      for (let start = 0; start < mixed.length; start += CROWD_BATCH) {
+        const { data } = await client.get({
+          path: "/v1/players/hero-stats",
+          params: {
+            game_mode: "normal",
+            min_unix_timestamp: since,
+            account_ids: mixed.slice(start, start + CROWD_BATCH).join(),
+          },
+          schema: crowdRowSchema,
+          ttlMs: 0,
+          personal: true,
+        });
+        rows.push(
+          ...data.map((row) => ({
+            ...{ accountId: row.account_id, matches: row.matches_played, wins: row.wins, time: row.time_played },
+            ...{ kills: row.kills, deaths: row.deaths, assists: row.assists },
+            souls: (row.networth_per_min * row.time_played) / 60,
+          })),
+        );
+      }
+      return rows;
     },
 
     /** Published builds of all heroes, in one call. */
@@ -890,7 +991,7 @@ export function createApi(client: Client) {
           };
           return (await client.get(request)).data.map((row) => ({
             ...{ accountId: row.account_id, name: row.personaname, matches: row.matches_played_last_30d },
-            image: row.avatarmedium && AVATAR.test(row.avatarmedium) ? row.avatarmedium : null,
+            image: row.avatarfull && AVATAR.test(row.avatarfull) ? row.avatarfull : null,
           }));
         } catch (error) {
           if (error instanceof ApiError && error.status === 404) return [];
@@ -910,18 +1011,24 @@ export function createApi(client: Client) {
     },
 
     /** Name, picture and Steam friends of players, by account. */
-    async profiles(accountIds: readonly number[]): Promise<Map<number, SteamPerson>> {
+    async profiles(
+      accountIds: readonly number[],
+      options: { live?: boolean; fresh?: boolean } = {},
+    ): Promise<Map<number, SteamPerson>> {
+      const { live = false, fresh = false } = options;
       const ids = [...new Set(accountIds)].sort((a, b) => a - b);
       if (ids.length === 0) return new Map();
       const { data } = await client.get({
         path: "/v1/players/steam",
-        params: { account_ids: ids.join() },
+        // "refresh" makes the service ask Steam now, for somebody who has just changed the picture.
+        params: { account_ids: ids.join(), refresh: live || undefined },
         schema: profileSchema,
         personal: true,
-        ttlMs: SLOW_TTL,
+        ttlMs: live ? HOUR_MS : ASSETS_TTL,
+        fresh,
       });
       return new Map(
-        data.map(({ account_id: accountId, personaname: name, avatarmedium: image, friends }) => [
+        data.map(({ account_id: accountId, personaname: name, avatarfull: image, friends }) => [
           accountId,
           {
             name,

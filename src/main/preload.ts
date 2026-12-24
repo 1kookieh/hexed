@@ -14,6 +14,7 @@ const bridge: Bridge = {
   hero: (heroId) => call("hero", heroId),
   broker: (request) => call("broker", request),
   tiers: (request) => call("tiers", request),
+  patches: () => call("patches"),
   history: () => call("history"),
   past: (matchId) => call("past", matchId),
   backups: () => call("backups"),

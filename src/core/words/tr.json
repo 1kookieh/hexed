@@ -597,10 +597,6 @@
     "one": "{n} adım sizi bekliyor.",
     "other": "{n} adım sizi bekliyor."
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "one": "{n} kahraman bugünkü verileri bekliyor. O zamana kadar son sürümü tutuyor.",
-    "other": "{n} kahraman bugünkü verileri bekliyor. O zamana kadar son sürümü tutuyor."
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "one": "Bugünkü sürümler hesaplanıyor: {done} / {total} kahraman.",
     "other": "Bugünkü sürümler hesaplanıyor: {done} / {total} kahraman."
@@ -686,5 +682,17 @@
     "other": "{n} eşyanın bir derece için seçimi çok az."
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "{version} sürümünün geçerli bir imzası yok, bu yüzden Hexed onu almadı.",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed yeni sürümleri arar ve sana haber verir. İndirmeyi sen yaparsın."
+  "Hexed looks for new versions and tells you. You download them.": "Hexed yeni sürümleri arar ve sana haber verir. İndirmeyi sen yaparsın.",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "Bu kahramanın verileri henüz gelmedi. Build kendiliğinden görünür.",
+  "Notices": "Bildirimler",
+  "Page {page}": "Sayfa {page}",
+  "Against {players} players of the last 30 days, of every rank": "Son 30 günün her rütbeden {players} oyuncusuna göre",
+  "Top {percent}%": "En iyi %{percent}",
+  "Bottom {percent}%": "En düşük %{percent}",
+  "Kills per match": "Maç başına öldürme",
+  "Deaths per match": "Maç başına ölüm",
+  "Assists per match": "Maç başına asist",
+  "Patch": "Yama",
+  "Patch of {date}": "{date} yaması",
+  "{patch}, now": "{patch}, güncel"
 }

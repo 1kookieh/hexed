@@ -586,9 +586,6 @@
   "{n} steps need you.": {
     "other": "{n} 个步骤需要你处理。"
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "other": "{n} 个英雄正在等待今天的数据。在此之前，它们保留上一版出装。"
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "other": "正在计算今天的出装：{done} / {total} 个英雄。"
   },
@@ -653,5 +650,17 @@
     "other": "{n} 件物品的选择次数过少，无法评级。"
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "版本 {version} 没有有效签名，因此 Hexed 没有采用它。",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed 会查找新版本并通知你，由你自行下载。"
+  "Hexed looks for new versions and tells you. You download them.": "Hexed 会查找新版本并通知你，由你自行下载。",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "这个英雄的数据还没有到。出装会自动出现。",
+  "Notices": "通知",
+  "Page {page}": "第 {page} 页",
+  "Against {players} players of the last 30 days, of every rank": "与最近 30 天内所有段位的 {players} 名玩家相比",
+  "Top {percent}%": "前 {percent}%",
+  "Bottom {percent}%": "后 {percent}%",
+  "Kills per match": "场均击杀",
+  "Deaths per match": "场均死亡",
+  "Assists per match": "场均助攻",
+  "Patch": "补丁",
+  "Patch of {date}": "{date} 补丁",
+  "{patch}, now": "{patch}（当前）"
 }

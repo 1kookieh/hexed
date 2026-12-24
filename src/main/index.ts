@@ -19,6 +19,8 @@ import { openBudget } from "../data/budget.ts";
 import { ApiError, createClient, type Memory } from "../data/client.ts";
 import { liveRoster } from "../data/live.ts";
 import { computeMatch } from "../data/matchups.ts";
+import type { Crowd } from "../core/crowd.ts";
+import crowdSample from "../core/crowd.json";
 import type { Pool } from "../core/pool.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
@@ -502,11 +504,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           return null;
         });
       },
-      async tiers({ heroId }) {
+      async patches() {
+        return api.patches().catch(() => []);
+      },
+      async tiers({ heroId, patch }) {
         const { assets, bases } = orchestrator.state;
         if (!assets) return null;
         const { minBadge } = bases ?? settings.value;
-        return loadTiers(api, assets, { heroId, minBadge, now: Math.floor(env.now() / 1000) }).catch(
+        return loadTiers(api, assets, { heroId, minBadge, patch, now: Math.floor(env.now() / 1000) }).catch(
           (error: unknown) => {
             log(`tiers: ${String(error)}`);
             return null;
@@ -532,17 +537,24 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           log(`profile: ${error instanceof ApiError ? error.kind : "failed"}`);
           return null;
         };
-        const [history, rank, seasons, people] = await Promise.all([
+        const isMe = accountId === me;
+        const [history, rank, seasons, people, crowd] = await Promise.all([
           source.played(accountId, refresh && accountId === me).catch(missing),
           source.rank(accountId, refresh && accountId === me).catch(missing),
           api.seasons().catch(missing),
-          source.profiles([accountId]).catch(missing),
+          // Steam knows a new picture at once, and the service only when somebody asks it to look again.
+          source
+            .profiles([accountId], { live: isMe, fresh: isMe && refresh })
+            .catch(() => source.profiles([accountId]))
+            .catch(missing),
+          published.crowd(),
         ]);
         const person = people?.get(accountId);
         return (
           history &&
           profileOf(assets, {
             ...{ person: person ? { name: person.name, image: person.image } : null, rank, seasons: seasons ?? [] },
+            crowd: crowd ?? (crowdSample as Crowd),
             ...history,
           })
         );
@@ -655,6 +667,8 @@ else {
   mkdirSync(join(dataDir, "browser"), { recursive: true });
   app.setPath("userData", dataDir);
   app.setPath("sessionData", join(dataDir, "browser"));
+  // The same as the "appId" of the installer: with it, the taskbar shows the icon of this program, and not a saved one.
+  app.setAppUserModelId("io.github.1kookieh.hexed");
   if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.
     const hardwareAcceleration = wantsHardwareAcceleration(dataDir);

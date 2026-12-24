@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { z } from "zod";
+import { PUBLISHED_VERSION } from "../src/core/saved.ts";
 import { createClient } from "../src/data/client.ts";
 import { openPublished, PUBLISHED_URL, writePublished } from "../src/data/published.ts";
 import { baseOf } from "./helpers.ts";
@@ -105,4 +106,9 @@ test("nothing that tells who a player is gets published", async () => {
   await writeFile(join(folder, "theirs", name), JSON.stringify(entry));
   const run = { minBadge: 81, at: clock, results: [], pool: new Map() };
   await expect(writePublished(join(folder, "out"), join(folder, "theirs"), run)).rejects.toThrow("who a player is");
+});
+
+test("the daily workflow puts the numbers of the players where this version looks for them", async () => {
+  const workflow = await readFile(".github/workflows/builds.yml", "utf8");
+  expect(workflow).toContain(`out/data/${PUBLISHED_VERSION}/crowd.json`);
 });

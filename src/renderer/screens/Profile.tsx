@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
+import { MIN_CROWD_MATCHES } from "../../core/config.ts";
 import type { HistoryRow } from "../../core/contract.ts";
 import type { Profile as Data, Stats } from "../../core/profile.ts";
-import { isIn, statsOf } from "../../core/record.ts";
+import type { CrowdMetric } from "../../core/crowd.ts";
+import { isIn, standingOf, statsOf } from "../../core/record.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
 import { decimal, plural, t } from "../../core/text.ts";
@@ -112,7 +114,7 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
       </div>
       {stats ? (
         <>
-          <Numbers stats={stats} />
+          <Numbers stats={stats} crowd={heroId === 0 ? profile.crowd : null} />
           {heroId === 0 && (
             <section>
               <h2>{builds ? t("Your heroes") : t("Heroes")}</h2>
@@ -139,12 +141,38 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
 const inARow = (streak: number): string =>
   streak > 0 ? plural(streak, "1 win", "{n} wins") : plural(Math.abs(streak), "1 loss", "{n} losses");
 
-function Numbers({ stats }: { stats: Stats }) {
+function Standing({ crowd, metric, value }: { crowd: Data["crowd"]; metric: CrowdMetric; value: number }) {
+  if (!crowd) return null;
+  const { side, percent: share } = standingOf(crowd, metric, value);
+  return (
+    <span
+      className={`standing ${side}`}
+      title={t("Against {players} players of the last 30 days, of every rank", { players: count(crowd.players) })}
+    >
+      {side === "top" ? t("Top {percent}%", { percent: share }) : t("Bottom {percent}%", { percent: share })}
+    </span>
+  );
+}
+
+/** "crowd" is null with one hero chosen: each hero has other numbers than the mean of a player. */
+function Numbers({ stats, crowd: known }: { stats: Stats; crowd: Data["crowd"] }) {
   const { all, ranked } = stats;
+  const crowd = all.matches >= MIN_CROWD_MATCHES ? known : null;
+  const standings: Partial<Record<string, [CrowdMetric, number]>> = {
+    [t("Won")]: ["winRate", all.wins / all.matches],
+    [t("KDA")]: ["kda", all.kda],
+    [t("Souls per minute")]: ["soulsPerMinute", all.soulsPerMinute],
+    [t("Kills per match")]: ["kills", stats.kills],
+    [t("Deaths per match")]: ["deaths", stats.deaths],
+    [t("Assists per match")]: ["assists", stats.assists],
+  };
   const rows: [label: string, value: string, detail?: string][] = [
     [t("Won"), percent(all.wins / all.matches, 0), t("{wins} of {matches}", { wins: all.wins, matches: all.matches })],
-    [t("KDA"), decimal(all.kda), [stats.kills, stats.deaths, stats.assists].map((mean) => decimal(mean)).join(" / ")],
+    [t("KDA"), decimal(all.kda)],
     [t("Souls per minute"), count(Math.round(all.soulsPerMinute))],
+    [t("Kills per match"), decimal(stats.kills)],
+    [t("Deaths per match"), decimal(stats.deaths)],
+    [t("Assists per match"), decimal(stats.assists)],
     [t("Average match"), length(stats.duration)],
     [t("Time in matches"), t("{hours} h", { hours: Math.round(stats.played / 3600) })],
     [
@@ -161,15 +189,19 @@ function Numbers({ stats }: { stats: Stats }) {
     <section>
       <h2>{t("Statistics")}</h2>
       <dl className="record">
-        {rows.map(([label, value, detail]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              {value}
-              {detail && <small>{detail}</small>}
-            </dd>
-          </div>
-        ))}
+        {rows.map(([label, value, detail]) => {
+          const standing = standings[label];
+          return (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {value}
+                {detail && <small>{detail}</small>}
+                {standing && <Standing crowd={crowd} metric={standing[0]} value={standing[1]} />}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </section>
   );

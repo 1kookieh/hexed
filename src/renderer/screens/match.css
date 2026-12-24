@@ -74,13 +74,16 @@
 .strongest a {
   position: relative;
   display: block;
-  height: 196px;
+  /* The whole portrait: a lower strip cuts it at the chin, and the head sits on the name. */
+  aspect-ratio: 280 / 350;
+  /* The last strip is narrower, and as high as the others. */
+  min-height: 100%;
 }
 .strongest a > :first-child {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 12%;
+  object-position: 50% 0;
   transition: scale 380ms var(--out);
 }
 .strongest a:hover > :first-child {

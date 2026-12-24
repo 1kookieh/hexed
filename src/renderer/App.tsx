@@ -112,11 +112,15 @@ export function App() {
       )}
       <main key={place} ref={main} tabIndex={-1}>
         {isSnowing && <div className="lights" aria-hidden />}
-        {state.notices.map((notice) => (
-          <Notified key={notice.id} notice={notice} />
-        ))}
         <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
+      {state.notices.length > 0 && (
+        <aside className="notices" aria-label={t("Notices")}>
+          {state.notices.map((notice) => (
+            <Notified key={notice.id} notice={notice} />
+          ))}
+        </aside>
+      )}
       {isSnowing && <Snow />}
       <footer>
         <p>

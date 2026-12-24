@@ -608,11 +608,6 @@
     "many": "{n} étapes ont besoin de toi.",
     "other": "{n} étapes ont besoin de toi."
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "one": "{n} occultiste attend les données du jour. D’ici là, il garde le dernier build.",
-    "many": "{n} occultistes attendent les données du jour. D’ici là, ils gardent le dernier build.",
-    "other": "{n} occultistes attendent les données du jour. D’ici là, ils gardent le dernier build."
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "one": "Calcul des builds du jour : {done} sur {total} occultiste.",
     "many": "Calcul des builds du jour : {done} sur {total} occultistes.",
@@ -719,5 +714,17 @@
     "other": "{n} objets ont trop peu de choix pour un palier."
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "La version {version} n’a pas de signature valide, Hexed ne l’a donc pas prise.",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed cherche les nouvelles versions et te prévient. Tu les télécharges toi-même."
+  "Hexed looks for new versions and tells you. You download them.": "Hexed cherche les nouvelles versions et te prévient. Tu les télécharges toi-même.",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "Les données de ce héros ne sont pas encore arrivées. Le build apparaîtra tout seul.",
+  "Notices": "Avis",
+  "Page {page}": "Page {page}",
+  "Against {players} players of the last 30 days, of every rank": "Face à {players} joueurs des 30 derniers jours, de tous les rangs",
+  "Top {percent}%": "Top {percent} %",
+  "Bottom {percent}%": "Derniers {percent} %",
+  "Kills per match": "Éliminations par match",
+  "Deaths per match": "Morts par match",
+  "Assists per match": "Assistances par match",
+  "Patch": "Patch",
+  "Patch of {date}": "Patch du {date}",
+  "{patch}, now": "{patch}, actuel"
 }

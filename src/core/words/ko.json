@@ -586,9 +586,6 @@
   "{n} steps need you.": {
     "other": "{n}단계에서 당신의 조치가 필요해요."
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "other": "{n}명의 영웅이 오늘의 데이터를 기다리고 있어요. 그때까지 마지막 빌드를 유지해요."
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "other": "오늘의 빌드 계산 중: 영웅 {done}/{total}명."
   },
@@ -653,5 +650,17 @@
     "other": "선택 수가 부족해 등급을 매길 수 없는 아이템이 {n}개 있어요."
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "{version} 버전에 유효한 서명이 없어 Hexed가 받지 않았습니다.",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed가 새 버전을 찾아 알려 줍니다. 다운로드는 직접 합니다."
+  "Hexed looks for new versions and tells you. You download them.": "Hexed가 새 버전을 찾아 알려 줍니다. 다운로드는 직접 합니다.",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "이 영웅의 데이터가 아직 오지 않았습니다. 빌드는 저절로 나타납니다.",
+  "Notices": "알림",
+  "Page {page}": "{page}페이지",
+  "Against {players} players of the last 30 days, of every rank": "최근 30일 모든 랭크의 플레이어 {players}명과 비교",
+  "Top {percent}%": "상위 {percent}%",
+  "Bottom {percent}%": "하위 {percent}%",
+  "Kills per match": "경기당 처치",
+  "Deaths per match": "경기당 사망",
+  "Assists per match": "경기당 도움",
+  "Patch": "패치",
+  "Patch of {date}": "{date} 패치",
+  "{patch}, now": "{patch} (현재)"
 }

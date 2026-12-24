@@ -5,7 +5,7 @@ import type { PlayedView } from "../../core/profile.ts";
 import type { HeroView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Button, Choice, Face, Picture, tint } from "../design/ui.tsx";
+import { Choice, Face, Picture, tint } from "../design/ui.tsx";
 import { decimal, plural, t } from "../../core/text.ts";
 import { when } from "../format.ts";
 import { Build, useStyles } from "./Match.tsx";
@@ -68,24 +68,51 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
           />
         ))}
       </ol>
-      {last > 0 && (
-        <nav className="pages" aria-label={t("Pages of matches")}>
-          <Button disabled={start === 0} onClick={() => setPage(start / PROFILE_PAGE - 1)}>
-            {t("Newer")}
-          </Button>
-          <span role="status">
-            {t("{from} to {to} of {total}", {
-              from: start + 1,
-              to: Math.min(start + PROFILE_PAGE, rows.length),
-              total: rows.length,
-            })}
-          </span>
-          <Button disabled={start / PROFILE_PAGE === last} onClick={() => setPage(start / PROFILE_PAGE + 1)}>
-            {t("Older")}
-          </Button>
-        </nav>
-      )}
+      {rows.length > 0 && <Pages current={Math.min(page, last)} last={last} total={rows.length} onChange={setPage} />}
     </section>
+  );
+}
+
+/** The first and the last page, and the ones around the current one. Null is a gap. */
+function around(current: number, last: number): (number | null)[] {
+  const start = Math.max(1, Math.min(current - 1, last - 3));
+  const near = [start, start + 1, start + 2].filter((page) => page > 0 && page < last);
+  const pages = [...new Set([0, ...near, last])];
+  return pages.flatMap((page, index) => (index > 0 && page - (pages[index - 1] ?? 0) > 1 ? [null, page] : [page]));
+}
+
+function Pages(props: { current: number; last: number; total: number; onChange(page: number): void }) {
+  const { current, last, total, onChange } = props;
+  const start = current * PROFILE_PAGE;
+  return (
+    <nav className="pages" aria-label={t("Pages of matches")}>
+      <span role="status">
+        {t("{from} to {to} of {total}", { from: start + 1, to: Math.min(start + PROFILE_PAGE, total), total })}
+      </span>
+      <div>
+        <button type="button" disabled={current === 0} aria-label={t("Newer")} onClick={() => onChange(current - 1)}>
+          <Icon name="down" size={18} />
+        </button>
+        {around(current, last).map((page, index) =>
+          page === null ? (
+            <span key={`gap ${index}`}>…</span>
+          ) : (
+            <button
+              key={page}
+              type="button"
+              aria-label={t("Page {page}", { page: page + 1 })}
+              aria-current={page === current ? "page" : undefined}
+              onClick={() => onChange(page)}
+            >
+              {page + 1}
+            </button>
+          ),
+        )}
+        <button type="button" disabled={current === last} aria-label={t("Older")} onClick={() => onChange(current + 1)}>
+          <Icon name="up" size={18} />
+        </button>
+      </div>
+    </nav>
   );
 }
 

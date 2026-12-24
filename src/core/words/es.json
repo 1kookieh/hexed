@@ -608,11 +608,6 @@
     "many": "{n} pasos necesitan tu atención.",
     "other": "{n} pasos necesitan tu atención."
   },
-  "{n} heroes are waiting for today's data. Until then they keep the last build.": {
-    "one": "{n} héroe espera los datos de hoy. Hasta entonces conserva la última guía.",
-    "many": "{n} héroes esperan los datos de hoy. Hasta entonces conservan la última guía.",
-    "other": "{n} héroes esperan los datos de hoy. Hasta entonces conservan la última guía."
-  },
   "Calculating today's builds: {done} of {total} heroes.": {
     "one": "Calculando las guías de hoy: {done} de {total} héroe.",
     "many": "Calculando las guías de hoy: {done} de {total} héroes.",
@@ -719,5 +714,17 @@
     "other": "{n} objetos tienen muy pocas elecciones para un grado."
   },
   "Version {version} has no valid signature, so Hexed did not take it.": "La versión {version} no tiene una firma válida, así que Hexed no la aceptó.",
-  "Hexed looks for new versions and tells you. You download them.": "Hexed busca versiones nuevas y te avisa. Tú las descargas."
+  "Hexed looks for new versions and tells you. You download them.": "Hexed busca versiones nuevas y te avisa. Tú las descargas.",
+  "The data of this hero has not arrived yet. The build shows up by itself.": "Los datos de este héroe aún no han llegado. La build aparece sola.",
+  "Notices": "Avisos",
+  "Page {page}": "Página {page}",
+  "Against {players} players of the last 30 days, of every rank": "Frente a {players} jugadores de los últimos 30 días, de todos los rangos",
+  "Top {percent}%": "Top {percent} %",
+  "Bottom {percent}%": "Últimos {percent} %",
+  "Kills per match": "Muertes hechas por partida",
+  "Deaths per match": "Muertes por partida",
+  "Assists per match": "Asistencias por partida",
+  "Patch": "Parche",
+  "Patch of {date}": "Parche del {date}",
+  "{patch}, now": "{patch}, actual"
 }

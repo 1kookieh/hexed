@@ -7,6 +7,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { DAY_S, PUBLISHED_KEEP_MS } from "../core/config.ts";
+import { type Crowd, crowdSchema } from "../core/crowd.ts";
 import type { Pool } from "../core/pool.ts";
 import { baseBuildSchema } from "../core/saved.ts";
 import type { BaseResult } from "../core/types.ts";
@@ -45,6 +46,8 @@ export interface Published {
   bases(minBadge: number): Promise<PublishedBases | null>;
   /** The cache entry of an answer, "same" when the one from "at" is still the newest, or null without one. */
   answer(minBadge: number, name: string, at: number): Promise<unknown>;
+  /** How the players of the last month do. The one that came with the app is a little older. */
+  crowd(): Promise<Crowd | null>;
 }
 
 /** "version" is the shape of the files: an older app does not read what a newer one publishes. */
@@ -52,9 +55,9 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
   const { version, fetch: doFetch = fetch, now = Date.now } = options;
   const indexes = new Map<number, { until: number; index: Promise<PublishedIndex | null> }>();
 
-  async function load(minBadge: number, name: string): Promise<unknown> {
+  async function load(path: string): Promise<unknown> {
     try {
-      const response = await doFetch(`${PUBLISHED_URL}/${version}/${minBadge}/${name}`, {
+      const response = await doFetch(`${PUBLISHED_URL}/${version}/${path}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         redirect: "error",
       });
@@ -72,7 +75,7 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
   function indexOf(minBadge: number): Promise<PublishedIndex | null> {
     const known = indexes.get(minBadge);
     if (known && now() < known.until) return known.index;
-    const index = load(minBadge, "index.json").then((data) => {
+    const index = load(`${minBadge}/index.json`).then((data) => {
       const parsed = indexSchema.safeParse(data);
       return parsed.success && isRecent(parsed.data.at) ? parsed.data : null;
     });
@@ -80,16 +83,25 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
     return index;
   }
 
+  let crowd: { until: number; value: Promise<Crowd | null> } | undefined;
+
   return {
+    crowd() {
+      if (!crowd || now() >= crowd.until) {
+        const value = load("crowd.json").then((data) => crowdSchema.safeParse(data).data ?? null);
+        crowd = { until: now() + PUBLISHED_KEEP_MS, value };
+      }
+      return crowd.value;
+    },
     async bases(minBadge) {
       if (!(await indexOf(minBadge))) return null;
-      const parsed = basesSchema.safeParse(await load(minBadge, "bases.json"));
+      const parsed = basesSchema.safeParse(await load(`${minBadge}/bases.json`));
       return parsed.success && isRecent(parsed.data.at) ? parsed.data : null;
     },
     async answer(minBadge, name, at) {
       const newest = (await indexOf(minBadge))?.answers[name];
       if (newest === undefined || !isRecent(newest) || newest < at) return null;
-      return newest === at ? "same" : load(minBadge, name);
+      return newest === at ? "same" : load(`${minBadge}/${name}`);
     },
   };
 }
