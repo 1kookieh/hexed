@@ -1,6 +1,7 @@
 /**
- * New versions of the app, from the releases of the repository. The installed app downloads them by itself. A copy that
- * came as a zip or as one file waits for a click, and then runs the same installer: from there on it is installed.
+ * New versions of the app, from the releases of the repository. The installed app downloads them, installs them while
+ * Deadlock is closed and opens again. A copy that came as a zip or as one file waits for a click, and then runs the same
+ * installer: from there on it is installed.
  */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,6 +24,7 @@ import {
 
 const FIRST_CHECK_MS = 8000; // After the window and the first reading of the log.
 const CHECK_EVERY_MS = 6 * 3_600_000;
+const FORCE_EVERY_MS = 30_000;
 const REPOSITORY = "https://github.com/1kookieh/hexed";
 const PAGE = `${REPOSITORY}/releases/latest`;
 /** GitHub, and where it keeps the files of a release. */
@@ -35,7 +37,7 @@ export interface Updates {
   check(): Promise<string>;
   /** Restarts into the new version, or downloads it. Without a key there is no proof, and only the page opens. */
   apply(): Promise<string>;
-  /** Installs a version that is ready while the app closes. */
+  /** Installs a version that is ready. Called when the app has stopped its work and is about to close. */
   finish(): Promise<void>;
 }
 
@@ -63,6 +65,13 @@ export const isInstalled = (): boolean =>
 
 export function createUpdates(deps: {
   isOn(): boolean;
+  /** Nothing is running that a restart would cut. */
+  isFree(): boolean;
+  /**
+   * Remembers that this version is going in by itself, and is false when it was already tried: an installer that fails
+   * must not restart the app again and again.
+   */
+  claim(version: string): Promise<boolean>;
   /** Runs before the app closes for the update. */
   release(): Promise<void>;
   onChange(): void;
@@ -83,6 +92,8 @@ export function createUpdates(deps: {
   };
   /** The installer that is ready, and what the owner signed about it. */
   let ready: { path: string; signed: SignedFile } | null = null;
+  /** The app closes for the update, and has to open again. */
+  let comesBack = false;
   /** What the owner signed about a version that waits for a click. */
   let offer: SignedFile | null = null;
   const set = (next: Partial<UpdateView>): void => {
@@ -98,9 +109,7 @@ export function createUpdates(deps: {
   // The library gives each installation a number and sends it along. GitHub does not need it.
   autoUpdater.requestHeaders = { "x-user-staging-id": "0" };
   // Without this, an error in the background would stop the app.
-  let failure = "";
   autoUpdater.on("error", ({ message }) => {
-    failure = message;
     deps.log(`update: ${message.split("\n")[0]}`);
   });
 
@@ -176,12 +185,26 @@ export function createUpdates(deps: {
   const quietly = (): void => {
     if (deps.isOn()) void check().catch(() => undefined);
   };
+  let isForcing = false;
+  const force = async (): Promise<void> => {
+    const canForce = (): boolean => view.automatic && view.status === "ready" && deps.isOn() && deps.isFree();
+    if (isForcing || !view.next || !canForce()) return;
+    isForcing = true;
+    try {
+      if ((await deps.claim(view.next)) && canForce()) await updates.apply();
+    } catch (error) {
+      deps.log(`update: ${String(error)}`);
+    } finally {
+      isForcing = false;
+    }
+  };
   if (app.isPackaged) {
     setTimeout(quietly, FIRST_CHECK_MS);
     setInterval(quietly, CHECK_EVERY_MS);
+    setInterval(() => void force(), FORCE_EVERY_MS);
   }
 
-  return {
+  const updates: Updates = {
     get view() {
       return view;
     },
@@ -203,27 +226,26 @@ export function createUpdates(deps: {
       } catch (error) {
         return refuse(view.next ?? "", error);
       }
-      failure = "";
-      // Silent, and back on the screen when it ends.
-      autoUpdater.quitAndInstall(true, true);
-      if (failure) {
-        ready = null;
-        set({ status: "none", next: null });
-        return t("The new version did not install. Check for updates to download it again.");
-      }
-      ready = null;
+      // The installer closes what still runs, so it starts in "finish", when nothing is being written any more.
+      comesBack = true;
+      app.quit();
       return t("Hexed closes and comes back in the new version.");
     },
     async finish() {
-      if (!ready || !deps.isOn()) return;
+      if (!ready || !(comesBack || deps.isOn())) return;
       const { path, signed } = ready;
       ready = null;
+      let failure: unknown = null;
+      autoUpdater.once("error", (error) => (failure = error));
       try {
         await assertSigned(path, signed);
-        autoUpdater.quitAndInstall(true, false);
+        autoUpdater.quitAndInstall(true, comesBack);
       } catch (error) {
+        failure = error;
         deps.log(`update: ${String(error)}`);
       }
+      if (failure && comesBack) app.relaunch();
     },
   };
+  return updates;
 }

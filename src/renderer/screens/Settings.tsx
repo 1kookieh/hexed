@@ -390,7 +390,7 @@ function App() {
           name={t("Automatic updates")}
           text={
             update.automatic
-              ? t("New versions download by themselves, and go in when Hexed restarts.")
+              ? t("New versions install by themselves while Deadlock is closed. Hexed closes and opens again.")
               : t("Hexed looks for new versions and tells you. You download them.")
           }
           on={settings.autoUpdate}

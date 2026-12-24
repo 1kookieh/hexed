@@ -84,6 +84,8 @@ const settingsSchema = z.strictObject({
   condebugAdded: z.array(z.number().int().positive()),
   /** The files that versions up to 1.5.0 left were cleaned: people in the cache, and whole Steam files in the copies. */
   cleaned: z.boolean(),
+  /** The last version that went in by itself, and whether the window was closed then. */
+  forced: z.object({ version: z.string(), hidden: z.boolean() }).nullable(),
   /** Minutes after the hour of the daily run, by chance and for good, so that not every computer asks the API at once. */
   dailyDelay: z.number().int().min(0).max(DAILY_SPREAD_MIN).nullable(),
   /** Bases that the last installation left in the file. */
@@ -123,6 +125,7 @@ const defaultSettings: Settings = {
   modWanted: false,
   condebugAdded: [],
   cleaned: false,
+  forced: null,
   dailyDelay: null,
   installedCount: 0,
   installedAt: null,

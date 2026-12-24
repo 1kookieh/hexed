@@ -72,6 +72,7 @@ export interface WindowsDeps {
 export interface Windows {
   readonly main: BrowserWindow;
   open(place?: "settings"): void;
+  isHidden(): boolean;
   /** The buttons of the main window. */
   control(step: "minimize" | "maximize" | "close"): void;
   /** Which page may ask what. The menu of the tray only shows the state and starts actions. */
@@ -181,6 +182,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   return {
     main,
     open,
+    isHidden: () => !main.isVisible(),
     control(step) {
       if (step === "close") main.close();
       else if (step === "minimize") main.minimize();

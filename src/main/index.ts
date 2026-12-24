@@ -375,10 +375,22 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   }
   const updates = createUpdates({
     isOn: () => settings.value.autoUpdate && !isActive(orchestrator.state.match),
+    isFree: () => !isStopped && !orchestrator.state.gameRunning && !orchestrator.state.setup.running,
+    async claim(version) {
+      if (settings.value.forced?.version === version) return false;
+      await settings.update({ forced: { version, hidden: windows?.isHidden() ?? true } });
+      return true;
+    },
     release: canClose,
     onChange: () => windows?.apply(screen()),
     log,
   });
+  /** After a click the window comes back, also when an earlier try of the app itself was made with the window closed. */
+  async function applyUpdate(): Promise<string> {
+    const { forced } = settings.value;
+    if (forced?.hidden) await settings.update({ forced: { ...forced, hidden: false } });
+    return updates.apply();
+  }
   const screen = () =>
     screenState(orchestrator.state, {
       settings: settings.value,
@@ -439,10 +451,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return t("Saved.");
       case "restart":
         // Both at once would start the old program while the installer replaces it.
-        if (updates.view.status === "ready") return updates.apply();
+        if (updates.view.status === "ready") return applyUpdate();
         await canClose();
         app.relaunch({
-          args: process.argv.slice(1).filter((arg) => arg !== "--hidden"),
+          args: process.argv.slice(1).filter((arg) => arg !== "--hidden" && arg !== "--updated"),
           execPath: program,
         });
         app.quit();
@@ -476,7 +488,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return t("Deadlock is opening.");
       }
       case "update":
-        return action.step === "check" ? updates.check() : updates.apply();
+        return action.step === "check" ? updates.check() : applyUpdate();
       case "copy-community": {
         const build = await api.wholeBuild(action.buildId);
         if (!build) throw new Error(t("This build was deleted by its author."));
@@ -617,7 +629,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     {
       staysOpen: () => settings.value.closeToTray,
     },
-    { hidden: process.argv.includes("--hidden"), setup: !settings.value.setupClosed },
+    {
+      // The installer opens the app with "--updated". A window that was closed before stays closed.
+      hidden:
+        process.argv.includes("--hidden") ||
+        (process.argv.includes("--updated") && settings.value.forced?.hidden === true),
+      setup: !settings.value.setupClosed,
+    },
   );
   windows = shown;
   app.on("second-instance", () => shown.open());

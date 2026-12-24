@@ -9,6 +9,8 @@ import { makeProof, readProof, isNewer } from "../src/main/updateProof.ts";
 const fake = vi.hoisted(() => ({
   folder: "",
   openExternal: vi.fn(),
+  quit: vi.fn(),
+  relaunch: vi.fn(),
   updater: null as unknown as EventEmitter & Record<string, unknown>,
 }));
 vi.mock("electron", () => ({
@@ -17,6 +19,8 @@ vi.mock("electron", () => ({
     getVersion: () => "1.6.0",
     getName: () => "Hexed",
     getPath: () => join(fake.folder, "Hexed.exe"),
+    quit: fake.quit,
+    relaunch: fake.relaunch,
   },
   shell: { openExternal: fake.openExternal },
 }));
@@ -41,7 +45,14 @@ const proofOf = (version = "1.7.0", key: KeyObject = owner.key, data = INSTALLER
   Buffer.from(makeProof(key, version, [{ name: `Hexed-${version}-setup.exe`, size: data.length, sha512: sha(data) }]));
 
 /** A release as GitHub shows it, and the updater of the installed app looking at it. */
-function open(release: { version?: string; proof?: Buffer | Error; served?: Buffer; keys?: readonly string[] }) {
+function open(release: {
+  version?: string;
+  proof?: Buffer | Error;
+  served?: Buffer;
+  keys?: readonly string[];
+  isOn?: () => boolean;
+  isFree?: () => boolean;
+}) {
   const { version = "1.7.0", proof = proofOf(version), served = INSTALLER } = release;
   const file = join(fake.folder, `Hexed-${version}-setup.exe`);
   const updater = Object.assign(new EventEmitter(), {
@@ -58,14 +69,20 @@ function open(release: { version?: string; proof?: Buffer | Error; served?: Buff
     quitAndInstall: vi.fn(),
   });
   fake.updater = updater as never;
+  const tried = new Set<string>();
   const updates = createUpdates({
-    isOn: () => true,
+    isOn: release.isOn ?? (() => true),
+    isFree: release.isFree ?? (() => true),
+    claim: (next) => Promise.resolve(!tried.has(next) && Boolean(tried.add(next))),
     release: () => Promise.resolve(),
     onChange: () => undefined,
     log: () => undefined,
     keys: release.keys ?? keys,
     proof: () => (proof instanceof Error ? Promise.reject(proof) : Promise.resolve(proof)),
   });
+  // The app stops its work first, and "finish" is the last step.
+  fake.quit.mockReset().mockImplementation(() => void updates.finish());
+  fake.relaunch.mockReset();
   return { updates, updater, file };
 }
 
@@ -89,7 +106,8 @@ describe("the installed app", () => {
     await settled(updates);
     expect(updates.view).toMatchObject({ status: "ready", next: "1.7.0" });
     await updates.apply();
-    expect(updater.quitAndInstall).toHaveBeenCalledWith(true, true);
+    await vi.waitFor(() => expect(updater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true), { interval: 1 });
+    expect(fake.relaunch).not.toHaveBeenCalled();
   });
 
   const changed = proofOf();
@@ -128,6 +146,68 @@ describe("the installed app", () => {
     expect(updater.quitAndInstall).not.toHaveBeenCalled();
   });
 
+  /** Long enough for some tries, and for the reads of the disk in each one. */
+  const later = async () => {
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(30_000);
+      await new Promise((done) => setImmediate(done));
+    }
+  };
+
+  it("installs by itself once Deadlock is closed, and tries a version only once", async () => {
+    let isFree = false;
+    const { updates, updater } = open({ isFree: () => isFree });
+    await updates.check();
+    await settled(updates);
+    await later();
+    expect(updater.quitAndInstall).not.toHaveBeenCalled();
+    isFree = true;
+    await later();
+    await vi.waitFor(() => expect(updater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true), { interval: 1 });
+
+    // The installer failed and the app is still here: the next round downloads, and leaves the rest to the player.
+    await updates.check();
+    await settled(updates);
+    await later();
+    expect(updates.view.status).toBe("ready");
+    expect(updater.quitAndInstall).toHaveBeenCalledOnce();
+  });
+
+  it("starts the installer only after the app stopped, and opens again when it does not start", async () => {
+    const { updates, updater } = open({});
+    await updates.check();
+    await settled(updates);
+    fake.quit.mockImplementation(() => undefined);
+    await updates.apply();
+    expect(updater.quitAndInstall).not.toHaveBeenCalled();
+    updater.quitAndInstall.mockImplementation(() => updater.emit("error", new Error("EACCES")));
+    await updates.finish();
+    expect(fake.relaunch).toHaveBeenCalledOnce();
+  });
+
+  it("only installs on the way out when nobody asked the app to come back", async () => {
+    const { updates, updater } = open({});
+    await updates.check();
+    await settled(updates);
+    await updates.finish();
+    expect(updater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, false);
+    expect(fake.relaunch).not.toHaveBeenCalled();
+  });
+
+  it("installs nothing by itself when the player turned it off, or a file that changed", async () => {
+    let isOn = false;
+    const { updates, updater, file } = open({ isOn: () => isOn });
+    await updates.check();
+    await settled(updates);
+    await later();
+    expect(updates.view.status).toBe("ready");
+    writeFileSync(file, "something else");
+    isOn = true;
+    await later();
+    await vi.waitFor(() => expect(updates.view.status).toBe("refused"), { interval: 1 });
+    expect(updater.quitAndInstall).not.toHaveBeenCalled();
+  });
+
   it("leaves nothing to the updater, which knows no signature", () => {
     const { updater } = open({});
     expect(updater).toMatchObject({
@@ -149,7 +229,7 @@ describe("the installed app", () => {
     await settled(updates);
     expect(updates.view.status).toBe("ready");
     await updates.apply();
-    expect(updater.quitAndInstall).toHaveBeenCalledWith(true, true);
+    await vi.waitFor(() => expect(updater.quitAndInstall).toHaveBeenCalledWith(true, true), { interval: 1 });
     expect(fake.openExternal).not.toHaveBeenCalled();
   });
 
