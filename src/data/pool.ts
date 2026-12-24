@@ -8,35 +8,43 @@ import type { Pool } from "../core/pool.ts";
 const id = z.number().int();
 const amount = z.number().nonnegative();
 /** Enemy, and for each item: purchases, expected purchases and matches. */
-const fileSchema = z.object({
-  schema: z.literal(1),
-  enemies: z.array(z.tuple([id, z.array(z.tuple([id, amount, z.number().positive(), amount]))])),
+export const poolSchema = z
+  .object({
+    schema: z.literal(1),
+    enemies: z.array(z.tuple([id, z.array(z.tuple([id, amount, z.number().positive(), amount]))])),
+  })
+  .transform(
+    ({ enemies }): Pool =>
+      new Map(
+        enemies.map(([enemy, items]) => [
+          enemy,
+          new Map(items.map(([item, bought, expected, matches]) => [item, { bought, expected, matches }])),
+        ]),
+      ),
+  );
+
+export const poolFile = (pool: Pool): z.input<typeof poolSchema> => ({
+  schema: 1,
+  enemies: [...pool].map(([enemy, items]) => [
+    enemy,
+    [...items].map(([item, { bought, expected, matches }]) => [item, bought, Math.round(expected), matches]),
+  ]),
 });
 
 /** Undefined when the file is missing or damaged: the match then uses only the numbers of its hero. */
 export async function readPool(file: string): Promise<Pool | undefined> {
   try {
-    const { enemies } = fileSchema.parse(JSON.parse(await readFile(file, "utf8")));
-    return new Map(
-      enemies.map(([enemy, items]) => [
-        enemy,
-        new Map(items.map(([item, bought, expected, matches]) => [item, { bought, expected, matches }])),
-      ]),
-    );
+    return poolSchema.parse(JSON.parse(await readFile(file, "utf8")));
   } catch {
     return undefined;
   }
 }
 
 export async function writePool(file: string, pool: Pool): Promise<void> {
-  const enemies = [...pool].map(([enemy, items]) => [
-    enemy,
-    [...items].map(([item, { bought, expected, matches }]) => [item, bought, Math.round(expected), matches]),
-  ]);
   const temp = `${file}.${randomUUID()}.tmp`;
   await mkdir(dirname(file), { recursive: true });
   try {
-    await writeFile(temp, JSON.stringify({ schema: 1, enemies }));
+    await writeFile(temp, JSON.stringify(poolFile(pool)));
     await rename(temp, file);
   } catch (error) {
     await rm(temp, { force: true });

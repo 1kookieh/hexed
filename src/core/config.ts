@@ -171,7 +171,7 @@ export const API_MINUTE = 26_000;
 export const API_HOUR = 65_000;
 /** Part of those limits that this app uses: everything, and the daily run, which leaves room for matches. */
 export const API_SHARE = 0.85;
-export const API_DAILY_SHARE = 0.6;
+export const API_DAILY_SHARE = 0.75;
 /** Cost of a call that was never made before, until its answer tells. */
 export const UNKNOWN_COST = 500;
 /** Older answers are used, but they do not count as today's. */
@@ -187,6 +187,9 @@ export const LIVE_AFTER_FOUND_MS = 30_000;
 export const LIVE_AFTER_CLOCK_MS = 45_000;
 /** After this, a match without teams keeps the build that is already in the game. */
 export const LIVE_STOP_MS = 480_000;
+/** How often the app looks for new builds of the project, and how old the ones it has can get before it calculates. */
+export const PUBLISHED_CHECK_MS = 2 * 3_600_000;
+export const PUBLISHED_KEEP_MS = 36 * 3_600_000;
 /** Wait after a failure of each kind of work. */
 export const RETRY_MS = {
   locate: 60_000,

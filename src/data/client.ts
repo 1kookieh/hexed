@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { z } from "zod";
+import { readBody } from "./body.ts";
 import { type Budget, isFree, openBudget } from "./budget.ts";
+import type { Published } from "./published.ts";
 
 export const BASE_URL = "https://api.deadlock-api.com";
 export const USER_AGENT = "Hexed/0.1";
@@ -11,12 +13,14 @@ const MAX_PARALLEL = 8;
 const MAX_TRIES = 4;
 const MAX_WAIT_S = 90;
 const TIMEOUT_MS = 60_000;
+/** The largest answer that Hexed asks for has less than 2 MB. */
+const MAX_BYTES = 32 * 1024 * 1024;
 /** Below this part of what the API still allows, every client of this computer waits. */
 const LOW_LIMIT = 0.1;
 /** Raise it when a schema changes shape: older cache entries are then ignored. */
 const SCHEMA_VERSION = 4;
-/** Answers that a client without a folder keeps. The oldest goes first. */
-const MAX_IN_MEMORY = 100;
+/** Answers in memory. The oldest goes first. */
+const MAX_IN_MEMORY = 400;
 
 export type Params = Record<string, string | number | boolean | undefined>;
 export type ApiErrorKind = "offline" | "http" | "schema" | "limit";
@@ -48,18 +52,24 @@ export interface Request<T> {
   path: string;
   params?: Params;
   /** Parameters that are sent but stay out of the cache key: "variant" must tell the requests apart. */
-  unkeyed?: Params;
+  unkeyed?: Params | (() => Promise<Params>);
   schema: z.ZodType<T>;
   ttlMs: number;
   /** Period label. It is part of the cache key instead of the timestamps, which change every day. */
   variant?: string;
   /** Waits for the refresh instead of returning expired data. */
   fresh?: boolean;
+  /** The answer tells who other people are, so it never goes to the disk. */
+  personal?: boolean;
+  /** The answer with who the people are. It stays in memory, for the "personal" request with the same parameters. */
+  people?: z.ZodType;
 }
 
 export interface ClientOptions {
   /** Null keeps the answers in memory only: what the player looks up about other people leaves no file. */
   cacheDir: string | null;
+  /** Clients that share it know each other's answers about people. */
+  memory?: Memory;
   fetch?: typeof fetch;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -68,6 +78,8 @@ export interface ClientOptions {
   budget?: Budget;
   /** Part of the API limits that this client may use, from 0 to 1. The daily run leaves the rest for a match. */
   share?: number;
+  /** Statistics that the project publishes once a day. They come before the API and cost nothing. */
+  published?: Published;
   /** Failure that did not reach the caller, because the cache had an answer. */
   onError?: (error: ApiError) => void;
   onRefresh?: (path: string) => void;
@@ -85,6 +97,7 @@ const entrySchema = z.object({
   data: z.unknown(),
 });
 type Entry = z.infer<typeof entrySchema>;
+export type Memory = Map<string, Entry>;
 
 function defined(params: Params): Entry["sent"] {
   return Object.fromEntries(
@@ -102,7 +115,7 @@ export function createClient(options: ClientOptions): Client {
   const sleep = options.sleep ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const inFlight = new Map<string, Promise<Fetched<unknown>>>();
   const waiting: (() => void)[] = [];
-  const memory = new Map<string, Entry>();
+  const memory = options.memory ?? new Map<string, Entry>();
   let running = 0;
   const budget = options.budget ?? openBudget(null, now);
   const share = options.share ?? 1;
@@ -133,8 +146,8 @@ export function createClient(options: ClientOptions): Client {
       const booked = budget.reserve(shape, share);
       if ("settle" in booked) return booked;
       if (booked.waitMs > MAX_WAIT_S * 1000) {
-        const time = new Date(now() + booked.waitMs).toISOString();
-        throw new ApiError("limit", path, `${path}: waiting for the limit of the API until ${time}`);
+        const minutes = Math.ceil(booked.waitMs / 60_000);
+        throw new ApiError("limit", path, `${path}: the hourly limit has room again in ${minutes} min`);
       }
       await sleep(booked.waitMs);
     }
@@ -167,8 +180,10 @@ export function createClient(options: ClientOptions): Client {
         response = await doFetch(url, {
           headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...(key ? { "X-API-KEY": key } : {}) },
           signal: AbortSignal.timeout(TIMEOUT_MS),
+          // The key is only for this host, and the API never sends anybody to another one.
+          redirect: "error",
         });
-        text = await response.text();
+        text = (await readBody(response, MAX_BYTES)).toString("utf8");
         // A refused call read nothing. A 504 did, and only its estimate says how much.
         booked.settle(costOf(response.headers) ?? (response.status === 429 ? 0 : undefined));
         readLimit(response.headers);
@@ -209,9 +224,11 @@ export function createClient(options: ClientOptions): Client {
     }
   }
 
+  const inMemory = (req: { personal?: boolean }): boolean => req.personal === true || !options.cacheDir;
+
   async function readEntry<T>(req: Request<T>, file: string): Promise<Fetched<T> | null> {
     try {
-      const kept = options.cacheDir ? (JSON.parse(await readFile(file, "utf8")) as unknown) : memory.get(file);
+      const kept = inMemory(req) ? memory.get(file) : (JSON.parse(await readFile(file, "utf8")) as unknown);
       const { at, sent, data } = entrySchema.parse(kept);
       return { data: req.schema.parse(data), at, sent, stale: false };
     } catch {
@@ -219,8 +236,8 @@ export function createClient(options: ClientOptions): Client {
     }
   }
 
-  async function writeEntry(file: string, entry: Entry): Promise<void> {
-    if (!options.cacheDir) {
+  async function writeEntry(req: { personal?: boolean }, file: string, entry: Entry): Promise<void> {
+    if (!options.cacheDir || inMemory(req)) {
       memory.delete(file);
       memory.set(file, entry);
       const [oldest] = memory.keys();
@@ -251,34 +268,56 @@ export function createClient(options: ClientOptions): Client {
   }
 
   function refresh<T>(req: Request<T>, file: string): Promise<Fetched<T>> {
-    const existing = inFlight.get(file);
+    const name = req.personal ? `${file}#` : file;
+    const existing = inFlight.get(name);
     if (existing) return existing as Promise<Fetched<T>>;
-    const job = enqueue(async () => {
-      const parsed = req.schema.safeParse(await request(req.path, { ...req.params, ...req.unkeyed }));
+    const work = async (unkeyed: Params | undefined): Promise<Fetched<T>> => {
+      const raw = await request(req.path, { ...req.params, ...unkeyed });
+      const parsed = req.schema.safeParse(raw);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
         const field = issue?.path.join(".") || "(root)";
         throw new ApiError("schema", req.path, `${req.path}: unexpected field ${field} (${issue?.message ?? "?"})`);
       }
       const at = now();
-      await writeEntry(file, {
-        schema: SCHEMA_VERSION,
-        at,
-        sent: defined(req.params ?? {}),
-        data: parsed.data,
-      });
+      const entry = { schema: SCHEMA_VERSION, at, sent: defined(req.params ?? {}) } as const;
+      const people = req.people?.safeParse(raw);
+      if (people?.success) await writeEntry({ personal: true }, file, { ...entry, data: people.data });
+      await writeEntry(req, file, { ...entry, data: parsed.data });
       return { data: parsed.data, at, stale: false, sent: req.params ?? {} };
-    }).finally(() => inFlight.delete(file));
-    inFlight.set(file, job);
+    };
+    const { unkeyed } = req;
+    // Before the queue: a call that waits for another one must not hold a place in it.
+    const job = (
+      typeof unkeyed === "function"
+        ? unkeyed().then((params) => enqueue(() => work(params)))
+        : enqueue(() => work(unkeyed))
+    ).finally(() => inFlight.delete(name));
+    inFlight.set(name, job);
     return job;
+  }
+
+  /** The published answer, when it is newer than the one here. A request without a lifetime wants the API itself. */
+  async function fromProject<T>(req: Request<T>, file: string, old: Fetched<T> | null): Promise<Fetched<T> | null> {
+    const minBadge = req.params?.min_average_badge;
+    if (!options.published || req.personal || req.ttlMs <= 0 || typeof minBadge !== "number") return null;
+    const found = await options.published.answer(minBadge, basename(file), old?.at ?? 0);
+    if (found === "same") return old;
+    const entry = entrySchema.safeParse(found);
+    const data = req.schema.safeParse(entry.data?.data);
+    if (!entry.success || !data.success) return null;
+    await writeEntry(req, file, { ...entry.data, data: data.data });
+    return { data: data.data, at: entry.data.at, sent: entry.data.sent, stale: false };
   }
 
   return {
     async get<T>(req: Request<T>): Promise<Fetched<T>> {
       const file = cacheFile(req.path, req.params ?? {}, req.variant ?? "");
       const cached = await readEntry(req, file);
+      if (cached && now() - cached.at < req.ttlMs) return cached;
+      const ready = await fromProject(req, file, cached);
+      if (ready) return ready;
       if (!cached) return refresh(req, file);
-      if (now() - cached.at < req.ttlMs) return cached;
 
       const update = refresh(req, file);
       const failed = (error: unknown): Fetched<T> => {

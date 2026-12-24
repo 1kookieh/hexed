@@ -1,10 +1,15 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { createServer, type RequestListener } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { z } from "zod";
+import { readBody } from "../src/data/body.ts";
 import { openBudget } from "../src/data/budget.ts";
+import { cleanCache } from "../src/data/cleanup.ts";
 import { ApiError, createClient, type Client, type ClientOptions } from "../src/data/client.ts";
+import { liveRoster } from "../src/data/live.ts";
 
 const NOW = 1_800_000_000_000;
 const request = { path: "/v1/thing", schema: z.array(z.object({ id: z.number() })), ttlMs: 1000 };
@@ -323,15 +328,66 @@ test("without a folder the answers stay in memory", async () => {
 
 test("the memory keeps the newest answers, and an old one when the refresh fails", async () => {
   const api = client([ok([{ id: 1 }])], { cacheDir: null });
-  for (let id = 0; id <= 100; id++) await api.get({ ...request, params: { id } });
+  for (let id = 0; id <= 400; id++) await api.get({ ...request, params: { id } });
   await api.get({ ...request, params: { id: 1 } });
-  expect(urls).toHaveLength(101);
+  expect(urls).toHaveLength(401);
   await api.get({ ...request, params: { id: 0 } });
-  expect(urls).toHaveLength(102);
+  expect(urls).toHaveLength(402);
 
   const failing = client([ok([{ id: 1 }]), status(400)], { cacheDir: null });
   urls = [];
   await failing.get(request);
   clock += request.ttlMs + 1;
   expect(await failing.get({ ...request, fresh: true })).toMatchObject({ data: [{ id: 1 }], stale: true });
+});
+
+async function serve(answer: RequestListener): Promise<{ url: string; close(): void }> {
+  const server = createServer(answer);
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    close: () => void server.close(),
+  };
+}
+
+test("the key never follows a redirect to another host", async () => {
+  const keys: unknown[] = [];
+  const other = await serve((question, answer) => {
+    keys.push(question.headers["x-api-key"]);
+    answer.end("[]");
+  });
+  const api = await serve((_question, answer) => answer.writeHead(302, { location: other.url }).end());
+  const redirected = client([], {
+    apiKey: () => "test-key",
+    fetch: (_url, options) => fetch(api.url, options),
+  });
+  await expect(redirected.get(request)).rejects.toMatchObject({ kind: "offline" });
+  await expect(
+    liveRoster("1", 1, {
+      signal: AbortSignal.timeout(5000),
+      apiKey: () => "test-key",
+      fetch: (_url, options) => fetch(api.url, options),
+    }),
+  ).rejects.toThrow();
+  expect(keys).toEqual([]);
+  api.close();
+  other.close();
+});
+
+test("an endless answer stops at the limit", async () => {
+  const endless = (): Response =>
+    new Response(new ReadableStream({ pull: (stream) => stream.enqueue(new Uint8Array(1024 * 1024)) }));
+  await expect(client([endless]).get(request)).rejects.toMatchObject({ kind: "offline" });
+  const live = liveRoster("1", 1, { signal: AbortSignal.timeout(5000), fetch: () => Promise.resolve(endless()) });
+  await expect(live).rejects.toThrow("too large");
+  await expect(readBody(new Response("x", { headers: { "content-length": "99" } }), 9)).rejects.toThrow("too large");
+});
+
+test("the cleaning takes out other people and old answers, and leaves the rest", async () => {
+  const names = ["scoreboards-players-1.json", "players-steam-1.json", "v1-builds-1.json", "v1-builds-2.json"];
+  for (const name of [...names, "assets-items-1.json", "budget.json", "analytics-old.json"])
+    await writeFile(join(cacheDir, name), name === "v1-builds-1.json" ? '{"author_account_id":7}' : "{}");
+  await utimes(join(cacheDir, "analytics-old.json"), 1, 1);
+  expect(await cleanCache(cacheDir, Date.now(), true)).toBe(4);
+  expect((await readdir(cacheDir)).sort()).toEqual(["assets-items-1.json", "budget.json", "v1-builds-2.json"]);
 });

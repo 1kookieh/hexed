@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { text as textOf } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 import { API_SHARE, BADGE_ORACLE } from "../core/config.ts";
 import { decodeBuildCode, encodeBuildCode } from "../core/buildCode.ts";
 import { decodeKv3 } from "../core/kv3.ts";
+import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { baseHeroBuild, itemNote, sampleText, seedHeroBuild, stepText, teamText } from "../core/present.ts";
 import {
   type Assets,
@@ -21,7 +23,9 @@ import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
 import { createClient } from "../data/client.ts";
 import { computeMatch } from "../data/matchups.ts";
+import { loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
 import { readPool, writePool } from "../data/pool.ts";
+import { writePublished } from "../data/published.ts";
 import {
   installBases,
   type InstallResult,
@@ -38,6 +42,7 @@ const USAGE = `Usage: npm run cli -- <command>
   match <hero> <enemies>      match build, with the enemies separated by commas; --lane <enemies>
   encode <hero>               build code of a base, as the in-game paste button reads it
   decode <code>               content of a build code
+  publish <folder>            bases and statistics of one rank for everybody, as the daily workflow puts them online
   cache <copy> [action]       install | remove | backups | restore <id>, on a copy of cached_hero_builds.kv3
 Options: --account <id> and --game-open to check for the game (cache), --badge <n> (default ${BADGE_ORACLE}, Oracle), --json,
   --style <gun|spirit|melee> for a hero with two bases (match, encode)`;
@@ -57,8 +62,9 @@ const { values, positionals } = parseArgs({
 
 /** What all heroes buy against each enemy, from the last "base --all". */
 const POOL_FILE = ".cache/pool.json";
+const CACHE = ".cache/api";
 const client = createClient({
-  cacheDir: ".cache/api",
+  cacheDir: CACHE,
   budget: openBudget(".cache/budget.json"),
   share: API_SHARE,
   apiKey: () => process.env.DEADLOCK_API_KEY,
@@ -232,6 +238,29 @@ function report(result: InstallResult): void {
   else print(`${result.status}: ${result.created} created, ${result.updated} updated, ${result.removed} removed`);
 }
 
+const PUBLISH_TRIES = 10;
+const PUBLISH_WAIT_MS = 15 * 60_000;
+/** Every hero of one rank. What the hourly limit stops goes on later, from the answers that are already here. */
+async function publish(folder = ""): Promise<void> {
+  if (!folder) throw new Error(USAGE);
+  const minBadge = badge();
+  for (let attempt = 1; ; attempt++) {
+    const { assets } = await api.assets(true);
+    const { results, pool } = await computeBases(api, assets, { minBadge, now: now(), fresh: true });
+    const missing = results.filter(({ temporary }) => temporary).length;
+    print(`${results.length - missing} of ${results.length} heroes`);
+    if (missing === 0 && pool) {
+      const request = { minBadge, now: now(), heroId: null };
+      await Promise.all([loadMeta(api, request), loadTiers(api, assets, request), loadMarks(api, assets, request)]);
+      const target = join(folder, PUBLISHED_VERSION, String(minBadge));
+      const answers = await writePublished(target, CACHE, { minBadge, at: Date.now(), results, pool });
+      return print(`${target}: ${answers} answers`);
+    }
+    if (attempt === PUBLISH_TRIES) throw new Error(`${missing} heroes are missing`);
+    await sleep(PUBLISH_WAIT_MS);
+  }
+}
+
 /** Works on copies only: the user's real file changes only through the app. */
 async function cache(path = "", action = "", id = ""): Promise<void> {
   const file = resolve(path);
@@ -265,6 +294,7 @@ const commands: Record<string, () => Promise<void>> = {
   match: () => match(positionals[1], positionals[2]),
   encode: () => encode(positionals[1]),
   decode: () => decode(positionals[1]),
+  publish: () => publish(positionals[1]),
   cache: () => cache(...positionals.slice(1)),
 };
 

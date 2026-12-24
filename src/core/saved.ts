@@ -2,6 +2,13 @@
 import { z } from "zod";
 import type { BaseBuild, MatchBuild } from "./types.ts";
 
+/** Raise it when BaseBuild or MatchBuild changes meaning. Older bases are calculated again, older matches leave the list. */
+export const BUILD_SHAPE = 4;
+/** Raise it when the same data gives other bases. The saved ones stay in use until the new run replaces them. */
+export const BASE_RULES = 2;
+/** Folder of the published files that this version reads. */
+export const PUBLISHED_VERSION = `${BUILD_SHAPE}-${BASE_RULES}`;
+
 const id = z.number().int();
 const lift = z.object({ heroId: id, ratio: z.number(), matches: z.number(), everyone: z.literal(true).optional() });
 const team = z.object({

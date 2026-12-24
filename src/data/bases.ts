@@ -29,6 +29,8 @@ export interface BaseRequest {
   onHero?: (heroId: number) => void;
 }
 
+const HEROES_AT_ONCE = 4;
+
 /** One hero in one period. */
 interface Job {
   api: Api;
@@ -167,33 +169,37 @@ export async function computeBases(
     const lastOfRank = !list.slice(index + 1).some((later) => later.minBadge === period.minBadge);
     // Mains are found over the whole month, even when the statistics start at a recent patch.
     const month = list.find((entry) => entry.minBadge === period.minBadge && entry.variant === "30d") ?? period;
-    await Promise.all(
-      pending.map(async (heroId) => {
-        try {
-          const [hero, mains] = await Promise.all([
-            loaded.hero(heroId),
-            patient(loadMains(api, period, month, heroId, fresh)),
-          ]);
-          if (!hero) return;
-          if (hero.matchups) loadedHeroes.set(heroId, hero);
-          // Null is a failed query, and undefined a hero that few people main.
-          const data: HeroData = mains === null ? { ...hero, missing: [...(hero.missing ?? []), "mains"] } : hero;
-          const job: Job = { api, data, period, fresh };
-          const own = builds.filter((row) => row.heroId === heroId);
-          let base = await fromCandidates(job, mains ?? undefined, own);
-          if (!base && (isLong || lastOfRank) && data.heroTotal.matches >= MIN_BUILD_MATCHES) {
-            base = await finish(job, mains ?? undefined, data.heroTotal);
-          }
-          if (!base) return;
-          done.set(heroId, { build: base });
-          const alt = await patient(secondStyle(job, own, base));
-          if (alt) done.set(heroId, { build: base, alt });
-        } catch (error) {
-          if (!(error instanceof ApiError)) throw error;
-          failures.set(heroId, error);
+    // A few heroes at a time: when the hourly limit ends halfway, it has paid for whole heroes.
+    const queue = [...pending];
+    const next = async (): Promise<void> => {
+      for (let heroId = queue.shift(); heroId !== undefined; heroId = queue.shift()) await calculate(heroId);
+    };
+    const calculate = async (heroId: number): Promise<void> => {
+      try {
+        const [hero, mains] = await Promise.all([
+          loaded.hero(heroId),
+          patient(loadMains(api, period, month, heroId, fresh)),
+        ]);
+        if (!hero) return;
+        if (hero.matchups) loadedHeroes.set(heroId, hero);
+        // Null is a failed query, and undefined a hero that few people main.
+        const data: HeroData = mains === null ? { ...hero, missing: [...(hero.missing ?? []), "mains"] } : hero;
+        const job: Job = { api, data, period, fresh };
+        const own = builds.filter((row) => row.heroId === heroId);
+        let base = await fromCandidates(job, mains ?? undefined, own);
+        if (!base && (isLong || lastOfRank) && data.heroTotal.matches >= MIN_BUILD_MATCHES) {
+          base = await finish(job, mains ?? undefined, data.heroTotal);
         }
-      }),
-    );
+        if (!base) return;
+        done.set(heroId, { build: base });
+        const alt = await patient(secondStyle(job, own, base));
+        if (alt) done.set(heroId, { build: base, alt });
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        failures.set(heroId, error);
+      }
+    };
+    await Promise.all(Array.from({ length: HEROES_AT_ONCE }, next));
     pending = pending.filter((heroId) => {
       const failure = failures.get(heroId);
       const left = !done.has(heroId) && !(failure && isTemporary(failure));

@@ -16,10 +16,13 @@ import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
 import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
-import { ApiError, createClient } from "../data/client.ts";
+import { ApiError, createClient, type Memory } from "../data/client.ts";
 import { liveRoster } from "../data/live.ts";
 import { computeMatch } from "../data/matchups.ts";
+import type { Pool } from "../core/pool.ts";
+import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
+import { openPublished } from "../data/published.ts";
 import { readLabels, writeLabels } from "../data/brokerLabels.ts";
 import { loadBroker, loadCommunity, loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
@@ -138,11 +141,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   // One count of what this computer spent, and two shares: the daily run always leaves room for a match.
   const cacheDir = join(env.dataDir, "cache");
   const budget = openBudget(join(cacheDir, "budget.json"), env.now);
+  const memory: Memory = new Map();
+  const published = openPublished({ version: PUBLISHED_VERSION, now: env.now });
   const apiWith = (share: number, folder: string | null = cacheDir) =>
     createApi(
       createClient({
         cacheDir: folder,
+        memory,
         budget,
+        published,
         share,
         now: env.now,
         apiKey: keyOf,
@@ -209,6 +216,12 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const poolFile = join(env.dataDir, "pool.json");
   let pool = await readPool(poolFile);
   if (!pool) log("pool.json: missing or damaged. The next daily run writes it again.");
+  async function usePool(next: Pool): Promise<void> {
+    pool = next;
+    insights = null;
+    // Without the file, the next start only loses these numbers until the next run.
+    await writePool(poolFile, next).catch((error: unknown) => log(`pool.json: ${String(error)}`));
+  }
   const orchestrator = createOrchestrator({
     now: env.now,
     locate: find,
@@ -222,13 +235,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       // A match that finds no base cannot wait for the daily share.
       async bases(assets, request) {
         const run = await computeBases(request.fresh ? daily : api, assets, request);
-        if (run.pool) {
-          pool = run.pool;
-          insights = null;
-          // Without the file, the next start only loses these numbers until the next run.
-          await writePool(poolFile, run.pool).catch((error: unknown) => log(`pool.json: ${String(error)}`));
-        }
+        if (run.pool) await usePool(run.pool);
         return run.results;
+      },
+      async published(minBadge) {
+        const ready = await published.bases(minBadge);
+        if (ready) await usePool(ready.pool);
+        return ready;
       },
       async meta(request) {
         const meta = await loadMeta(daily, request);

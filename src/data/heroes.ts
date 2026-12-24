@@ -3,7 +3,7 @@ import { DAY_S, MIN_MAINS_TOTAL, SHORT_PERIOD_DAYS } from "../core/config.ts";
 import type { HeroData, Matchup } from "../core/heroData.ts";
 import { imbueTargets } from "../core/imbue.ts";
 import type { Assets, Mains, MissingData, PublishedBuild } from "../core/types.ts";
-import { type Api, type BuildCandidate, createApi, DAILY_TTL, type Period } from "./api.ts";
+import { type Api, type BuildCandidate, createApi, DAILY_TTL, type Period, type Players } from "./api.ts";
 import { isFree } from "./budget.ts";
 import { ApiError } from "./client.ts";
 
@@ -119,7 +119,7 @@ const followersOf = async (
   (await optional(api.buildStats(period)))?.find((row) => row.buildId === buildId);
 
 export interface MainsData {
-  players: number[];
+  players: Players;
   matches: number;
   candidates: BuildCandidate[];
 }
@@ -133,7 +133,7 @@ export async function loadMains(
   fresh = false,
 ): Promise<MainsData | undefined> {
   const players = await api.mains(month, heroId, fresh);
-  if (players.length === 0) return undefined;
+  if (players.count === 0) return undefined;
   const { matches, candidates } = await api.resultsOf(period, heroId, players, fresh);
   return matches >= MIN_MAINS_TOTAL ? { players, matches, candidates } : undefined;
 }
@@ -184,7 +184,7 @@ export async function withBuild(
       missing,
     },
     ...(mains && everyMatch
-      ? { mains: { players: mains.players.length, matches: mains.matches, buildMatches: uses?.matches ?? 0 } }
+      ? { mains: { players: mains.players.count, matches: mains.matches, buildMatches: uses?.matches ?? 0 } }
       : {}),
   };
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -147,6 +147,18 @@ test("the share of the mains stays the same while a new patch gets more matches 
     const full = await withBuild(api, period, data, mains, undefined, { daily: true, fresh: true });
     expect(mainShare(full.data, 100)).toBeCloseTo(0.6, 2);
     clock += DAY_S * 1000;
+  }
+});
+
+test("nothing about other people goes to the disk", async () => {
+  await computeBases(open(), assets, request);
+  const shown = await loadCommunity(open(), { heroId: 13, minBadge: 81, now: NOW_S });
+  expect(shown.some(({ author }) => author?.name === "Sample")).toBe(true);
+  const files = await readdir(folder);
+  expect(files.length).toBeGreaterThan(5);
+  for (const file of files) {
+    const text = await readFile(join(folder, file), "utf8");
+    expect(text, file).not.toMatch(/account_id"|personaname|Sample"|avatars\./);
   }
 });
 

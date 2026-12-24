@@ -122,6 +122,8 @@ const itemStatSchema = z.array(
 const curveSchema = z.array(z.object({ game_time: z.number(), net_worth_avg: z.number() }));
 const gameSchema = z.array(z.object({ avg_duration_s: z.number().positive() })).min(1);
 const playerSchema = z.array(z.object({ account_id: id, matches: count }));
+/** The same answer without who they are. */
+const playerMatchesSchema = z.array(z.object({ matches: count }));
 const powerSchema = z.array(
   z.object({
     item_id: id,
@@ -152,20 +154,24 @@ const treeSchema = z.array(z.object({ abilities: z.array(id), wins: count, match
 const buildMod = z.object({ ability_id: id, imbue_target_ability_id: id.nullish() });
 const buildCategory = z.object({ name: text, optional: flag, mods: z.array(buildMod).nullish() });
 const abilityChange = z.object({ ability_id: id, delta: z.number().nullish() });
-const buildSchema = z.array(
-  z.object({
-    hero_build: z.object({
-      hero_id: id,
-      hero_build_id: id,
-      author_account_id: id.nullish(),
-      name: z.string(),
-      details: z.object({
-        mod_categories: z.array(buildCategory).nullish(),
-        ability_order: z.object({ currency_changes: z.array(abilityChange).nullish() }).nullish(),
+/** Who the author is only stays in memory, so the usual answer comes without it. */
+const buildOf = <T extends z.ZodRawShape>(author: T) =>
+  z.array(
+    z.object({
+      hero_build: z.object({
+        hero_id: id,
+        hero_build_id: id,
+        ...author,
+        name: z.string(),
+        details: z.object({
+          mod_categories: z.array(buildCategory).nullish(),
+          ability_order: z.object({ currency_changes: z.array(abilityChange).nullish() }).nullish(),
+        }),
       }),
     }),
-  }),
-);
+  );
+const [buildSchema, authoredSchema] = [buildOf({}), buildOf({ author_account_id: id.nullish() })];
+type PublishedAnswer = z.infer<typeof buildSchema>[number]["hero_build"] & { author_account_id?: number | null };
 
 const maybe = <T extends z.ZodType>(type: T) => type.nullish().transform((value) => value ?? undefined);
 /** The same answer with all that the author wrote, to copy the build as it is. */
@@ -381,7 +387,7 @@ export function countChanges(html: string): number {
     .filter((line) => /\bfrom\b.+\bto\b|\b(increased|reduced|decreased)\b/i.test(line)).length;
 }
 
-function toPublished({ hero_build: build }: z.infer<typeof buildSchema>[number]): PublishedBuild {
+function toPublished({ hero_build: build }: { hero_build: PublishedAnswer }): PublishedBuild {
   return {
     heroId: build.hero_id,
     buildId: build.hero_build_id,
@@ -481,7 +487,12 @@ function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
 /** Players that a query is limited to. The label goes into the cache key: the list itself changes every day. */
 interface Group {
   label: string;
-  players: readonly number[];
+  players: Players;
+}
+/** Some people. Who they are is only asked for when a query needs it. */
+export interface Players {
+  count: number;
+  ids(): Promise<number[]>;
 }
 
 export type Api = ReturnType<typeof createApi>;
@@ -492,9 +503,9 @@ export function createApi(client: Client) {
     schema: z.ZodType<T>,
     period: Period,
     extra: Params,
-    options: { fresh?: boolean; group?: Group; ttlMs?: number } = {},
+    options: { fresh?: boolean; group?: Group; ttlMs?: number; personal?: boolean; people?: z.ZodType } = {},
   ) {
-    const { fresh = false, group, ttlMs = fresh ? DAILY_TTL : STATS_TTL } = options;
+    const { fresh = false, group, ttlMs = fresh ? DAILY_TTL : STATS_TTL, personal = false, people } = options;
     const params = {
       game_mode: "normal",
       min_average_badge: period.minBadge,
@@ -507,10 +518,14 @@ export function createApi(client: Client) {
       schema,
       ttlMs,
       variant: group ? `${period.variant}|${group.label}` : period.variant,
-      ...(group ? { unkeyed: { account_ids: group.players.join() } } : {}),
+      ...(group ? { unkeyed: async () => ({ account_ids: (await group.players.ids()).join() }) } : {}),
+      ...(people ? { people } : {}),
       fresh,
+      personal,
     });
   }
+  const withAuthor = (author: boolean) =>
+    author ? { schema: authoredSchema, variant: "author", personal: true } : { schema: buildSchema };
   const toStat = (row: z.infer<typeof itemStatSchema>[number]): ItemStat => ({
     itemId: row.item_id,
     wins: row.wins,
@@ -653,8 +668,8 @@ export function createApi(client: Client) {
       return data.map((row) => ({ time: row.game_time, souls: row.net_worth_avg })).sort((a, b) => a.time - b.time);
     },
 
-    /** Public account IDs of the players who main the hero at that rank, most matches first. */
-    async mains(period: Period, heroId: number, fresh = false): Promise<number[]> {
+    /** The players who main the hero at that rank, most matches first. */
+    async mains(period: Period, heroId: number, fresh = false): Promise<Players> {
       const extra = {
         hero_id: heroId,
         sort_by: "matches",
@@ -662,20 +677,26 @@ export function createApi(client: Client) {
         min_matches: MIN_MAIN_MATCHES,
         limit: MAX_MAINS,
       };
-      const { data } = await stats("/v1/analytics/scoreboards/players", playerSchema, period, extra, { fresh });
-      return data.map((row) => row.account_id);
+      const path = "/v1/analytics/scoreboards/players";
+      const { data } = await stats(path, playerMatchesSchema, period, extra, { fresh, people: playerSchema });
+      return {
+        count: data.length,
+        ids: async () =>
+          (await stats(path, playerSchema, period, extra, { fresh, personal: true })).data.map((row) => row.account_id),
+      };
     },
 
     /** How many matches the given players have with the hero. */
-    async matchesOf(period: Period, heroId: number, players: readonly number[], fresh = false): Promise<number> {
-      const extra = { hero_id: heroId, sort_by: "matches", min_matches: 1, limit: players.length };
+    async matchesOf(period: Period, heroId: number, players: Players, fresh = false): Promise<number> {
+      const extra = { hero_id: heroId, sort_by: "matches", min_matches: 1, limit: players.count };
       const group: Group = { label: `mains-${heroId}`, players };
-      const { data } = await stats("/v1/analytics/scoreboards/players", playerSchema, period, extra, { group, fresh });
+      const options = { group, fresh };
+      const { data } = await stats("/v1/analytics/scoreboards/players", playerMatchesSchema, period, extra, options);
       return data.reduce((sum, row) => sum + row.matches, 0);
     },
 
     /** The hero's matches of the given players: total, and builds they used. */
-    async resultsOf(period: Period, heroId: number, players: readonly number[], fresh = false) {
+    async resultsOf(period: Period, heroId: number, players: Players, fresh = false) {
       const group: Group = { label: `mains-${heroId}`, players };
       const [matches, builds] = await Promise.all([
         this.matchesOf(period, heroId, players, fresh),
@@ -722,7 +743,7 @@ export function createApi(client: Client) {
     async itemStatsOf(
       period: Period,
       heroId: number,
-      players: readonly number[],
+      players: Players,
       { buildId, fresh = false }: { buildId?: number; fresh?: boolean } = {},
     ): Promise<Map<number, ItemStat>> {
       const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: 10 };
@@ -767,11 +788,12 @@ export function createApi(client: Client) {
       return data;
     },
 
-    async publishedBuild(buildId: number): Promise<PublishedBuild | null> {
+    /** With "author", also who made it. */
+    async publishedBuild(buildId: number, author = false): Promise<PublishedBuild | null> {
       const { data } = await client.get({
         path: "/v1/builds",
         params: { build_id: buildId, only_latest: true },
-        schema: buildSchema,
+        ...withAuthor(author),
         ttlMs: STATS_TTL,
       });
       return data[0] ? toPublished(data[0]) : null;
@@ -786,6 +808,7 @@ export function createApi(client: Client) {
         ttlMs: HOUR_MS,
         fresh: true, // The player copies what the author has now.
         variant: "whole",
+        personal: true,
       });
       return data[0] ? toHeroBuild(data[0]) : null;
     },
@@ -848,6 +871,7 @@ export function createApi(client: Client) {
         path: "/v1/players/rank",
         params: { account_ids: ids.join() },
         schema: badgesSchema,
+        personal: true,
         ttlMs: PLAYER_TTL,
       });
       return new Map(data.filter(({ badge }) => badge > 0).map((row) => [row.account_id, row.badge]));
@@ -857,7 +881,13 @@ export function createApi(client: Client) {
     async findPlayers(text: string): Promise<FoundPlayer[]> {
       const search = async (params: Params): Promise<FoundPlayer[]> => {
         try {
-          const request = { path: "/v1/players/steam-search", params, schema: foundSchema, ttlMs: PLAYER_TTL };
+          const request = {
+            path: "/v1/players/steam-search",
+            params,
+            schema: foundSchema,
+            ttlMs: PLAYER_TTL,
+            personal: true,
+          };
           return (await client.get(request)).data.map((row) => ({
             ...{ accountId: row.account_id, name: row.personaname, matches: row.matches_played_last_30d },
             image: row.avatarmedium && AVATAR.test(row.avatarmedium) ? row.avatarmedium : null,
@@ -887,6 +917,7 @@ export function createApi(client: Client) {
         path: "/v1/players/steam",
         params: { account_ids: ids.join() },
         schema: profileSchema,
+        personal: true,
         ttlMs: SLOW_TTL,
       });
       return new Map(
@@ -902,7 +933,7 @@ export function createApi(client: Client) {
     },
 
     /** The hero's most marked builds of the week: how their authors imbue. */
-    async popularBuilds(heroId: number): Promise<PublishedBuild[]> {
+    async popularBuilds(heroId: number, author = false): Promise<PublishedBuild[]> {
       const { data } = await client.get({
         path: "/v1/builds",
         params: {
@@ -912,7 +943,7 @@ export function createApi(client: Client) {
           limit: POPULAR_BUILDS,
           only_latest: true,
         },
-        schema: buildSchema,
+        ...withAuthor(author),
         ttlMs: ASSETS_TTL,
       });
       return data.map(toPublished);

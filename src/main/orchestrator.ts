@@ -5,6 +5,7 @@
  */
 import type { Notice, SetupStep } from "../core/contract.ts";
 import type { LivePlayer } from "../core/lobby.ts";
+import { BASE_RULES, BUILD_SHAPE } from "../core/saved.ts";
 import { type LogEvent, lineTime, parseLogLine } from "../core/logParser.ts";
 import {
   idle,
@@ -27,6 +28,8 @@ import {
   LOBBY_TO_CLOCK_MS,
   MAX_CLOUD_STRIKES,
   MAX_DATA_AGE_MS,
+  PUBLISHED_CHECK_MS,
+  PUBLISHED_KEEP_MS,
   PROCESS_CHECK_MS,
   RETRY_MS,
   SETTLE_MS,
@@ -44,15 +47,7 @@ import type { HeroIdOf } from "../game/heroNames.ts";
 import { createLogTail, type LogTail } from "../game/logTail.ts";
 import { buildCacheFile, consoleLogFile, type Installation, type Processes } from "../game/steam.ts";
 import type { ClipboardLease } from "./clipboard.ts";
-import {
-  type BasesFile,
-  BASE_RULES,
-  BUILD_SHAPE,
-  type History,
-  type MatchRecord,
-  mergeBases,
-  type SettingsStore,
-} from "./store.ts";
+import { type BasesFile, type History, type MatchRecord, mergeBases, type SettingsStore } from "./store.ts";
 import { t as say } from "../core/text.ts";
 
 /** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
@@ -88,6 +83,8 @@ export interface DataPort {
   /** fresh waits for new data instead of answering with an expired cache. */
   assets(fresh: boolean): Promise<{ assets: Assets; at: number; stale: boolean }>;
   bases(assets: Assets, request: BaseRequest): Promise<BaseResult[]>;
+  /** The bases that the project calculated today for everybody. Null without recent ones for this rank. */
+  published(minBadge: number): Promise<{ at: number; results: BaseResult[] } | null>;
   meta(request: { minBadge: number; now: number }): Promise<Meta>;
   match(assets: Assets, request: MatchRequest): Promise<MatchBuild>;
   roster(matchId: string, accountId: number, signal: AbortSignal): Promise<LiveTeams>;
@@ -401,16 +398,51 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       style,
     );
 
+  let publishedCheck = { at: -Infinity, minBadge: -1 };
   function basesDue(t: number): boolean {
     if (!bases || basesWanted || bases.todo.length > 0) return true;
+    if (t - publishedCheck.at > PUBLISHED_CHECK_MS || publishedCheck.minBadge !== settings.value.minBadge) return true;
+    if (bases.published && bases.rules === BASE_RULES) return t - bases.updatedAt > PUBLISHED_KEEP_MS;
     return bases.rules !== BASE_RULES || bases.day !== basesDay(t);
   }
 
   /** Rounds in a row that brought nothing new. The API can be broken all day, and each round costs something. */
   let stalled = 0;
 
+  /** Takes the bases of the project. False when this computer has to calculate its own. */
+  async function takePublished(): Promise<boolean> {
+    const { minBadge } = settings.value;
+    const ready = await data.published(minBadge);
+    publishedCheck = { at: now(), minBadge };
+    if (!ready || ready.results.every((entry) => !("build" in entry))) return false;
+    if (bases?.published && bases.updatedAt === ready.at && bases.minBadge === minBadge) return true;
+    // Own bases of today are as good, unless some are missing.
+    const isOwnNewer = bases && !bases.published && bases.day === basesDay(now()) && bases.updatedAt >= ready.at;
+    const isDone = bases?.rules === BASE_RULES && bases.todo.length === 0 && bases.minBadge === minBadge;
+    if (isOwnNewer && isDone) return true;
+    const list = (await data.assets(true)).assets;
+    assets = list;
+    const before = bases?.minBadge === minBadge ? bases.results : [];
+    const results = mergeBases(before, ready.results);
+    const taken: BasesFile = {
+      ...{ schema: BUILD_SHAPE, rules: BASE_RULES, published: true, todo: [] },
+      ...{ day: basesDay(ready.at), updatedAt: ready.at, minBadge, results },
+    };
+    bases = taken;
+    basesWanted = false;
+    stalled = 0;
+    installDue = true;
+    await deps.bases.save(taken);
+    return true;
+  }
+
   async function updateBases(): Promise<void> {
     const day = basesDay(now());
+    if (await takePublished()) return;
+    if (bases && !basesWanted && bases.todo.length === 0 && bases.rules === BASE_RULES) {
+      const isFresh = bases.published ? now() - bases.updatedAt <= PUBLISHED_KEEP_MS : bases.day === day;
+      if (isFresh) return; // It only looked for newer ones.
+    }
     // The hourly limit or the network stopped today's run halfway: only what is missing.
     const sameRun = bases?.rules === BASE_RULES && bases.day === day && !basesWanted;
     const resumes = bases !== null && sameRun && bases.todo.length > 0;
@@ -420,7 +452,12 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     // New heroes and items arrive here: the app can stay open for weeks.
     const list = resumes && assets ? assets : (await data.assets(true)).assets;
     assets = list;
-    const heroIds = resumes ? (bases?.todo ?? []) : list.heroes.map(({ id }) => id);
+    // The limit of the API can end halfway: the heroes that the player used last come first.
+    const played = deps.history.list().map(({ build }) => build.heroId);
+    const place = (id: number): number => (played.includes(id) ? played.indexOf(id) : Infinity);
+    const heroIds = (resumes ? (bases?.todo ?? []) : list.heroes.map(({ id }) => id)).toSorted(
+      (a, b) => Math.min(place(a), 1e9) - Math.min(place(b), 1e9),
+    );
     progress = { done: 0, total: heroIds.length };
     const wanted = basesWanted;
     basesWanted = false;

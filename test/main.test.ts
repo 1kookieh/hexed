@@ -20,7 +20,7 @@ import {
   parseSettings,
   wantsHardwareAcceleration,
 } from "../src/main/store.ts";
-import { NO_ART } from "./helpers.ts";
+import { baseOf, NO_ART } from "./helpers.ts";
 
 const hero = (id: number) => ({
   id,
@@ -37,20 +37,6 @@ const assets = {
   abilities: [],
 } as unknown as Assets;
 const START = new Date(2026, 11, 23, 10, 0, 0).getTime();
-const baseOf = (heroId: number, itemId = 100): BaseBuild => ({
-  heroId,
-  style: { key: "gun", name: "Gun", gun: 1 },
-  source: { kind: "computed" },
-  path: { early: [{ itemId }], mid: [{ itemId: 101 }], late: [{ itemId: 102 }], hyper: [] },
-  options: { early: [], mid: [], late: [] },
-  situational: [],
-  abilityOrder: [],
-  core: [],
-  sell: [],
-  cleanup: [],
-  missing: [],
-  sample: { wins: 60, matches: 100, minBadge: 81, since: 0, until: 0 },
-});
 
 let folder: string,
   time: number,
@@ -60,6 +46,7 @@ let folder: string,
 let live: () => Promise<Roster>;
 const PLAYERS = [{ accountId: 9, heroId: 2, isAlly: false, lane: 1 }];
 let settings: Awaited<ReturnType<typeof openSettings>>;
+let published: { at: number; results: BaseResult[] } | null;
 let changeBases: (results: BaseResult[]) => BaseResult[];
 let place: Installation, orchestrator: Orchestrator, state: CoreState, failMatch: boolean, baseItem: number;
 const kv3 = (unpublished: Kv3Value[] = []): Kv3Document => ({
@@ -82,6 +69,7 @@ const names = async (): Promise<string[]> => {
 const data: DataPort = {
   assets: () => Promise.resolve({ assets, at: time, stale: false }),
   meta: () => Promise.reject(new Error("not in this test")),
+  published: () => Promise.resolve(published),
   bases(_assets, { heroIds, now }) {
     calls.bases = (calls.bases ?? 0) + 1;
     const results = (heroIds ?? assets.heroes.map(({ id }) => id)).map((id): BaseResult => {
@@ -193,6 +181,7 @@ beforeEach(async () => {
   await mkdir(place.citadel, { recursive: true });
   await writeFile(buildCacheFile(place), encodeKv3(kv3()));
   live = () => Promise.reject(new Error("not started"));
+  published = null;
   changeBases = (results) => results;
   [time, running, board, calls, failMatch, baseItem] = [START, false, { text: "mine", writes: 0 }, {}, false, 100];
 });
@@ -858,6 +847,55 @@ test("a pause survives a restart, and turning it off starts the work again", asy
   await rounds(5);
   expect(orchestrator.state.paused).toBe(false);
   expect(calls.bases).toBe(1);
+});
+
+const PROJECT = (at: number): typeof published => ({
+  at,
+  results: assets.heroes.map(({ id }) => ({ heroId: id, build: baseOf(id, 100) })),
+});
+
+test("the bases of the project come first, and the app calculates nothing with them", async () => {
+  published = PROJECT(time - 3_600_000);
+  await launch();
+  await rounds(5);
+  expect(calls.bases).toBeUndefined();
+  expect(state.bases).toMatchObject({ published: true, todo: [], updatedAt: published?.at });
+  const [first] = published?.results ?? [];
+  published = PROJECT(time + 60_000);
+  time += 3 * 3_600_000;
+  await rounds(5);
+  expect(first).toBeDefined();
+  expect(state.bases?.updatedAt).toBe(published?.at);
+  // Another rank is ready at once.
+  await settings.update({ minBadge: 71 });
+  await rounds(3);
+  expect(state.bases?.minBadge).toBe(71);
+  expect(calls.bases).toBeUndefined();
+});
+
+test("without new bases of the project for too long, the app calculates its own", async () => {
+  published = PROJECT(time);
+  await launch();
+  await rounds(3);
+  published = null;
+  time += 24 * 3_600_000;
+  await rounds(5);
+  expect(calls.bases).toBeUndefined();
+  time += 24 * 3_600_000;
+  await rounds(5);
+  expect(calls.bases).toBe(1);
+  expect(state.bases?.published).toBeUndefined();
+});
+
+test("the bases of the project finish a run that the limit of the API stopped", async () => {
+  changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
+  await launch();
+  await rounds(3);
+  expect(state.bases?.todo).toEqual([1]);
+  published = PROJECT(time);
+  time += 3 * 3_600_000;
+  await rounds(3);
+  expect(state.bases).toMatchObject({ published: true, todo: [] });
 });
 
 test("a new rank asks for nothing until the next daily run", async () => {

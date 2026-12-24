@@ -8,6 +8,8 @@ const PATH = "/v1/matches/demo/live/query";
 const QUERY = `SELECT "m_steamID", "m_iTeamNum", "m_PlayerDataGlobal__m_nHeroID", "m_nAssignedLane" FROM CCitadelPlayerController`;
 const STEAM_ID_BASE = 76561197960265728n;
 const PLAYERS = 12;
+/** The 12 players take some KB. */
+const MAX_BYTES = 4 * 1024 * 1024;
 
 const rowSchema = z.object({
   m_steamID: z.coerce.string(),
@@ -20,8 +22,11 @@ type Row = z.infer<typeof rowSchema>;
 /** Splits an SSE stream into events. */
 async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<{ event: string; data: string }> {
   let buffer = "";
+  let bytes = 0;
   const decoder = new TextDecoder();
   for await (const chunk of body) {
+    bytes += chunk.length;
+    if (bytes > MAX_BYTES) throw new ApiError("schema", PATH, "The live roster is too large");
     buffer += decoder.decode(chunk, { stream: true });
     const parts = buffer.split(/\r?\n\r?\n/);
     buffer = parts.pop() ?? "";
@@ -99,6 +104,7 @@ export async function liveRoster(matchId: string, accountId: number, options: Li
     const response = await (options.fetch ?? fetch)(url, {
       headers: { "User-Agent": USER_AGENT, Accept: "text/event-stream", ...(key ? { "X-API-KEY": key } : {}) },
       signal: AbortSignal.any([options.signal, close.signal]),
+      redirect: "error", // The key is only for this host.
     });
     if (!response.ok || !response.body) {
       throw new ApiError("http", PATH, `The live roster answered ${response.status}`, response.status);

@@ -79,7 +79,10 @@ export async function loadCommunity(
   request: { heroId: number; minBadge: number; now: number },
 ): Promise<CommunityBuild[]> {
   const period = await currentPeriod(api, request.minBadge, request.now);
-  const [results, popular] = await Promise.all([api.buildStats(period), optional(api.popularBuilds(request.heroId))]);
+  const [results, popular] = await Promise.all([
+    api.buildStats(period),
+    optional(api.popularBuilds(request.heroId, true)),
+  ]);
   const rows = results
     .filter(({ heroId }) => heroId === request.heroId)
     .sort((a, b) => b.matches - a.matches || a.buildId - b.buildId)
@@ -89,7 +92,7 @@ export async function loadCommunity(
   const found = await Promise.all(
     rows.map(async (row) => ({
       row,
-      build: known.get(row.buildId) ?? (await optional(api.publishedBuild(row.buildId))),
+      build: known.get(row.buildId) ?? (await optional(api.publishedBuild(row.buildId, true))),
     })),
   );
   const authors = await optional(api.profiles(found.flatMap(({ build }) => build?.authorId ?? [])));

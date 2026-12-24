@@ -1,0 +1,127 @@
+/**
+ * What the project calculates once a day for everybody. A workflow of the repository asks the API, and GitHub Pages
+ * serves the bases of each rank and the statistics behind them, so an installation spends nothing of its own limit.
+ * Without the files, or with old ones, the app asks the API by itself.
+ */
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { z } from "zod";
+import { DAY_S, PUBLISHED_KEEP_MS } from "../core/config.ts";
+import type { Pool } from "../core/pool.ts";
+import { baseBuildSchema } from "../core/saved.ts";
+import type { BaseResult } from "../core/types.ts";
+import { readBody } from "./body.ts";
+import { poolFile, poolSchema } from "./pool.ts";
+
+export const PUBLISHED_URL = "https://1kookieh.github.io/hexed/data";
+/** How long the list of files counts before it is asked for again. */
+const INDEX_TTL_MS = 15 * 60_000;
+const TIMEOUT_MS = 20_000;
+const MAX_BYTES = 8 * 1024 * 1024;
+
+/** Time of each answer, by the name of its cache file. */
+const indexSchema = z.object({ at: z.number(), answers: z.record(z.string().regex(/^[\w-]+\.json$/), z.number()) });
+export type PublishedIndex = z.infer<typeof indexSchema>;
+const heroId = z.number().int();
+const basesSchema = z.object({
+  at: z.number(),
+  results: z.array(
+    z.union([
+      z.object({ heroId, build: baseBuildSchema, alt: baseBuildSchema.optional() }),
+      z.object({ heroId, reason: z.string().max(200) }),
+    ]),
+  ),
+  pool: poolSchema,
+});
+
+export interface PublishedBases {
+  at: number;
+  results: BaseResult[];
+  pool: Pool;
+}
+
+export interface Published {
+  /** Null when there is nothing recent for this rank. */
+  bases(minBadge: number): Promise<PublishedBases | null>;
+  /** The cache entry of an answer, "same" when the one from "at" is still the newest, or null without one. */
+  answer(minBadge: number, name: string, at: number): Promise<unknown>;
+}
+
+/** "version" is the shape of the files: an older app does not read what a newer one publishes. */
+export function openPublished(options: { version: string; fetch?: typeof fetch; now?: () => number }): Published {
+  const { version, fetch: doFetch = fetch, now = Date.now } = options;
+  const indexes = new Map<number, { until: number; index: Promise<PublishedIndex | null> }>();
+
+  async function load(minBadge: number, name: string): Promise<unknown> {
+    try {
+      const response = await doFetch(`${PUBLISHED_URL}/${version}/${minBadge}/${name}`, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        redirect: "error",
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        return null;
+      }
+      return JSON.parse((await readBody(response, MAX_BYTES)).toString("utf8")) as unknown;
+    } catch {
+      return null; // The API has the same numbers.
+    }
+  }
+  const isRecent = (at: number): boolean => at > now() - PUBLISHED_KEEP_MS && at < now() + 3_600_000;
+
+  function indexOf(minBadge: number): Promise<PublishedIndex | null> {
+    const known = indexes.get(minBadge);
+    if (known && now() < known.until) return known.index;
+    const index = load(minBadge, "index.json").then((data) => {
+      const parsed = indexSchema.safeParse(data);
+      return parsed.success && isRecent(parsed.data.at) ? parsed.data : null;
+    });
+    indexes.set(minBadge, { until: now() + INDEX_TTL_MS, index });
+    return index;
+  }
+
+  return {
+    async bases(minBadge) {
+      if (!(await indexOf(minBadge))) return null;
+      const parsed = basesSchema.safeParse(await load(minBadge, "bases.json"));
+      return parsed.success && isRecent(parsed.data.at) ? parsed.data : null;
+    },
+    async answer(minBadge, name, at) {
+      const newest = (await indexOf(minBadge))?.answers[name];
+      if (newest === undefined || !isRecent(newest) || newest < at) return null;
+      return newest === at ? "same" : load(minBadge, name);
+    },
+  };
+}
+
+/** Answers that tell who somebody is have no place in a public file. */
+const PRIVATE = /account_id|personaname|steamid/i;
+
+/**
+ * Writes the files that "openPublished" reads: the bases of one rank and the statistics of that rank in the cache.
+ * Answers for the ranks below, which a rare hero needs, belong to the run of those ranks.
+ */
+export async function writePublished(
+  folder: string,
+  cacheDir: string,
+  { minBadge, at, results, pool }: { minBadge: number; at: number; results: BaseResult[]; pool: Pool },
+): Promise<number> {
+  const answers: PublishedIndex["answers"] = {};
+  await mkdir(folder, { recursive: true });
+  const put = async (name: string, text: string): Promise<void> => {
+    if (PRIVATE.test(text)) throw new Error(`${name} tells who a player is`);
+    await writeFile(join(folder, name), text);
+  };
+  for (const name of await readdir(cacheDir)) {
+    if (!/^(analytics|scoreboards)-[\w-]+\.json$/.test(name)) continue;
+    const text = await readFile(join(cacheDir, name), "utf8");
+    const { at: time, sent } = JSON.parse(text) as { at: number; sent: Record<string, unknown> };
+    if (sent.min_average_badge !== minBadge || time < at - DAY_S * 1000) continue;
+    await put(name, text);
+    answers[name] = time;
+  }
+  const clean = results.map((entry) => ("build" in entry ? entry : { heroId: entry.heroId, reason: entry.reason }));
+  await put("bases.json", JSON.stringify({ at, results: clean, pool: poolFile(pool) }));
+  await put("index.json", JSON.stringify({ at, answers } satisfies PublishedIndex));
+  return Object.keys(answers).length;
+}

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { BADGE_ORACLE, KEEP_STYLE_MS, SAVE_AGAIN_MS } from "../core/config.ts";
 import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
 import type { Delivery } from "../core/matchState.ts";
-import { baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
+import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
 import { isOtherStyle } from "../core/style.ts";
 import type { BaseResult, MatchBuild } from "../core/types.ts";
 
@@ -175,10 +175,6 @@ export async function openSettings(
   };
 }
 
-/** Raise it when BaseBuild or MatchBuild changes meaning. Older bases are calculated again, older matches leave the list. */
-export const BUILD_SHAPE = 4;
-/** Raise it when the same data gives other bases. The saved ones stay in use until the new run replaces them. */
-export const BASE_RULES = 2;
 const int = z.number().int();
 
 // ---- bases.json
@@ -191,6 +187,8 @@ const basesSchema = z.object({
   day: z.string(),
   updatedAt: z.number(),
   minBadge: int,
+  /** The project calculated them, not this computer. */
+  published: z.boolean().optional(),
   /** Heroes that this run could not finish, because the network or the hourly limit failed. */
   todo: z.array(int),
   results: z.array(
