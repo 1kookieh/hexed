@@ -15,7 +15,7 @@
 2. Confirm that `deadlock.exe` is closed.
 3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
 4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The Match build of each style is only created here, with the marker `[mf:match:<style>:none]`. After that, only a match changes it, by pasting. Create the missing ones with the lowest free ID from 1 to 1000.
-5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes if the "Select the Hexed build" option is on (`keepSelected`).
+5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes for a hero without a selected build, and only with "Start on the Hexed build when none is selected" on (`keepSelected`).
 6. Backup with date and hash in `%APPDATA%/Hexed/backups`, keeping the 20 most recent plus the oldest one of each kind.
 7. Write to a temporary file in the same folder, check again that the game is closed, rename, reread and compare. If they differ, restore.
 8. If the file does not exist, instruct the user to open the game once. Do not invent one from scratch.
@@ -30,9 +30,12 @@ For local builds, `publish_timestamp` is absent or 0. The pasted code uses anoth
 One base per style, and one match build per style, for each hero. A hero has up to three bases (`MAX_STYLES`), and the first one is the main base. Not tested in the game.
 - A style that the hero loses loses its base. Its match build goes too: `planInstall` removes a match build only when the hero no longer has a base of that style. A hero whose calculation failed keeps its builds.
 - A selection that pointed to a removed build goes to the main base.
-- With "Select the Hexed build" on, a selection of one of Hexed's bases stays. Otherwise the main base is selected when the builds are updated. The setting text in the app says "every hero starts with the Hexed build selected", so the two may differ for a hero with two bases. See `INTERFACE.md`.
+- Whatever the player selected stays, ours or not. With "Start on the Hexed build when none is selected" on, a hero without a selected build gets the main base.
 - The match starts from the style set for the hero in the settings (`styles`). Without one, or when that style has no base, it starts from the main base. The hero page sets it.
 - When a hero has more than one style, a match makes one build for each of them. The first one is the style chosen for the hero, and `others` holds the other styles, in order. The game takes the first one, then the next ones (see "Match import"). Not tested in the game.
+
+## Language
+The builds in the game are in the language of the app. After a change, the next installation writes the bases and the match builds again in the new one (`installedLanguage`), and none stays in the old one. It needs the game closed, so with the game open the old names stay until it closes. A build that the mod pasted loses its marker when the game saves it: Hexed knows it by the name and by `origin_build_id` 1 (`FACTS.md`, B6). Not tested in the game.
 
 ## Layout in the game
 | Line | Queued | Optional, beside it |
@@ -49,7 +52,7 @@ A line holds 11 items. A phase with more items breaks into rows, and its options
 1. The mod notes in the log that the store was opened.
 2. The app saves all clipboard content, puts the code there and responds. If the content cannot be saved, it does not replace it and offers manual copy.
 3. The mod creates or reuses the build with `mf:match` for that style, pastes, checks the name and saves.
-4. The mod confirms in the log. If the match has more styles, the app then offers the next build, and the mod pastes it the same way, until the last one. The app counts the builds that the game took (`placed`). At the end, the build that the player had is selected again, or the first match build when `keepSelected` is on (see `MOD.md`). The app restores the previous clipboard content, unless the user has copied something else.
+4. The mod confirms in the log. If the match has more styles, the app then offers the next build, and the mod pastes it the same way, until the last one. The app counts the builds that the game took (`placed`). At the end, the build that the player had is selected again. Who had the base of that style stays on its match build (see `MOD.md`). The app restores the previous clipboard content, unless the user has copied something else.
 5. Failure: up to two new attempts on the next store opening. After that, the window shows "Copy to game".
 
 The previous build with `mf:match` for the same hero and style is replaced, so each hero has one match build per style. The full history stays in the app. The history keeps `halfwayAt`, the time of the first import, and `placed`, the number of builds the game took, for matches that had more than one build. Not tested in the game.

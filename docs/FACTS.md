@@ -73,6 +73,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | B3 | `hero_build_id` equal to 0 is rejected. There are reports of silent discarding without fields 1, 3, 4, 9 and 13 | the two projects differ in the detail | to confirm |
 | B4 | A category without `width` and `height` hides the items | deadlock-build-advisor | not confirmed; builds with and without height exist. Hexed always writes both, 2026-12-23 |
 | B5 | Names such as `#Citadel_HeroBuilds_EarlyGame`, `MidGame` and `LateGame` are translated by the game | deadlock-shuffle | confirmed that published and local builds use these names, 2026-12-23 |
+| B6 | A build that the game pasted from a code is saved with `origin_build_id` equal to the ID inside the code (1 for Hexed), and without the description | the file of the owner, read after matches with the mod | confirmed on one computer, 2026-12-24 |
 
 ## Auto-buy
 | ID | Fact | Source | Status |

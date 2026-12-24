@@ -9,7 +9,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 1. **One second.** The main information of a screen is read at a glance.
 2. **The swap is the star.** What changed because of the enemies gets the most emphasis.
 3. **Honest.** Sample, rank and period appear next to the numbers. Weak data looks weak.
-4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, and the opening once per window (see "Opening"). With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
+4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, and the opening (see "Opening"). With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
 
 ## Base
 | Aspect | Direction |
@@ -35,7 +35,7 @@ On from December 1 to January 6, unless the player chooses Classic. Settings, Lo
 - **Measured on 2026-12-24 in the development app.** About 20 ms of script in 3 s with focus, and no frame without focus. Not tested in the game.
 
 ## Opening
-Once per window, about 1.9 s (`src/renderer/design/Opening.tsx`, `opening.css`). The pieces of the mask fly together, the eyes light up, and the name rises. Any key or click ends it. It does not play without hardware acceleration or the Windows setting. A reload in the same window does not play it again. In the packaged app, on 2026-12-24 with a temporary folder, it was seen to end about 2.5 s after the start. The animation itself is 1.9 s, and the cause of the difference was not checked. Not tested in the game.
+A window of its own, 320 x 360 px, before the main one (`src/renderer/design/Opening.tsx`, `opening.css`, `createOpening` in `src/main/windows.ts`). The pieces of the mask fly together, the eyes light up and the name rises. Under them is one line of text with a bar: "Checking for updates", "Downloading version 1.8.0" with how much is here and "Open now", or "Installing version 1.8.0". The main window loads behind it and takes its place after at least 1.5 s. GitHub has 6 s to answer: after that the app opens and the check goes on behind it. There is no opening for an app that starts in the tray. The text size of Settings does not change it.
 
 ## Icons
 Every screen and option has one emblem, on a grid of 48. All of them follow the mask of the logo: each facet takes one of four steps of light (opacity 1, 0.74, 0.52 and 0.34, lit from the left). Most emblems also have an eye (class `.eye`, `src/renderer/design/app.css`) that is always lit. Folder, play, copy and cards have none. The eye is white on the current item (`aria-current`) and on the main button. The family is in `src/renderer/design/icons.tsx`. Not tested in the game.

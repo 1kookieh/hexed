@@ -36,7 +36,7 @@ function notesOf(version: string): string {
 
 /** Null when the tag has no release. A draft only shows up in the list. */
 function releaseOf(tag: string): { isDraft: boolean } | null {
-  const list = JSON.parse(gh("release", "list", "--json", "tagName,isDraft", "--limit", "20")) as {
+  const list = JSON.parse(gh("release", "list", "--json", "tagName,isDraft", "--limit", "100")) as {
     tagName: string;
     isDraft: boolean;
   }[];
@@ -47,18 +47,28 @@ function releaseOf(tag: string): { isDraft: boolean } | null {
 async function finished(workflow: string, commit: string, event: { branch: string }): Promise<void> {
   const about = ["--workflow", workflow, "--commit", commit, "--branch", event.branch];
   for (let step = 0; step < RUN_TRIES; step++) {
-    const [found] = JSON.parse(gh("run", "list", ...about, "--json", "databaseId")) as { databaseId: number }[];
-    if (found)
-      return show("gh", "run", "watch", String(found.databaseId), "--exit-status", "--compact", "--repo", REPO);
+    const [found] = JSON.parse(gh("run", "list", ...about, "--json", "databaseId,conclusion")) as {
+      databaseId: number;
+      conclusion: string;
+    }[];
+    if (found) {
+      const id = String(found.databaseId);
+      // One that failed before, as when GitHub or npm did not answer, gets another try.
+      if (found.conclusion && found.conclusion !== "success") {
+        gh("run", "rerun", id, "--failed");
+        await new Promise((done) => setTimeout(done, RUN_WAIT_MS));
+      }
+      return show("gh", "run", "watch", id, "--exit-status", "--compact", "--repo", REPO);
+    }
     await new Promise((done) => setTimeout(done, RUN_WAIT_MS));
   }
   throw new Error(`${workflow} did not start for ${commit}`);
 }
 
 /** The links of the README go to the files of the new version, once they exist. */
-function point(version: string): void {
+function point(version: string): boolean {
   const old = /releases\/download\/v([\d.]+)\//.exec(readFileSync(join(PROJECT, "README.md"), "utf8"))?.[1];
-  if (!old || old === version) return;
+  if (!old || old === version) return false;
   for (const name of NAMED) {
     const file = join(PROJECT, name);
     writeFileSync(file, readFileSync(file, "utf8").replaceAll(old, version));
@@ -67,6 +77,7 @@ function point(version: string): void {
   show("git", "add", ...NAMED, "docs/images/readme");
   show("git", "commit", "--quiet", "-m", `Point the README to ${version}`);
   show("git", "push", "origin", "main");
+  return true;
 }
 
 async function release(key: string): Promise<void> {
@@ -74,6 +85,8 @@ async function release(key: string): Promise<void> {
   const tag = `v${version}`;
   const notes = notesOf(version);
   const before = releaseOf(tag);
+  // The last step can still be missing after an error.
+  if (before && !before.isDraft && point(version)) return;
   if (before && !before.isDraft) throw new Error(`${tag} is already public. Give package.json a new version first`);
   if (!before) {
     if (run("git", "status", "--porcelain")) throw new Error("Commit the changes first");

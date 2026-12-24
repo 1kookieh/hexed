@@ -815,7 +815,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   };
   next();
   const opened = new Promise((done) => setTimeout(done, OPENING_MS));
-  void Promise.all([updates.start(), opened]).then(([isClosing]) => isClosing || shown.enter());
+  void Promise.all([updates.start().catch(() => false), opened]).then(([isClosing]) => isClosing || shown.enter());
 
   // The pictures of other players do not stay on the disk. Here too, for an app that did not close well.
   await forgetPictures();

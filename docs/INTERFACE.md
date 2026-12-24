@@ -72,7 +72,7 @@ Only during an event. The page of a hero and the match show what players take fr
 Opened from the rail (Ctrl+6). The Profile is the one place for the player and for the matches. It shows:
 - name, Steam picture, rank, and the points inside the division ("960 / 1,000"). Pointing at the picture, or giving it the keyboard focus, shows Refresh. It asks for new data and says how many matches are new. The page also loads again when the window gets the focus after 5 minutes;
 - the form of the last 20 matches. A win stands above the line and a loss hangs below it;
-- the scoreboard of a match, in a window over the screen, after a click on the match: both teams with names, ranks of today, souls, kills, deaths, assists, damage, healing and items. The best of each number is green. The X, Esc and a click outside close it. A match with a Hexed build shows the build under it;
+- a match, in a pop-up over the screen, after a click on it. Nothing in it scrolls, from 980 x 640 up and with the largest text. The tabs are Scoreboard (both teams as strips, with rank of today, souls, kills, deaths, assists, damage and healing, the best of each number in green), Builds (what a player bought and when, what was sold, and the order of the abilities; a click on a strip opens that player), Souls (which team had more, during the match) and, when Hexed made one, the Hexed build. The X, Esc and a click outside close it;
 - three filters: season (only the ones the player was in), mode and hero. They change everything below them;
 - the statistics of the matches that the filters leave: won, KDA with its means, souls per minute, average match, time, ranked won, current and best streak, most kills and most souls;
 - the 6 most played heroes, with wins and matches for each. Hidden when one hero is chosen;
@@ -84,7 +84,7 @@ The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API
 ## Settings
 One page with seven parts, in this order: Builds, Matches, Game and mods, Look, App, Privacy and Advanced. The list on the left goes to a part, and follows the scroll. Each part has its own address (`#settings-<part>`), which jumps straight to it.
 
-- **Builds**: "Rank of the builds" (one tile per rank with its emblem, from Oracle up), "Start matches on the Hexed build" (`keepSelected`) and the daily update.
+- **Builds**: "Rank of the builds" (one tile per rank with its emblem, from Oracle up), "Start on the Hexed build when none is selected" (`keepSelected`) and the daily update.
 - **Matches**: "Tell me when the build is ready" (`notify`), "Copy the match build for me" (`autoCopy`, only shown without the shop mod) and "Pause Hexed" (`paused`).
 - **Game and mods**: the game folder, the shop mod, the mods in the folder (closed list, open when one conflicts, see `MOD.md`) and the Steam account when there is more than one. With the shop mod installed and an event running, "Broker in the game" (`brokerLabels`, on by default) shows the grade and the pick rate under each Broker item, from red to green. Off, the mod is made without the labels. A change goes in when Deadlock is closed. Not tested in the game.
 - **Look**: the theme (by season, Christmas or Classic, see `DESIGN.md`), the text size and stronger contrast.

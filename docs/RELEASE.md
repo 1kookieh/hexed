@@ -21,7 +21,7 @@ Steps for the owner. The workflow `.github/workflows/release.yml` builds the fil
    - downloads the draft and runs `release:sign`, which checks the hash of the installer and the attestation of each file, and then asks for the passphrase
    - uploads `hexed-release.txt`, publishes the draft and points the README to the new files.
 
-   Started again after an error, it goes on from the draft that is already there. The whole command has not run on a real release yet: only its first check did.
+   Started again after an error, it runs a failed build again, or goes on from the draft that is already there. The whole command has not run on a real release yet: only its first check did.
 5. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.
 
 The parts also work alone: `gh release download`, `npm run release:sign -- "<private key file>" "<folder>"`, and the upload and "Publish" on the GitHub page.
