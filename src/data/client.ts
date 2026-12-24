@@ -177,7 +177,9 @@ export function createClient(options: ClientOptions): Client {
           await sleep(1000);
           continue;
         }
-        throw new ApiError("offline", path, `No response from ${path}: ${(cause as Error).name}`);
+        // The name is only "TypeError". The code says if it was the name lookup, the connection or the certificate.
+        const { name, cause: reason } = cause as Error & { cause?: { code?: string } };
+        throw new ApiError("offline", path, `No response from ${path}: ${reason?.code ?? name}`);
       }
       if (response.ok) {
         try {

@@ -129,8 +129,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const daily = apiWith(API_DAILY_SHARE);
 
   const backups = createBackups(join(env.dataDir, "backups"), env.now);
+  // The portable copy unpacks itself into a folder that goes away when it closes.
+  const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
   const setStartup = (on: boolean): void => {
-    if (env.real) app.setLoginItemSettings({ openAtLogin: on, args: ["--hidden"] });
+    if (env.real) app.setLoginItemSettings({ openAtLogin: on, path: program, args: ["--hidden"] });
   };
 
   const mod = buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion() });
@@ -262,8 +264,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         await canClose();
         app.relaunch({
           args: process.argv.slice(1).filter((arg) => arg !== "--hidden"),
-          // The portable copy unpacks itself into a folder that goes away when it closes.
-          execPath: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath,
+          execPath: program,
         });
         app.quit();
         return "";
