@@ -6,8 +6,8 @@ Rascunho. Não revisado por advogado.
 
 ## 1. Quem é o responsável
 
-O Hexed é um programa gratuito para Windows. O responsável é [NOME DO RESPONSÁVEL].
-Contato: [E-MAIL DE CONTATO].
+O Hexed é um programa gratuito para Windows. O responsável é 1kookieh, no GitHub: https://github.com/1kookieh
+Contato: um relato privado em https://github.com/1kookieh/hexed/security/advisories/new. Só você e o responsável podem ler.
 
 O Hexed não tem servidor, contas, anúncios nem telemetria. O autor não recebe nada do programa.
 
@@ -75,13 +75,13 @@ Você pode pedir:
 - informações sobre os dados e como são usados (art. 9);
 - confirmação, acesso, correção, eliminação, portabilidade e informação sobre compartilhamento (art. 18).
 
-A maior parte você faz no próprio app: abrir a pasta, desfazer as alterações no jogo e apagar seus dados. Para o resto, escreva para [E-MAIL DE CONTATO].
+A maior parte você faz no próprio app: abrir a pasta, desfazer as alterações no jogo e apagar seus dados. Para o resto, use o contato da seção 1.
 
 Para as partidas na deadlock-api.com, use esse site (seção 4).
 
 ## 7. Base legal
 
-[PARA REVISÃO JURÍDICA: o autor não recebe dados pessoais. Os serviços recebem dados apenas quando você usa um recurso que precisa deles. Confirme a base legal antes de publicar.]
+O autor não recebe dados pessoais. Os serviços recebem dados apenas quando você usa um recurso que precisa deles. Esta seção não foi revisada por advogado.
 
 ## 8. Crianças
 

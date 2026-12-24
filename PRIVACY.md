@@ -6,8 +6,8 @@ Last change: see the history of this file and the CHANGELOG.md.
 
 ## 1. Who is responsible
 
-Hexed is a free program for Windows. The person responsible is [NOME DO RESPONSÁVEL].
-Contact: [E-MAIL DE CONTATO].
+Hexed is a free program for Windows. The person responsible is 1kookieh, on GitHub: https://github.com/1kookieh
+Contact: a private report at https://github.com/1kookieh/hexed/security/advisories/new. Only you and the person responsible can read it.
 
 Hexed has no server, no accounts, no ads and no telemetry. The author receives nothing from the program.
 
@@ -75,13 +75,13 @@ You can ask for:
 - information about the data and how it is used (art. 9);
 - confirmation, access, correction, deletion, portability, and information about sharing (art. 18).
 
-Most of this you do in the app: open the folder, undo the game changes, and delete your data. For the rest, write to [E-MAIL DE CONTATO].
+Most of this you do in the app: open the folder, undo the game changes, and delete your data. For the rest, use the contact of section 1.
 
 For matches on deadlock-api.com, use that site (section 4).
 
 ## 7. Legal basis
 
-[FOR LEGAL REVIEW: the author receives no personal data. The services receive data only when you use a feature that needs it. Confirm the legal basis before publishing.]
+The author receives no personal data. The services receive data only when you use a feature that needs it. This section was not reviewed by a lawyer.
 
 ## 8. Children
 

@@ -8,11 +8,11 @@ Only the [latest release](https://github.com/1kookieh/hexed/releases/latest) get
 
 Please do not open a public issue for a security problem. Use **Report a vulnerability** in the Security tab of this repository. Say which version you used and how to repeat the problem.
 
-If that button does not work, write to [E-MAIL DE CONTATO] and say only that you have a security report. Do not send details by e-mail until the owner answers.
+If that button does not work, open an issue that says only that you have a security report, without details, and wait for the answer.
 
 ## What to expect
 
-[NOME DO RESPONSÁVEL] reads each report and answers it in the same place. No response time is promised. When a fix is ready, it goes into a new release, and the release notes say what changed.
+1kookieh reads each report and answers it in the same place. No response time is promised. When a fix is ready, it goes into a new release, and the release notes say what changed.
 
 ## How to check a download
 

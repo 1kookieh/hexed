@@ -2,7 +2,7 @@
 
 Steps for the owner when something goes wrong. Each case has four steps: **contain**, **check**, **fix**, **tell**. Keep a short written record of each step, with the date.
 
-Contact: [NOME DO RESPONSÁVEL], [E-MAIL DE CONTATO].
+Contact: 1kookieh, through a private report: https://github.com/1kookieh/hexed/security/advisories/new.
 
 Related: how releases are made and signed is in [RELEASE.md](RELEASE.md). How users check a download is in [SECURITY.md](../SECURITY.md).
 
