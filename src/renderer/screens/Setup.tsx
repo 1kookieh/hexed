@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { SetupStep, SetupStepId } from "../../core/contract.ts";
 import { t } from "../../core/text.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
@@ -6,21 +7,31 @@ import { Answer, Button, tint } from "../design/ui.tsx";
 import { Scenarios } from "../App.tsx";
 import "./setup.css";
 
-const STEPS: Record<SetupStepId, { name: string; text: string }> = {
+const STEPS: Record<SetupStepId, { name: string; text: string; risk?: string }> = {
   account: { name: t("Find the game"), text: t("Your Steam account and the folder of Deadlock.") },
   log: {
     name: t("Read your matches"),
-    text: t("Adds -condebug to the launch options, so that the game writes a log. Your other options stay."),
+    text: t(
+      "Adds -condebug to the launch options of Deadlock. The game then writes a log, and Hexed sees who you play against. Steam closes and opens again.",
+    ),
   },
   mod: {
     name: t("Install the mod"),
     text: t(
-      "A small shop mod, which puts the build of each match in the game. It takes a file name that no other mod uses.",
+      "Puts one file in the addons folder, and a line in gameinfo.gi so that the game reads that folder. The shop then takes the build of each match by itself.",
+    ),
+    risk: t(
+      "Valve has no published rules about mods, so this is at the risk of your account. Without it, you paste the build in the shop.",
     ),
   },
-  builds: { name: t("Install the builds"), text: t("A build for every hero goes to My Builds, next to yours.") },
-  startup: { name: t("Start with Windows"), text: t("The app waits in the tray.") },
+  builds: {
+    name: t("Install the builds"),
+    text: t("Adds a build for every hero to My Builds and updates it each day. Your own builds stay."),
+  },
+  startup: { name: t("Start with Windows"), text: t("Hexed opens next to the clock, without a window.") },
 };
+/** The mod is the only one that asks to be chosen. */
+const CHOSEN: SetupStepId[] = ["log", "builds", "startup"];
 const STATE: Record<SetupStep["state"], string> = {
   pending: "",
   running: t("Working"),
@@ -33,6 +44,7 @@ export function Setup() {
   const { setup, heroes, gameOpen, settings, folders } = useAppState();
   const { run, busy, result } = useAction();
   const { steps, running, accounts } = setup;
+  const [chosen, setChosen] = useState(CHOSEN);
   const isBusy = busy || running;
   const failed = steps.some(({ state }) => state === "failed");
   const ran = steps.some(({ state }) => state !== "pending");
@@ -49,21 +61,35 @@ export function Setup() {
           <Icon name="logo" size={60} />
           <Wordmark height={34} />
         </div>
-        <h1>{t("Put the builds in your game")}</h1>
+        <h1>{t("Choose what Hexed may change")}</h1>
         <ol>
           {steps.map(({ id, state, text }) => (
-            <li key={id} className={state} title={text || STEPS[id].text}>
-              <span className="setup-mark">{state === "done" ? <Icon name="check" size={18} /> : null}</span>
+            <li key={id} className={state}>
+              {id === "account" || state === "done" || isBusy ? (
+                <span className="setup-mark">{state === "done" ? <Icon name="check" size={18} /> : null}</span>
+              ) : (
+                <input
+                  type="checkbox"
+                  id={`setup-${id}`}
+                  checked={chosen.includes(id)}
+                  onChange={({ target }) =>
+                    setChosen(target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))
+                  }
+                />
+              )}
               <div>
-                <h2>{STEPS[id].name}</h2>
+                <h2>
+                  <label htmlFor={`setup-${id}`}>{STEPS[id].name}</label>
+                </h2>
                 {id === "account" ? (
                   <p>{folders.game ?? t("Deadlock was not found. Choose its folder.")}</p>
                 ) : (
-                  state !== "pending" && state !== "done" && <p>{text || STEPS[id].text}</p>
+                  <p>{state === "pending" || state === "done" ? STEPS[id].text : text || STEPS[id].text}</p>
                 )}
+                {STEPS[id].risk && state !== "done" && <p className="setup-risk">{STEPS[id].risk}</p>}
               </div>
               {state === "failed" ? (
-                <Button busy={isBusy} onClick={() => void run({ type: "setup", step: id })}>
+                <Button busy={isBusy} onClick={() => void run({ type: "setup", steps: [id] })}>
                   {t("Try again")}
                 </Button>
               ) : id === "account" && !isBusy ? (
@@ -94,10 +120,14 @@ export function Setup() {
             </select>
           </label>
         )}
-        <p className="setup-risk">
+        <p className="setup-note">
+          {t("Hexed copies each file before it changes it, and Settings can undo everything.")}{" "}
           {t(
-            "Steam closes and opens again, and Settings can undo everything. A mod is at your own risk: Valve has no published rules about them.",
-          )}
+            "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
+          )}{" "}
+          <button className="link" onClick={() => void run({ type: "open-link", to: "privacy" })}>
+            {t("Privacy policy")}
+          </button>
         </p>
         <div className="setup-go">
           {ran && !isBusy && !failed ? (
@@ -106,8 +136,13 @@ export function Setup() {
             </Button>
           ) : (
             <>
-              <Button kind="main" busy={isBusy} disabled={gameOpen} onClick={() => void run({ type: "setup" })}>
-                {isBusy ? t("Setting up") : ran ? t("Try everything again") : t("Set up everything")}
+              <Button
+                kind="main"
+                busy={isBusy}
+                disabled={gameOpen || chosen.length === 0}
+                onClick={() => void run({ type: "setup", steps: chosen })}
+              >
+                {isBusy ? t("Setting up") : ran ? t("Try again") : t("Make these changes")}
               </Button>
               <Button kind="quiet" disabled={isBusy} onClick={leave}>
                 {ran ? t("Go on without it") : t("Later")}

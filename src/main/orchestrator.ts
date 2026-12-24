@@ -398,12 +398,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       style,
     );
 
+  /** The day of the run on this computer. */
+  const dayOf = (at: number): string => basesDay(at - (settings.value.dailyDelay ?? 0) * 60_000);
   let publishedCheck = { at: -Infinity, minBadge: -1 };
   function basesDue(t: number): boolean {
     if (!bases || basesWanted || bases.todo.length > 0) return true;
     if (t - publishedCheck.at > PUBLISHED_CHECK_MS || publishedCheck.minBadge !== settings.value.minBadge) return true;
     if (bases.published && bases.rules === BASE_RULES) return t - bases.updatedAt > PUBLISHED_KEEP_MS;
-    return bases.rules !== BASE_RULES || bases.day !== basesDay(t);
+    return bases.rules !== BASE_RULES || bases.day !== dayOf(t);
   }
 
   /** Rounds in a row that brought nothing new. The API can be broken all day, and each round costs something. */
@@ -417,7 +419,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!ready || ready.results.every((entry) => !("build" in entry))) return false;
     if (bases?.published && bases.updatedAt === ready.at && bases.minBadge === minBadge) return true;
     // Own bases of today are as good, unless some are missing.
-    const isOwnNewer = bases && !bases.published && bases.day === basesDay(now()) && bases.updatedAt >= ready.at;
+    const isOwnNewer = bases && !bases.published && bases.day === dayOf(now()) && bases.updatedAt >= ready.at;
     const isDone = bases?.rules === BASE_RULES && bases.todo.length === 0 && bases.minBadge === minBadge;
     if (isOwnNewer && isDone) return true;
     const list = (await data.assets(true)).assets;
@@ -426,7 +428,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const results = mergeBases(before, ready.results);
     const taken: BasesFile = {
       ...{ schema: BUILD_SHAPE, rules: BASE_RULES, published: true, todo: [] },
-      ...{ day: basesDay(ready.at), updatedAt: ready.at, minBadge, results },
+      ...{ day: dayOf(ready.at), updatedAt: ready.at, minBadge, results },
     };
     bases = taken;
     basesWanted = false;
@@ -437,7 +439,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   }
 
   async function updateBases(): Promise<void> {
-    const day = basesDay(now());
+    const day = dayOf(now());
     if (await takePublished()) return;
     if (bases && !basesWanted && bases.todo.length === 0 && bases.rules === BASE_RULES) {
       const isFresh = bases.published ? now() - bases.updatedAt <= PUBLISHED_KEEP_MS : bases.day === day;

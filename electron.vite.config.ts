@@ -18,6 +18,8 @@ const policy: Plugin = {
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
           "img-src 'self' data: https://assets-bucket.deadlock-api.com https://avatars.steamstatic.com",
+          "base-uri 'none'",
+          "form-action 'none'",
         ].join("; "),
       },
       injectTo: "head-prepend",

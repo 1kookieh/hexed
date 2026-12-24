@@ -41,6 +41,7 @@ export interface Handlers {
   past(matchId: string): BuildView | null;
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
+  diagnosis(): string;
   insights(): Insights;
   profile(request: ProfileRequest): Promise<Profile | null>;
   players(text: string): Promise<PlayerView[] | null>;
@@ -69,6 +70,7 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   answer("past", (request) => handlers.past(matchId.parse(request)));
   answer("backups", () => handlers.backups());
   answer("mods", () => handlers.mods());
+  answer("diagnosis", () => handlers.diagnosis());
   answer("tiers", (request) => handlers.tiers(tierSchema.parse(request)));
   answer("patches", () => handlers.patches());
   answer("insights", () => handlers.insights());

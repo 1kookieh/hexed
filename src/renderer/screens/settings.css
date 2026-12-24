@@ -211,6 +211,19 @@ details > .line + .line {
 .line .field {
   background: var(--raised);
 }
+.report {
+  max-height: 300px;
+  margin: 0;
+  padding: 14px 24px;
+  overflow: auto;
+  background: var(--raised);
+  font:
+    12.5px/1.5 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .api-key,
 .sure {
   display: flex;

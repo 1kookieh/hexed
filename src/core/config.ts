@@ -174,6 +174,8 @@ export const CATEGORY_ROW_HEIGHT = 160;
 
 /** Hour of the day from which the bases of all heroes are calculated again. */
 export const DAILY_HOUR = 4;
+/** Each installation waits up to this long after it, always the same time. */
+export const DAILY_SPREAD_MIN = 180;
 /** Limits of the API per IP, in megabytes read from its database (docs/API.md). */
 export const API_MINUTE = 26_000;
 export const API_HOUR = 65_000;

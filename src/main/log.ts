@@ -12,6 +12,8 @@ export interface Log {
   (message: string): void;
   /** The last lines, for the diagnosis. */
   tail(lines: number): string[];
+  /** Writes nothing more, so that the folder can be deleted. */
+  close(): void;
 }
 
 /** "words" is asked for at each line: a name can become known later. */
@@ -36,6 +38,7 @@ export function openLog(folder: string, now: () => number, words: () => readonly
     }
     writeFileSync(file, kept.reverse().join(""));
   }
+  let isOpen = true;
   const quietly = (work: () => void): void => {
     try {
       work();
@@ -51,10 +54,16 @@ export function openLog(folder: string, now: () => number, words: () => readonly
   });
   const write = (message: string): void =>
     quietly(() => {
+      if (!isOpen) return;
       const text = mask(message.replace(/\s+/g, " "), words()).slice(0, MAX_LINE);
       mkdirSync(folder, { recursive: true });
       appendFileSync(file, `${new Date(now()).toISOString()} ${text}\n`);
       if (statSync(file).size > MAX_BYTES) trim();
     });
-  return Object.assign(write, { tail: (lines: number) => read().slice(-lines) });
+  return Object.assign(write, {
+    tail: (lines: number) => read().slice(-lines),
+    close: () => {
+      isOpen = false;
+    },
+  });
 }

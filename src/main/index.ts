@@ -1,8 +1,10 @@
-import { appendFileSync, mkdirSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
+import { randomInt } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
-import { app, clipboard, ClipboardItem, dialog, Notification, safeStorage, session, shell } from "electron";
-import { API_DAILY_SHARE, API_SHARE } from "../core/config.ts";
+import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
+import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
 import type { Action, BackupRow } from "../core/contract.ts";
 import { type BrokerLabels, buildModPackage } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
@@ -19,6 +21,7 @@ import { openBudget } from "../data/budget.ts";
 import { ApiError, createClient, type Memory } from "../data/client.ts";
 import { liveRoster } from "../data/live.ts";
 import { computeMatch } from "../data/matchups.ts";
+import { cleanCache } from "../data/cleanup.ts";
 import type { Crowd } from "../core/crowd.ts";
 import crowdSample from "../core/crowd.json";
 import type { Pool } from "../core/pool.ts";
@@ -28,7 +31,7 @@ import { openPublished } from "../data/published.ts";
 import { readLabels, writeLabels } from "../data/brokerLabels.ts";
 import { loadBroker, loadCommunity, loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
-import { restoreSettings, type SettingsContext } from "../game/gameSettings.ts";
+import { restoreSettings, type SettingsContext, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames, readHeroNames } from "../game/heroNames.ts";
 import { labelsOf, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
 import { installMod, listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
@@ -45,13 +48,20 @@ import {
 import modLayout from "../../mod/citadel_shop_mods_build.xml?raw";
 import modScript from "../../mod/match_build.js?raw";
 import { createLease } from "./clipboard.ts";
-import { assertSandboxed, resolveEnv } from "./env.ts";
+import { type AppEnv, assertSandboxed, resolveEnv } from "./env.ts";
+import { DIAGNOSIS_LINES, diagnosisOf } from "./diagnosis.ts";
 import { registerIpc } from "./ipc.ts";
+import { openLog } from "./log.ts";
+import { readOldLook } from "./oldLook.ts";
+import { PAGES_SCHEME, servePage } from "./pages.ts";
 import { createOrchestrator } from "./orchestrator.ts";
 import { historyRows, screenState, viewOf } from "./screen.ts";
 import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, writeBases } from "./store.ts";
+import { hasChanges, undoAll } from "./undo.ts";
+import { uninstall } from "./uninstall.ts";
 import { createUpdates } from "./updates.ts";
+import { wipeData } from "./wipe.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
@@ -63,27 +73,19 @@ const copied = (): string => t("Copied. In the shop, edit any build of the hero,
 const STOP_LIMIT_MS = 10_000;
 /** The game reads the builds only when it opens, so "Play" waits this long for a write to end. */
 const PLAY_LIMIT_MS = 25_000;
+/** The built pages. */
+const PAGES = join(import.meta.dirname, "../renderer");
+const CLEAN_EVERY_MS = 24 * 3_600_000;
+const LINKS = {
+  privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
+  "api-privacy": "https://deadlock-api.com/data-privacy",
+} as const;
+/** The name of the entry in the Run key of Windows, since the first version. The uninstaller deletes it too. */
+const STARTUP_NAME = "electron.app.Hexed";
 
-async function run(hardwareAcceleration: boolean): Promise<void> {
-  const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
-  const logFolder = join(env.dataDir, "logs");
-  function log(message: string): void {
-    // ponytail: one file per month, never cleaned. Messages never hold keys, IDs of players or names.
-    try {
-      mkdirSync(logFolder, { recursive: true });
-      const at = new Date(env.now()).toISOString();
-      appendFileSync(join(logFolder, `${at.slice(0, 7)}.log`), `${at} ${message.replace(/\s+/g, " ").slice(0, 500)}\n`);
-    } catch {
-      // Without a disk there is no log, and the app goes on.
-    }
-  }
-
-  // Without these, one forgotten error closes the app or opens a dialog of Electron over the game.
-  process.on("uncaughtException", (error) => log(`uncaught: ${error.stack ?? String(error)}`));
-  process.on("unhandledRejection", (reason) => log(`unhandled: ${String(reason)}`));
-
-  /** Outside the installed app, the file "<steam>/deadlock.exe.running" stands for the program. */
-  const processes: Processes = env.real
+/** Outside the installed app, the file "<steam>/deadlock.exe.running" stands for the program. */
+const processesOf = (env: AppEnv): Processes =>
+  env.real
     ? windowsProcesses
     : {
         isRunning: (name) =>
@@ -93,26 +95,84 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           ),
       };
 
-  async function find(accountId: number | null): Promise<Installation> {
-    const gameDir = env.gameDir ?? settings.value.gameDir;
-    const installation = await locate({
-      ...(env.steamRoot ? { steamRoot: env.steamRoot } : {}),
-      ...(gameDir ? { gameDir } : {}),
-      ...(accountId ? { accountId } : {}),
-    });
-    // A sandbox can still point to the real library through libraryfolders.vdf or a link.
-    if (!env.real) {
-      const { steam, citadel } = installation;
-      assertSandboxed(steam, citadel, buildCacheFile(installation), launchOptionsFile(installation));
-    }
-    return installation;
+async function findIn(env: AppEnv, chosenDir: string | null, accountId: number | null): Promise<Installation> {
+  const gameDir = env.gameDir ?? chosenDir;
+  const installation = await locate({
+    ...(env.steamRoot ? { steamRoot: env.steamRoot } : {}),
+    ...(gameDir ? { gameDir } : {}),
+    ...(accountId ? { accountId } : {}),
+  });
+  // A sandbox can still point to the real library through libraryfolders.vdf or a link.
+  if (!env.real) {
+    const { steam, citadel } = installation;
+    assertSandboxed(steam, citadel, buildCacheFile(installation), launchOptionsFile(installation));
   }
+  return installation;
+}
 
+// The portable copy unpacks itself into a folder that goes away when it closes.
+const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
+function startupOf(env: AppEnv): (on: boolean) => void {
+  return (on) => {
+    if (env.real) app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
+  };
+}
+const modWith = (labels: BrokerLabels | null) =>
+  buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion(), labels });
+
+/** The questions of the uninstaller. Nothing else of the app runs. */
+async function runUninstall(env: AppEnv): Promise<void> {
+  const settings = await openSettings(env.dataDir);
+  await speak(languageFor(settings.value.language, app.getPreferredSystemLanguages())).catch(() => undefined);
+  const { gameDir, accountId } = settings.value;
+  await uninstall({
+    hasChanges: hasChanges(settings.value),
+    dataDir: env.dataDir,
+    async ask({ message, detail, yes, no }) {
+      const buttons = { buttons: [yes, no], defaultId: 0, cancelId: 1, noLink: true };
+      return (
+        (await dialog.showMessageBox({ type: "question", title: "Hexed", message, detail, ...buttons })).response === 0
+      );
+    },
+    undo: async () =>
+      undoAll({
+        installation: await findIn(env, gameDir, accountId),
+        settings,
+        backups: createBackups(join(env.dataDir, "backups"), env.now),
+        processes: processesOf(env),
+        mod: modWith(null),
+        setStartup: startupOf(env),
+      }),
+    async wipe() {
+      await settings.settled();
+      await wipeData(env.dataDir, { browser: true });
+    },
+  });
+  app.exit(0);
+}
+
+async function run(hardwareAcceleration: boolean): Promise<void> {
+  const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  /** What only this computer knows and no text may show. It grows as the app starts. */
+  let known = (): readonly string[] => [];
+  const words = (): string[] => [userInfo().username, ...known()];
+  const log = openLog(join(env.dataDir, "logs"), env.now, words);
+
+  // Without these, one forgotten error closes the app or opens a dialog of Electron over the game.
+  process.on("uncaughtException", (error) => log(`uncaught: ${error.stack ?? String(error)}`));
+  process.on("unhandledRejection", (reason) => log(`unhandled: ${String(reason)}`));
+
+  const processes = processesOf(env);
+  const find = (accountId: number | null): Promise<Installation> => findIn(env, settings.value.gameDir, accountId);
+
+  const oldLook = await readOldLook(env.dataDir, join(PAGES, "index.html"));
   const [settings, history, savedBases] = await Promise.all([
     openSettings(env.dataDir, log),
     openHistory(env.dataDir),
     readBases(env.dataDir),
   ]);
+  if (Object.keys(oldLook).length > 0) await settings.update(oldLook);
+  if (settings.value.dailyDelay === null) await settings.update({ dailyDelay: randomInt(DAILY_SPREAD_MIN + 1) });
   const useLanguage = (): Promise<void> =>
     speak(languageFor(settings.value.language, app.getPreferredSystemLanguages())).catch((error: unknown) =>
       log(`language: ${String(error)}`),
@@ -164,16 +224,25 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const others = apiWith(API_SHARE, null);
 
   const backups = createBackups(join(env.dataDir, "backups"), env.now);
-  // The portable copy unpacks itself into a folder that goes away when it closes.
-  const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
-  const setStartup = (on: boolean): void => {
-    if (env.real) app.setLoginItemSettings({ openAtLogin: on, path: program, args: ["--hidden"] });
-  };
+  const setStartup = startupOf(env);
+  /** What versions up to 1.5.0 left, one time, and then each day what is over its time. */
+  async function cleanUp(): Promise<void> {
+    const isFirst = !settings.value.cleaned;
+    if (isFirst) {
+      const accounts = await shrinkLaunchCopies(backups);
+      await settings.update({ condebugAdded: [...new Set([...settings.value.condebugAdded, ...accounts])] });
+    }
+    await backups.prune();
+    await cleanCache(cacheDir, env.now(), isFirst);
+    if (isFirst) await settings.update({ cleaned: true });
+  }
+  const quietlyClean = (): void => void cleanUp().catch((error: unknown) => log(`cleanup: ${String(error)}`));
+  // Before the setup can make a copy of its own.
+  await cleanUp().catch((error: unknown) => log(`cleanup: ${String(error)}`));
+  setInterval(quietlyClean, CLEAN_EVERY_MS).unref();
 
   const labelsFile = join(env.dataDir, "broker.json");
-  const packageWith = (labels: BrokerLabels | null) =>
-    buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion(), labels });
-  let mod = packageWith(await readLabels(labelsFile));
+  let mod = modWith(await readLabels(labelsFile));
   let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
   /** The items of the event with the names that the game gives them. */
   async function eventAssets(): Promise<Assets | null> {
@@ -192,7 +261,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     const marks = await loadMarks(daily, assets, request);
     if (!marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
     const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
-    const next = packageWith(labels);
+    const next = modWith(labels);
     if (next.bytes.equals(mod.bytes)) return;
     mod = next;
     await writeLabels(labelsFile, labels);
@@ -278,6 +347,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       note.show();
     },
   });
+  known = () => [apiKey ?? "", ...Object.values(orchestrator.installation?.names ?? {})];
   async function canClose(): Promise<void> {
     if (isActive(orchestrator.state.match)) throw new Error(t("A match is running. Try again after it."));
     await orchestrator.exclusive(() => Promise.resolve()); // A write that has started ends first.
@@ -317,13 +387,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     switch (action.type) {
       case "setup": {
         const context = { orchestrator, settings, processes, backups, locate: find, installMod: putMod, setStartup };
-        await runSetup(context, action.step);
-        // With one step, an older failure of another one is not the answer.
+        await runSetup(context, action.steps);
+        // An older failure of a step that was not chosen now is not the answer.
         const failed = orchestrator.state.setup.steps.filter(
-          ({ id, state }) => state === "failed" && (!action.step || id === action.step || id === "account"),
+          ({ id, state }) => state === "failed" && (action.steps.includes(id) || id === "account"),
         ).length;
         if (failed > 0) throw new Error(plural(failed, "One step needs you.", "{n} steps need you."));
-        return action.step ? t("Done.") : t("Everything is set up.");
+        return t("Done.");
       }
       case "setup-close":
         await settings.update({ setupClosed: action.done });
@@ -444,13 +514,43 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return gameDir ? t("This is the game folder now.") : t("Finding the folder through Steam.");
       }
       case "open-folder": {
-        const path = action.folder === "game" ? orchestrator.installation?.citadel : join(env.dataDir, "backups");
+        const { citadel } = orchestrator.installation ?? {};
+        const path = { game: citadel, backups: join(env.dataDir, "backups"), data: env.dataDir }[action.folder];
         if (!path) throw new Error(t("The game was not found yet."));
         if (action.folder === "backups") await mkdir(path, { recursive: true });
         const error = await shell.openPath(path);
         if (error) throw new Error(t("This folder does not exist yet."));
         return t("Folder opened.");
       }
+      case "undo": {
+        const { installation } = orchestrator;
+        if (!installation) throw new Error(t("Steam was not found yet."));
+        const problems = await orchestrator.exclusive(() =>
+          undoAll({ installation, settings, backups, processes, mod, setStartup }),
+        );
+        orchestrator.setSetup({ running: false, steps: [] });
+        if (problems.length > 0) throw new Error(`${t("Not everything could be undone.")} ${problems.join(" ")}`);
+        await orchestrator.removeBuilds(); // They are gone already: this tells the rest of the app.
+        return t("Everything that Hexed changed in the game is undone.");
+      }
+      case "delete-data":
+        if (hasChanges(settings.value)) throw new Error(t("Hexed is still in the game. Undo everything first."));
+        setStartup(false);
+        isWiping = true;
+        app.quit();
+        return "";
+      case "save-diagnosis": {
+        const { canceled, filePath } = await dialog.showSaveDialog(shown.main, {
+          title: t("Save the report"),
+          defaultPath: join(app.getPath("documents"), "hexed-report.txt"),
+        });
+        if (canceled || !filePath) return "";
+        await writeFile(filePath, report);
+        return t("The report is saved.");
+      }
+      case "open-link":
+        await shell.openExternal(LINKS[action.to]);
+        return t("The page is open in your browser.");
       case "pause":
         await orchestrator.setPaused(action.paused);
         return action.paused ? t("Paused.") : t("Working again.");
@@ -470,6 +570,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   }
 
   let isStopped = false;
+  /** The data goes away after the last write. */
+  let isWiping = false;
+  /** The report as the player saw it: the file has the same text. */
+  let report = "";
   const shown = createWindows(
     {
       staysOpen: () => settings.value.closeToTray,
@@ -608,6 +712,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       },
       backups: async () =>
         (await backups.list()).map(({ id, at, kind }): BackupRow => ({ id, at, label: labelOf(kind) })),
+      diagnosis() {
+        const { state } = orchestrator;
+        const facts = { settings: settings.value, core: state, version: app.getVersion() };
+        return (report = diagnosisOf({ ...facts, log: log.tail(DIAGNOSIS_LINES) }, words()));
+      },
       async mods() {
         const { installation } = orchestrator;
         return installation ? listMods({ installation, backups, processes }) : [];
@@ -639,7 +748,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     // The settings have a limit of their own, so a slow answer of the API cannot cost the last choice.
     void Promise.race([stopped, limit])
       .then(() => settings.settled())
-      .then(() => updates.finish())
+      .then(async () => {
+        if (!isWiping) return updates.finish();
+        log.close();
+        await session.defaultSession.clearStorageData();
+        await session.defaultSession.clearCache();
+        await wipeData(env.dataDir, { browser: false });
+      })
       .finally(() => {
         shown.release();
         app.quit();
@@ -652,6 +767,8 @@ function start(work: () => Promise<void> | void): void {
     .whenReady()
     .then(() => {
       session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
+      session.defaultSession.setPermissionCheckHandler(() => false);
+      protocol.handle(PAGES_SCHEME, (request) => servePage(PAGES, request));
       return work();
     })
     .catch((error: unknown) => {
@@ -660,16 +777,24 @@ function start(work: () => Promise<void> | void): void {
     });
 }
 
+protocol.registerSchemesAsPrivileged([{ scheme: PAGES_SCHEME, privileges: { standard: true, secure: true } }]);
 if (!app.isPackaged && process.argv.includes("--fixtures")) start(openSample);
 else {
   // Before the lock and before "ready". Chromium has a "Cache" folder of its own, and Windows ignores case.
-  const { dataDir } = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  // With it, any program of this computer could drive the window. The copies for tests keep it.
+  if (env.real) app.commandLine.removeSwitch("remote-debugging-port");
+  if (env.real) app.commandLine.removeSwitch("remote-debugging-pipe");
+  const isUninstall = process.argv.includes("--uninstall");
+  // The folder of the app has to stay free, so that it can be deleted.
+  const dataDir = isUninstall ? join(tmpdir(), "hexed-uninstall") : env.dataDir;
   mkdirSync(join(dataDir, "browser"), { recursive: true });
   app.setPath("userData", dataDir);
   app.setPath("sessionData", join(dataDir, "browser"));
   // The same as the "appId" of the installer: with it, the taskbar shows the icon of this program, and not a saved one.
   app.setAppUserModelId("io.github.1kookieh.hexed");
-  if (app.requestSingleInstanceLock()) {
+  if (isUninstall) start(() => runUninstall(env));
+  else if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.
     const hardwareAcceleration = wantsHardwareAcceleration(dataDir);
     if (!hardwareAcceleration) app.disableHardwareAcceleration();

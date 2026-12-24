@@ -157,12 +157,15 @@ export interface AppState {
   settings: Settings;
   ranks: { badge: number; name: string; image: string | null }[];
   hasApiKey: boolean;
+  /** Something of Hexed is in Steam or in the game. */
+  hasChanges: boolean;
   /** "chosen" tells that the player picked the game folder by hand. */
   folders: { game: string | null; chosen: boolean; data: string };
 }
 
 export const actionSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("setup"), step: z.enum(SETUP_STEPS).optional() }),
+  /** Only the steps that the player chose. The account always goes along. */
+  z.object({ type: z.literal("setup"), steps: z.array(z.enum(SETUP_STEPS)).min(1).max(SETUP_STEPS.length) }),
   z.object({ type: z.literal("setup-close"), done: z.boolean() }),
   z.object({ type: z.literal("account"), accountId: z.number().int().positive() }),
   z.object({ type: z.literal("settings"), settings: settingsSchema.partial() }),
@@ -187,7 +190,15 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("restore"), id: z.string().regex(/^\d+_[a-z]+(?:-\d+)?_[0-9a-f]{16}\.bak$/) }),
   /** Asks for the folder of Deadlock, or goes back to finding it. The path never comes from the screen. */
   z.object({ type: z.literal("game-folder"), choose: z.boolean() }),
-  z.object({ type: z.literal("open-folder"), folder: z.enum(["game", "backups"]) }),
+  z.object({ type: z.literal("open-folder"), folder: z.enum(["game", "backups", "data"]) }),
+  /** Takes out of Steam and of the game everything that Hexed put there. */
+  z.object({ type: z.literal("undo") }),
+  /** Deletes what the app wrote in its folder, and closes it. */
+  z.object({ type: z.literal("delete-data") }),
+  /** Writes the report that "diagnosis" showed last to a file that the player chooses. */
+  z.object({ type: z.literal("save-diagnosis") }),
+  /** The address never comes from the screen. */
+  z.object({ type: z.literal("open-link"), to: z.enum(["privacy", "api-privacy"]) }),
   z.object({ type: z.literal("pause"), paused: z.boolean() }),
   z.object({ type: z.literal("dismiss"), id: z.string().max(40) }),
   z.object({ type: z.literal("window"), step: z.enum(["minimize", "maximize", "close"]) }),
@@ -249,6 +260,8 @@ export interface Bridge {
   past(matchId: string): Promise<BuildView | null>;
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
+  /** The report for support, without names, accounts and keys. Nothing sends it. */
+  diagnosis(): Promise<string>;
   insights(): Promise<Insights>;
   /** A player and the matches. Null when the data is not known. */
   profile(request?: ProfileRequest): Promise<Profile | null>;
@@ -271,6 +284,7 @@ export const CALLS = [
   "broker",
   "tiers",
   "patches",
+  "diagnosis",
   "history",
   "past",
   "backups",

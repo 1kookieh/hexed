@@ -18,11 +18,11 @@ export interface SetupDeps {
   setStartup(on: boolean): void;
 }
 
-/** Runs every step, or only one of them. The account always comes first: the others depend on it. */
-export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<void> {
+/** Runs the steps that the player chose. The account always comes first: the others depend on it. */
+export async function runSetup(deps: SetupDeps, chosen: readonly SetupStepId[]): Promise<void> {
   const { orchestrator, settings, processes } = deps;
   if (orchestrator.state.setup.running) throw new Error(t("The setup is already running."));
-  const runs = (id: SetupStepId): boolean => !only || id === only || id === "account";
+  const runs = (id: SetupStepId): boolean => chosen.includes(id) || id === "account";
   const before = settings.value.setupSteps;
   const steps = SETUP_STEPS.map((id): SetupStep => {
     const old = before.find((step) => step.id === id);
@@ -71,8 +71,10 @@ export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<voi
         const steamWasOpen = await processes.isRunning("steam.exe");
         try {
           if (!(await closeSteam(found))) throw new Error(t("Steam did not close. Close it yourself, then try again."));
-          const changed = await enableCondebug(found);
-          return changed ? t("The game log is on. Steam was restarted.") : t("The game log was already on.");
+          if (!(await enableCondebug(found))) return t("The game log was already on.");
+          const { accountId } = found.installation;
+          await settings.update({ condebugAdded: [...new Set([...settings.value.condebugAdded, accountId])] });
+          return t("The game log is on. Steam was restarted.");
         } finally {
           if (steamWasOpen) openSteam(found);
         }

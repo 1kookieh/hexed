@@ -87,6 +87,8 @@ export function createUpdates(deps: {
   autoUpdater.allowDowngrade = false;
   autoUpdater.disableWebInstaller = true;
   autoUpdater.logger = null;
+  // The library gives each installation a number and sends it along. GitHub does not need it.
+  autoUpdater.requestHeaders = { "x-user-staging-id": "0" };
   // Without this, an error in the background would stop the app.
   let failure = "";
   autoUpdater.on("error", ({ message }) => {

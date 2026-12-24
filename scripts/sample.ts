@@ -139,6 +139,7 @@ const state: AppState = {
   },
   ranks: rankRows(assets),
   hasApiKey: false,
+  hasChanges: true,
   folders: { chosen: false, game: "C:/Games/Deadlock", data: "C:/Hexed" },
 };
 await save("state.json", { state, history, builds });

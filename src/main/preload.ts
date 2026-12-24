@@ -19,6 +19,7 @@ const bridge: Bridge = {
   past: (matchId) => call("past", matchId),
   backups: () => call("backups"),
   mods: () => call("mods"),
+  diagnosis: () => call("diagnosis"),
   insights: () => call("insights"),
   profile: (request) => call("profile", request),
   players: (text) => call("players", text),

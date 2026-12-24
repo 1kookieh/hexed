@@ -14,14 +14,3 @@ export const themeOf = (chosen: Settings["theme"], day: Date): Theme =>
  */
 export const isCalm = (settings: Settings, needsRestart: boolean): boolean =>
   settings.hardwareAcceleration === needsRestart;
-
-/** Versions up to 1.3.0 kept these in the window, where nothing else of the app could read them. */
-export function oldPreferences(read: (name: string) => string | null): Partial<Settings> {
-  const [theme, size] = [read("theme"), Number(read("size"))];
-  return {
-    ...(theme === "christmas" || theme === "classic" ? { theme } : {}),
-    ...(size === 112 || size === 125 ? { textSize: size } : {}),
-    ...(read("contrast") === "strong" ? { strongContrast: true } : {}),
-    ...(read("heroes") === "table" ? { heroesTable: true } : {}),
-  };
-}

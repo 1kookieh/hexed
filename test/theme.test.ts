@@ -1,6 +1,9 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Settings } from "../src/core/contract.ts";
-import { isCalm, oldPreferences, themeOf } from "../src/renderer/look.ts";
+import { oldPreferences } from "../src/main/oldLook.ts";
+import { isCalm, themeOf } from "../src/renderer/look.ts";
+
+vi.mock("electron", () => ({}));
 
 test("the theme follows the season until the player chooses one", () => {
   const on = (month: number, day: number): string => themeOf("season", new Date(2026, month - 1, day, 12));
@@ -16,17 +19,11 @@ test("the theme follows the season until the player chooses one", () => {
 });
 
 test("the choices of version 1.3.0 move to the settings, and what was never chosen stays out", () => {
-  const old = new Map([
-    ["theme", "classic"],
-    ["size", "125"],
-    ["contrast", "strong"],
-    ["calm", "yes"],
-    ["heroes", "table"],
-  ]);
+  const old = { theme: "classic", size: "125", contrast: "strong", calm: "yes", heroes: "table" };
   const all = { theme: "classic", textSize: 125, strongContrast: true, heroesTable: true };
-  expect(oldPreferences((name) => old.get(name) ?? null)).toEqual(all);
-  expect(oldPreferences(() => null)).toEqual({});
-  expect(oldPreferences((name) => (name === "size" ? "9000" : "no"))).toEqual({});
+  expect(oldPreferences(old)).toEqual(all);
+  expect(oldPreferences({})).toEqual({});
+  expect(oldPreferences({ theme: "no", size: "9000", contrast: 1 })).toEqual({});
 });
 
 test("the window stops moving with the graphics card off, and only after the restart", () => {

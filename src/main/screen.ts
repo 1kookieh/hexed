@@ -1,5 +1,6 @@
 /** Turns the state of the orchestrator into what the screens show. Pure. */
 import type { AppState, HeroRow, HistoryRow, MatchView, Notice, SetupStep, UpdateView } from "../core/contract.ts";
+import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText } from "../core/present.ts";
@@ -80,7 +81,7 @@ function notices(core: CoreState, settings: Settings): Notice[] {
       id: "conflict",
       tone: "danger",
       text: t("Steam Cloud removed the builds twice in a row, so Hexed stopped installing them."),
-      action: { label: t("Install again"), action: { type: "setup", step: "builds" } },
+      action: { label: t("Install again"), action: { type: "setup", steps: ["builds"] } },
     });
   }
   if (core.install === "missing-file") {
@@ -222,6 +223,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     settings: chosenSchema.parse(settings),
     ranks: rankRows(assets),
     hasApiKey: settings.apiKey !== null,
+    hasChanges: hasChanges(settings),
     folders: {
       game: core.installation?.citadel ?? settings.gameDir,
       chosen: settings.gameDir !== null,

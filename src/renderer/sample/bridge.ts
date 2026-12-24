@@ -110,7 +110,7 @@ export function openSample(): Bridge {
             tone: "danger",
             sticky: true,
             text: "Steam Cloud removed the builds twice in a row, so Hexed stopped installing them.",
-            action: { label: "Install again", action: { type: "setup", step: "builds" } },
+            action: { label: "Install again", action: { type: "setup", steps: ["builds"] } },
           },
         ],
       }),
@@ -153,6 +153,17 @@ export function openSample(): Bridge {
         { file: ".disabled/pak03_dir.vpk", changes: ["Interface", "Looks"], state: "off" },
         { file: "pak99_dir.vpk", changes: ["Interface"], state: "ours" },
       ]),
+    diagnosis: () =>
+      Promise.resolve(
+        [
+          "version: 1.6.0",
+          "windows: 10.0.26300",
+          "gameFound: true",
+          "install: installed",
+          "",
+          "2026-12-24T12:00:00.000Z tick: Error: ENOENT, open '<user>\\AppData\\Roaming\\Hexed\\x.json'",
+        ].join("\n"),
+      ),
     insights: async () => (await import("./insights.json")).default as unknown as Insights,
     async profile({ accountId } = {}) {
       const crowd = (await import("../../core/crowd.json")).default as Crowd;
@@ -212,7 +223,7 @@ export function openSample(): Bridge {
           set({ notices: state.notices.filter(({ id }) => id !== action.id) });
           return { ok: true, text: "" };
         case "setup":
-          for (const { id } of state.setup.steps) {
+          for (const id of action.steps) {
             const mark = (next: "running" | "done", text: string): void =>
               set({
                 setup: {
@@ -226,7 +237,7 @@ export function openSample(): Bridge {
             mark("done", "Done.");
           }
           set({ setup: { ...state.setup, running: false } });
-          return { ok: true, text: "Everything is set up." };
+          return { ok: true, text: "Done." };
         case "setup-close":
           set({ setup: { ...state.setup, done: action.done } });
           return { ok: true, text: "" };

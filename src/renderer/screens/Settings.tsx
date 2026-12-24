@@ -13,7 +13,8 @@ const PARTS = {
   game: { name: t("Game and mods"), icon: "folder", Part: Game },
   look: { name: t("Look"), icon: "look", Part: Look },
   app: { name: t("App"), icon: "settings", Part: App },
-  advanced: { name: t("Advanced"), icon: "shield", Part: Advanced },
+  privacy: { name: t("Privacy"), icon: "shield", Part: Privacy },
+  advanced: { name: t("Advanced"), icon: "window", Part: Advanced },
 } as const satisfies Record<string, { name: string; icon: IconName; Part: ComponentType }>;
 type Part = keyof typeof PARTS;
 const KEYS = Object.keys(PARTS) as Part[];
@@ -174,7 +175,9 @@ function InMatch() {
 const MOD = {
   active: t("Working in this game. The build of the match goes in when you open the shop."),
   installed: t("Installed. In a match, the build goes in when you open the shop."),
-  missing: t("Puts the build of each match in the shop for you. Without it, you paste the build there yourself."),
+  missing: `${t("Puts the build of each match in the shop for you. Without it, you paste the build there yourself.")} ${t(
+    "Valve has no published rules about mods, so this is at the risk of your account.",
+  )}`,
 };
 const MOD_STATE: Record<ModRow["state"], string> = {
   ours: "Hexed",
@@ -418,6 +421,119 @@ function Graphics() {
       )}
       <Switch label={t("Hardware acceleration")} on={value} onChange={choose} />
     </Row>
+  );
+}
+
+const OUTSIDE = [
+  {
+    name: "deadlock-api.com",
+    text: t(
+      "Your Steam account number, the match you are in with its players, and what you search for. The profile, the Lobby and the builds come from there.",
+    ),
+  },
+  { name: "GitHub", text: t("The question if there is a new version, and the builds of the day. Nothing about you.") },
+  { name: "Steam", text: t("The pictures of the players that you see.") },
+];
+
+function Privacy() {
+  const { gameOpen, folders, hasChanges } = useAppState();
+  return (
+    <>
+      <More
+        name={t("What leaves this computer")}
+        text={t("Hexed has no accounts, no ads and no tracking. Its author receives nothing.")}
+      >
+        {OUTSIDE.map(({ name, text }) => (
+          <div className="line" key={name}>
+            <div>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </div>
+          </div>
+        ))}
+        <Line name={t("Privacy policy")} text={t("Like any site, each of them also sees your IP address.")}>
+          {(run) => <Button onClick={() => run({ type: "open-link", to: "privacy" })}>{t("Read it")}</Button>}
+        </Line>
+        <Line
+          name={t("Your matches on deadlock-api.com")}
+          text={t("That site shows the matches of every account. On its page you can ask to take yours out.")}
+        >
+          {(run) => <Button onClick={() => run({ type: "open-link", to: "api-privacy" })}>{t("Open the page")}</Button>}
+        </Line>
+      </More>
+      <Line
+        name={t("Data on this computer")}
+        text={t("Your settings, match builds, statistics, copies of game files and a log without names.")}
+      >
+        {(run) => <Button onClick={() => run({ type: "open-folder", folder: "data" })}>{t("Open the folder")}</Button>}
+      </Line>
+      <Report />
+      <Line
+        name={t("Undo everything in the game")}
+        text={
+          hasChanges
+            ? t(
+                "Takes out the Hexed builds, the mod and the launch option. What you or other mods changed stays. Steam closes and opens again if it is open.",
+              )
+            : t("Nothing of Hexed is in the game.")
+        }
+      >
+        {(run, busy) => (
+          <Sure
+            busy={busy}
+            disabled={gameOpen || !folders.game || !hasChanges}
+            label={t("Undo")}
+            sure={t("Yes, undo it")}
+            onSure={() => run({ type: "undo" })}
+          />
+        )}
+      </Line>
+      <Line
+        name={t("Delete my data")}
+        text={
+          hasChanges
+            ? t("Hexed is still in the game. Undo everything first.")
+            : t("Deletes what Hexed keeps on this computer, the copies of game files too, and closes it.")
+        }
+      >
+        {(run, busy) => (
+          <Sure
+            busy={busy}
+            disabled={hasChanges}
+            label={t("Delete")}
+            sure={t("Yes, delete it")}
+            onSure={() => run({ type: "delete-data" })}
+          />
+        )}
+      </Line>
+    </>
+  );
+}
+
+/** The player reads the whole report before it becomes a file. */
+function Report() {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <>
+      <Line
+        name={t("Report for support")}
+        text={t("The version, the state of the app and the last lines of the log, without names or account numbers.")}
+      >
+        {(run) => (
+          <div className="sure">
+            <Button kind="quiet" onClick={() => void (text ? setText(null) : bridge.diagnosis().then(setText))}>
+              {text ? t("Close") : t("Show it")}
+            </Button>
+            {text && <Button onClick={() => run({ type: "save-diagnosis" })}>{t("Save as a file")}</Button>}
+          </div>
+        )}
+      </Line>
+      {text && (
+        <pre className="report" tabIndex={0}>
+          {text}
+        </pre>
+      )}
+    </>
   );
 }
 

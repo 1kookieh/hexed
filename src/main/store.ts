@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { BADGE_ORACLE, KEEP_STYLE_MS, SAVE_AGAIN_MS } from "../core/config.ts";
+import { BADGE_ORACLE, DAILY_SPREAD_MIN, KEEP_STYLE_MS, SAVE_AGAIN_MS } from "../core/config.ts";
 import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
 import type { Delivery } from "../core/matchState.ts";
 import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
@@ -65,6 +65,12 @@ const settingsSchema = z.strictObject({
   addonsLineAdded: z.boolean(),
   /** The mod was installed and not removed, so it is kept up to date. */
   modWanted: z.boolean(),
+  /** Accounts whose launch options got -condebug from Hexed. The others had it already, so it stays there. */
+  condebugAdded: z.array(z.number().int().positive()),
+  /** The files that versions up to 1.5.0 left were cleaned: people in the cache, and whole Steam files in the copies. */
+  cleaned: z.boolean(),
+  /** Minutes after the hour of the daily run, by chance and for good, so that not every computer asks the API at once. */
+  dailyDelay: z.number().int().min(0).max(DAILY_SPREAD_MIN).nullable(),
   /** Bases that the last installation left in the file. */
   installedCount: z.number().int().nonnegative(),
   installedAt: z.number().nullable(),
@@ -99,6 +105,9 @@ const defaultSettings: Settings = {
   autoInstall: false,
   addonsLineAdded: false,
   modWanted: false,
+  condebugAdded: [],
+  cleaned: false,
+  dailyDelay: null,
   installedCount: 0,
   installedAt: null,
   cloudStrikes: 0,
