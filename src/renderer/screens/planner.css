@@ -49,7 +49,6 @@
 /* The place that the next hero takes. */
 .slot.active:not(:has(img)) {
   background: linear-gradient(transparent 40%, color-mix(in oklch, var(--hero), transparent 62%)), var(--raised);
-  box-shadow: inset 0 -4px var(--hero);
   color: var(--bone);
 }
 .slot img {

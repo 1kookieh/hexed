@@ -9,7 +9,7 @@ import "./items.css";
 
 const SLOTS = { all: "All", weapon: "Weapon", vitality: "Vitality", spirit: "Spirit" };
 const SORTS = { used: "Most used", name: "Name", price: "Price" };
-const PHASE = { early: "Early game", mid: "Mid game", late: "Late game", hyper: "Hyper late" };
+const PHASE = { early: "Early game", mid: "Mid game", late: "Late game", hyper: "Hyper Late" };
 const EXTREMES = 6;
 /** Below this, players do not change their mind about the item because of the enemy. */
 const NOTABLE = 0.05;
@@ -72,7 +72,7 @@ export function Items() {
       </header>
       {shown.length === 0 || !row ? (
         <Empty title={insights.items.length ? `No item called "${search}"` : "Loading the items"}>
-          <p className="dim">Try part of the name, or another category.</p>
+          {insights.items.length > 0 && <p className="dim">Try part of the name, or another category.</p>}
         </Empty>
       ) : (
         <div className="item-columns">

@@ -38,7 +38,6 @@
 .item-list button > :first-child {
   width: 62px;
   height: 62px;
-  border-right: 3px solid var(--slot);
   object-fit: cover;
 }
 .item-list button > :nth-child(2) {

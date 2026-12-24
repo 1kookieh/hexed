@@ -11,7 +11,7 @@ import { baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
 import { isOtherStyle } from "../core/style.ts";
 import type { BaseResult, MatchBuild } from "../core/types.ts";
 
-export async function writeJson(file: string, value: unknown): Promise<void> {
+async function writeJson(file: string, value: unknown): Promise<void> {
   const temp = `${file}.${randomUUID()}.tmp`;
   await mkdir(dirname(file), { recursive: true });
   try {
@@ -60,7 +60,7 @@ const settingsSchema = z.strictObject({
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
-export const defaultSettings: Settings = {
+const defaultSettings: Settings = {
   minBadge: BADGE_ORACLE,
   accountId: null,
   gameDir: null,

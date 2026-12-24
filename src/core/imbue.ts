@@ -5,7 +5,7 @@ type Votes = Map<number, number>;
 const add = (votes: Votes, abilityId: number): Votes => votes.set(abilityId, (votes.get(abilityId) ?? 0) + 1);
 
 /** The fourth ability is the ultimate, which some items cannot target. */
-export const canTarget = (hero: Hero, item: Item, abilityId: number): boolean =>
+const canTarget = (hero: Hero, item: Item, abilityId: number): boolean =>
   hero.abilities.includes(abilityId) && !(item.imbue === "non-ultimate" && hero.abilities[3] === abilityId);
 
 /**

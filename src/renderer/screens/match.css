@@ -68,9 +68,6 @@
 .checks svg {
   color: var(--weapon);
 }
-.checks .ok svg {
-  color: var(--good);
-}
 .strongest {
   margin-top: 14px;
 }
@@ -107,7 +104,7 @@
   grid-template-columns: minmax(470px, 1fr) minmax(0, 1.25fr);
   gap: 30px;
   align-items: end;
-  padding: 0 40px;
+  padding: 0 max(40px, calc((100% - 1500px) / 2 + 40px));
 }
 .versus-me {
   display: flex;
@@ -260,25 +257,19 @@
 
 .changes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 20px 28px;
   margin-top: 14px;
 }
 .changes > li {
-  overflow: hidden;
-  border-radius: var(--r);
   display: flex;
-  gap: 18px;
-  background: var(--panel);
-}
-.changes > li:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+  gap: 16px;
 }
 .changes > li > div {
   display: grid;
   gap: 5px;
   align-content: center;
-  padding: 12px 16px 12px 0;
+  max-width: 60ch;
 }
 .changes h3 {
   font-size: 27px;
@@ -288,15 +279,40 @@
   font-weight: 600;
 }
 .changes h3 span {
-  color: var(--dim);
+  color: var(--slot);
   font: 600 14px var(--text);
 }
+/*
+ * The item that left leans into the one that took its place, like the strips. The cut follows the height, so that both
+ * edges of the gap have one angle. The whole has one width, so the texts start on one line.
+ */
 .changes-art {
+  display: flex;
   flex: none;
-  width: 124px;
-  height: 129px;
-  border-bottom: 5px solid var(--slot);
+  align-items: end;
+  width: 164px;
+  height: 124px;
+}
+.changes-art > * {
+  --cut: calc(var(--tall) * 0.16);
+  height: var(--tall);
+  background: var(--raised);
   object-fit: cover;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.changes-in {
+  --tall: 124px;
+  flex: 1;
+}
+.changes-out {
+  --tall: 84px;
+  flex: none;
+  width: 68px;
+  filter: grayscale(0.7) brightness(0.55);
+}
+.changes-out + .changes-in {
+  margin-left: calc(5px - 84px * 0.16);
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
 .reading {
   display: grid;
@@ -334,8 +350,5 @@
   }
   .versus-me > :first-child {
     display: none;
-  }
-  .changes {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

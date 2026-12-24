@@ -49,7 +49,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
     return (
       <div className="page">
         <Empty title="This screen did not open">
-          <p className="dim">Your builds and matches are fine.</p>
+          <p className="dim">The other screens still work.</p>
           <Button onClick={() => location.reload()}>Reload</Button>
         </Empty>
       </div>

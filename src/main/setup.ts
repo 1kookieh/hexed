@@ -85,7 +85,7 @@ export async function runSetup(deps: SetupDeps, only?: SetupStepId): Promise<voi
     // The bases need neither the log nor the mod, so they go in even if a step above failed.
     await step("builds", async () => {
       await orchestrator.enableInstall();
-      return "The builds go into My Builds on their own from now on.";
+      return "Hexed updates the builds in My Builds while Deadlock is closed.";
     });
     await step("startup", async () => {
       deps.setStartup(true);

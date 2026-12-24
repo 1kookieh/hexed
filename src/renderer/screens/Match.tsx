@@ -18,15 +18,9 @@ export function Match() {
     .filter(({ numbers }) => numbers)
     .toSorted((a, b) => (b.numbers?.winRate ?? 0) - (a.numbers?.winRate ?? 0) || a.id - b.id)
     .slice(0, 6);
-  const inGame = heroes.filter(({ base }) => base === "installed").length;
-  const checks: [boolean, string, string][] = [
-    [inGame > 0, inGame > 0 ? `${inGame} heroes in My Builds` : "Builds not installed yet", "settings-builds"],
-    [
-      mod !== "missing",
-      mod === "missing" ? "No mod: paste match builds by hand" : "Match builds install on their own",
-      "settings-game",
-    ],
-  ];
+  const problems: [string, string][] = [];
+  if (!heroes.some(({ base }) => base === "installed")) problems.push(["Builds not installed yet", "settings-builds"]);
+  if (mod === "missing") problems.push(["No mod: paste match builds by hand", "settings-game"]);
   return (
     <div className="waiting">
       <Picture src={last?.art.background ?? null} className="waiting-scene" />
@@ -54,16 +48,18 @@ export function Match() {
           </p>
           <Answer result={result} />
         </Empty>
-        <ul className="checks" aria-label="State of the app">
-          {checks.map(([isOk, text, to]) => (
-            <li key={text}>
-              <a href={`#${to}`} className={isOk ? "ok" : ""}>
-                <Icon name={isOk ? "check" : "close"} size={18} />
-                {text}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {problems.length > 0 && (
+          <ul className="checks" aria-label="Needs attention">
+            {problems.map(([text, to]) => (
+              <li key={text}>
+                <a href={`#${to}`}>
+                  <Icon name="close" size={18} />
+                  {text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
         {profile && <Summary profile={profile} link />}
         {best.length > 0 && (
           <section>
@@ -209,12 +205,17 @@ export function Build({ build, styles }: { build: BuildView; styles: ReactNode }
           {styles}
         </header>
         {changes.length === 0 ? (
-          <p className="dim">Nothing. The base of {build.hero.name} already is the best answer to these enemies.</p>
+          <p className="dim">
+            No changes. Players of {build.hero.name} buy nothing clearly more often against this team.
+          </p>
         ) : (
           <ul className="changes">
             {changes.map((change) => (
-              <li key={change.in.id}>
-                <Picture src={change.in.image} className={`changes-art ${change.in.slot}`} />
+              <li key={change.in.id} className={change.in.slot}>
+                <span className="changes-art">
+                  {change.out && !change.later && <Picture src={change.out.image} className="changes-out" />}
+                  <Picture src={change.in.image} className="changes-in" />
+                </span>
                 <div>
                   <h3>
                     {change.in.name} <span>{count(change.in.price)}</span>

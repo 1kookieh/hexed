@@ -250,7 +250,6 @@ option::checkmark {
   display: block;
   width: 100%;
   height: var(--size);
-  border-bottom: 4px solid var(--slot);
   object-fit: cover;
 }
 .item-name {
@@ -269,7 +268,7 @@ option::checkmark {
 .item-imbue {
   border-radius: 0 var(--r-s) 0 0;
   position: absolute;
-  inset: calc(var(--size) - 24px) 0 auto;
+  inset: calc(var(--size) - 20px) 0 auto;
   height: 20px;
   padding: 0 6px;
   overflow: hidden;
@@ -304,7 +303,6 @@ option::checkmark {
   padding: 14px 16px;
   background: var(--raised);
   border: 0;
-  box-shadow: inset 0 4px var(--slot);
   filter: drop-shadow(0 14px 26px #000);
   color: var(--bone);
   font-size: 14px;

@@ -4,15 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
-import {
-  addAddons,
-  addCondebug,
-  hasAddons,
-  hasCondebug,
-  launchOptions,
-  namesAddons,
-  removeAddons,
-} from "../core/gameConfig.ts";
+import { addAddons, addCondebug, hasAddons, namesAddons, removeAddons } from "../core/gameConfig.ts";
 import { type Backups, replaceFile, restoreBackup } from "./files.ts";
 import { APP_ID, type Installation, launchOptionsFile, type Processes } from "./steam.ts";
 
@@ -55,10 +47,6 @@ async function openProgram(
     if (await processes.isRunning(program)) return program === "deadlock.exe" ? "Deadlock" : "Steam";
   }
   return null;
-}
-
-export async function condebugEnabled({ installation }: SettingsContext): Promise<boolean> {
-  return hasCondebug(launchOptions(await readFile(launchOptionsFile(installation), RAW), APP_ID));
 }
 
 /** Requires Steam closed: Steam writes this file again when it exits. */

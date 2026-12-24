@@ -36,7 +36,7 @@ export type InstallResult =
       backupId?: string;
     };
 
-export const backupKind = (accountId: number): string => `builds-${accountId}`;
+const backupKind = (accountId: number): string => `builds-${accountId}`;
 const gameOpen = (processes: Processes) => async (): Promise<string | null> =>
   (await processes.isRunning("deadlock.exe")) ? "Deadlock" : null;
 

@@ -31,13 +31,13 @@ Every hero has a base build, and a hero that people play in two ways, such as Ca
 2. Choose a starting build. Hexed compares published builds by how those players do with them. A build with ten lucky wins does not beat one with thousands of matches, because the score is the low end of what the win rate could be.
 3. Keep what they buy. Authors list more than anybody has time to buy. An item stays when a real share of those players buys it, and when it helps more than other items of the same price at a similar moment.
 4. Put it in order. Items follow the time when players buy them. Hexed then plays the queue against the souls and the slots that you have at each minute, so auto-buy does not get stuck. Components come before upgrades, and imbues already have their ability.
-5. Split it into phases. Early is the lane, mid goes to minute 25, and late fills your slots. Hyper Late is for long matches and replaces weaker items. Next to each phase are a few options that auto-buy leaves alone, and the late game says what to sell first.
+5. Split it into phases. Early is the lane, mid goes to minute 25, and late fills your slots. Hyper Late is for long matches and replaces weaker items. Next to each phase are a few options that auto-buy leaves alone, and Late and Hyper Late each list what to sell, in order.
 
 Matches count from the last big balance patch, so an item that was nerfed does not live off its old numbers. If a hero has too few matches since then, Hexed looks one rank lower before it looks at older matches. The app always shows the rank, the dates and the number of matches.
 
 ## How Hexed picks items for your match
 
-The question is simple: **what do people buy more than usual when they face these heroes?**
+Hexed looks for the items that people buy more than usual against these heroes.
 
 Say that players buy Metal Skin in 2 of every 100 matches, but in 4 of every 100 when Haze is on the other side. Haze doubles it. Hexed has that number for each item against each enemy, and puts the six enemies together. One hero alone rarely has enough matches for the rarer items, so purchases of all heroes fill the gap.
 
@@ -62,7 +62,7 @@ New items go where you can pay for them, in the middle of the phase and not in a
 
 On 352 enemy teams, drawn the way heroes show up in real matches, 93% changed the build, with about three items for each team. For the rest the base was already right, and the app tells you so.
 
-These numbers say what good players buy, and not that an item wins the game for you. The formulas and every threshold are in [docs/CALCULATION.md](docs/CALCULATION.md).
+These numbers show what good players buy. They do not prove that an item wins games. The formulas and every threshold are in [docs/CALCULATION.md](docs/CALCULATION.md).
 
 ## Around the app
 
@@ -74,7 +74,7 @@ Put any six heroes on the other side, with no match running. You get the heroes 
 
 ### Lobby
 
-Your party while you wait in the Hideout, then both teams with rank and hero once the match is on. A colored line joins the players who are friends on Steam.
+Your party while you wait in the Hideout, then both teams with rank and hero once the match is on. Players who are friends on Steam have an icon of the same color.
 
 ![Both teams of a match](docs/images/lobby.jpg)
 
@@ -82,7 +82,7 @@ Your party while you wait in the Hideout, then both teams with rank and hero onc
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/heroes.jpg" alt="The heroes, sorted by matches"><br>Every hero with win rate, pick rate and ways to play. Open one for its builds, ability order, best and worst matchups, and the most liked community builds.</td>
+    <td width="50%"><img src="docs/images/heroes.jpg" alt="The heroes, sorted by matches"><br>Every hero with win rate, pick rate and ways to play. Open one for its builds, ability order, best and worst matchups, and the most played community builds.</td>
     <td width="50%"><img src="docs/images/items.jpg" alt="An item and the heroes that use it"><br>Pick an item and see which heroes build it, and when they buy it.</td>
   </tr>
   <tr>

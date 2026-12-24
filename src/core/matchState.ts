@@ -148,8 +148,14 @@ export function nextState(state: MatchState, event: MatchEvent, at: number): Mat
     case "rebuild":
       return state.roster
         ? {
-            ...{ ...state, status: "roster", build: null, delivery: "none", isHalfway: false },
-            ...{ attempts: 0, wantedAt: null, error: null },
+            ...state,
+            status: "roster",
+            build: null,
+            delivery: "none",
+            isHalfway: false,
+            attempts: 0,
+            wantedAt: null,
+            error: null,
           }
         : state;
     case "restored":

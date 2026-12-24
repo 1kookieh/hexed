@@ -8,8 +8,7 @@ const listeners = new Set<() => void>();
 const read = (name: Preference): string => localStorage.getItem(name) ?? DEFAULTS[name];
 
 /** From the first of December to the sixth of January. */
-export const isChristmas = (day: Date): boolean =>
-  day.getMonth() === 11 || (day.getMonth() === 0 && day.getDate() <= 6);
+const isChristmas = (day: Date): boolean => day.getMonth() === 11 || (day.getMonth() === 0 && day.getDate() <= 6);
 /** Without a choice, the season decides. */
 export const themeOf = (chosen: string, day: Date): string => chosen || (isChristmas(day) ? "christmas" : "classic");
 

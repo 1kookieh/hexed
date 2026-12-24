@@ -363,7 +363,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     request: Omit<Parameters<typeof data.match>[1], "base">,
   ): Promise<MatchBuild> {
     const base = pick(result, result.heroId);
-    if (!base || !("build" in result)) throw new Error("This hero has no base yet");
+    if (!base || !("build" in result)) throw new Error("This hero has no build yet");
     const other = result.alt && base === result.alt ? result.build : result.alt;
     const build = await data.match(list, { ...request, base });
     // Both read the same saved numbers. When the second one fails, the first is still worth it.
@@ -715,12 +715,12 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     },
     async copyBase(heroId, style) {
       const base = baseOf(heroId, style);
-      if (!base || !assets) throw new Error("This hero has no base yet");
+      if (!base || !assets) throw new Error("This hero has no build yet");
       await copyBuild(baseHeroBuild(base, assets));
     },
     async plan(roster) {
       const result = bases?.results.find((entry) => entry.heroId === roster.heroId);
-      if (!result || !assets) throw new Error("This hero has no base yet");
+      if (!result || !assets) throw new Error("This hero has no build yet");
       return answer(assets, result, { matchId: "0", roster, partial: false, now: Math.floor(now() / 1000) });
     },
     copyBuild,

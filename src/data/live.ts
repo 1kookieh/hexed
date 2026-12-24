@@ -35,7 +35,7 @@ async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<{ event
 }
 
 /** The local player's view of the 12 players, or null while someone has no hero yet. */
-export function toRoster(rows: readonly Row[], accountId: number): Roster | null {
+function toRoster(rows: readonly Row[], accountId: number): Roster | null {
   const steamId = String(STEAM_ID_BASE + BigInt(accountId));
   const ready = rows.filter((row) => (row.m_PlayerDataGlobal__m_nHeroID ?? 0) > 0);
   const me = ready.find((row) => row.m_steamID === steamId);
@@ -51,7 +51,7 @@ export function toRoster(rows: readonly Row[], accountId: number): Roster | null
 }
 
 /** The 12 players, seen from the side of the local one. */
-export function toPlayers(rows: readonly Row[], accountId: number): LivePlayer[] {
+function toPlayers(rows: readonly Row[], accountId: number): LivePlayer[] {
   const steamId = String(STEAM_ID_BASE + BigInt(accountId));
   const team = rows.find((row) => row.m_steamID === steamId)?.m_iTeamNum;
   return rows

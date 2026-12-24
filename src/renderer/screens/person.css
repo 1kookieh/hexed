@@ -73,12 +73,8 @@
 .form li + li {
   margin-left: 4px;
 }
-.form .won {
-  border-bottom: 4px solid var(--good);
-}
 .form .lost {
   align-self: end;
-  border-top: 4px solid var(--bad);
 }
 .form img {
   width: 100%;

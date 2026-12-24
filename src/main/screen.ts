@@ -36,7 +36,7 @@ function matchView(core: CoreState, assets: Assets): MatchView | null {
 }
 
 /** One sentence about now, for the header and the tray. */
-export function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): string {
+function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): string {
   if (core.paused) return "Paused.";
   if (!view) return core.gameRunning ? "Deadlock is open. Waiting for a match." : "Waiting for Deadlock.";
   const { error } = core.match;
@@ -66,7 +66,9 @@ function notices(core: CoreState, settings: Settings): Notice[] {
   const list: Notice[] = [];
   if (core.locateError)
     list.push({
-      ...{ id: "locate", tone: "danger", text: core.locateError },
+      id: "locate",
+      tone: "danger",
+      text: core.locateError,
       action: { label: "Choose the game folder", action: { type: "game-folder", choose: true } },
     });
   if (core.install === "conflict") {
@@ -90,7 +92,7 @@ function notices(core: CoreState, settings: Settings): Notice[] {
     list.push({
       id: "data",
       tone: "warning",
-      text: `${heroes} waiting for today's data. Hexed tries again on its own, and the last base stays in use.`,
+      text: `${heroes} waiting for today's data. Until then they keep the last build.`,
     });
   }
   if (settings.modWanted && core.gameRunning && core.modVersion === null && isActive(core.match)) {

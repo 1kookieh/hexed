@@ -218,7 +218,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   });
   const screen = () =>
     screenState(orchestrator.state, {
-      ...{ settings: settings.value, history: history.list(), dataDir: env.dataDir },
+      settings: settings.value,
+      history: history.list(),
+      dataDir: env.dataDir,
       update: updates.view,
       needsRestart: settings.value.hardwareAcceleration !== hardwareAcceleration,
     });
@@ -312,7 +314,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return "Calculating again.";
       case "update-bases":
         orchestrator.updateBases();
-        return "Updating the bases.";
+        return "Updating the builds.";
       case "mod": {
         const { installation } = orchestrator;
         if (!installation) throw new Error("Deadlock was not found yet.");

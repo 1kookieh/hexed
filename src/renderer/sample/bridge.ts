@@ -72,7 +72,9 @@ export function openSample(): Bridge {
         status: `Build copied. In the shop, edit "${start.match.build?.title ?? "Match"}", paste and save.`,
         mod: "missing",
         match: {
-          ...{ ...start.match, status: "ready", delivery: "copied" },
+          ...start.match,
+          status: "ready",
+          delivery: "copied",
         },
       }),
     update: () => set({ update: { version: "1.1.0", status: "ready", next: "1.2.0" } }),
@@ -81,7 +83,9 @@ export function openSample(): Bridge {
         match: null,
         status: "Waiting for Deadlock.",
         setup: {
-          ...{ done: false, running: false, accounts: [...start.setup.accounts, { id: 2, name: "Second account" }] },
+          done: false,
+          running: false,
+          accounts: [...start.setup.accounts, { id: 2, name: "Second account" }],
           steps: (["account", "log", "mod", "builds", "startup"] as const).map((id) => ({
             id,
             state: "pending",
@@ -98,10 +102,12 @@ export function openSample(): Bridge {
             id: "data",
             tone: "warning",
             sticky: true,
-            text: "12 heroes are waiting for today's data. The last base stays in use.",
+            text: "12 heroes are waiting for today's data. Until then they keep the last build.",
           },
           {
-            ...{ id: "conflict", tone: "danger", sticky: true },
+            id: "conflict",
+            tone: "danger",
+            sticky: true,
             text: "Steam Cloud removed the builds twice in a row, so Hexed stopped installing them.",
             action: { label: "Install again", action: { type: "setup", step: "builds" } },
           },

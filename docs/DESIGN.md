@@ -59,7 +59,7 @@ Heroes and players stand side by side in one row, as strips cut on a slant (`.st
 - Planner: the board with both teams.
 - Profile: "Your heroes".
 
-Each strip takes the color of its hero. A free place is a panel. The text sits on a plate at the foot of the strip, inside the lean. In the Lobby, your own strip has a plate in the hero's color. Friends in one team share a colored line on the top edge and an icon. Each group has one of four colors. Not tested in the game.
+Each strip takes the color of its hero. A free place is a panel. The text sits on a plate at the foot of the strip, inside the lean. In the Lobby, your own strip has a plate in the hero's color. Friends on Steam have an icon of the same color. Each group has one of four colors. Not tested in the game.
 
 ## Motion between screens
 Elements with the same name travel to their new place when the screen changes. Only the cards that travel get a name: the clicked card of the hero grid, and the item of a build. The rule is in `tokens.css` (`data-move`). With "Less motion" in Settings, the change is instant, with no travel (`morph` in `src/renderer/bridge.ts`). Not tested in the game.

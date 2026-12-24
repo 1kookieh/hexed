@@ -38,7 +38,7 @@
 [data-theme="christmas"] .rail {
   background: linear-gradient(var(--rail) 55%, #1a2950);
 }
-[data-theme="christmas"] :is(h1, h2) {
+[data-theme="christmas"] h1 {
   text-shadow: 0 0 26px #ffcf7038;
 }
 /* Snow that stays on the main button and on the place where the player is. The middle stretches, and the ends do not. */

@@ -15,7 +15,7 @@ const STEPS: Record<SetupStepId, { name: string; text: string }> = {
     name: "Install the mod",
     text: "A small shop mod, which puts the build of each match in the game. It takes a file name that no other mod uses.",
   },
-  builds: { name: "Install the builds", text: "The best builds of every hero go to My Builds, next to yours." },
+  builds: { name: "Install the builds", text: "A build for every hero goes to My Builds, next to yours." },
   startup: { name: "Start with Windows", text: "The app waits in the tray." },
 };
 const STATE: Record<SetupStep["state"], string> = {
@@ -46,7 +46,7 @@ export function Setup() {
           <Icon name="logo" size={60} />
           <Wordmark height={34} />
         </div>
-        <h1>The best builds, already in your game</h1>
+        <h1>Put the builds in your game</h1>
         <ol>
           {steps.map(({ id, state, text }) => (
             <li key={id} className={state} title={text || STEPS[id].text}>
