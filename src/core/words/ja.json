@@ -430,7 +430,6 @@
   "Rank of the builds": "ビルドのランク",
   "The builds come from matches of this rank and higher.": "ビルドはこのランク以上の試合から作られます。",
   "Start matches on the Hexed build": "Hexedビルドで試合を開始",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "更新のたびに全ヒーローでこのビルドを選びます。オフにすると、ゲームは前回使ったビルドを維持します。",
   "Daily update": "毎日の更新",
   "New builds for every hero, each day after 04:00. Last one {when}.": "毎日04:00以降に、すべてのヒーローの新しいビルドが作られます。前回の更新は{when}。",
   "New builds for every hero, each day after 04:00. It did not run yet.": "毎日04:00以降に、すべてのヒーローの新しいビルドが作られます。まだ実行されていません。",
@@ -711,5 +710,6 @@
   "Broker in the game": "ゲーム内のブローカー",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "提示される各アイテムの下に、評価と選択率を赤から緑の色で表示します。変更はDeadlockを閉じると反映されます。",
   "Based on {count} published builds, starting with {id}.": "公開ビルド{count}件に基づいています（起点は{id}）。",
-  "Based on {count} published builds, starting with \"{name}\".": "公開ビルド{count}件に基づいています（起点は「{name}」）。"
+  "Based on {count} published builds, starting with \"{name}\".": "公開ビルド{count}件に基づいています（起点は「{name}」）。",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexedのビルドをすべてのヒーローで選択し、ショップMODがあれば毎試合でも選択します。オフにすると、自分で選んだビルドのままになります。"
 }

@@ -125,7 +125,12 @@ function startupOf(env: AppEnv): (on: boolean) => void {
     if (env.real) app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
   };
 }
-const modWith = (labels: BrokerLabels | null): ModSource => ({ script: modScript, version: app.getVersion(), labels });
+const modWith = (labels: BrokerLabels | null, select: boolean): ModSource => ({
+  script: modScript,
+  version: app.getVersion(),
+  labels,
+  select,
+});
 
 /** The questions of the uninstaller. Nothing else of the app runs. */
 async function runUninstall(env: AppEnv): Promise<void> {
@@ -253,7 +258,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   setInterval(quietlyClean, CLEAN_EVERY_MS).unref();
 
   const labelsFile = join(env.dataDir, "broker.json");
-  let mod = modWith(await readLabels(labelsFile));
+  let mod = modWith(await readLabels(labelsFile), settings.value.keepSelected);
   let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
   /** The items of the event with the names that the game gives them. */
   async function eventAssets(): Promise<Assets | null> {
@@ -273,11 +278,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     const marks = isOn ? await loadMarks(daily, assets, request) : null;
     if (isOn && !marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
     const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
-    const next = modWith(labels);
-    if (isDeepStrictEqual(next, mod)) return;
+    if (useMod(modWith(labels, settings.value.keepSelected))) await writeLabels(labelsFile, labels);
+  }
+  /** False when the mod is already like this. A new one goes in when the game is closed. */
+  function useMod(next: ModSource): boolean {
+    if (isDeepStrictEqual(next, mod)) return false;
     mod = next;
-    await writeLabels(labelsFile, labels);
     orchestrator.modChanged();
+    return true;
   }
   /** Call it inside "exclusive". */
   async function putMod(context: SettingsContext): Promise<string> {
@@ -420,6 +428,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         if (action.settings.language !== undefined) await changeLanguage();
         orchestrator.settingsChanged();
+        if (action.settings.keepSelected !== undefined)
+          useMod(modWith(mod.labels ?? null, action.settings.keepSelected));
         if (action.settings.brokerLabels !== undefined) {
           const { minBadge } = orchestrator.state.bases ?? settings.value;
           const request = { minBadge, now: Math.floor(env.now() / 1000) };

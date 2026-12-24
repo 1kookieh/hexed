@@ -24,6 +24,8 @@
 
   /** Items and heroes by name, and what to write on the cards of the Broker. Null without an event. */
   const LABELS = __LABELS__;
+  /** True when the player asked Hexed to select its build. Otherwise the build of the player stays selected. */
+  const SELECT = __SELECT__;
 
   const here = $.GetContextPanel();
   const me = String(Math.random()).slice(2);
@@ -237,16 +239,20 @@
   let tries = 0;
   let wanted = ""; // End of the name of the build that is going in.
   let first = ""; // The same for the first build of this match, the one the player starts from.
+  let own = ""; // Name of the build that was selected before this import.
+  let owed = ""; // The same, when it could not be selected again: the next import tries it.
   const isWanted = (name) => MATCH_BUILD.test(name) && name.endsWith(wanted);
   function finish(error) {
     if (!busySince) return; // It ended before, because it took too long.
     const done = () => {
+      if (!busySince) return;
       busySince = 0;
       log(error ? `done failed: ${error}` : "done ok");
       if (error) return;
       tries = 0;
       request = null; // The app may have the builds of the other styles too.
     };
+    if (!SELECT) return giveBack(error, done);
     if (error) return done();
     if (!first || first === wanted) {
       first = wanted;
@@ -254,7 +260,32 @@
     }
     // The other builds are there to be chosen, but the first one stays selected.
     wanted = first;
-    pick(done, done);
+    pick(isWanted, done, done);
+  }
+
+  /** The game only edits the selected build, so the one of the player comes back at the end. */
+  function giveBack(error, done) {
+    // Once per import: the time limit can come here again while the list is still opening.
+    const mine = own;
+    own = "";
+    if (mine && selected() !== mine) {
+      owed = mine;
+      if (!isEditing())
+        return pick(
+          (name) => name === mine,
+          () => {
+            owed = "";
+            done();
+          },
+          (reason) => {
+            log(`the build of the player was not selected again: ${reason}`);
+            done();
+          },
+        );
+    }
+    // Only a player who chose the match build gets it in Quick Buy.
+    if (!error && isWanted(mine)) return queue(done);
+    done();
   }
 
   /** Only for an editor that this script opened. */
@@ -273,16 +304,19 @@
   function importBuild() {
     busySince = Date.now();
     tries += 1;
+    own = (MATCH_BUILD.test(selected()) && owed) || selected();
+    owed = "";
     pick(
+      isWanted,
       () => edit(true),
       finish,
       () => edit(false),
     );
   }
 
-  /** Selects the match build that is wanted now. "missing" runs when the player does not have it yet. */
-  function pick(found, failed, missing = failed) {
-    if (isWanted(selected())) return found();
+  /** Selects a build by its name. "missing" runs when the player does not have it. */
+  function pick(isIt, found, failed, missing = failed) {
+    if (isIt(selected())) return found();
     const toggle = () => fire("CitadelHudHeroBuildsToggleFavoriteSelector", "SelectedBuildOuter");
     const wasOpen = rows().length > 0;
     if (!wasOpen) toggle();
@@ -292,11 +326,11 @@
       () => {
         const list = inStore("FavoriteBuildList");
         if (!list || !list.visible) return failed("the build list did not open");
-        const row = rows().find(({ name }) => isWanted(name));
+        const row = rows().find(({ name }) => isIt(name));
         if (!row) {
           // An empty list also has to close again.
           if (!wasOpen || rows().length > 0) toggle();
-          return missing("the match build is not in the list");
+          return missing("the build is not in the list");
         }
         // The click lands on the row or on the panel around it.
         for (let panel = row.panel, i = 0; panel && i < 3 && selected() !== row.name; i++, panel = panel.GetParent())
@@ -307,7 +341,7 @@
           (picked) => {
             if (rows().length > 0) toggle(); // Picking a build may already have closed the list.
             if (picked) found();
-            else failed("the match build could not be selected");
+            else failed("the build could not be selected");
           },
         );
       },
@@ -512,6 +546,7 @@
       tries = 0;
       request = null;
       first = "";
+      owed = "";
     }
     lastClock = clock;
     readTeams(clock);

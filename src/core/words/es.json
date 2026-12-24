@@ -430,7 +430,6 @@
   "Rank of the builds": "Rango de las guías",
   "The builds come from matches of this rank and higher.": "Las guías salen de partidas de este rango o superior.",
   "Start matches on the Hexed build": "Empezar las partidas con la guía de Hexed",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "Cada actualización la elige para cada héroe. Desactivado, el juego conserva la guía que usaste la última vez.",
   "Daily update": "Actualización diaria",
   "New builds for every hero, each day after 04:00. Last one {when}.": "Guías nuevas para cada héroe, cada día después de las 04:00. Última {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "Guías nuevas para cada héroe, cada día después de las 04:00. Todavía no se ha ejecutado.",
@@ -775,5 +774,6 @@
   "Broker in the game": "Agente en el juego",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "La nota y la tasa de elección debajo de cada objeto que ofrece, del rojo al verde. El cambio se aplica con Deadlock cerrado.",
   "Based on {count} published builds, starting with {id}.": "Basada en {count} guías publicadas, empezando por la {id}.",
-  "Based on {count} published builds, starting with \"{name}\".": "Basada en {count} guías publicadas, empezando por «{name}»."
+  "Based on {count} published builds, starting with \"{name}\".": "Basada en {count} guías publicadas, empezando por «{name}».",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed selecciona su guía para todos los héroes y, con el mod de la tienda, en cada partida. Si está desactivado, el juego conserva la guía que elegiste."
 }

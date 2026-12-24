@@ -430,7 +430,6 @@
   "Rank of the builds": "出装段位",
   "The builds come from matches of this rank and higher.": "出装来自该段位及以上的比赛。",
   "Start matches on the Hexed build": "使用 Hexed 出装开始比赛",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "每次更新都会为所有英雄选择它。关闭后，游戏会保留你上次使用的出装。",
   "Daily update": "每日更新",
   "New builds for every hero, each day after 04:00. Last one {when}.": "每天 04:00 之后为每个英雄生成新出装。上次更新于 {when}。",
   "New builds for every hero, each day after 04:00. It did not run yet.": "每天 04:00 之后为每个英雄生成新出装。尚未运行。",
@@ -711,5 +710,6 @@
   "Broker in the game": "游戏中的经纪商",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "在他提供的每件物品下方显示评级和选取率，颜色由红到绿。更改会在 Deadlock 关闭后生效。",
   "Based on {count} published builds, starting with {id}.": "基于 {count} 套已发布的出装，以 {id} 为起点。",
-  "Based on {count} published builds, starting with \"{name}\".": "基于 {count} 套已发布的出装，以“{name}”为起点。"
+  "Based on {count} published builds, starting with \"{name}\".": "基于 {count} 套已发布的出装，以“{name}”为起点。",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed 会为每位英雄选中它的出装；装有商店模组时，每场比赛也会选中。关闭后，游戏会保留你选择的出装。"
 }

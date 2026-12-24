@@ -49,7 +49,7 @@ A line holds 11 items. A phase with more items breaks into rows, and its options
 1. The mod notes in the log that the store was opened.
 2. The app saves all clipboard content, puts the code there and responds. If the content cannot be saved, it does not replace it and offers manual copy.
 3. The mod creates or reuses the build with `mf:match` for that style, pastes, checks the name and saves.
-4. The mod confirms in the log. If the match has more styles, the app then offers the next build, and the mod pastes it the same way, until the last one. The app counts the builds that the game took (`placed`). At the end, the mod selects the first build again. The app restores the previous clipboard content, unless the user has copied something else.
+4. The mod confirms in the log. If the match has more styles, the app then offers the next build, and the mod pastes it the same way, until the last one. The app counts the builds that the game took (`placed`). At the end, the build that the player had is selected again, or the first match build when `keepSelected` is on (see `MOD.md`). The app restores the previous clipboard content, unless the user has copied something else.
 5. Failure: up to two new attempts on the next store opening. After that, the window shows "Copy to game".
 
 The previous build with `mf:match` for the same hero and style is replaced, so each hero has one match build per style. The full history stays in the app. The history keeps `halfwayAt`, the time of the first import, and `placed`, the number of builds the game took, for matches that had more than one build. Not tested in the game.

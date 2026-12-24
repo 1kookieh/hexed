@@ -430,7 +430,6 @@
   "Rank of the builds": "Ranga buildów",
   "The builds come from matches of this rank and higher.": "Buildy pochodzą z meczów tej rangi i wyższych.",
   "Start matches on the Hexed build": "Zaczynaj mecze z buildem Hexed",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "Każda aktualizacja wybiera go dla każdego bohatera. Gdy to wyłączone, gra zachowuje build użyty ostatnio.",
   "Daily update": "Codzienna aktualizacja",
   "New builds for every hero, each day after 04:00. Last one {when}.": "Nowe buildy dla każdego bohatera, codziennie po 04:00. Ostatnia aktualizacja {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "Nowe buildy dla każdego bohatera, codziennie po 04:00. Jeszcze nie uruchomiono.",
@@ -807,5 +806,6 @@
   "Broker in the game": "Pośrednik w grze",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Ocena i częstość wyboru pod każdym przedmiotem, który oferuje, od czerwieni do zieleni. Zmiana działa po zamknięciu Deadlocka.",
   "Based on {count} published builds, starting with {id}.": "Oparte na opublikowanych buildach ({count}), począwszy od {id}.",
-  "Based on {count} published builds, starting with \"{name}\".": "Oparte na opublikowanych buildach ({count}), począwszy od „{name}”."
+  "Based on {count} published builds, starting with \"{name}\".": "Oparte na opublikowanych buildach ({count}), począwszy od „{name}”.",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed wybiera swój build dla każdego bohatera, a z modem sklepu także w każdym meczu. Po wyłączeniu gra zachowuje build, który wybrałeś."
 }

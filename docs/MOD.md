@@ -38,7 +38,7 @@ During an event, the script writes a grade from S to F and the share of the pick
 ## Rules
 - One import per match, only while the store is open.
 - The mod finds a match build by its name, which ends in ` Match <Style> | Hexed`. A hero with more than one base has one per style, up to three.
-- When a build of a match is in, the app may ask for the next one. After the last one is in, the mod selects the first build again, so the player starts from it.
+- When a build of a match is in, the app may ask for the next one. The game only edits the build that is selected. By default the build that the player had comes back after each import, and Quick Buy is only filled when that build is the match build. With "Start matches on the Hexed build" on in Settings (`keepSelected`, off by default), the first match build ends selected and goes to an empty Quick Buy. The package is made with this choice, so a change goes in when Deadlock is closed. A build is found by its name: of two with the same name, the first one in the list is selected.
 - A clock running backwards means a new match: reset the state, and forget which build came first.
 - Each wait has a limit. On failure: discard the edit, close the list, log the reason.
 - Stop querying the scoreboard once both teams are complete.

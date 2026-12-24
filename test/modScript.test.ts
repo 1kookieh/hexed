@@ -64,6 +64,9 @@ function game(
     me?: "TeamFriendly" | "TeamEnemy";
     labels?: boolean;
     hero?: number;
+    select?: boolean;
+    /** Clicks in the list of builds that the game ignores. */
+    deaf?: number;
   } = {},
 ) {
   let now = 1_000_000;
@@ -72,6 +75,7 @@ function game(
   const fired: string[] = [];
   const saved = options.builds ?? [];
   let clipboard = "text of the player";
+  let deaf = options.deaf ?? 0;
 
   const clock = Object.assign(new Panel("GameTime"), { text: "0:05" });
   const card = (hero: number, isMe = false): Panel =>
@@ -113,7 +117,10 @@ function game(
       for (const name of saved)
         list.add(new Panel("", "FavoriteBuildEntryContainer").add(label(name, "FavoriteBuildEntryLabel")));
     },
-    Activated: (panel) => (selected.text = panel.children[0]?.text ?? ""),
+    Activated(panel) {
+      if (deaf > 0) deaf--;
+      else selected.text = panel.children[0]?.text ?? "";
+    },
     CitadelHudHeroBuildsEditSelectedBuild: () => (draft = selected.text),
     CitadelHudHeroBuildsCreateNewBuild() {
       draft = "";
@@ -153,7 +160,10 @@ function game(
       if (draft !== null) shop.classes.add("gEditingBuilds");
     },
   };
-  vm.runInNewContext(source.replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null"), {
+  const code = source
+    .replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null")
+    .replace("__SELECT__", String(options.select ?? false));
+  vm.runInNewContext(code, {
     $,
     Date: { now: () => now },
   });
@@ -205,7 +215,7 @@ test("tells the teams once they are stable, without the names of the players", (
 });
 
 test("creates the match build, saves it and fills an empty Quick Buy", () => {
-  const hud = game({ builds: ["My own build"] });
+  const hud = game({ builds: ["My own build"], select: true });
   hud.run(3);
   hud.openShop(true);
   hud.run(1);
@@ -290,7 +300,7 @@ test("one broken round does not stop the script, and is told once", () => {
 test("two builds of one hero are imported in one shop opening, the first one ends selected and Quick Buy is filled once", () => {
   const first = "Sample Match Gun | Hexed";
   const second = "Sample Match Spirit | Hexed";
-  const hud = game({ builds: ["My own build"] });
+  const hud = game({ builds: ["My own build"], select: true });
   hud.run(3);
   hud.openShop(true);
   hud.run(1);
@@ -309,6 +319,50 @@ test("two builds of one hero are imported in one shop opening, the first one end
   expect(hud.selectedName()).toBe(first);
   expect(hud.fired.filter((event) => event === "QuickbuyQueueFullBuild")).toHaveLength(1);
   expect(hud.queue.GetChildCount()).toBe(1);
+});
+
+test("the build of the player stays selected, and Quick Buy stays empty, unless the player asks for ours", () => {
+  const [first, second] = ["Sample Match Gun | Hexed", "Sample Match Spirit | Hexed"] as const;
+  const importBoth = (builds: string[], refuses = false) => {
+    const hud = game({ builds, refuses });
+    hud.run(3);
+    hud.openShop(true);
+    hud.run(1);
+    for (const name of [first, second]) {
+      hud.copy(code(name));
+      hud.run(8);
+    }
+    return hud;
+  };
+  const own = importBoth(["My own build", "Another"]);
+  expect(own.events().filter(({ type }) => type === "import-done")).toHaveLength(2);
+  expect(own.saved).toEqual(["My own build", "Another", first, second]);
+  expect(own.selectedName()).toBe("My own build");
+  expect(own.queue.GetChildCount()).toBe(0);
+  // The player had the match build selected: it stays, with the new items in Quick Buy.
+  const chosen = importBoth([second, "My own build"]);
+  expect(chosen.selectedName()).toBe(second);
+  expect(chosen.queue.GetChildCount()).toBe(1);
+  // An import that the game refuses gives the build back too.
+  const refused = importBoth(["My own build", first], true);
+  expect(refused.saved).toHaveLength(2);
+  expect(refused.selectedName()).toBe("My own build");
+  expect(refused.events().filter(({ type }) => type === "import-done")).toHaveLength(1);
+});
+
+test("a build of the player that could not be selected again comes back with the next import", () => {
+  const hud = game({ builds: ["My own build"], deaf: 3 });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code("Sample Match Gun | Hexed"));
+  hud.run(8);
+  expect(hud.selectedName()).toBe("Sample Match Gun | Hexed");
+  expect(hud.queue.GetChildCount()).toBe(0);
+  hud.copy(code("Sample Match Spirit | Hexed"));
+  hud.run(8);
+  expect(hud.selectedName()).toBe("My own build");
+  expect(hud.queue.GetChildCount()).toBe(0);
 });
 
 const offer = (name: string): Panel =>

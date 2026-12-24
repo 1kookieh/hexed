@@ -430,7 +430,6 @@
   "Rank of the builds": "Sürüm derecesi",
   "The builds come from matches of this rank and higher.": "Sürümler bu dereceden ve üstünden gelen maçlardan.",
   "Start matches on the Hexed build": "Maçları Hexed sürümüyle başlat",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "Her güncelleme bunu her kahraman için seçer. Kapalıyken oyun son kullandığınız sürümü tutar.",
   "Daily update": "Günlük güncelleme",
   "New builds for every hero, each day after 04:00. Last one {when}.": "Her kahraman için yeni sürümler, her gün 04:00'dan sonra. Son güncelleme {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "Her kahraman için yeni sürümler, her gün 04:00'dan sonra. Henüz çalışmadı.",
@@ -743,5 +742,6 @@
   "Broker in the game": "Oyundaki Simsar",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Sunduğu her eşyanın altında not ve seçilme oranı, kırmızıdan yeşile. Değişiklik Deadlock kapalıyken uygulanır.",
   "Based on {count} published builds, starting with {id}.": "Yayımlanan {count} sürüme göre, {id} numaralı olandan başlayarak.",
-  "Based on {count} published builds, starting with \"{name}\".": "Yayımlanan {count} sürüme göre, “{name}” ile başlayarak."
+  "Based on {count} published builds, starting with \"{name}\".": "Yayımlanan {count} sürüme göre, “{name}” ile başlayarak.",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed her kahraman için, mağaza moduyla da her maçta kendi sürümünü seçer. Kapalıyken oyun senin seçtiğin sürümü korur."
 }

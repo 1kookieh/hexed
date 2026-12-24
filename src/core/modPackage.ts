@@ -143,6 +143,8 @@ export interface ModSource {
   script: string;
   version: string;
   labels?: BrokerLabels | null;
+  /** Selects the match build in the shop. Without it, the build that the player chose stays selected. */
+  select?: boolean;
 }
 
 /** The layout is the page of the game of the player. The same sources and version always give the same bytes. */
@@ -153,7 +155,11 @@ export function buildModPackage(sources: ModSource & { layout: string }): ModPac
   if (layout?.split("</styles>\n").length !== 2) throw new Error("The page of the game has no place for the script");
   if (script?.split("__VERSION__").length !== 2) throw new Error("The script of the mod has no place for the version");
   if (script.split("__LABELS__").length !== 2) throw new Error("The script of the mod has no place for the labels");
-  const code = script.replace("__VERSION__", version).replace("__LABELS__", () => literal(sources.labels ?? null));
+  if (script.split("__SELECT__").length !== 2) throw new Error("The script of the mod has no place for the selection");
+  const code = script
+    .replace("__VERSION__", version)
+    .replace("__SELECT__", String(sources.select ?? false))
+    .replace("__LABELS__", () => literal(sources.labels ?? null));
   const xml = Buffer.from(layout.replace("</styles>\n", `</styles>\n${include}`));
   const data = Buffer.concat([u32(crc32(xml)), u16(0), xml]);
   return {

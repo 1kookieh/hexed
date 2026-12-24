@@ -430,7 +430,6 @@
   "Rank of the builds": "빌드 랭크",
   "The builds come from matches of this rank and higher.": "빌드는 이 랭크 이상의 경기에서 만들어져요.",
   "Start matches on the Hexed build": "Hexed 빌드로 경기 시작",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "업데이트할 때마다 모든 영웅에 대해 이 빌드를 선택해요. 끄면 게임이 마지막으로 쓴 빌드를 유지해요.",
   "Daily update": "매일 업데이트",
   "New builds for every hero, each day after 04:00. Last one {when}.": "매일 04:00 이후 모든 영웅의 새 빌드가 만들어져요. 마지막 업데이트는 {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "매일 04:00 이후 모든 영웅의 새 빌드가 만들어져요. 아직 실행되지 않았어요.",
@@ -711,5 +710,6 @@
   "Broker in the game": "게임 속 브로커",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "그가 제안하는 아이템마다 아래에 등급과 선택률을 빨간색에서 초록색으로 보여줘요. 변경은 Deadlock을 닫으면 적용돼요.",
   "Based on {count} published builds, starting with {id}.": "발행된 빌드 {count}개 기준이며, {id}에서 시작했어요.",
-  "Based on {count} published builds, starting with \"{name}\".": "발행된 빌드 {count}개 기준이며, “{name}”에서 시작했어요."
+  "Based on {count} published builds, starting with \"{name}\".": "발행된 빌드 {count}개 기준이며, “{name}”에서 시작했어요.",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed가 모든 영웅에 자신의 빌드를 선택하고, 상점 모드가 있으면 매 경기에서도 선택해요. 끄면 게임이 직접 고른 빌드를 유지해요."
 }

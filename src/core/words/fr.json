@@ -430,7 +430,6 @@
   "Rank of the builds": "Grade des builds",
   "The builds come from matches of this rank and higher.": "Les builds viennent de parties de ce grade et plus.",
   "Start matches on the Hexed build": "Lancer les parties avec le build Hexed",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "Chaque mise à jour le choisit pour chaque occultiste. Désactivé, le jeu garde le build utilisé en dernier.",
   "Daily update": "Mise à jour quotidienne",
   "New builds for every hero, each day after 04:00. Last one {when}.": "Nouveaux builds pour chaque occultiste, chaque jour après 04:00. Dernière {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "Nouveaux builds pour chaque occultiste, chaque jour après 04:00. Pas encore lancée.",
@@ -775,5 +774,6 @@
   "Broker in the game": "Courtier dans le jeu",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "La note et le taux de sélection sous chaque objet qu’il propose, du rouge au vert. Un changement s’applique quand Deadlock est fermé.",
   "Based on {count} published builds, starting with {id}.": "Basé sur {count} builds publiés, à partir du {id}.",
-  "Based on {count} published builds, starting with \"{name}\".": "Basé sur {count} builds publiés, à partir de « {name} »."
+  "Based on {count} published builds, starting with \"{name}\".": "Basé sur {count} builds publiés, à partir de « {name} ».",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed sélectionne son build pour tous les héros et, avec le mod de la boutique, à chaque partie. Désactivé, le jeu garde le build que vous avez choisi."
 }

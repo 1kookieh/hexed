@@ -430,7 +430,6 @@
   "Rank of the builds": "Ранг сборок",
   "The builds come from matches of this rank and higher.": "Сборки берутся из матчей этого ранга и выше.",
   "Start matches on the Hexed build": "Запускать матчи с Hexed-сборкой",
-  "Each update selects it for every hero. With this off, the game keeps the build you used last.": "Каждое обновление выбирает её для каждого героя. Если выключено, игра оставляет сборку, которой вы пользовались последней.",
   "Daily update": "Ежедневное обновление",
   "New builds for every hero, each day after 04:00. Last one {when}.": "Новые сборки для каждого героя каждый день после 04:00. Последнее обновление {when}.",
   "New builds for every hero, each day after 04:00. It did not run yet.": "Новые сборки для каждого героя каждый день после 04:00. Ещё не запускалось.",
@@ -807,5 +806,6 @@
   "Broker in the game": "Делец в игре",
   "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.": "Оценка и частота выбора под каждым предметом, который он предлагает, от красного к зелёному. Изменение вступает в силу, когда Deadlock закрыт.",
   "Based on {count} published builds, starting with {id}.": "Основано на опубликованных сборках ({count}), начиная с {id}.",
-  "Based on {count} published builds, starting with \"{name}\".": "Основано на опубликованных сборках ({count}), начиная с «{name}»."
+  "Based on {count} published builds, starting with \"{name}\".": "Основано на опубликованных сборках ({count}), начиная с «{name}».",
+  "Hexed selects its build for every hero and, with the shop mod, in each match. With this off, the game keeps the build that you chose.": "Hexed выбирает свою сборку для каждого героя, а с модом магазина и в каждом матче. Если выключить, игра оставит сборку, которую выбрали вы."
 }
