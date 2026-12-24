@@ -2,7 +2,14 @@
  * What players take from the Broker. During an event he offers three random items of a tier, four times in a match,
  * and the player takes one. The API only knows what was taken, so an item competes with the others of its tier.
  */
-import { BROKER_MIN_PICKS, BROKER_MIN_TIER, BROKER_STRENGTH, MIN_GRADED_GROUP, S_MIN_PICK } from "./config.ts";
+import {
+  BROKER_MIN_PICKS,
+  BROKER_MIN_TIER,
+  BROKER_PICK_WORTH,
+  BROKER_STRENGTH,
+  MIN_GRADED_GROUP,
+  S_MIN_PICK,
+} from "./config.ts";
 import { type Grade, gradesOf, rateError } from "./tiers.ts";
 import type { Assets, ItemStat, Scope } from "./types.ts";
 import { type ItemView, scopeText } from "./view.ts";
@@ -14,6 +21,7 @@ export interface OfferView {
   matches: number;
   /** Part of all the picks of this tier. */
   share: number;
+  /** The one of the tier plus "lift", so a few lucky picks of one hero do not read as a great item. */
   winRate: number;
   /** Win rate against the other picks of this tier, pulled towards zero when the sample is small. */
   lift: number;
@@ -72,24 +80,28 @@ export function brokerView(assets: Assets, stats: Stats, scope: Scope, all?: Sta
     .map((tier) => {
       const rows = taken.filter(({ item }) => item.tier === tier);
       const matches = rows.reduce((sum, { stat }) => sum + stat.matches, 0);
+      const usualRate = rows.reduce((sum, { stat }) => sum + stat.wins, 0) / matches;
       const offers = rows.map(({ item, stat }): OfferView => {
-        const winRate = stat.wins / stat.matches;
         const { id, name, slot, image, cost } = item;
+        const lift =
+          (stat.matches * (lifts.get(id) ?? 0) + BROKER_STRENGTH * (usual.get(id) ?? 0)) /
+          (stat.matches + BROKER_STRENGTH);
         return {
           item: { id, name, tier, slot, image, price: cost, note: "" },
           matches: stat.matches,
           share: stat.matches / matches,
-          winRate,
-          lift:
-            (stat.matches * (lifts.get(id) ?? 0) + BROKER_STRENGTH * (usual.get(id) ?? 0)) /
-            (stat.matches + BROKER_STRENGTH),
+          winRate: Math.min(1, Math.max(0, usualRate + lift)),
+          lift,
           grade: null,
         };
       });
-      const known = offers.filter((offer) => offer.matches >= BROKER_MIN_PICKS);
+      const known = offers.filter(({ item, matches: picks }) => {
+        return (all?.get(item.id)?.matches ?? picks) >= BROKER_MIN_PICKS;
+      });
       const grades = gradesOf(
         known.map(({ lift, winRate, share, matches: picks }) => ({
-          effect: lift,
+          // What players take over the usual share counts too: they know the item better than its results tell.
+          effect: lift + BROKER_PICK_WORTH * (share * offers.length - 1),
           error: rateError(winRate, picks + BROKER_STRENGTH),
           isCommon: share >= S_MIN_PICK.offer,
         })),
@@ -118,9 +130,9 @@ export function brokerMarks(assets: Assets, ranks: readonly ReadonlyMap<number, 
         ?.tiers ?? []) {
         if (done.has(tier) || matches < BROKER_MIN_TIER) continue;
         done.add(tier);
-        for (const { item, grade, share, winRate, matches: picks } of offers) {
-          const won = picks >= BROKER_MIN_PICKS ? Math.round(winRate * 100) : null;
-          own[item.id] = [grade ?? "", Math.round(share * 100), won];
+        for (const { item, grade, share, winRate } of offers) {
+          const isKnown = (totals[index]?.get(item.id)?.matches ?? 0) >= BROKER_MIN_PICKS;
+          own[item.id] = [grade ?? "", Math.round(share * 100), isKnown ? Math.round(winRate * 100) : null];
         }
       }
     if (done.size > 0) marks[id] = own;

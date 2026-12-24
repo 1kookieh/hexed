@@ -423,25 +423,8 @@
     return /^\d+$/.test(hero) ? hero : LABELS.heroes[fold(decodeURIComponent(hero))];
   }
 
-  /** Red at 0, amber at 0.5, green at 1; the colors are blended in RGB. */
-  const HEAT = [
-    [0, [255, 75, 62]],
-    [0.5, [255, 200, 61]],
-    [1, [75, 224, 106]],
-  ];
-  function heat(position) {
-    const t = Math.min(1, Math.max(0, position));
-    const [from, to] = t <= 0.5 ? [HEAT[0], HEAT[1]] : [HEAT[1], HEAT[2]];
-    const k = (t - from[0]) / (to[0] - from[0]);
-    const rgb = from[1].map((value, i) => Math.round(value + (to[1][i] - value) * k));
-    return `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
-  }
-  /** Share of the other marks of the hero with a lower pick rate: 0 for the lowest, 1 for the highest, 1 alone. */
-  function positionOf(marks, percent) {
-    const all = Object.values(marks).map((mark) => mark[1]);
-    if (all.length < 2) return 1;
-    return all.filter((value) => value < percent).length / (all.length - 1);
-  }
+  /** From green to red, for a choice that has only a few seconds. */
+  const COLORS = { S: "#1dff8a", A: "#a8ff2b", B: "#ffe12b", C: "#ffa01f", D: "#ff6a2b", F: "#ff3355" };
 
   /**
    * Grade and share of the picks under each item that the Broker offers, on the screen that Street Brawl also uses. The
@@ -467,50 +450,67 @@
       marked += 1;
       if (!tag) tag = createTag(card);
       const [grade, percent, percentWon] = mark;
-      const [badge, share, won] = children(tag);
-      const color = heat(positionOf(marks, percent));
-      children(badge)[0].text = grade;
-      badge.visible = grade !== "";
-      badge.style.backgroundColor = color;
-      share.text = `${percent < 1 ? "<1" : percent}%`;
-      share.style.color = color;
+      const [tile, plate] = children(tag);
+      const [picked, won] = children(plate);
+      children(tile)[0].text = grade || "?";
+      tile.style.backgroundColor = COLORS[grade] || "#b9b5ab";
+      children(picked)[0].text = `${percent < 1 ? "<1" : percent}%`;
       won.visible = percentWon !== null;
-      if (percentWon !== null) won.text = `${percentWon}% won`;
+      if (percentWon !== null) children(won)[0].text = `${percentWon}%`;
       tag.visible = true;
     }
     if (marks) sayBroker(`cards=${cards.length} marked=${marked}`);
   }
   /**
-   * A dark, see-through pill with the grade in a round badge, in the font that the game uses for the name above it. The
-   * parts of a card, 400 px high, lie on top of each other, and the name ends at 300 px.
+   * A crooked tile in the color of the grade, cut like the sign of the Broker, and a dark plate with the two percentages.
+   * The parts of a card, 400 px high, lie on top of each other, and the name ends at 300 px.
    */
   function createTag(card) {
     const add = (type, parent, id, style) => {
       const panel = $.CreatePanel(type, parent, id);
       panel.hittest = false;
-      Object.assign(panel.style, style);
+      for (const [name, value] of Object.entries(style)) safely(() => (panel.style[name] = value))();
       return panel;
     };
-    const text = (parent, size, style) =>
-      add("Label", parent, "", { fontFamily: "VALVEOracle", fontSize: size, verticalAlign: "middle", ...style });
+    const text = (parent, style) =>
+      add("Label", parent, "", { fontFamily: "VALVEOracle", horizontalAlign: "center", ...style });
     const tag = add("Panel", card, "HexedOffer", {
       flowChildren: "right",
       horizontalAlign: "center",
       marginTop: "298px",
-      padding: "5px 16px 5px 5px",
-      backgroundColor: "#141518d9",
-      border: "1px solid #ffffff2e",
-      borderRadius: "21px",
     });
-    const badge = add("Panel", tag, "", {
-      width: "30px",
-      height: "30px",
-      borderRadius: "15px",
+    const tile = add("Panel", tag, "", {
+      width: "50px",
+      height: "52px",
+      border: "3px solid #15110f",
+      borderRadius: "7px",
+      transform: "rotateZ( -6deg )",
+      zIndex: "2",
+    });
+    // The game draws a letter 1 px too high and too far to the left, measured on its screen. Half of a margin moves it.
+    text(tile, {
+      width: "100%",
+      textAlign: "center",
       verticalAlign: "middle",
+      fontSize: "34px",
+      fontWeight: "bold",
+      color: "#101114",
+      margin: "3px 0px 0px 2px",
     });
-    text(badge, "22px", { color: "#141518", fontWeight: "bold", horizontalAlign: "center" });
-    text(tag, "22px", { fontWeight: "bold", marginLeft: "10px" });
-    text(tag, "18px", { fontWeight: "semi-bold", marginLeft: "10px", color: "#c9c6bd" });
+    const plate = add("Panel", tag, "", {
+      height: "44px",
+      flowChildren: "right",
+      verticalAlign: "middle",
+      marginLeft: "-9px",
+      padding: "0px 7px 0px 14px",
+      backgroundColor: "#15110fe0",
+      borderRadius: "7px",
+    });
+    for (const word of [LABELS.words.picked, LABELS.words.won]) {
+      const column = add("Panel", plate, "", { flowChildren: "down", verticalAlign: "middle", margin: "0px 8px" });
+      text(column, { fontSize: "22px", lineHeight: "23px", fontWeight: "bold", color: "#fff3dc" });
+      text(column, { fontSize: "14px", lineHeight: "15px", fontWeight: "medium", color: "#b9b5ab" }).text = word;
+    }
     return tag;
   }
 

@@ -132,6 +132,8 @@ export interface BrokerLabels {
   items: Record<string, number>;
   heroes: Record<string, number>;
   marks: BrokerMarks;
+  /** What stands under the two percentages, in the language of the app. */
+  words: { picked: string; won: string };
 }
 
 /** A value as source code. Only ASCII, so the encoding of the file does not matter. */

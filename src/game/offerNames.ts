@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { BrokerMarks } from "../core/broker.ts";
 import type { BrokerLabels } from "../core/modPackage.ts";
 import type { Assets } from "../core/types.ts";
+import { t } from "../core/text.ts";
 import { fold } from "./heroNames.ts";
 
 /** Lines such as `"upgrade_snow_day" "Dia de Neve"`. */
@@ -73,6 +74,7 @@ export function labelsOf(
       }),
     ),
     marks,
+    words: { picked: t("picked"), won: t("won") },
   };
 }
 const pair = (name: string, id: number | undefined): [string, number][] => (id === undefined ? [] : [[name, id]]);

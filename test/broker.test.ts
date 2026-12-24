@@ -31,7 +31,7 @@ test("each tier has its own share, and a few lucky wins do not lead the results"
   // Item 5 won 70% of 50, and item 2 won 60% of 600: the larger sample leads. Item 4 is too rare to compare.
   const best = first?.offers.filter(({ grade }) => grade).toSorted((x, y) => y.lift - x.lift);
   expect(best?.map(({ item }) => item.id).slice(0, 2)).toEqual([2, 5]);
-  expect(best?.[0]?.grade).toBe("A");
+  expect(best?.[0]?.grade).toBe("S");
   expect(first?.offers.find(({ item }) => item.id === 4)?.grade).toBeNull();
   expect(second?.offers.map(({ grade }) => grade)).toEqual([null]);
 });
@@ -42,6 +42,15 @@ test("with few picks of one hero, an item starts from what it does for every her
   const lifts = (view: ReturnType<typeof brokerView>) => view?.tiers[0]?.offers.map(({ lift }) => Math.sign(lift));
   expect(lifts(brokerView(assets, own, scope))).toEqual([0, 0, 0]);
   expect(lifts(brokerView(assets, own, scope, all))).toEqual([1, 0, -1]);
+});
+
+test("an item that one hero took a few times has a grade and a believable win rate, and popular items gain", () => {
+  // The same results for all, and other shares.
+  const own = new Map([stat(1, 900, 450), stat(2, 500, 250), stat(3, 400, 200), stat(4, 300, 150), stat(5, 4, 4)]);
+  const all = new Map([1, 2, 3, 4, 5].map((id) => stat(id, 9000, 4500)));
+  const offers = brokerView(assets, own, scope, all)?.tiers[0]?.offers;
+  expect(offers?.at(-1)?.winRate).toBeCloseTo(0.51, 2);
+  expect(offers?.map(({ grade }) => grade)).toEqual(["S", "B", "B", "B", "B"]);
 });
 
 test("there is no view without an event or without picks", () => {

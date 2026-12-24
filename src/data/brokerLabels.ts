@@ -11,6 +11,7 @@ const idOf = z.record(z.string(), z.number().int());
 const fileSchema = z.object({
   items: idOf,
   heroes: idOf,
+  words: z.object({ picked: z.string(), won: z.string() }),
   marks: z.record(z.string(), z.record(z.string(), z.tuple([z.enum([...GRADES, ""]), percent, percent.nullable()]))),
 });
 

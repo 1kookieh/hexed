@@ -262,8 +262,10 @@ export const SEARCH_LENGTH = { min: 2, max: 80 };
 
 // ---- Broker
 
-/** Below this, an item gets no grade. */
+/** Picks of all heroes together below which an item gets no grade. */
 export const BROKER_MIN_PICKS = 50;
+/** Win rate that an item gains in its grade for each time that players take it over the usual share of its tier. */
+export const BROKER_PICK_WORTH = 0.015;
 /** Picks of a hero that count as much as what the item does for all heroes. */
 export const BROKER_STRENGTH = 200;
 /** The query reads every purchase since this many days, for all heroes at once. */

@@ -216,7 +216,7 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
           <p className="dim">
             {broker
               ? t(
-                  "By win rate against the other picks of the same tier. The share is part of what was picked, not of what was offered.",
+                  "By win rate and picks against the other items of the same tier. The share is part of what was picked, not of what was offered.",
                 )
               : t("By what one purchase adds to the chance to win, against items of the same price.")}{" "}
             {list.scope}

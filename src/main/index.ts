@@ -441,7 +441,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         if (action.settings.language !== undefined) await changeLanguage();
         orchestrator.settingsChanged();
-        if (action.settings.brokerLabels !== undefined) {
+        if (action.settings.brokerLabels !== undefined || action.settings.language !== undefined) {
           const { minBadge } = orchestrator.state.bases ?? settings.value;
           const request = { minBadge, now: Math.floor(env.now() / 1000) };
           void refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));

@@ -10,6 +10,7 @@ const LABELS = {
   items: { "snow day": 501, "yule log": 502, "dia de neve": 501, ember: 503 },
   heroes: { haze: 16 },
   marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null], 503: ["A", 40, 52] } },
+  words: { picked: "picked", won: "won" },
 };
 const code = (name: string): string =>
   encodeBuildCode({ heroId: 16, name, language: 0, categories: [], abilitySteps: [] });
@@ -394,7 +395,9 @@ const rename = (card: Panel, text: string): unknown =>
   Object.assign(card.FindChildTraverse("ItemName") ?? {}, { text });
 const tagOf = (card: Panel): string[] | null => {
   const tag = card.FindChildTraverse("HexedOffer");
-  return tag?.visible ? tag.all().flatMap(({ visible, text }) => (visible && text ? [text] : [])) : null;
+  const texts = (panel: Panel): string[] =>
+    panel.visible ? [...(panel.text ? [panel.text] : []), ...panel.children.flatMap(texts)] : [];
+  return tag?.visible ? texts(tag) : null;
 };
 
 test("the cards of the Broker get the grade, the picks and the wins, and lose them with the window", () => {
@@ -404,10 +407,10 @@ test("the cards of the Broker get the grade, the picks and the wins, and lose th
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(1);
   // The name of the first card is not there yet.
-  expect(cards.map(tagOf)).toEqual([null, ["<1%"], null]);
+  expect(cards.map(tagOf)).toEqual([null, ["?", "<1%", "picked"], null]);
   rename(cards[0], "DIA DE NEVE");
   hud.run(5);
-  expect(cards.map(tagOf)).toEqual([["S", "12%", "56% won"], ["<1%"], null]);
+  expect(cards.map(tagOf)).toEqual([["S", "12%", "picked", "56%", "won"], ["?", "<1%", "picked"], null]);
   expect(cards[0].all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
   // The same card can come back with another item.
   rename(cards[0], "Something new");
@@ -434,21 +437,15 @@ test("the tag of a card is drawn under the name of the item, over the other part
   expect([tag, ...(tag?.all() ?? [])].every((panel) => panel?.hittest === false)).toBe(true);
 });
 
-test("the badge and the share take the color of their pick rate: red lowest, amber middle, green highest", () => {
+test("the tile takes the color of the grade, and the letter is centered in it", () => {
   const hud = game({ labels: true });
   hud.run(2);
-  const cards = [offer("Yule Log"), offer("Snow Day"), offer("Ember")] as const;
+  const cards = [offer("Snow Day"), offer("Ember"), offer("Yule Log")] as const;
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(5);
-  const colors = cards.map((card) => {
-    const [badge, share] = card.FindChildTraverse("HexedOffer")?.children ?? [];
-    return [badge?.style.backgroundColor, share?.style.color];
-  });
-  expect(colors).toEqual([
-    ["#ff4b3e", "#ff4b3e"],
-    ["#ffc83d", "#ffc83d"],
-    ["#4be06a", "#4be06a"],
-  ]);
+  const tiles = cards.map((card) => card.FindChildTraverse("HexedOffer")?.children[0]);
+  expect(tiles.map((tile) => tile?.style.backgroundColor)).toEqual(["#1dff8a", "#a8ff2b", "#b9b5ab"]);
+  expect(tiles[0]?.children[0]?.style).toMatchObject({ width: "100%", textAlign: "center", verticalAlign: "middle" });
 });
 
 test("a window closed and opened again keeps one tag per card", () => {
@@ -463,7 +460,7 @@ test("a window closed and opened again keeps one tag per card", () => {
   hud.draftScreen.add(broker);
   hud.run(5);
   expect(card.all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
-  expect(tagOf(card)).toEqual(["S", "12%", "56% won"]);
+  expect(tagOf(card)).toEqual(["S", "12%", "picked", "56%", "won"]);
 });
 
 test("without labels, or with a hero that they do not have, the window of the Broker stays as it is", () => {

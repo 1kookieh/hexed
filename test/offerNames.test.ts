@@ -40,6 +40,7 @@ test("event names come from the folder of the game that has them, in every langu
     items: { "snow day": 501, "dia de neve": 501 },
     heroes: { haze: 13 },
     marks: { 13: { 501: ["A", 7, 54] } },
+    words: { picked: "picked", won: "won" },
   });
   const file = join(citadel, "data", "broker.json");
   await writeLabels(file, labels);

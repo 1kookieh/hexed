@@ -204,12 +204,12 @@ A grade from S to F compares a thing with the others of its group. The score is 
 |---|---|---|
 | Heroes | all heroes | win rate, plus 3 points times the part of the matches with the hero (`PICK_WORTH`): rare heroes win more because mostly their mains play them |
 | Items | items of the same price | mean effect of a purchase on the chance to win (`item-wpa-stats`) |
-| Broker | items of the same tier | win rate minus the one of the tier. For one hero, 200 picks of what the item does for every hero count too (`BROKER_STRENGTH`) |
+| Broker | items of the same tier | win rate minus the one of the tier, plus 1.5 points for each time that players take it over the usual share of the tier (`BROKER_PICK_WORTH`). For one hero, 200 picks of what the item does for every hero count too (`BROKER_STRENGTH`), also in the win rate on the screen |
 
 - Items do not use their win rate: it counts who was already winning.
 - S also needs a part of the matches or picks (`S_MIN_PICK`), and an item with no positive effect is never S.
-- No grade below 300 matches or purchases, below 50 picks from the Broker, or in a group with fewer than 3. It is never an F for lack of data.
-- The share of a Broker item is its part of all the picks of the tier. The API does not know which three items were offered, so this is not how often it is taken when offered.
+- No grade below 300 matches or purchases, below 50 picks of all heroes from the Broker, or in a group with fewer than 3. It is never an F for lack of data.
+- The share of a Broker item is its part of all the picks of the tier. The API does not know which three items were offered, so this is not how often it is taken when offered. Three random items of a tier would let an estimate of that, but it passes 100% for some heroes with more than 1,000 picks (Oracle+, 2026-12-24), so the offers are not even and the estimate is not used.
 
 ## Profile numbers
 

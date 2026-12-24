@@ -541,7 +541,7 @@
   "{change} to win": "Kazanmak için {change}",
   "{rate} won": "{rate} kazanıldı",
   "Tier": "Kademe",
-  "By win rate against the other picks of the same tier. The share is part of what was picked, not of what was offered.": "Aynı kademedeki diğer seçimlere göre kazanma oranına göre. Yüzde, sunulanın değil seçilenin parçasıdır.",
+  "By win rate and picks against the other items of the same tier. The share is part of what was picked, not of what was offered.": "Aynı kademedeki diğer seçimlere göre kazanma ve seçilme oranına göre. Yüzde, sunulanın değil seçilenin parçasıdır.",
   "By what one purchase adds to the chance to win, against items of the same price.": "Bir satın almanın aynı fiyattaki eşyalara kıyasla kazanma şansına eklediğine göre.",
   "buy it": "satın alıyor",
   "{wins} win rate in {n} matches": {

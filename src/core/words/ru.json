@@ -541,7 +541,7 @@
   "{change} to win": "{change} на победу",
   "{rate} won": "{rate} побед",
   "Tier": "Тир",
-  "By win rate against the other picks of the same tier. The share is part of what was picked, not of what was offered.": "По проценту побед против других выборов того же тира. Доля — это часть выбранного, а не предложенного.",
+  "By win rate and picks against the other items of the same tier. The share is part of what was picked, not of what was offered.": "По проценту побед и частоте выбора против других выборов того же тира. Доля — это часть выбранного, а не предложенного.",
   "By what one purchase adds to the chance to win, against items of the same price.": "По тому, сколько одна покупка добавляет к шансу на победу, против предметов той же цены.",
   "buy it": "покупают",
   "{wins} win rate in {n} matches": {

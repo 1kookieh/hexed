@@ -541,7 +541,7 @@
   "{change} to win": "{change} zum Sieg",
   "{rate} won": "{rate} gewonnen",
   "Tier": "Stufe",
-  "By win rate against the other picks of the same tier. The share is part of what was picked, not of what was offered.": "Nach Siegquote gegen die anderen Auswahlen derselben Stufe. Der Anteil bezieht sich auf das, was gewählt wurde, nicht auf das, was angeboten wurde.",
+  "By win rate and picks against the other items of the same tier. The share is part of what was picked, not of what was offered.": "Nach Siegquote und Auswahlrate gegen die anderen Auswahlen derselben Stufe. Der Anteil bezieht sich auf das, was gewählt wurde, nicht auf das, was angeboten wurde.",
   "By what one purchase adds to the chance to win, against items of the same price.": "Danach, wie viel ein Kauf die Siegchance erhöht, verglichen mit Gegenständen desselben Preises.",
   "buy it": "kaufen",
   "{wins} win rate in {n} matches": {
