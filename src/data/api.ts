@@ -522,7 +522,7 @@ function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
   return {
     minBadge: period.minBadge,
     since: Number(fetched.sent.min_unix_timestamp ?? period.since),
-    until: Math.floor(fetched.at / 1000),
+    until: period.isOver ? period.until : Math.floor(fetched.at / 1000),
   };
 }
 
