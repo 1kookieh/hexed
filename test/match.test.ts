@@ -149,6 +149,32 @@ test("an item that players buy more against an enemy replaces the weakest option
   expect(ids(build.options.mid)).toEqual([21]);
 });
 
+test("an item that the base left for the late game does not come back to the mid game and shut the answers out", () => {
+  // Ten items are usually bought in the mid game, and the base could only pay for some of them there.
+  const many = Array.from({ length: 10 }, (_, i) => item(40 + i, 3));
+  const data = world(
+    many,
+    many.map(({ id }) => stat(id, 2000, 1000)),
+  );
+  const crowded: BaseBuild = {
+    ...base,
+    path: {
+      early: base.path.early,
+      mid: many.slice(0, 7).map(({ id }) => ({ itemId: id })),
+      late: [...many.slice(7), item(30, 4)].map(({ id }) => ({ itemId: id })),
+      hyper: [],
+    },
+  };
+  const matchups = new Map([[2, matchup(data, { 23: 3 })]]);
+  const roster: Roster = { heroId: 1, enemies: [2], laneEnemies: [] };
+  const build = buildMatch({ matchId: "7", roster, partial: false, base: crowded, data: { ...data, matchups } });
+  expect(build.swaps.map(({ inItemId }) => inItemId)).toEqual([23]);
+  expect(ids(build.path.mid)).toContain(23);
+  // Every item stays in the phase that the base gave to it.
+  const delayed = many.slice(7).map(({ id }) => id);
+  expect(ids(build.path.mid).filter((id) => delayed.includes(id))).toEqual([]);
+});
+
 test("without a real preference the build is the same as the base", () => {
   const same = matchup(plain, { 22: 1.05 });
   const build = run(plain, { 2: same, 3: same, 4: same });

@@ -83,7 +83,8 @@ function compare(a: Option, b: Option): number {
 export function buildMatch(input: MatchInput): MatchBuild {
   const { base, matchId, partial } = input;
   const answers = new Set<number>();
-  const data: HeroData = { ...input.data, keep: answers };
+  const placed = new Map(PHASES.flatMap((phase) => base.path[phase].map(({ itemId }) => [itemId, phase] as const)));
+  const data: HeroData = { ...input.data, keep: answers, placed };
   // Sorted, so that the order in which the enemies were read never changes the build.
   const enemies = [...new Set(input.roster.enemies)].sort((a, b) => a - b);
   const laneEnemies = enemies.filter((id) => input.roster.laneEnemies.includes(id));
@@ -149,7 +150,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
       if (popularity(data, item.id) >= STAPLE_SHARE) return [];
       // An upgrade already started stays, and so does an item that has just entered.
       if (item.components.some((id) => inBuild.has(id)) || swaps.some((swap) => swap.inItemId === item.id)) return [];
-      return [{ entry, item, phase: phaseOf(data, item), share: expected(item.id) }];
+      return [{ entry, item, phase: placed.get(item.id) ?? phaseOf(data, item), share: expected(item.id) }];
     });
     const found: Option[] = [];
     for (const { item, entry } of entering()) {

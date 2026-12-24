@@ -219,7 +219,16 @@ export function arrange(data: HeroData, list: readonly BuildItem[], hyper: reado
   const path: Path = { early: [], mid: [], late: [], hyper: longMatch(data, hyper) };
   const ordered = inOrder(data, list);
   const waits = waiting(data, ordered);
-  for (const { entry, moment } of ordered) path[waits.has(entry.itemId) ? "late" : phaseAt(moment)].push(entry);
+  const phases = new Map<number, number>();
+  for (const { entry, moment } of ordered) {
+    const { itemId } = entry;
+    const own = waits.has(itemId) ? "late" : (data.placed?.get(itemId) ?? phaseAt(moment));
+    // Never before what it is made of.
+    const parts = [...componentsOf(data.items, itemId)].map((id) => phases.get(id) ?? 0);
+    const index = Math.max(PHASES.indexOf(own), ...parts);
+    phases.set(itemId, index);
+    path[PHASES[index] ?? "late"].push(entry);
+  }
   return data.keep?.size ? { ...path, late: interleave(data, path.late) } : path;
 }
 

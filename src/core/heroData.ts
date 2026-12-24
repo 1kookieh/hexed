@@ -95,6 +95,11 @@ export interface HeroData {
   pool?: Pool;
   /** Items that keep their place in the mid game, however few people buy them: the answers to an enemy team. */
   keep?: ReadonlySet<number>;
+  /**
+   * Phase that the base gave to each of its items. The match does not load the income of the hero, so it cannot find out
+   * again which items wait for the late game, and with all of them back in the mid game no answer would ever fit.
+   */
+  placed?: ReadonlyMap<number, Phase>;
   /** What the API did not deliver this time. */
   missing?: MissingData[];
 }
