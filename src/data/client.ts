@@ -26,7 +26,8 @@ export class ApiError extends Error {
     message: string,
     readonly status?: number,
   ) {
-    super(message);
+    // The message goes to the log, and the ID of a player does not.
+    super(message.replace(/\/players\/\d+/g, "/players/ID"));
     this.name = "ApiError";
   }
 }

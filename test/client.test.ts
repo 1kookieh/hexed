@@ -305,3 +305,10 @@ test("when another program used up the limit of this network, everybody waits fo
   const other = client([ok([])], { budget });
   await expect(other.get({ ...heavy, params: { hero_id: 2 } })).rejects.toMatchObject({ kind: "limit" });
 });
+
+test("the message of an error has no ID of a player", () => {
+  const path = "/v1/players/123456789/rank";
+  expect(new ApiError("offline", path, `No response from ${path}: ENOTFOUND`).message).toBe(
+    "No response from /v1/players/ID/rank: ENOTFOUND",
+  );
+});
