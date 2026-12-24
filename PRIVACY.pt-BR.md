@@ -1,0 +1,92 @@
+# Política de privacidade do Hexed
+
+Rascunho. Não revisado por advogado.
+
+Última alteração: veja o histórico deste arquivo e o CHANGELOG.md.
+
+## 1. Quem é o responsável
+
+O Hexed é um programa gratuito para Windows. O responsável é [NOME DO RESPONSÁVEL].
+Contato: [E-MAIL DE CONTATO].
+
+O Hexed não tem servidor, contas, anúncios nem telemetria. O autor não recebe nada do programa.
+
+## 2. O que sai do seu computador, e para quem
+
+O Hexed envia dados só para os serviços abaixo. Cada serviço também vê o seu endereço IP, como qualquer site.
+
+| Serviço                    | O que é enviado                                                                                                                                             | Para quê                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| deadlock-api.com           | O número da sua conta Steam. A partida em que você está, com os jogadores. O que você pesquisa. Sua chave da API, só se você digitou uma nas Configurações. | Estatísticas, builds, seu perfil, o Lobby e os times de uma partida.        |
+| deadlock-api.com (imagens) | O endereço de cada imagem de herói, item ou rank.                                                                                                           | Mostrar essas imagens.                                                      |
+| GitHub                     | Uma consulta sobre a versão mais nova do Hexed. As builds diárias são lidas do GitHub Pages.                                                                | Verificar atualizações e obter as builds do dia. Nada sobre você é enviado. |
+| Host de avatares da Steam  | O endereço de cada imagem que o Hexed mostra.                                                                                                               | Mostrar as imagens dos jogadores.                                           |
+
+Observações:
+
+- O texto da pesquisa e os números de conta vão só para a deadlock-api.com. Eles não são gravados no log.
+- O app lê as builds diárias que o projeto publica no GitHub Pages. Quando esses arquivos faltam ou estão antigos, o app pergunta diretamente à deadlock-api.com.
+- O Hexed não envia seus arquivos, suas configurações nem seu log para ninguém.
+- Esses serviços podem tratar os dados fora do seu país. O autor não confirmou onde ficam os servidores.
+
+## 3. O que fica no seu computador
+
+O Hexed guarda seus arquivos nesta pasta: `%APPDATA%\Hexed`.
+
+| O quê                                                                  | Guardado por                                                                                                                 |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Configurações (`settings.json`), incluindo o número da sua conta Steam | Até você alterar ou apagar.                                                                                                  |
+| Bases (`bases.json`)                                                   | Substituídas pela próxima execução diária.                                                                                   |
+| Estatísticas da API (pasta `cache`)                                    | Arquivos com mais de 14 dias são apagados. O app verifica ao iniciar e depois a cada 24 horas.                               |
+| Respostas sobre outros jogadores (pesquisa, perfis, Lobby)             | Só na memória, enquanto o app roda. Não são gravadas em disco.                                                               |
+| Seu histórico de partidas (pasta `history`)                            | Até você apagar seus dados. O Hexed não apaga sozinho.                                                                       |
+| Cópias de arquivos do jogo (pasta `backups`)                           | No máximo 5 cópias de cada tipo. Cópias com mais de 30 dias são apagadas. A cópia mais antiga de cada tipo fica até 90 dias. |
+| Log (`logs\hexed.log`)                                                 | 30 dias, e no máximo 512 KB. Nomes, caminhos e números longos são mascarados antes de serem gravados.                        |
+
+Mais detalhes:
+
+- Sua chave da API, se você informou uma, é criptografada pelo Windows para a sua conta de usuário. Ela só é guardada se o Windows puder criptografá-la.
+- As imagens de outros jogadores são removidas do navegador interno quando o app inicia e quando fecha.
+- O relatório para suporte é mostrado na tela. Ele contém as últimas 200 linhas do log, mascaradas. O app nunca o envia.
+
+## 4. Dados de outras pessoas
+
+O Hexed mostra dados públicos de partidas de outros jogadores. Esses dados vêm da deadlock-api.com, que mostra as partidas de todas as contas.
+
+Se você quer que suas partidas saiam desse site, peça lá: https://deadlock-api.com/data-privacy. Você entra com a Steam. O site diz que a mudança leva de 24 a 48 horas.
+
+## 5. Seus controles
+
+Nas Configurações, abra a seção Privacidade:
+
+- Abrir a pasta de dados.
+- Ver o relatório para suporte e salvá-lo como arquivo, se quiser. O app nunca o envia.
+- Desfazer tudo o que o Hexed alterou no jogo.
+- Apagar meus dados. Isso apaga o que o Hexed guarda neste computador, inclusive as cópias de arquivos do jogo, e fecha o app. Desfaça as alterações no jogo antes.
+
+O desinstalador pergunta as mesmas duas coisas: desfazer as alterações no jogo e apagar os dados.
+
+## 6. Seus direitos (LGPD)
+
+Lei 13.709/2018 (LGPD), artigos 9 e 18: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+
+Você pode pedir:
+
+- informações sobre os dados e como são usados (art. 9);
+- confirmação, acesso, correção, eliminação, portabilidade e informação sobre compartilhamento (art. 18).
+
+A maior parte você faz no próprio app: abrir a pasta, desfazer as alterações no jogo e apagar seus dados. Para o resto, escreva para [E-MAIL DE CONTATO].
+
+Para as partidas na deadlock-api.com, use esse site (seção 4).
+
+## 7. Base legal
+
+[PARA REVISÃO JURÍDICA: o autor não recebe dados pessoais. Os serviços recebem dados apenas quando você usa um recurso que precisa deles. Confirme a base legal antes de publicar.]
+
+## 8. Crianças
+
+O Hexed não coleta dados de crianças de forma específica. Ele não tem contas.
+
+## 9. Alterações desta política
+
+As alterações ficam no histórico deste arquivo e no CHANGELOG.md. O histórico tem a data de cada uma.

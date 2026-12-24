@@ -35,7 +35,7 @@ body:
     attributes:
       label: Version of Hexed
       description: It is in Settings, App.
-      placeholder: "1.3.0"
+      placeholder: "1.5.0"
     validations:
       required: true
   - type: input
@@ -46,6 +46,6 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Log
-      description: Only the lines that matter. Please leave out Steam account names and files from your Steam folder.
+      label: Report
+      description: Settings, Privacy, Report for support, Show it. It has no names or account numbers. Do not paste files from your Steam folder or your API key.
       render: text

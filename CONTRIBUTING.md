@@ -22,6 +22,11 @@ npm run check
 - Write code, interface text, docs and commit messages in English.
 - Put thresholds and weights in `src/core/config.ts`.
 
+## Bug reports
+
+- For a bug, send the report of Settings, Privacy, "Report for support" (Show it, then Save as a file). Do not paste raw logs, account numbers or keys.
+- For a security problem, do not open an issue. Use the private report described in [SECURITY.md](SECURITY.md).
+
 ## Limits
 
 These are part of the design and are not up for debate in a pull request:

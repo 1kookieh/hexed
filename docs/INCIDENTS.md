@@ -1,0 +1,55 @@
+# Incidents
+
+Steps for the owner when something goes wrong. Each case has four steps: **contain**, **check**, **fix**, **tell**. Keep a short written record of each step, with the date.
+
+Contact: [NOME DO RESPONSÁVEL], [E-MAIL DE CONTATO].
+
+Related: how releases are made and signed is in [RELEASE.md](RELEASE.md). How users check a download is in [SECURITY.md](../SECURITY.md).
+
+## (a) A bad or tampered release
+
+Examples: a file that does not match the workflow build, a release with a bug that breaks the game files, a release that does not start.
+
+- **Contain.** Edit the release on GitHub and set it back to a draft, or delete its files. Do not move or delete a tag that users may already have. Publish the fix as the next version.
+- **Check.** Download the files of the tag into an empty folder. Run `sha256sum --check --ignore-missing SHA256SUMS.txt` there. Compare the files with the run of `release.yml` for the same commit. Check the attestation with `gh attestation verify` (see [SECURITY.md](../SECURITY.md)).
+- **Fix.** Make a new version with the normal steps in [RELEASE.md](RELEASE.md). The workflow builds it again. Do not sign a file that does not match the build.
+- **Tell.** Write in the release notes what is wrong and what to do. Answer the people who reported it.
+
+## (b) A leaked signing key
+
+The private halves of the keys are kept offline, outside the repository (see [RELEASE.md](RELEASE.md)). This case is a private half that someone else could have read.
+
+- **Contain.** Stop signing with that key at once. Keep the other key, which is still trusted, for the next signed release.
+- **Check.** List the releases signed with the leaked key, and the date of each signature. Check the files of each one against the tag build, as in (a).
+- **Fix.** Make a new pair with `npm run release:key`, outside the project folder. Publish a version that adds the new public key to `RELEASE_KEYS` in `src/main/updateKeys.ts`. Sign that version with the key that is still trusted. Then remove the leaked public key in a later version.
+- **Tell.** Say which versions are affected. Say that copies that have not updated still trust the leaked key, and that they should update. If both keys leaked, copies cannot update by themselves. Then tell people to download the new installer from the release page and check its hashes by hand.
+
+## (c) A leaked token or GitHub account
+
+The workflows use only the token that GitHub gives each run (`github.token`). No repository secret is used in `release.yml` or `builds.yml`. The signing key is not in GitHub.
+
+- **Contain.** Revoke the token in GitHub settings. If the account is involved, change the password, end the other sessions and check that two-factor sign-in is on. Remove any token from the repository settings that is not needed.
+- **Check.** Look at the recent releases, tags, workflow runs and Pages deployments. Look at the settings and the list of people with access. Look at the security log of the account.
+- **Fix.** Delete what the attacker made, as in (a). A signed release needs the offline private key, so an attacker with repository access cannot make an installed copy accept a file on its own. A file that a user installs by hand is not checked by the app.
+- **Tell.** Say what was touched and when. If a release was affected, follow (a).
+
+## (d) Personal data exposed
+
+Hexed has no server. The data of a player stays on that player's computer. The app sends requests to deadlock-api, Steam and GitHub. So most cases do not involve data that the author holds.
+
+When the author does hold data, the cases are: an issue or a comment that someone wrote, a report file that someone sent, text pasted into a pull request, or something committed by mistake.
+
+- **Contain.** Edit or delete the issue, comment or file. Lock the issue if needed. If data was committed, removing it from the history needs a backup first and the owner's decision.
+- **Check.** Write down what data it is, whose it is, how many people, and since when. Decide if there is a relevant risk to the people.
+- **Fix.** Remove the data where it was kept. Change any key or token that was exposed, as in (c).
+- **Tell.** When there is relevant risk, the law asks for a report to the ANPD and to the people, as described below.
+
+### Brazilian law (draft, not legal advice)
+
+This part is a draft and is not legal advice. Check it with a lawyer before you rely on it.
+
+- Law 13.709/2018, art. 48: the person in charge must tell the ANPD and the holder of the data about a security incident that may cause relevant risk or damage. Source: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+- Resolution CD/ANPD 15/2024, arts. 5, 6 and 9: the report must be made within 3 business days when there is relevant risk. Source: https://bibliotecadigital.mj.gov.br/bitstream/1/12879/2/RES_ANPD_2024_15.html
+- Resolution CD/ANPD 2/2022: a natural person who processes data can be a small processing agent (art. 2, I). A small agent has doubled time limits (art. 14, II). It may give a contact channel instead of a data protection officer (art. 11).
+
+Sources checked on 2026-12-24.
