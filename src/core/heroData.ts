@@ -8,6 +8,7 @@ import {
   MIN_CROSS_SHARE,
   MIN_DRIFT_ITEMS,
   MIN_POWER_PURCHASES,
+  MIN_PROVEN_SHARE,
   PATH_K,
   POPULAR_LEAD_S,
   SIMILAR_BUY_TIME_S,
@@ -148,12 +149,20 @@ export function belongs(style: StyleKey, { melee, slot }: Item): boolean {
  */
 export function suitsStyle(data: HeroData, style: StyleKey, item: Item): boolean {
   if (belongs(style, item)) return true;
-  const needed = MIN_CROSS_SHARE[phaseOf(data, item)];
+  const usual = MIN_CROSS_SHARE[phaseOf(data, item)];
+  const needed = isProven(data, item.id) ? Math.min(usual, MIN_PROVEN_SHARE) : usual;
   const [own, mains] = [buildShare(data, item.id), mainShare(data, item.id)];
   if (data.path && own < needed) return false;
   const isAgreed = (data.path?.builds ?? 1) > 1;
   return isAgreed || mains >= STAPLE_SHARE || (data.path !== undefined && data.mains !== data.path && mains >= needed);
 }
+
+/**
+ * True for an opening of another kind that enough of these players buy to be worth a look, such as High-Velocity Rounds
+ * on a mage. Later on, such an item is most of the time an answer to one enemy.
+ */
+export const isSideOpening = (data: HeroData, style: StyleKey, item: Item): boolean =>
+  !belongs(style, item) && phaseOf(data, item) === "early" && topShare(data, item.id) >= MIN_PROVEN_SHARE;
 
 /** Souls earned up to a moment, or null without data. After the last point, the income goes on at the same pace. */
 export function soulsAt({ income }: HeroData, time: number): number | null {
@@ -171,6 +180,9 @@ export function powerOf(data: HeroData, itemId: number): ItemPower | undefined {
   const power = data.power?.get(itemId);
   return power && power.purchases >= MIN_POWER_PURCHASES ? power : undefined;
 }
+
+/** True when even the worst case of the item raises the chance to win. */
+export const isProven = (data: HeroData, itemId: number): boolean => (powerOf(data, itemId)?.low ?? 0) > 0;
 
 /**
  * Average purchase time in seconds: from everybody, to the players who main the hero, to those players with

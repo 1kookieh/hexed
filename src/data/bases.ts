@@ -1,9 +1,11 @@
 import {
+  anchorsOf,
   buildBase,
   commonBuilds,
   companions,
   likeness,
   otherStyles,
+  playsStyle,
   rankCandidates,
   rankMainsBuilds,
 } from "../core/base.ts";
@@ -16,13 +18,23 @@ import {
   MIN_BUILD_MATCHES,
   MIN_BUILD_PLAYERS,
   MIN_POOL_HEROES,
+  MIN_STYLE_WIN_RATE,
+  NEW_STYLE_DAYS,
   SHORT_PERIOD_DAYS,
 } from "../core/config.ts";
 import { type HeroData } from "../core/heroData.ts";
 import { type Pool, poolOf } from "../core/pool.ts";
 import { isClearBase, isTwin } from "../core/style.ts";
-import type { Assets, BaseBuild, BaseResult, PublishedBuild, Sample, StyleKey } from "../core/types.ts";
-import { type Api, type BuildCandidate, type Period, periods } from "./api.ts";
+import {
+  type Assets,
+  type BaseBuild,
+  type BaseResult,
+  type PublishedBuild,
+  type Sample,
+  STYLE_KEYS,
+  type StyleKey,
+} from "../core/types.ts";
+import { type Api, type BuildCandidate, lastDays, type Period, periods } from "./api.ts";
 import { ApiError } from "./client.ts";
 import { isTemporary, loadMains, loadPeriod, type MainsData, orShorter, patient, withBuild } from "./heroes.ts";
 
@@ -56,15 +68,17 @@ async function finish(
   published?: PublishedBuild,
   style?: StyleKey,
   also: readonly PublishedBuild[] = [],
+  anchor?: number,
 ): Promise<BaseBuild | null> {
   const [{ data, mains, joined }, tree] = await Promise.all([
     withBuild(api, period, hero, mainsData, published, {
       daily: true,
       fresh,
       also: also.map(({ buildId }) => buildId),
+      anchor,
     }),
     // Everybody with the build at this rank. The same for the mains only costs 16 times more.
-    patient(api.abilityTree(period, hero.hero.id, { buildId: published?.buildId, fresh })),
+    patient(api.abilityTree(period, hero.hero.id, { buildId: published?.buildId, anchor, fresh })),
   ]);
   return buildBase(data, {
     sample,
@@ -72,6 +86,7 @@ async function finish(
     ...(mains ? { mains } : {}),
     ...(published ? { published } : {}),
     ...(style ? { style } : {}),
+    ...(anchor === undefined ? {} : { anchor }),
     also: also.filter(({ buildId }) => joined.includes(buildId)),
   });
 }
@@ -128,14 +143,16 @@ async function open(api: Api, { buildId, heroId }: BuildCandidate): Promise<Publ
 
 /**
  * The first base and those of the other ways to play the hero, when enough matches of this rank are played like that.
- * Each one joins the purchases of the good builds of its style, so no base follows a single author.
+ * Each one joins the purchases of the good builds of its style, so no base follows a single author. They go into the
+ * list one by one, so that a call that fails later does not take the ones before it away.
  */
 async function allStyles(
   job: Job,
   mains: MainsData | undefined,
   everybody: readonly BuildCandidate[],
-  first: BaseBuild,
-): Promise<BaseBuild[]> {
+  bases: [BaseBuild, ...BaseBuild[]],
+): Promise<void> {
+  const [first] = bases;
   const common = everybody.toSorted((a, b) => b.matches - a.matches || a.buildId - b.buildId);
   const opened = (
     await Promise.all(
@@ -166,13 +183,48 @@ async function allStyles(
   const lead = opened.find((entry) => entry.buildId === first.source.buildId);
   const like = lead ? await close(main, lead) : [];
   const wide = lead && like.length > 0 ? await join(mains, main, lead, like) : null;
-  const bases = [wide?.style.key === main ? wide : first];
+  if (wide?.style.key === main) bases[0] = wide;
   for (const { key, candidates } of groups) {
     if (bases.length >= MAX_STYLES) break;
     const base = await another(key, candidates.slice(0, MAX_CANDIDATES));
     if (base) bases.push(base);
   }
-  return bases;
+  for (const key of STYLE_KEYS) {
+    if (bases.length >= MAX_STYLES) break;
+    // A tank next to a gun and a spirit build has nothing new.
+    if (key === "tank" || bases.some(({ style }) => style.key === key)) continue;
+    const base = await emerging(key);
+    if (base) bases.push(base);
+  }
+
+  /** A style that people started to play before a published build of it got its matches. */
+  async function emerging(key: StyleKey): Promise<BaseBuild | null> {
+    const { api, data, fresh } = job;
+    const period = lastDays(job.period, NEW_STYLE_DAYS);
+    const [totals, purchases] = await Promise.all([
+      patient(api.heroStats(period, fresh)),
+      patient(api.itemStats(period, fresh)),
+    ]);
+    const [matches, stats] = [totals?.get(data.hero.id)?.matches, purchases?.get(data.hero.id)];
+    if (!matches || !stats) return null;
+    for (const anchor of anchorsOf(data, { matches, stats }, key)) {
+      const group = await patient(api.itemStatsHaving(period, data.hero.id, anchor, fresh));
+      const own = group?.get(anchor);
+      if (!group || !own || own.wins / own.matches < MIN_STYLE_WIN_RATE) continue;
+      const { wins, matches } = own;
+      if (!playsStyle(data.items, { matches, stats: group }, key)) continue;
+      const { minBadge, since, until } = period;
+      const base = await finish(job, undefined, { wins, matches, minBadge, since, until }, undefined, key, [], anchor);
+      if (base && fitsIn(base, key)) return base;
+    }
+    return null;
+  }
+
+  /** A clear example of its style that is not another base with a new name. */
+  function fitsIn(base: BaseBuild, key: StyleKey): boolean {
+    const { items } = job.data;
+    return base.style.key === key && isClearBase(base, items) && !bases.some((other) => isTwin(base, other, items));
+  }
 
   /** The best clear base of a style that differs from the ones already there. */
   async function another(key: StyleKey, candidates: typeof opened): Promise<BaseBuild | null> {
@@ -182,8 +234,7 @@ async function allStyles(
       for (const others of all.length > 0 ? [all, []] : [all]) {
         // Without mains: most of them play the first style, and their purchases would bring its items back.
         const base = await join(undefined, key, candidate, others);
-        if (base?.style.key !== key || !isClearBase(base, job.data.items)) continue;
-        if (!bases.some((other) => isTwin(base, other, job.data.items))) return base;
+        if (base && fitsIn(base, key)) return base;
       }
     }
     return null;
@@ -258,9 +309,13 @@ export async function computeBases(
           base = await finish(job, mains ?? undefined, data.heroTotal);
         }
         if (!base) return;
-        done.set(heroId, { build: base });
-        const [build = base, ...others] = (await patient(allStyles(job, mains ?? undefined, own, base))) ?? [];
-        done.set(heroId, { build, ...(others.length > 0 ? { others } : {}) });
+        const bases: [BaseBuild, ...BaseBuild[]] = [base];
+        try {
+          await patient(allStyles(job, mains ?? undefined, own, bases));
+        } finally {
+          const [build, ...others] = bases;
+          done.set(heroId, { build, ...(others.length > 0 ? { others } : {}) });
+        }
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
         failures.set(heroId, error);

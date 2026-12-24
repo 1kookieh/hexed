@@ -71,7 +71,7 @@ export async function computeMatch(api: Api, assets: Assets, request: MatchReque
   const { heroTotal, stats, matchups, power, period } = best;
   const items = new Map(assets.items.map((item) => [item.id, item]));
   const month = list.find((entry) => entry.minBadge === period.minBadge && entry.variant === "30d") ?? period;
-  const { buildId, also } = base.source;
+  const { buildId, also, anchor } = base.source;
   const published = buildId === undefined ? null : await optional(api.publishedBuild(buildId));
   const plain: HeroData = {
     hero,
@@ -89,6 +89,7 @@ export async function computeMatch(api: Api, assets: Assets, request: MatchReque
     return withBuild(each, period, plain, mains ?? undefined, published ?? undefined, {
       daily: false,
       ...(also ? { also } : {}),
+      anchor,
     });
   });
   return buildMatch({ ...request, data });

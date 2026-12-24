@@ -2,6 +2,15 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- Broker in the game: the grade, the pick rate and the win rate now show up under the name of each item. The mod looked for them on a window that the game no longer uses.
+- The second and third build of a hero change with the enemy team too. Some of them, such as Shiv with spirit, always went in the same as in the menu.
+- New ways to play show up before anybody publishes a good build of them, such as Rem with guns or Abrams with spirit. They come from what the players buy in the last 7 days.
+- Openings from the gun page are next to the path of the mages that buy them: High-Velocity Rounds and Opening Rounds on Dynamo, Kelvin, Sinclair and Victor.
+- Lobby: after a match, the Steam friends of your team are in your party, also when you joined the party of somebody else. Deadlock does not tell who was there before you.
+- Lobby: the Steam pictures are sharp, at the largest size that Steam has.
+
 ## 1.6.0 - 2026-12-24
 
 - The app speaks 12 languages: English, Portuguese, Spanish (Latin America and Spain), French, German, Polish, Turkish, Russian, Chinese, Korean and Japanese. It follows Windows, and Settings has the choice. The names of heroes and items and the notes of the builds in the game change too.

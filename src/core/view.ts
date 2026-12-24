@@ -3,6 +3,7 @@ import { levelsOf } from "./abilities.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import {
   baseName,
+  computedText,
   itemNote,
   mainsText,
   matchName,
@@ -189,7 +190,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
         : source.name
           ? t('Based on published build {id}, "{name}".', { id, name: source.name })
           : t("Based on published build {id}.", { id })
-      : t("Based on item results, because no published build has enough matches.");
+      : computedText(source, assets);
   const people = mains ? ` ${mainsText(mains, hero.name)}` : "";
   const owner = assets.heroes.find(({ id }) => id === base.heroId);
   const table = owner?.levels ?? [];

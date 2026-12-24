@@ -1,9 +1,9 @@
 /** Loads what the builds need about a hero: totals, items, effects, mains, imbue votes and matchups. */
-import { DAY_S, MIN_MAINS_TOTAL, SHORT_PERIOD_DAYS } from "../core/config.ts";
+import { MIN_MAINS_TOTAL, NEW_STYLE_DAYS, SHORT_PERIOD_DAYS } from "../core/config.ts";
 import { type HeroData, joinPurchases, type Matchup, type Purchases } from "../core/heroData.ts";
 import { imbueTargets } from "../core/imbue.ts";
 import type { Assets, Mains, MissingData, PublishedBuild } from "../core/types.ts";
-import { type Api, type BuildCandidate, createApi, DAILY_TTL, type Period, type Players } from "./api.ts";
+import { type Api, type BuildCandidate, createApi, DAILY_TTL, lastDays, type Period, type Players } from "./api.ts";
 import { isFree } from "./budget.ts";
 import { ApiError } from "./client.ts";
 
@@ -39,9 +39,8 @@ export async function orShorter<T>(period: Period, load: (period: Period) => Pro
   try {
     return [period, await load(period)];
   } catch (error) {
-    const since = Math.floor(period.until / DAY_S - SHORT_PERIOD_DAYS) * DAY_S;
-    if (!(error instanceof ApiError) || error.status !== 504 || since <= period.since) throw error;
-    const short = { ...period, since, variant: `${SHORT_PERIOD_DAYS}d` };
+    const short = lastDays(period, SHORT_PERIOD_DAYS);
+    if (!(error instanceof ApiError) || error.status !== 504 || short === period) throw error;
     return [short, await load(short)];
   }
 }
@@ -138,6 +137,12 @@ export async function loadMains(
   return matches >= MIN_MAINS_TOTAL ? { players, matches, candidates } : undefined;
 }
 
+/** The players who bought an item, as a group. Everybody in it has the item, so its own row counts them. */
+function buyersOf(stats: Purchases["stats"] | null, itemId = 0): Purchases | undefined {
+  const matches = stats?.get(itemId)?.matches;
+  return stats && matches ? { matches, stats } : undefined;
+}
+
 /**
  * Adds what depends on the published build and on the mains: purchases, imbue targets and income. Without mains,
  * the players of the build speak for the hero: in a second style, the usual items are those of the other one.
@@ -148,15 +153,15 @@ export async function withBuild(
   data: HeroData,
   mains: MainsData | undefined,
   published: PublishedBuild | undefined,
-  options: { daily: boolean; fresh?: boolean; also?: readonly number[] },
+  options: { daily: boolean; fresh?: boolean; also?: readonly number[]; anchor?: number | undefined },
 ): Promise<{ data: HeroData; mains?: Mains; joined: readonly number[] }> {
-  const { daily, fresh = false, also = [] } = options;
+  const { daily, fresh = false, also = [], anchor } = options;
   const extra = daily ? patient : optional;
   const heroId = data.hero.id;
   const uses = published && mains?.candidates.find(({ buildId }) => buildId === published.buildId);
   const joined = published && also.length > 0 ? [published.buildId, ...also] : [];
   const followers = published && !uses && joined.length === 0 ? await followersOf(api, period, published) : undefined;
-  const [everyMatch, withPublished, voters, income, matchLength, groups] = await Promise.all([
+  const [everyMatch, withPublished, voters, income, matchLength, groups, buyers] = await Promise.all([
     mains && extra(api.itemStatsOf(period, heroId, mains.players, { fresh })),
     joined.length > 0
       ? null
@@ -176,6 +181,7 @@ export async function withBuild(
         return stats ? [{ matches: row.matches, stats }] : [];
       }),
     ),
+    anchor === undefined ? null : extra(api.itemStatsHaving(lastDays(period, NEW_STYLE_DAYS), heroId, anchor, fresh)),
   ]);
   const missing = [...(data.missing ?? [])];
   if (mains && !everyMatch) missing.push("mains");
@@ -184,7 +190,8 @@ export async function withBuild(
   const buildMatches = (uses ?? followers)?.matches;
   // Without the build that the base starts from, the others would tell another story: the mains speak alone then.
   const together = groups[0]?.length ? groups.flat() : [];
-  const single = buildMatches && withPublished ? { matches: buildMatches, stats: withPublished } : undefined;
+  const single =
+    buildMatches && withPublished ? { matches: buildMatches, stats: withPublished } : buyersOf(buyers, anchor);
   const path = together.length > 0 ? joinPurchases(together) : single;
   const own = mains ? everyMatch && { matches: mains.matches, stats: everyMatch } : path;
   return {

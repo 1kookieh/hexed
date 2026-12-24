@@ -120,11 +120,24 @@ export const MAX_SHARED_SOULS = 0.55;
 export const MAX_STYLES = 3;
 /** Share of the players of the build, and of the mains, that must buy an item of the other style. Few matches reach the late items. */
 export const MIN_CROSS_SHARE = { early: 0.25, mid: 0.25, late: 0.1 } as const;
+/**
+ * The same for an item that is proven to raise the chance to win, such as High-Velocity Rounds on some mages, and for
+ * an opening to be shown next to the path as an option.
+ */
+export const MIN_PROVEN_SHARE = 0.15;
 /** What another style needs: matches of all its clear builds together. */
 export const MIN_STYLE_MATCHES = 300;
 /** And the build that it starts from: players, and a win rate that is not a clear loss. */
 export const MIN_STYLE_PLAYERS = 30;
 export const MIN_STYLE_WIN_RATE = 0.45;
+/** A style that has no published build yet shows in the purchases of the last days first. */
+export const NEW_STYLE_DAYS = 7;
+/** What the item that stands for it needs in those days: matches, share of the matches of the hero, and an early purchase. */
+export const MIN_ANCHOR_MATCHES = 300;
+export const MIN_ANCHOR_SHARE = 0.05;
+export const MAX_ANCHOR_TIME_S = 900;
+/** Items to try for each style. */
+export const MAX_ANCHORS = 4;
 /** How many published builds of a hero to open when looking for other styles, most used first. */
 export const MAX_STYLE_CANDIDATES = 40;
 /** Published builds of one style that a base joins. */

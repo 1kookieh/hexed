@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { DAY_S } from "../src/core/config.ts";
 import { adoption, type HeroData, mainShare } from "../src/core/heroData.ts";
 import { decodeHeroBuild, encodeHeroBuild } from "../src/core/heroBuild.ts";
+import { baseHeroBuild } from "../src/core/present.ts";
 import type { Assets, BaseBuild, Hero, Item } from "../src/core/types.ts";
 import { type Api, createApi, toHeroBuild, wholeBuildSchema } from "../src/data/api.ts";
 import { computeBases } from "../src/data/bases.ts";
@@ -44,10 +45,15 @@ let clock: number;
 let fail: (query: { path: string; badge: number; days: number; url: URL }) => number | "offline" | null;
 /** Matches of the hero per day at any rank. */
 let perDay: number;
+/** Share of the players who buy each item, by its slot. */
+let usual: Record<string, number>;
+/** The same for the players who bought one item early, with how often they win. */
+let buyers: { shares: Record<string, number>; wins: number } | null;
 
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "hexed-data-"));
-  [clock, fail, perDay] = [NOW_S * 1000, () => null, 1000];
+  [clock, fail, perDay, buyers] = [NOW_S * 1000, () => null, 1000, null];
+  usual = { weapon: 0.6, vitality: 0.6, spirit: 0.6 };
 });
 afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
 
@@ -61,7 +67,9 @@ function server(url: URL): Response {
   const total = Math.round(perDay * days);
   const row = (matches: number) => ({ wins: Math.round(matches / 2), matches: Math.round(matches) });
   const purchases = (bucket: number, matches: number) =>
-    items.map(({ id, tier }) => ({ item_id: id, bucket, ...row(matches * 0.6), avg_buy_time_s: tier * 420 }));
+    items.map(({ id, tier, slot }) => {
+      return { item_id: id, bucket, ...row(matches * (usual[slot] ?? 0)), avg_buy_time_s: tier * 420 };
+    });
   if (path.endsWith("scoreboards/players"))
     return Response.json([{ account_id: 5, ...row(get("account_ids") ? total / 2 : 100) }]);
   if (path.endsWith("hero-stats")) return Response.json([{ hero_id: 1, ...row(total) }]);
@@ -70,6 +78,16 @@ function server(url: URL): Response {
       enemies.map((id) => ({ hero_id: 1, enemy_hero_id: id, wins: 1, matches_played: Math.round(total / 10) })),
     );
   if (path.endsWith("item-stats")) {
+    const anchor = Number(get("include_item_ids"));
+    if (anchor) {
+      const { shares, wins } = buyers ?? { shares: {}, wins: 0 };
+      return Response.json(
+        items.map(({ id, tier, slot }) => {
+          const matches = Math.round(total * 0.1 * (id === anchor ? 1 : (shares[slot] ?? 0)));
+          return { item_id: id, bucket: 1, matches, wins: Math.round(matches * wins), avg_buy_time_s: tier * 420 };
+        }),
+      );
+    }
     if (get("bucket") === "enemy_hero") return Response.json(enemies.flatMap((id) => purchases(id, total / 10)));
     return Response.json(purchases(1, get("account_ids") ? total / 2 : total));
   }
@@ -179,6 +197,53 @@ test("nothing about other people goes to the disk", async () => {
     const text = await readFile(join(folder, file), "utf8");
     expect(text, file).not.toMatch(/account_id"|personaname|Sample"|avatars\./);
   }
+});
+
+test("a style that only the purchases show gets its own base, and the match reads the same players again", async () => {
+  const styles = async (): Promise<BaseBuild[]> => {
+    await rm(folder, { recursive: true, force: true });
+    const [result] = (await computeBases(open(), assets, request)).results;
+    if (!result || !("build" in result)) throw new Error("No base");
+    return [result.build, ...(result.others ?? [])];
+  };
+  const anchored = (bases: BaseBuild[]): BaseBuild[] => bases.filter(({ source }) => source.anchor !== undefined);
+  usual = { weapon: 0.8, vitality: 0.5, spirit: 0.12 };
+  buyers = { shares: { spirit: 0.8, vitality: 0.3, weapon: 0.02 }, wins: 0.5 };
+  const [spirit, ...rest] = anchored(await styles());
+  if (!spirit) throw new Error("No spirit base");
+  expect(rest).toEqual([]);
+  expect(spirit).toMatchObject({
+    style: { key: "spirit" },
+    source: { kind: "computed" },
+    sample: { matches: 725, wins: 363 },
+  });
+  expect(assets.items.find(({ id }) => id === spirit.source.anchor)).toMatchObject({ slot: "spirit", cost: 1600 });
+  expect(baseHeroBuild(spirit, assets).description).toMatch(/players who bought Item \d+ early in the last 7 days/);
+
+  const asked: string[] = [];
+  fail = ({ url }) => {
+    if (url.searchParams.has("include_item_ids")) asked.push(url.search);
+    return null;
+  };
+  await rm(folder, { recursive: true, force: true });
+  const roster = { heroId: 1, enemies, laneEnemies: [] };
+  const match = await computeMatch(open(), assets, { matchId: "1", roster, partial: false, base: spirit, now: NOW_S });
+  expect(asked.some((search) => search.includes(`include_item_ids=${spirit.source.anchor}`))).toBe(true);
+  expect(match.base.style.key).toBe("spirit");
+
+  // When the API stops while the app looks for melee, the spirit base stays, and the hero is tried again.
+  const brawl = { ...assets, items: items.map((item) => (item.id === 109 ? { ...item, melee: true } : item)) };
+  fail = ({ url }) => (url.searchParams.get("include_item_ids") === "109" ? 503 : null);
+  await rm(folder, { recursive: true, force: true });
+  const [stopped] = (await computeBases(open(), brawl, request)).results;
+  expect(stopped).toMatchObject({ temporary: true, others: [{ style: { key: "spirit" } }] });
+  fail = () => null;
+
+  // Players who buy the item but play as everybody else, or who lose with it, are not a new style.
+  buyers = { shares: usual, wins: 0.5 };
+  expect(anchored(await styles())).toEqual([]);
+  buyers = { shares: { spirit: 0.8, vitality: 0.3, weapon: 0.02 }, wins: 0.3 };
+  expect(anchored(await styles())).toEqual([]);
 });
 
 test("a match after the daily run asks the API for nothing", async () => {

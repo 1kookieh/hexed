@@ -64,6 +64,7 @@ export const baseBuildSchema: z.ZodType<BaseBuild> = z.object({
     name: z.string().optional(),
     isBlitz: z.boolean().optional(),
     also: z.array(id).optional(),
+    anchor: id.optional(),
   }),
   abilityOrder: z.array(id),
   core: z.array(id),

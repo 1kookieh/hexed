@@ -8,10 +8,14 @@ import {
   KEEP_TIER,
   KEY_SHARE,
   KEY_TIER,
+  MAX_ANCHOR_TIME_S,
+  MAX_ANCHORS,
   MAX_CLEANUP,
   MAX_EFFECT,
   MAX_HYPER,
   MIN_ADOPTION,
+  MIN_ANCHOR_MATCHES,
+  MIN_ANCHOR_SHARE,
   MIN_CANDIDATE_ITEMS,
   MAX_JOINED_BUILDS,
   MIN_JOINED_LIKENESS,
@@ -19,6 +23,7 @@ import {
   MIN_LIFT,
   MIN_PATH_SHARE,
   MIN_PHASE_ITEMS,
+  MIN_PROVEN_SHARE,
   MIN_REPLACEMENT_ADOPTION,
   MIN_STYLE_MATCHES,
   MIN_STYLE_WIN_RATE,
@@ -26,15 +31,20 @@ import {
   WORSE_BUILD_Z,
 } from "./config.ts";
 import {
+  belongs,
   clearlyWorse,
   factsOf,
   type HeroData,
+  isProven,
+  isSideOpening,
   mainShare,
   phaseOf,
   popularity,
   powerOf,
+  type Purchases,
   strongestAgainst,
   suitsStyle,
+  topShare,
 } from "./heroData.ts";
 import {
   arrange,
@@ -49,7 +59,7 @@ import {
   withTarget,
 } from "./path.ts";
 import { rate, shrink, wilson } from "./stats.ts";
-import { readStyle, styleOf } from "./style.ts";
+import { isAbout, readStyle, styleOf } from "./style.ts";
 import type {
   AbilityNode,
   BaseBuild,
@@ -260,14 +270,41 @@ export function companions<T extends WinCount & { buildId: number; published: Pu
     .slice(0, MAX_JOINED_BUILDS - 1);
 }
 
-/** Style of the players behind this data, from what each item takes of their souls. */
-const playedStyle = (data: HeroData): StyleKey =>
-  styleOf(
-    [...data.stats.keys()].flatMap((itemId) => {
+/**
+ * Items that can stand for a style that no published build covers, the most expensive first and then the most bought.
+ * Players commit to them early, and enough of them do. An item that everybody buys says nothing about a style, and its
+ * group shows that later.
+ */
+export function anchorsOf(data: Pick<HeroData, "items">, week: Purchases, style: StyleKey): number[] {
+  return [...week.stats.values()]
+    .flatMap(({ itemId, matches, buyTime }) => {
       const item = data.items.get(itemId);
-      return item ? { ...item, cost: item.cost * popularity(data, itemId) } : [];
-    }),
-  ).key;
+      const enough = matches >= Math.max(MIN_ANCHOR_MATCHES, MIN_ANCHOR_SHARE * week.matches);
+      if (!item || !enough || buyTime > MAX_ANCHOR_TIME_S || styleOf([item]).key !== style) return [];
+      return [{ id: itemId, value: item.cost, matches }];
+    })
+    .sort(byValue)
+    .slice(0, MAX_ANCHORS)
+    .map(({ id }) => id);
+}
+
+/** Each item with what it takes of the souls of these players, from the share of them that buys it. */
+const spentOn = (items: HeroData["items"], ids: Iterable<number>, shareOf: (itemId: number) => number): Item[] =>
+  [...ids].flatMap((itemId) => {
+    const item = items.get(itemId);
+    return item ? { ...item, cost: item.cost * shareOf(itemId) } : [];
+  });
+
+/** Style of the players behind this data. */
+const playedStyle = (data: HeroData): StyleKey =>
+  styleOf(spentOn(data.items, data.stats.keys(), (itemId) => popularity(data, itemId))).key;
+
+/** True when a group of players plays the style, and not only buys one item of it. */
+export const playsStyle = (items: HeroData["items"], { matches, stats }: Purchases, style: StyleKey): boolean =>
+  isAbout(
+    style,
+    spentOn(items, stats.keys(), (itemId) => (stats.get(itemId)?.matches ?? 0) / matches),
+  );
 
 /** True when the path can take one more item. A cheap item in the late game is only worth it as a component. */
 function takes(data: HeroData, next: readonly BuildItem[]): boolean {
@@ -292,7 +329,10 @@ function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { 
     ? [...data.path.stats.keys()].flatMap((itemId) => {
         const item = data.items.get(itemId);
         const entry = withTarget(data, { itemId });
-        return item && entry && popularity(data, itemId) >= MIN_PATH_SHARE[phaseOf(data, item)] ? [entry] : [];
+        if (!item || !entry) return [];
+        const usual = MIN_PATH_SHARE[phaseOf(data, item)];
+        const needed = !belongs(style, item) && isProven(data, itemId) ? Math.min(usual, MIN_PROVEN_SHARE) : usual;
+        return popularity(data, itemId) >= needed ? [entry] : [];
       })
     : main;
   const suits = ({ itemId }: BuildItem): boolean => {
@@ -466,6 +506,8 @@ export function buildBase(
     sample: Sample;
     mains?: Mains;
     tree?: readonly AbilityNode[];
+    /** The item whose buyers are the players in the data, when there is no published build. */
+    anchor?: number;
     /** The way to play that is wanted. Without one, it is the way of the players in the data. */
     style?: StyleKey;
   },
@@ -490,6 +532,12 @@ export function buildBase(
     .sort(byValue)
     .flatMap(({ id }) => withTarget(data, { itemId: id }) ?? []);
   const popular = [...left, ...ranked.map(({ entry }) => entry), ...usual];
+  // An opening that many players of a mage buy from the gun page is worth seeing next to the path.
+  const aSide = [...data.items.values()]
+    .filter((item) => isSideOpening(data, style, item))
+    .map(({ id }) => ({ id, value: topShare(data, id), matches: 0 }))
+    .sort(byValue)
+    .flatMap(({ id }) => withTarget(data, { itemId: id }) ?? []);
   const path = arrange(data, list, extend(data, list, popular));
   if (PHASES.some((phase) => path[phase].length === 0)) return null;
 
@@ -499,7 +547,7 @@ export function buildBase(
     return item && suitsStyle(data, style, item) && !isAbandoned(data, itemId);
   });
   const strong = ranked.filter(({ item }) => item.tier >= KEEP_TIER).map(({ entry }) => entry);
-  const aside = catalogue(data, path, popular, [...extras, ...strong]);
+  const aside = catalogue(data, path, [...aSide, ...popular], [...extras, ...strong]);
 
   const withFacts = (entry: BuildItem): BuildItem => {
     const facts = factsOf(data, entry.itemId);
@@ -520,7 +568,7 @@ export function buildBase(
           isBlitz: /blitz\.gg/i.test(published.name),
           ...(also.length > 0 ? { also: also.map(({ buildId }) => buildId) } : {}),
         }
-      : { kind: "computed" },
+      : { kind: "computed", ...(options.anchor === undefined ? {} : { anchor: options.anchor }) },
     path: mapGroups(path, withFacts),
     options: mapGroups(aside.options, withReason),
     situational: aside.situational.map(withReason),

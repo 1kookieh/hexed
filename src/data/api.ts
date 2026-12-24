@@ -517,6 +517,12 @@ export function periods(
   return [...[minBadge, ...lower.slice(0, 1)].map(patch), ...months];
 }
 
+/** The last days of a period, for what is new. */
+export function lastDays(period: Period, days: number): Period {
+  const since = Math.floor(period.until / DAY_S - days) * DAY_S;
+  return since > period.since ? { ...period, since, variant: `${days}d` } : period;
+}
+
 /** Period of an answer: a cached one can start on an earlier day, and it ends when the response arrived. */
 function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
   return {
@@ -837,6 +843,18 @@ export function createApi(client: Client) {
       return new Map(data.map((row) => [row.item_id, toStat(row)]));
     },
 
+    /** Items of everybody who also bought this one with the hero. The row of the item itself counts the group. */
+    async itemStatsHaving(
+      period: Period,
+      heroId: number,
+      itemId: number,
+      fresh = false,
+    ): Promise<Map<number, ItemStat>> {
+      const extra = { hero_id: heroId, include_item_ids: itemId, min_matches: 5 };
+      const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { fresh });
+      return new Map(data.map((row) => [row.item_id, toStat(row)]));
+    },
+
     /**
      * Items of the given players with the hero, in all matches or only with one published build. Their share comes
      * from "resultsOf", so both keep for the same time: old purchases over new matches look like abandoned items.
@@ -881,10 +899,13 @@ export function createApi(client: Client) {
     async abilityTree(
       period: Period,
       heroId: number,
-      options: { buildId?: number | undefined; fresh?: boolean } = {},
+      options: { buildId?: number | undefined; anchor?: number | undefined; fresh?: boolean } = {},
     ): Promise<AbilityNode[]> {
-      const { buildId, fresh = false } = options;
-      const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: API_MIN_PURCHASES };
+      const { buildId, anchor, fresh = false } = options;
+      const extra = {
+        ...{ hero_id: heroId, hero_build_id: buildId, include_item_ids: anchor },
+        min_matches: API_MIN_PURCHASES,
+      };
       const { data } = await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra, { fresh });
       return data;
     },

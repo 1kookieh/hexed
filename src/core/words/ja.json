@@ -34,6 +34,7 @@
   "They fit any phase. Auto-buy skips these.": "どのフェーズでも使えます。自動購入ではスキップされます。",
   "Based on published build {id}.": "公開ビルド{id}に基づいています。",
   "Based on item results, because no published build has enough matches.": "公開ビルドに十分な試合数がないため、アイテムの結果に基づいています。",
+  "No published build plays this way yet. Based on the players who bought {item} early in the last {days} days.": "この遊び方の公開ビルドはまだありません。過去{days}日間に{item}を早めに買ったプレイヤーに基づいています。",
   "{style} build, updated every day.": "{style}ビルド、毎日更新。",
   "A copy of the base until your next match starts. Then Hexed changes it for the enemy team.": "次の試合が始まるまではベースのコピーです。その後、Hexedが敵チーム向けに変更します。",
   "Against {heroes}.": "{heroes}に対して。",

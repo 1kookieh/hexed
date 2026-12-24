@@ -48,13 +48,17 @@ export function styleOf(list: Iterable<Item>): Style {
 const pathIds = ({ path }: BaseBuild): Set<number> =>
   new Set(STEPS.flatMap((step) => (step === "hyper" ? [] : path[step].map(({ itemId }) => itemId))));
 
-/** True when the finished base is about its style: a clear example of it, with enough souls in that kind of item. */
-export function isClearBase(base: BaseBuild, items: ReadonlyMap<number, Item>): boolean {
-  const list = [...pathIds(base)].flatMap((id) => items.get(id) ?? []);
+/** True when the items are about the style: a clear example of it, with enough souls in that kind of item. */
+export function isAbout(style: StyleKey, list: readonly Item[]): boolean {
   const { key, isClear } = readStyle(list);
   const all = list.reduce((sum, { cost }) => sum + cost, 0);
-  return isClear && key === base.style.key && soulsOf(list)[key] >= MIN_STYLE_SOULS * all;
+  return isClear && key === style && soulsOf(list)[key] >= MIN_STYLE_SOULS * all;
 }
+export const isClearBase = (base: BaseBuild, items: ReadonlyMap<number, Item>): boolean =>
+  isAbout(
+    base.style.key,
+    [...pathIds(base)].flatMap((id) => items.get(id) ?? []),
+  );
 
 /** True when two bases have so much in common that they are the same build with two names. */
 export function isTwin(a: BaseBuild, b: BaseBuild, costs: ReadonlyMap<number, { cost: number }>): boolean {

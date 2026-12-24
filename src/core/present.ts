@@ -9,6 +9,7 @@ import {
   MAX_DESCRIPTION_BYTES,
   MAX_NAME_CHARS,
   MID_END_S,
+  NEW_STYLE_DAYS,
 } from "./config.ts";
 import { abilitySteps, type BuildCategory, type HeroBuild } from "./heroBuild.ts";
 import { rate } from "./stats.ts";
@@ -17,6 +18,7 @@ import type {
   BaseBuild,
   BuildContent,
   BuildItem,
+  BuildSource,
   EnemyLift,
   TeamLift,
   Hero,
@@ -303,6 +305,20 @@ function describe(text: string, marker: string): string {
   return `${cut(text, MAX_DESCRIPTION_BYTES - marker.length - 1)}\n${marker}`;
 }
 
+/** Where a base without a published build comes from. */
+export function computedText({ anchor }: BuildSource, { items }: Pick<Assets, "items">): string {
+  const item = items.find(({ id }) => id === anchor)?.name;
+  return item
+    ? t(
+        "No published build plays this way yet. Based on the players who bought {item} early in the last {days} days.",
+        {
+          item,
+          days: NEW_STYLE_DAYS,
+        },
+      )
+    : t("Based on item results, because no published build has enough matches.");
+}
+
 export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
   const hero = heroOf(assets, base.heroId);
   const id = String(base.source.buildId);
@@ -312,7 +328,7 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
       ? also.length > 0
         ? t("Based on {count} published builds, starting with {id}.", { count: also.length + 1, id })
         : t("Based on published build {id}.", { id })
-      : t("Based on item results, because no published build has enough matches.");
+      : computedText(base.source, assets);
   const mains = base.mains ? ` ${mainsText(base.mains, hero.name)}` : "";
   const text = `${t("{style} build, updated every day.", { style: t(base.style.name) })} ${sampleText(assets, base.sample)}. ${source}${mains}`;
   return toHeroBuild(hero.id, baseName(hero, base), describe(text, baseMarker(hero.id, base.style.key)), base, assets);

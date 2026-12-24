@@ -126,7 +126,8 @@ function printBase(assets: Assets, build: BaseBuild): void {
   const itemName = (id: number): string => assets.items.find((item) => item.id === id)?.name ?? String(id);
   const { source } = build;
   print(`\nStyle: ${build.style.name}`);
-  print(source.kind === "published" ? `Source: build ${source.buildId} "${source.name}"` : "Source: item results");
+  const computed = source.anchor ? `players who bought ${itemName(source.anchor)}` : "item results";
+  print(`Source: ${source.kind === "published" ? `build ${source.buildId} "${source.name}"` : computed}`);
   print(`Result: ${sampleText(assets, build.sample)}`);
   if (build.mains) {
     const { players, matches, buildMatches } = build.mains;

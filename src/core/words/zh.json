@@ -34,6 +34,7 @@
   "They fit any phase. Auto-buy skips these.": "适用于任何阶段。自动购买会跳过这些。",
   "Based on published build {id}.": "基于已发布的出装 {id}。",
   "Based on item results, because no published build has enough matches.": "基于道具结果，因为没有已发布的出装有足够的比赛场次。",
+  "No published build plays this way yet. Based on the players who bought {item} early in the last {days} days.": "目前还没有这种玩法的已发布出装。基于最近 {days} 天内早期购买 {item} 的玩家。",
   "{style} build, updated every day.": "{style}出装，每天更新。",
   "A copy of the base until your next match starts. Then Hexed changes it for the enemy team.": "在下一局开始前是基础出装的副本。之后 Hexed 会针对敌方队伍进行修改。",
   "Against {heroes}.": "对阵 {heroes}。",

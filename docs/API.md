@@ -10,7 +10,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v2/patches` | patch notes; the last balance patch starts the period | 1 h |
 | `/v1/analytics/hero-build-stats` | wins and matches per published build | 6 h |
 | `/v1/builds` | build content: categories, items, notes, ability order. Filters `build_id`, `hero_id`, `search_name`, `only_latest` | 6 h |
-| `/v1/analytics/item-stats` | result per item. `bucket=hero` returns all heroes in one call. Filters `hero_id`, `enemy_hero_ids`, `same_lane_filter`, `min_bought_at_s`, `max_bought_at_s` | 6 h |
+| `/v1/analytics/item-stats` | result per item. `bucket=hero` returns all heroes in one call. Filters `hero_id`, `enemy_hero_ids`, `same_lane_filter`, `min_bought_at_s`, `max_bought_at_s`. `include_item_ids` keeps the matches of the players who also bought that item | 6 h |
 | `/v1/analytics/item-wpa-stats` | effect of each item on the chance to win | 6 h |
 | `/v1/analytics/scoreboards/players` | mains of a hero: `hero_id`, `sort_by=matches`, `min_matches` | 6 h |
 | `/v1/analytics/player-performance-curve` | average souls of a hero per minute, with `resolution=0` | 6 h |

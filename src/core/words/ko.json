@@ -34,6 +34,7 @@
   "They fit any phase. Auto-buy skips these.": "모든 단계에 맞아요. 자동 구매는 이것을 건너뛰어요.",
   "Based on published build {id}.": "발행된 빌드 {id} 기준이에요.",
   "Based on item results, because no published build has enough matches.": "발행된 빌드에 경기 수가 충분하지 않아서, 아이템 결과를 기준으로 해요.",
+  "No published build plays this way yet. Based on the players who bought {item} early in the last {days} days.": "아직 이렇게 플레이하는 발행된 빌드가 없어요. 최근 {days}일 동안 {item} 아이템을 일찍 산 플레이어를 기준으로 해요.",
   "{style} build, updated every day.": "{style} 빌드, 매일 업데이트돼요.",
   "A copy of the base until your next match starts. Then Hexed changes it for the enemy team.": "다음 경기가 시작되기 전까지는 기본 빌드의 복사본이에요. 그 후 Hexed가 상대 팀에 맞게 바꿔요.",
   "Against {heroes}.": "{heroes} 상대.",

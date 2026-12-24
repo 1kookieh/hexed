@@ -197,6 +197,8 @@ export interface BuildSource {
   isBlitz?: boolean;
   /** Other published builds of the same style, whose players count too. */
   also?: number[];
+  /** Without a published build: the players who bought this item in the last days, who play this style. */
+  anchor?: number;
 }
 
 /** Players who main the hero, behind the choice of the build and the purchase order. */

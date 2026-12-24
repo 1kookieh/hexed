@@ -34,6 +34,7 @@
   "They fit any phase. Auto-buy skips these.": "Ils vont à toutes les phases. L’achat automatique les ignore.",
   "Based on published build {id}.": "Basé sur le build publié {id}.",
   "Based on item results, because no published build has enough matches.": "Basé sur les résultats des objets, car aucun build publié n’a assez de parties.",
+  "No published build plays this way yet. Based on the players who bought {item} early in the last {days} days.": "Aucun build publié ne joue encore ainsi. Basé sur les joueurs qui ont acheté {item} tôt ces {days} derniers jours.",
   "{style} build, updated every day.": "Build {style}, mis à jour chaque jour.",
   "A copy of the base until your next match starts. Then Hexed changes it for the enemy team.": "Une copie de la base jusqu’à ta prochaine partie. Ensuite Hexed la modifie pour l’équipe ennemie.",
   "Against {heroes}.": "Contre {heroes}.",

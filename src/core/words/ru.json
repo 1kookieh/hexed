@@ -34,6 +34,7 @@
   "They fit any phase. Auto-buy skips these.": "Подходят на любой этап. Автопокупка их пропускает.",
   "Based on published build {id}.": "Основано на опубликованной сборке {id}.",
   "Based on item results, because no published build has enough matches.": "Основано на результатах предметов: опубликованной сборки с достаточным числом матчей нет.",
+  "No published build plays this way yet. Based on the players who bought {item} early in the last {days} days.": "Опубликованных сборок с таким стилем пока нет. Основано на игроках, которые рано покупали {item} за последние {days} дн.",
   "{style} build, updated every day.": "Сборка {style}, обновляется каждый день.",
   "A copy of the base until your next match starts. Then Hexed changes it for the enemy team.": "Копия основной сборки, пока не начнётся следующий матч. Потом Hexed меняет её под вражескую команду.",
   "Against {heroes}.": "Против {heroes}.",
