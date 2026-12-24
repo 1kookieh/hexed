@@ -30,10 +30,11 @@ createRoot(root).render(
   <StrictMode>
     {location.search === "?tray" ? (
       <Tray />
+    ) : location.search === "?opening" ? (
+      <Opening />
     ) : (
       <>
         <App />
-        <Opening />
         <WindowButtons />
       </>
     )}

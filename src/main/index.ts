@@ -73,6 +73,8 @@ const IDLE_TICK_MS = 2000;
 const TELL_LIMIT_MS = 10 * 60_000;
 const copied = (): string => t("Copied. In the shop, edit any build of the hero, paste and save.");
 const STOP_LIMIT_MS = 10_000;
+/** The opening stays at least this long, so that it does not only flash. */
+const OPENING_MS = 1500;
 /** The game reads the builds only when it opens, so "Play" waits this long for a write to end. */
 const PLAY_LIMIT_MS = 25_000;
 /** The built pages. */
@@ -373,11 +375,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     if (isActive(orchestrator.state.match)) throw new Error(t("A match is running. Try again after it."));
     await orchestrator.exclusive(() => Promise.resolve()); // A write that has started ends first.
   }
+  /** The state of the engine does not know the game before its first round, so this asks Windows. */
+  const canClaim = async (version: string): Promise<boolean> =>
+    settings.value.forced?.version !== version && !(await processes.isRunning("deadlock.exe"));
   const updates = createUpdates({
     isOn: () => settings.value.autoUpdate && !isActive(orchestrator.state.match),
     isFree: () => !isStopped && !orchestrator.state.gameRunning && !orchestrator.state.setup.running,
+    canClaim,
     async claim(version) {
-      if (settings.value.forced?.version === version) return false;
+      if (!(await canClaim(version))) return false;
       await settings.update({ forced: { version, hidden: windows?.isHidden() ?? true } });
       return true;
     },
@@ -808,6 +814,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     void loop.then(() => setTimeout(next, orchestrator.state.gameRunning ? TICK_MS : IDLE_TICK_MS));
   };
   next();
+  const opened = new Promise((done) => setTimeout(done, OPENING_MS));
+  void Promise.all([updates.start(), opened]).then(([isClosing]) => isClosing || shown.enter());
 
   // The pictures of other players do not stay on the disk. Here too, for an app that did not close well.
   await forgetPictures();

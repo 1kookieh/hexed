@@ -788,5 +788,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}, comprado aos {at}, vendido aos {sold}",
   "{name}, bought at {at}, part of a larger item later": "{name}, comprado aos {at}, depois parte de um item maior",
   "Soul lead": "Vantagem de almas",
-  "Largest: {team}, {souls} at {time}": "Maior: {team}, {souls} aos {time}"
+  "Largest: {team}, {souls} at {time}": "Maior: {team}, {souls} aos {time}",
+  "Checking for updates": "Procurando atualizações",
+  "Downloading version {version}": "Baixando a versão {version}",
+  "Installing version {version}": "Instalando a versão {version}",
+  "Open now": "Abrir agora"
 }

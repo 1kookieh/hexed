@@ -724,5 +724,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}、{at}に購入、{sold}に売却",
   "{name}, bought at {at}, part of a larger item later": "{name}、{at}に購入、後で上位アイテムの素材",
   "Soul lead": "ソウル差",
-  "Largest: {team}, {souls} at {time}": "最大：{team}、{time}に{souls}"
+  "Largest: {team}, {souls} at {time}": "最大：{team}、{time}に{souls}",
+  "Checking for updates": "更新を確認中",
+  "Downloading version {version}": "バージョン{version}をダウンロード中",
+  "Installing version {version}": "バージョン{version}をインストール中",
+  "Open now": "今すぐ開く"
 }

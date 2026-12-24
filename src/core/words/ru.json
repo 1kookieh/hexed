@@ -820,5 +820,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}, куплено в {at}, продано в {sold}",
   "{name}, bought at {at}, part of a larger item later": "{name}, куплено в {at}, позже вошло в более крупный предмет",
   "Soul lead": "Преимущество по душам",
-  "Largest: {team}, {souls} at {time}": "Наибольшее: {team}, {souls} в {time}"
+  "Largest: {team}, {souls} at {time}": "Наибольшее: {team}, {souls} в {time}",
+  "Checking for updates": "Проверка обновлений",
+  "Downloading version {version}": "Загрузка версии {version}",
+  "Installing version {version}": "Установка версии {version}",
+  "Open now": "Открыть сейчас"
 }

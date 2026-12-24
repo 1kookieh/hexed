@@ -820,5 +820,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}, kupiono w {at}, sprzedano w {sold}",
   "{name}, bought at {at}, part of a larger item later": "{name}, kupiono w {at}, później część większego przedmiotu",
   "Soul lead": "Przewaga dusz",
-  "Largest: {team}, {souls} at {time}": "Największa: {team}, {souls} w {time}"
+  "Largest: {team}, {souls} at {time}": "Największa: {team}, {souls} w {time}",
+  "Checking for updates": "Sprawdzanie aktualizacji",
+  "Downloading version {version}": "Pobieranie wersji {version}",
+  "Installing version {version}": "Instalowanie wersji {version}",
+  "Open now": "Otwórz teraz"
 }

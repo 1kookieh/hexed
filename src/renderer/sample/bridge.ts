@@ -84,7 +84,7 @@ export function openSample(): Bridge {
         },
       }),
     update: () =>
-      set({ update: { version: "1.1.0", reachable: true, automatic: true, status: "ready", next: "1.2.0" } }),
+      set({ update: { ...start.update, reachable: true, automatic: true, status: "ready", next: "1.2.0" } }),
     setup: () =>
       set({
         match: null,

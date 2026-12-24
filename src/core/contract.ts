@@ -123,6 +123,9 @@ export interface UpdateView {
   reachable: boolean;
   /** This copy downloads and installs signed versions by itself. */
   automatic: boolean;
+  isChecking: boolean;
+  /** How much of the download is here, from 0 to 100. */
+  percent: number;
 }
 
 export interface AppState {

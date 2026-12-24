@@ -23,6 +23,8 @@ import {
 } from "./updateProof.ts";
 
 const FIRST_CHECK_MS = 8000; // After the window and the first reading of the log.
+/** GitHub has this long to say if there is a new version. After it, the app opens and the check goes on behind it. */
+const START_LIMIT_MS = 6000;
 const CHECK_EVERY_MS = 6 * 3_600_000;
 const FORCE_EVERY_MS = 30_000;
 const REPOSITORY = "https://github.com/1kookieh/hexed";
@@ -35,6 +37,11 @@ const PROOF_TIMEOUT_MS = 30_000;
 export interface Updates {
   readonly view: UpdateView;
   check(): Promise<string>;
+  /**
+   * Looks for a new version while the app opens, and installs it before the player is in. False when the app can open:
+   * also when GitHub does not answer, when the version was already tried and while Deadlock is open.
+   */
+  start(): Promise<boolean>;
   /** Restarts into the new version, or downloads it. Without a key there is no proof, and only the page opens. */
   apply(): Promise<string>;
   /** Installs a version that is ready. Called when the app has stopped its work and is about to close. */
@@ -72,6 +79,8 @@ export function createUpdates(deps: {
    * must not restart the app again and again.
    */
   claim(version: string): Promise<boolean>;
+  /** If "claim" would say yes. It changes nothing. */
+  canClaim(version: string): Promise<boolean>;
   /** Runs before the app closes for the update. */
   release(): Promise<void>;
   onChange(): void;
@@ -89,7 +98,11 @@ export function createUpdates(deps: {
     next: null,
     reachable: app.isPackaged,
     automatic: installed && keys.length > 0,
+    isChecking: false,
+    percent: 0,
   };
+  let downloading: Promise<void> = Promise.resolve();
+  let hasAnswer = false;
   /** The installer that is ready, and what the owner signed about it. */
   let ready: { path: string; signed: SignedFile } | null = null;
   /** The app closes for the update, and has to open again. */
@@ -109,6 +122,9 @@ export function createUpdates(deps: {
   // The library gives each installation a number and sends it along. GitHub does not need it.
   autoUpdater.requestHeaders = { "x-user-staging-id": "0" };
   // Without this, an error in the background would stop the app.
+  autoUpdater.on("download-progress", ({ percent }) => {
+    if (Math.round(percent) !== view.percent) set({ percent: Math.round(percent) });
+  });
   autoUpdater.on("error", ({ message }) => {
     deps.log(`update: ${message.split("\n")[0]}`);
   });
@@ -122,7 +138,7 @@ export function createUpdates(deps: {
   };
 
   async function download(signed: SignedFile, version: string): Promise<void> {
-    set({ status: "downloading", next: version });
+    set({ status: "downloading", next: version, percent: 0 });
     try {
       const [path] = await autoUpdater.downloadUpdate();
       if (!path) throw new Error("There is no installer");
@@ -143,9 +159,18 @@ export function createUpdates(deps: {
   async function check(): Promise<string> {
     if (!app.isPackaged) return t("Only the installed app looks for new versions.");
     if (view.status === "ready" || view.status === "downloading") return t("A new version is already on its way.");
+    set({ isChecking: true });
+    try {
+      return await look();
+    } finally {
+      set({ isChecking: false });
+    }
+  }
+  async function look(): Promise<string> {
     let info: UpdateInfo;
     try {
       const result = await autoUpdater.checkForUpdates();
+      hasAnswer = true;
       set({ reachable: true });
       if (!result?.isUpdateAvailable) {
         set({ status: "none", next: null });
@@ -171,7 +196,7 @@ export function createUpdates(deps: {
         const sha512 = files.find(({ url }) => url === `Hexed-${version}-setup.exe`)?.sha512 ?? "";
         const signed = installerOf(readProof(file, keys), { current: app.getVersion(), version, sha512 });
         if (installed) {
-          void download(signed, version);
+          downloading = download(signed, version);
           return t("Version {version} is out.", { version });
         }
         offer = signed;
@@ -199,7 +224,7 @@ export function createUpdates(deps: {
     }
   };
   if (app.isPackaged) {
-    setTimeout(quietly, FIRST_CHECK_MS);
+    setTimeout(() => hasAnswer || quietly(), FIRST_CHECK_MS);
     setInterval(quietly, CHECK_EVERY_MS);
     setInterval(() => void force(), FORCE_EVERY_MS);
   }
@@ -209,6 +234,15 @@ export function createUpdates(deps: {
       return view;
     },
     check,
+    async start() {
+      if (!app.isPackaged || !deps.isOn()) return false;
+      const limit = new Promise((done) => setTimeout(done, START_LIMIT_MS));
+      await Promise.race([check().catch(() => undefined), limit]);
+      if (view.status !== "downloading" || !view.next || !(await deps.canClaim(view.next))) return false;
+      await downloading;
+      await force();
+      return comesBack;
+    },
     async apply() {
       if (view.status === "available" && view.next && offer) {
         void download(offer, view.next);

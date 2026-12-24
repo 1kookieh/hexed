@@ -724,5 +724,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}, {at}에 구매, {sold}에 판매",
   "{name}, bought at {at}, part of a larger item later": "{name}, {at}에 구매, 이후 상위 아이템의 재료",
   "Soul lead": "소울 격차",
-  "Largest: {team}, {souls} at {time}": "최대: {team}, {time}에 {souls}"
+  "Largest: {team}, {souls} at {time}": "최대: {team}, {time}에 {souls}",
+  "Checking for updates": "업데이트 확인 중",
+  "Downloading version {version}": "{version} 버전 다운로드 중",
+  "Installing version {version}": "{version} 버전 설치 중",
+  "Open now": "지금 열기"
 }

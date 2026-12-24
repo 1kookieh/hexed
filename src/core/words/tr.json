@@ -756,5 +756,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}, {at} anında alındı, {sold} anında satıldı",
   "{name}, bought at {at}, part of a larger item later": "{name}, {at} anında alındı, sonra daha büyük bir eşyanın parçası oldu",
   "Soul lead": "Ruh üstünlüğü",
-  "Largest: {team}, {souls} at {time}": "En büyük: {team}, {time} anında {souls}"
+  "Largest: {team}, {souls} at {time}": "En büyük: {team}, {time} anında {souls}",
+  "Checking for updates": "Güncellemeler aranıyor",
+  "Downloading version {version}": "{version} sürümü indiriliyor",
+  "Installing version {version}": "{version} sürümü kuruluyor",
+  "Open now": "Şimdi aç"
 }

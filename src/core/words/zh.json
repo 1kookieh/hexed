@@ -724,5 +724,9 @@
   "{name}, bought at {at}, sold at {sold}": "{name}，{at} 购买，{sold} 出售",
   "{name}, bought at {at}, part of a larger item later": "{name}，{at} 购买，之后合成为更大的物品",
   "Soul lead": "灵魂领先",
-  "Largest: {team}, {souls} at {time}": "最大：{team}，{time} 领先 {souls}"
+  "Largest: {team}, {souls} at {time}": "最大：{team}，{time} 领先 {souls}",
+  "Checking for updates": "正在检查更新",
+  "Downloading version {version}": "正在下载版本 {version}",
+  "Installing version {version}": "正在安装版本 {version}",
+  "Open now": "立即打开"
 }

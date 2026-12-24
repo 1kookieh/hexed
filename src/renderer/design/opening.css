@@ -1,21 +1,22 @@
-/* 1.9 seconds: the pieces fly in, the eyes light up, the name rises, and the mask passes over the player. */
+/* A window of 320 x 360 px that the player can drag. The text size of Settings does not change it. */
+:root:has(.opening) {
+  zoom: 1 !important;
+}
 .opening {
+  -webkit-app-region: drag;
   position: fixed;
   inset: 0;
-  z-index: 25; /* Under the snow. */
-  display: grid;
-  gap: 26px;
-  place-content: center;
-  justify-items: center;
-  background: radial-gradient(circle at 50% 44%, #3a0710, #0a0306 46%, #000 72%);
-  animation: opening-out 340ms 1560ms ease-in both;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+  background: radial-gradient(circle at 50% 34%, #3a0710, #0a0306 52%, #000 86%);
 }
 .opening-mask {
   position: relative;
-  width: 210px;
-  height: 230px;
+  width: 128px;
+  height: 140px;
   color: #ff2b2b;
-  animation: opening-pass 340ms 1560ms ease-in both;
 }
 .opening-mask::after {
   position: absolute;
@@ -35,15 +36,15 @@
   animation: opening-piece 680ms calc(var(--i) * 45ms) var(--out) both;
 }
 .opening-mask svg:nth-child(3n + 1) {
-  --from: -150px -110px;
+  --from: -90px -70px;
   --turn: -50deg;
 }
 .opening-mask svg:nth-child(3n + 2) {
-  --from: 160px -60px;
+  --from: 96px -40px;
   --turn: 46deg;
 }
 .opening-mask svg:nth-child(3n) {
-  --from: 10px 170px;
+  --from: 8px 100px;
   --turn: 24deg;
 }
 .opening-mask svg:last-of-type {
@@ -53,7 +54,8 @@
 }
 .opening-name {
   overflow: hidden;
-  padding: 4px 14px;
+  margin-top: 18px;
+  padding: 2px 10px;
   --hero: #ff5a3c;
 }
 .opening-name svg {
@@ -89,13 +91,43 @@
     translate: 0 110%;
   }
 }
-@keyframes opening-pass {
-  to {
-    scale: 2.1;
-  }
+.opening p {
+  margin-top: 26px;
+  font-size: 14px;
 }
-@keyframes opening-out {
+.opening-bar {
+  width: 208px;
+  height: 5px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: #ffffff1f;
+  border-radius: 5px;
+}
+.opening-bar span {
+  display: block;
+  width: 34%;
+  height: 100%;
+  background: #ff4b2e;
+  border-radius: inherit;
+  transition: width 300ms linear;
+}
+.opening-bar.moving span {
+  animation: opening-bar 1100ms ease-in-out infinite alternate;
+}
+.opening button {
+  -webkit-app-region: no-drag;
+  margin-top: 8px;
+  padding: 6px 14px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+.opening button:hover {
+  color: var(--bone);
+}
+@keyframes opening-bar {
   to {
-    opacity: 0;
+    translate: 194%;
   }
 }

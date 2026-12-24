@@ -52,6 +52,7 @@ function open(release: {
   keys?: readonly string[];
   isOn?: () => boolean;
   isFree?: () => boolean;
+  canClaim?: boolean;
 }) {
   const { version = "1.7.0", proof = proofOf(version), served = INSTALLER } = release;
   const file = join(fake.folder, `Hexed-${version}-setup.exe`);
@@ -73,6 +74,7 @@ function open(release: {
   const updates = createUpdates({
     isOn: release.isOn ?? (() => true),
     isFree: release.isFree ?? (() => true),
+    canClaim: (next) => Promise.resolve((release.canClaim ?? true) && !tried.has(next)),
     claim: (next) => Promise.resolve(!tried.has(next) && Boolean(tried.add(next))),
     release: () => Promise.resolve(),
     onChange: () => undefined,
@@ -171,6 +173,35 @@ describe("the installed app", () => {
     await later();
     expect(updates.view.status).toBe("ready");
     expect(updater.quitAndInstall).toHaveBeenCalledOnce();
+  });
+
+  it("installs while the app opens, and lets the player in when the version was already tried", async () => {
+    const { updates, updater } = open({});
+    const seen: number[] = [];
+    updater.downloadUpdate.mockImplementationOnce(() => {
+      updater.emit("download-progress", { percent: 41.6 });
+      seen.push(updates.view.percent);
+      const file = join(fake.folder, "Hexed-1.7.0-setup.exe");
+      writeFileSync(file, INSTALLER);
+      return Promise.resolve([file]);
+    });
+    expect(await updates.start()).toBe(true);
+    expect(seen).toEqual([42]);
+    await vi.waitFor(() => expect(updater.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true), { interval: 1 });
+    // The installer failed, and the app opens again.
+    await expect(open({ canClaim: false }).updates.start()).resolves.toBe(false);
+  });
+
+  it("does not hold the player when GitHub does not answer, or when updates are off", async () => {
+    const { updates, updater } = open({});
+    updater.checkForUpdates.mockImplementation(() => new Promise(() => undefined));
+    const start = updates.start();
+    expect(updates.view.isChecking).toBe(true);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(await start).toBe(false);
+    const off = open({ isOn: () => false });
+    expect(await off.updates.start()).toBe(false);
+    expect(off.updater.checkForUpdates).not.toHaveBeenCalled();
   });
 
   it("starts the installer only after the app stopped, and opens again when it does not start", async () => {

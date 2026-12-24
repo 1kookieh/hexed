@@ -5,7 +5,11 @@ import { PAGES_URL } from "./pages.ts";
 import { type AppState, type CallName, STATE_CHANNEL } from "../core/contract.ts";
 
 /** The first launch is a small window, like the last step of the installer. */
-const SIZE = { app: { width: 1280, height: 820 }, setup: { width: 540, height: 820 } };
+const SIZE = {
+  app: { width: 1280, height: 820 },
+  setup: { width: 540, height: 820 },
+  opening: { width: 320, height: 360 },
+};
 const COLORS = { background: "#000000", menu: "#0b0a10" };
 /** Between the menu of the tray and the edges of the screen. */
 const MENU_GAP = 8;
@@ -13,7 +17,7 @@ const MENU_WAIT_MS = 5000;
 const ICON = "icon.ico";
 const resource = (name: string): string => join(import.meta.dirname, "../../resources", name);
 
-function load(window: BrowserWindow, search: "" | "sample" | "tray"): void {
+function load(window: BrowserWindow, search: "" | "sample" | "tray" | "opening"): void {
   // Our page never navigate and never open windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -57,6 +61,24 @@ function createMain(sample: boolean): BrowserWindow {
   return window;
 }
 
+function createOpening(): BrowserWindow {
+  const window = new BrowserWindow({
+    ...SIZE.opening,
+    show: false,
+    frame: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    backgroundColor: COLORS.background,
+    title: "Hexed",
+    icon: resource(ICON),
+    webPreferences: preferences(false),
+  });
+  load(window, "opening");
+  window.once("ready-to-show", () => window.show());
+  return window;
+}
+
 /** The window with sample data. Nothing else of the app runs. */
 export function openSample(): void {
   const main = createMain(true);
@@ -72,6 +94,8 @@ export interface WindowsDeps {
 export interface Windows {
   readonly main: BrowserWindow;
   open(place?: "settings"): void;
+  /** The small opening leaves and the main window comes. */
+  enter(): void;
   isHidden(): boolean;
   /** The buttons of the main window. */
   control(step: "minimize" | "maximize" | "close"): void;
@@ -98,7 +122,26 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     main.center();
   };
   fit(options.setup);
-  if (!options.hidden) main.once("ready-to-show", () => main.show());
+  // The opening shows first, while the main window loads behind it.
+  let opening = options.hidden ? null : createOpening();
+  let hasEntered = options.hidden;
+  let isReady = false;
+  const swap = (): void => {
+    if (!isReady || !hasEntered || !opening) return;
+    main.show();
+    const small = opening;
+    opening = null;
+    small.destroy();
+  };
+  const enter = (): void => {
+    hasEntered = true;
+    swap();
+  };
+  opening?.on("closed", () => quitting || enter());
+  main.once("ready-to-show", () => {
+    isReady = true;
+    swap();
+  });
   main.on("close", (event) => {
     if (quitting) return;
     event.preventDefault();
@@ -108,6 +151,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
 
   const tray = new Tray(resource(ICON));
   const open = (place?: "settings"): void => {
+    enter();
     if (main.isMinimized()) main.restore();
     main.show();
     main.focus();
@@ -182,7 +226,8 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   return {
     main,
     open,
-    isHidden: () => !main.isVisible(),
+    enter,
+    isHidden: () => !main.isVisible() && !opening,
     control(step) {
       if (step === "close") main.close();
       else if (step === "minimize") main.minimize();
@@ -191,12 +236,14 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     },
     isAllowed: (page, name) =>
       (!main.isDestroyed() && page === main.webContents) ||
-      (menu !== null && !menu.isDestroyed() && page === menu.webContents && (name === "state" || name === "act")),
+      ((name === "state" || name === "act") &&
+        [menu, opening].some((small) => small && !small.isDestroyed() && page === small.webContents)),
     apply(state) {
       fit(!state.setup.done);
       latest = state;
       if (!main.isDestroyed() && main.isVisible() && !main.isMinimized()) send();
-      if (menu && !menu.isDestroyed()) menu.webContents.send(STATE_CHANNEL, state);
+      for (const small of [menu, opening])
+        if (small && !small.isDestroyed()) small.webContents.send(STATE_CHANNEL, state);
       if (tip !== state.status) {
         tip = state.status;
         tray.setToolTip(`Hexed\n${tip}`.slice(0, 127)); // Windows cuts it there.
@@ -205,6 +252,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     release() {
       quitting = true;
       menu?.destroy();
+      opening?.destroy();
       tray.destroy();
     },
   };
