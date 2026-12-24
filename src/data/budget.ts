@@ -43,8 +43,12 @@ export interface Budget {
 /** A call that costs nothing and never waits: builds, patches and assets do not count towards the limit. */
 export const isFree = (path: string): boolean => !path.startsWith("/v1/analytics/");
 
-/** Without a file, the count lives in memory only. */
-export function openBudget(file: string | null, now: () => number = Date.now): Budget {
+/** Without a file, or after "isClosed", the count lives in memory only. */
+export function openBudget(
+  file: string | null,
+  now: () => number = Date.now,
+  isClosed: () => boolean = () => false,
+): Budget {
   let spent: Entry[] = [];
   /** Calls of this process. Only it knows their real cost, and the file knows all the others better. */
   const own = new Set<string>();
@@ -74,7 +78,7 @@ export function openBudget(file: string | null, now: () => number = Date.now): B
 
   // Small and rare enough to write at once: a crash right after a heavy call must not forget it.
   function save(): void {
-    if (file === null) return;
+    if (file === null || isClosed()) return;
     try {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(`${file}.tmp`, JSON.stringify({ spent, costs: Object.fromEntries(costs), blockedUntil }));

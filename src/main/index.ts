@@ -214,7 +214,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const cacheDir = join(env.dataDir, "cache");
   /** The data goes away after the last write. */
   let isWiping = false;
-  const budget = openBudget(join(cacheDir, "budget.json"), env.now);
+  const budget = openBudget(join(cacheDir, "budget.json"), env.now, () => isWiping);
   const memory: Memory = new Map();
   const published = openPublished({ version: PUBLISHED_VERSION, now: env.now });
   const apiWith = (share: number, folder: string | null = cacheDir) =>

@@ -423,3 +423,18 @@ test("a protected account shows nothing, is asked once, and its owner still sees
     isHidden: false,
   });
 });
+
+test("a call that ends after the data was deleted does not bring the file back", async () => {
+  let isClosed = false;
+  const file = join(cacheDir, "budget.json");
+  const call = openBudget(
+    file,
+    () => clock,
+    () => isClosed,
+  ).reserve("a", 1);
+  expect(JSON.parse(await readFile(file, "utf8"))).toHaveProperty("spent");
+  isClosed = true;
+  await rm(file);
+  if ("settle" in call) call.settle(5);
+  await expect(readFile(file)).rejects.toThrow("ENOENT");
+});
