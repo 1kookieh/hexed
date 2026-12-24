@@ -3,10 +3,11 @@ import { mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
 import type { Action, BackupRow } from "../core/contract.ts";
-import { type BrokerLabels, buildModPackage } from "../core/modPackage.ts";
+import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
 import { lobbyOf } from "../core/lobby.ts";
 import { namedLike, playersOf } from "../core/players.ts";
@@ -45,7 +46,6 @@ import {
   type Processes,
   windowsProcesses,
 } from "../game/steam.ts";
-import modLayout from "../../mod/citadel_shop_mods_build.xml?raw";
 import modScript from "../../mod/match_build.js?raw";
 import { createLease } from "./clipboard.ts";
 import { type AppEnv, assertSandboxed, resolveEnv } from "./env.ts";
@@ -120,8 +120,7 @@ function startupOf(env: AppEnv): (on: boolean) => void {
     if (env.real) app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
   };
 }
-const modWith = (labels: BrokerLabels | null) =>
-  buildModPackage({ layout: modLayout, script: modScript, version: app.getVersion(), labels });
+const modWith = (labels: BrokerLabels | null): ModSource => ({ script: modScript, version: app.getVersion(), labels });
 
 /** The questions of the uninstaller. Nothing else of the app runs. */
 async function runUninstall(env: AppEnv): Promise<void> {
@@ -143,7 +142,6 @@ async function runUninstall(env: AppEnv): Promise<void> {
         settings,
         backups: createBackups(join(env.dataDir, "backups"), env.now),
         processes: processesOf(env),
-        mod: modWith(null),
         setStartup: startupOf(env),
       }),
     async wipe() {
@@ -268,7 +266,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     if (!marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
     const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
     const next = modWith(labels);
-    if (next.bytes.equals(mod.bytes)) return;
+    if (isDeepStrictEqual(next, mod)) return;
     mod = next;
     await writeLabels(labelsFile, labels);
     orchestrator.modChanged();
@@ -532,7 +530,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const { installation } = orchestrator;
         if (!installation) throw new Error(t("Steam was not found yet."));
         const problems = await orchestrator.exclusive(() =>
-          undoAll({ installation, settings, backups, processes, mod, setStartup }),
+          undoAll({ installation, settings, backups, processes, setStartup }),
         );
         orchestrator.setSetup({ running: false, steps: [] });
         if (problems.length > 0) throw new Error(`${t("Not everything could be undone.")} ${problems.join(" ")}`);

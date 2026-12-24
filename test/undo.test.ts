@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { decodeHeroBuild, encodeHeroBuild, type HeroBuild, unwrapBuild, wrapBuild } from "../src/core/heroBuild.ts";
 import { decodeKv3, encodeKv3, type Kv3Document, type Kv3Value, TAG } from "../src/core/kv3.ts";
-import { buildModPackage, encodeVpk, GAME_LAYOUT } from "../src/core/modPackage.ts";
+import { encodeVpk } from "../src/core/modPackage.ts";
 import { baseMarker } from "../src/core/present.ts";
 import { installBases } from "../src/game/baseInstaller.ts";
 import { type Backups, createBackups } from "../src/game/files.ts";
@@ -20,6 +20,7 @@ import { openSettings, type SettingsStore } from "../src/main/store.ts";
 import { hasChanges, undoAll } from "../src/main/undo.ts";
 import { uninstall } from "../src/main/uninstall.ts";
 import { wipeData } from "../src/main/wipe.ts";
+import { SHOP } from "./shopPage.ts";
 
 const GAMEINFO = `"GameInfo"\r\n{\r\n\tFileSystem\r\n\t{\r\n\t\tSearchPaths\r\n\t\t{\r\n\t\t\tGame\t\t\t\tcitadel\r\n\t\t}\r\n\t}\r\n}\r\n`;
 const launch = (options: string): string =>
@@ -48,21 +49,7 @@ const cache = (): Kv3Document => ({
     ],
   },
 });
-const mod = buildModPackage({
-  layout: await readFile("mod/citadel_shop_mods_build.xml", "utf8"),
-  script: await readFile("mod/match_build.js", "utf8"),
-  version: "1.0.0",
-});
-function gamePackage(path: string, crc: number): Buffer {
-  const [, folder = "", name = "", extension = ""] = /^(.*)\/([^/]+)\.(\w+)$/.exec(path) ?? [];
-  const entry = Buffer.alloc(18);
-  entry.writeUInt32LE(crc, 0);
-  entry.writeUInt16LE(0xffff, 16);
-  const tree = Buffer.concat([Buffer.from(`${extension}\0${folder}\0${name}\0`), entry, Buffer.alloc(3)]);
-  const header = Buffer.alloc(28);
-  [0x55aa1234, 2, tree.length].forEach((value, index) => header.writeUInt32LE(value, index * 4));
-  return Buffer.concat([header, tree]);
-}
+const mod = { script: await readFile("mod/match_build.js", "utf8"), version: "1.0.0" };
 
 let root: string, installation: Installation, backups: Backups, settings: SettingsStore;
 let open: Set<string>;
@@ -75,7 +62,7 @@ beforeEach(async () => {
   installation = { steam: steam(), citadel: steam("citadel"), accountId: 1, accounts: [1, 2], names: { 1: "Someone" } };
   await mkdir(steam("citadel", "addons"), { recursive: true });
   await writeFile(steam("citadel", "gameinfo.gi"), GAMEINFO);
-  await writeFile(steam("citadel", "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, GAME_LAYOUT.crc));
+  await writeFile(steam("citadel", "pak01_dir.vpk"), SHOP.bytes);
   for (const accountId of installation.accounts) {
     const place = { ...installation, accountId };
     for (const file of [buildCacheFile(place), launchOptionsFile(place)])
@@ -105,7 +92,7 @@ async function installEverything(): Promise<void> {
     const target = { file: buildCacheFile({ ...installation, accountId }), accountId, backups, processes };
     expect(await installBases(target, [base], { now: 1 })).toMatchObject({ created: 1 });
   }
-  const { lineAdded } = await installMod(context, mod);
+  const { lineAdded } = await installMod(context, mod, SHOP.crc);
   expect(await enableCondebug(context)).toBe(true);
   await settings.update({
     ...{ autoInstall: true, installedCount: 1, modWanted: true, addonsLineAdded: lineAdded, condebugAdded: [1] },
@@ -113,7 +100,7 @@ async function installEverything(): Promise<void> {
   });
 }
 const undo = (): Promise<string[]> =>
-  undoAll({ installation, settings, backups, processes, mod, setStartup: (on) => startup.push(on) });
+  undoAll({ installation, settings, backups, processes, setStartup: (on) => startup.push(on) });
 
 test("undoing everything gives back every file as it was, in both accounts", async () => {
   const before = await snapshot();

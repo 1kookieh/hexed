@@ -9,16 +9,23 @@ import {
   encodeVpk,
   GAME_LAYOUT,
   type ModPackage,
+  type ModSource,
   readVpkTree,
   vpkSizes,
 } from "../src/core/modPackage.ts";
 import { createBackups } from "../src/game/files.ts";
 import type { SettingsContext } from "../src/game/gameSettings.ts";
+import { layoutText } from "../src/core/shopLayout.ts";
 import { installMod, listMods, modStatus, removeMod, repairMod } from "../src/game/mod.ts";
+import { attribute, compiled, LAYOUT, PAGE, SHOP } from "./shopPage.ts";
 
-const layout = await readFile("mod/citadel_shop_mods_build.xml", "utf8");
+const layout = LAYOUT;
 const script = await readFile("mod/match_build.js", "utf8");
-const pack = buildModPackage({ layout, script, version: "1.2.3" });
+const source = { script, version: "1.2.3" };
+const pack = buildModPackage({ ...source, layout });
+/** The shop of the small game of the tests. */
+const install = (into: SettingsContext, mod: ModSource = source) => installMod(into, mod, SHOP.crc);
+const repair = (into: SettingsContext, mod: ModSource = source) => repairMod(into, mod, SHOP.crc);
 
 /** Reads a package back, independent of the code that wrote it. */
 function files({ bytes }: Pick<ModPackage, "bytes">): Map<string, Buffer> {
@@ -52,6 +59,21 @@ test("the package has the layout with our script, and the script with the versio
       expect(text.replace(/\t<scripts>[^]*<\/scripts>\n/, "")).toBe(layout.replaceAll("\r\n", "\n"));
     } else expect(data.toString()).toContain("v1.2.3 loaded");
   }
+});
+
+test("the page comes from the game of the player, and one with something new is refused", async () => {
+  expect(layoutText(SHOP.page)).toBe(LAYOUT);
+  expect(() => layoutText(compiled({ eType: "ROOT", children: [{ eType: "SCRIPT_BODY" }] }))).toThrow("unknown part");
+  const strange = { eType: "PANEL", name: "Panel", children: [attribute('a="b" c', "d")] };
+  expect(() => layoutText(compiled({ eType: "ROOT", children: [strange] }))).toThrow("unknown name");
+  expect(() => layoutText(compiled({ ...PAGE, eType: "ROOT" }).subarray(0, 60))).toThrow();
+  // The list still has the number of the page, but the data is another.
+  const damaged = Buffer.from(SHOP.bytes);
+  damaged[damaged.length - 1] = 1 + (damaged.at(-1) ?? 0);
+  await writeFile(join(citadel, "pak01_dir.vpk"), damaged);
+  await expect(install(context)).rejects.toThrow("damaged");
+  expect(await info()).toContain("citadel");
+  expect(await listMods(context)).toEqual([]);
 });
 
 test("the same sources give the same package on any computer", () => {
@@ -89,7 +111,7 @@ beforeEach(async () => {
   addons = join(citadel, "addons");
   await mkdir(citadel);
   await writeFile(join(citadel, "gameinfo.gi"), gameinfo);
-  await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, GAME_LAYOUT.crc));
+  await writeFile(join(citadel, "pak01_dir.vpk"), SHOP.bytes);
   context = {
     installation: { citadel, steam: folder, accountId: 1 } as SettingsContext["installation"],
     backups: createBackups(join(folder, "backups")),
@@ -105,13 +127,13 @@ test("installs beside the other mods, updates in place, and removing gives every
   await writeFile(join(addons, "pak98_dir.vpk.disabled"), "off");
   const other = await readFile(join(addons, "pak99_dir.vpk"));
 
-  expect(await installMod(context, pack)).toEqual({ file: "pak97_dir.vpk", lineAdded: true, others: 1 });
-  expect(await modStatus(context, pack)).toEqual({ file: "pak97_dir.vpk", isCurrent: true, isLoaded: true });
-  expect(await installMod(context, pack)).toEqual({ file: "pak97_dir.vpk", lineAdded: false, others: 1 });
+  expect(await install(context)).toEqual({ file: "pak97_dir.vpk", lineAdded: true, others: 1 });
+  expect(await modStatus(context)).toEqual({ file: "pak97_dir.vpk", isLoaded: true });
+  expect((await readFile(join(addons, "pak97_dir.vpk"))).equals(pack.bytes)).toBe(true);
+  expect(await install(context)).toEqual({ file: "pak97_dir.vpk", lineAdded: false, others: 1 });
 
   const next = buildModPackage({ layout, script, version: "2.0.0" });
-  expect((await modStatus(context, next)).isCurrent).toBe(false);
-  await repairMod(context, next);
+  await repair(context, { script, version: "2.0.0" });
   expect((await readFile(join(addons, "pak97_dir.vpk"))).equals(next.bytes)).toBe(true);
 
   // Another mod is there, so the line stays.
@@ -148,7 +170,7 @@ test("a copy of ours that a mod manager turned off does not stay behind", async 
   await mkdir(join(addons, ".disabled"), { recursive: true });
   const off = [join(addons, "abc_pak50_dir.vpk"), join(addons, ".disabled", "pak51_dir.vpk")];
   for (const file of off) await writeFile(file, pack.bytes);
-  const { file } = await installMod(context, pack);
+  const { file } = await install(context);
   expect((await listMods(context)).map((mod) => mod.file)).toEqual([file]);
 
   for (const copy of off) await writeFile(copy, pack.bytes);
@@ -167,10 +189,10 @@ test("a file that an old version broke is repaired also when the mod cannot stay
     await writeFile(join(citadel, "gameinfo.gi"), broken);
     if (reason === "shop") await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, 1));
     else {
-      await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, GAME_LAYOUT.crc));
+      await writeFile(join(citadel, "pak01_dir.vpk"), SHOP.bytes);
       await writeFile(rival, gamePackage(GAME_LAYOUT.path, 2));
     }
-    await expect(repairMod(context, pack)).rejects.toThrow(reason === "shop" ? "changed its shop" : "pak10_dir.vpk");
+    await expect(repair(context)).rejects.toThrow(reason === "shop" ? "changed its shop" : "pak10_dir.vpk");
     expect(await info()).toMatch(/\tMod\t+citadel [^]*\tWrite\t+citadel /);
     await rm(rival, { force: true });
     await removeMod(context, { undoLine: true });
@@ -183,14 +205,14 @@ test("removing repairs the line that has to stay for another mod", async () => {
   await writeFile(join(citadel, "gameinfo.gi"), broken);
   await writeFile(join(addons, "pak10_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
   await removeMod(context, { undoLine: true });
-  expect((await modStatus(context, pack)).isLoaded).toBe(true);
+  expect((await modStatus(context)).isLoaded).toBe(true);
 });
 
 test("the line of another program is repaired, but it does not count as ours", async () => {
   await writeFile(join(citadel, "gameinfo.gi"), broken);
-  expect((await installMod(context, pack)).lineAdded).toBe(false);
+  expect((await install(context)).lineAdded).toBe(false);
   const repaired = await info();
-  expect((await modStatus(context, pack)).isLoaded).toBe(true);
+  expect((await modStatus(context)).isLoaded).toBe(true);
   await removeMod(context, { undoLine: false });
   expect(await info()).toBe(repaired);
 });
@@ -202,43 +224,43 @@ test("a package that joins ours with other mods is not ours to remove", async ()
   ]);
   await mkdir(addons);
   await writeFile(join(addons, "pak20_dir.vpk"), merged);
-  await expect(installMod(context, pack)).rejects.toThrow("pak20_dir.vpk");
+  await expect(install(context)).rejects.toThrow("pak20_dir.vpk");
   await rename(join(addons, "pak20_dir.vpk"), join(addons, "off_pak20_dir.vpk"));
   await writeFile(join(addons, "off_pak99_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
-  expect((await installMod(context, pack)).file).toBe("pak98_dir.vpk");
+  expect((await install(context)).file).toBe("pak98_dir.vpk");
   await removeMod(context, { undoLine: true });
   expect((await readFile(join(addons, "off_pak20_dir.vpk"))).equals(merged)).toBe(true);
 });
 
 test("an update of the game that removed the line gets it back", async () => {
-  await installMod(context, pack);
+  await install(context);
   await writeFile(join(citadel, "gameinfo.gi"), gameinfo);
-  expect((await modStatus(context, pack)).isLoaded).toBe(false);
-  expect(await repairMod(context, pack)).toMatchObject({ lineAdded: true });
-  expect((await modStatus(context, pack)).isLoaded).toBe(true);
+  expect((await modStatus(context)).isLoaded).toBe(false);
+  expect(await repair(context)).toMatchObject({ lineAdded: true });
+  expect((await modStatus(context)).isLoaded).toBe(true);
 });
 
 test("a new shop from Valve takes the mod out, and never gets the old one", async () => {
-  await installMod(context, pack);
+  await install(context);
   await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, 7));
-  await expect(repairMod(context, pack)).rejects.toThrow("Update Hexed");
+  await expect(repair(context)).rejects.toThrow("Update Hexed");
   expect(await readdir(addons)).toEqual([]);
-  await expect(installMod(context, pack)).rejects.toThrow("Update Hexed");
+  await expect(install(context)).rejects.toThrow("Update Hexed");
   expect(await readdir(addons)).toEqual([]);
 });
 
 test("writes nothing with the game open, with a rival mod, or without a free place", async () => {
   isOpen = true;
-  await expect(installMod(context, pack)).rejects.toThrow("Deadlock is open");
+  await expect(install(context)).rejects.toThrow("Deadlock is open");
   await expect(removeMod(context, { undoLine: true })).rejects.toThrow("Deadlock is open");
   isOpen = false;
   await mkdir(addons);
   await writeFile(join(addons, "pak05_dir.vpk"), gamePackage(GAME_LAYOUT.path, 1));
-  await expect(installMod(context, pack)).rejects.toThrow("pak05_dir.vpk");
+  await expect(install(context)).rejects.toThrow("pak05_dir.vpk");
   await rm(join(addons, "pak05_dir.vpk"));
   for (let slot = 1; slot <= 99; slot++)
     await writeFile(join(addons, `pak${String(slot).padStart(2, "0")}_dir.vpk`), "damaged");
-  await expect(installMod(context, pack)).rejects.toThrow("no free place");
+  await expect(install(context)).rejects.toThrow("no free place");
   expect(await info()).toBe(gameinfo);
   expect(await readdir(addons)).toHaveLength(99);
 });
@@ -269,12 +291,12 @@ test("the list names each mod by its state and by what it changes, and keeps the
     "pak94_dir.vpk": ["rival", ["Interface"]],
     "pak90_dir.vpk": ["on", []],
   });
-  await expect(installMod(context, pack)).rejects.toThrow("pak94_dir.vpk");
+  await expect(install(context)).rejects.toThrow("pak94_dir.vpk");
 });
 
 test("ours takes the lowest number that no mod keeps, and a damaged package does not stop it", async () => {
   await otherMods();
-  expect(await installMod(context, pack)).toEqual({ file: "pak96_dir.vpk", lineAdded: true, others: 2 });
+  expect(await install(context)).toEqual({ file: "pak96_dir.vpk", lineAdded: true, others: 2 });
   const files = (await listMods(context)).map(({ file }) => file);
   expect(files).not.toContain("pak05_000.vpk");
   expect((await listMods(context)).find(({ file }) => file === "pak96_dir.vpk")).toEqual({

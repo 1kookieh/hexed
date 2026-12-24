@@ -5,7 +5,6 @@ import type { Backups } from "../game/files.ts";
 import { closeSteam, disableCondebug, openSteam, type SettingsContext } from "../game/gameSettings.ts";
 import { modStatus, removeMod } from "../game/mod.ts";
 import { buildCacheFile, type Installation, type Processes } from "../game/steam.ts";
-import type { ModPackage } from "../core/modPackage.ts";
 import { t } from "../core/text.ts";
 import type { Settings, SettingsStore } from "./store.ts";
 
@@ -14,7 +13,6 @@ export interface UndoDeps {
   settings: SettingsStore;
   backups: Backups;
   processes: Processes;
-  mod: ModPackage;
   setStartup(on: boolean): void;
 }
 
@@ -52,7 +50,7 @@ export async function undoAll(deps: UndoDeps): Promise<string[]> {
   await step(t("Shop mod"), async () => {
     const { modWanted, addonsLineAdded } = settings.value;
     // Without anything of ours, the line of another mod is not ours to look at.
-    if (modWanted || addonsLineAdded || (await modStatus(context, deps.mod)).file)
+    if (modWanted || addonsLineAdded || (await modStatus(context)).file)
       await removeMod(context, { undoLine: addonsLineAdded });
     await settings.update({ modWanted: false, addonsLineAdded: false });
   });

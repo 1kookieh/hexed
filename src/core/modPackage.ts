@@ -7,7 +7,7 @@ const SIGNATURE = 0x55aa1234;
 const LAYOUT = "panorama/layout/citadel_shop_mods_build.vxml_c";
 /** Only our package has this folder, so it also tells our file from the ones of other mods. */
 const SCRIPT = "panorama/scripts/hexed/match_build.vts_c";
-/** The layout of the game that ours was made from. After a change by Valve, ours could break the shop. */
+/** The page of the game that the script was written for. After a change by Valve, ours could break the shop. */
 export const GAME_LAYOUT = { path: LAYOUT, crc: 0xb4146041 };
 
 const u16 = (value: number): Buffer => {
@@ -36,7 +36,10 @@ export interface VpkEntry {
   /** From the start of the data, which comes right after the tree. */
   offset: number;
   length: number;
+  /** Number of the file with the data. IN_INDEX is the file of the list itself. */
+  archive: number;
 }
+export const IN_INDEX = 0x7fff;
 
 export function encodeVpk(files: { path: string; data: Buffer }[]): Buffer {
   const tree: Buffer[] = [];
@@ -44,7 +47,7 @@ export function encodeVpk(files: { path: string; data: Buffer }[]): Buffer {
   for (const { path, data } of files) {
     const [, folder = "", name = "", extension = ""] = /^(.*)\/([^/]+)\.(\w+)$/.exec(path) ?? [];
     for (const text of [extension, folder, name]) tree.push(Buffer.from(`${text}\0`));
-    tree.push(u32(crc32(data)), u16(0), u16(0x7fff), u32(offset), u32(data.length), u16(0xffff));
+    tree.push(u32(crc32(data)), u16(0), u16(IN_INDEX), u32(offset), u32(data.length), u16(0xffff));
     tree.push(Buffer.alloc(2)); // No more names in the folder, and no more folders for the extension.
     offset += data.length;
   }
@@ -83,7 +86,13 @@ export function readVpkTree(tree: Buffer): VpkEntry[] {
         if (at + 18 > tree.length) throw new Error("The VPK package is cut");
         const path = `${folder === " " || !folder ? "" : `${folder}/`}${name}.${extension}`;
         const [crc, preload] = [tree.readUInt32LE(at), tree.readUInt16LE(at + 4)];
-        entries.push({ path, crc, offset: tree.readUInt32LE(at + 8), length: tree.readUInt32LE(at + 12) });
+        entries.push({
+          path,
+          crc,
+          offset: tree.readUInt32LE(at + 8),
+          length: tree.readUInt32LE(at + 12),
+          archive: tree.readUInt16LE(at + 6),
+        });
         at += 18 + preload;
       }
     }
@@ -131,17 +140,19 @@ export interface BrokerLabels {
 const literal = (value: unknown): string =>
   JSON.stringify(value).replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
-/** The sources are the files in mod/. The same sources and version always give the same bytes. */
-export function buildModPackage(sources: {
-  layout: string;
+export interface ModSource {
+  /** The file in mod/. */
   script: string;
   version: string;
   labels?: BrokerLabels | null;
-}): ModPackage {
+}
+
+/** The layout is the page of the game of the player. The same sources and version always give the same bytes. */
+export function buildModPackage(sources: ModSource & { layout: string }): ModPackage {
   const { version } = sources;
   const [layout, script] = [sources.layout, sources.script].map((text) => text.replaceAll("\r\n", "\n"));
   const include = '\t<scripts>\n\t\t<include src="s2r://panorama/scripts/hexed/match_build.vts" />\n\t</scripts>\n';
-  if (layout?.split("</styles>\n").length !== 2) throw new Error("The layout of the mod has no place for the script");
+  if (layout?.split("</styles>\n").length !== 2) throw new Error("The page of the game has no place for the script");
   if (script?.split("__VERSION__").length !== 2) throw new Error("The script of the mod has no place for the version");
   if (script.split("__LABELS__").length !== 2) throw new Error("The script of the mod has no place for the labels");
   const code = script.replace("__VERSION__", version).replace("__LABELS__", () => literal(sources.labels ?? null));

@@ -2,17 +2,21 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { crc32 } from "node:zlib";
 import type { ModRow } from "../core/contract.ts";
 import {
+  buildModPackage,
   changesOf,
   changesShop,
   GAME_LAYOUT,
+  IN_INDEX,
   isOurs,
-  type ModPackage,
+  type ModSource,
   readVpkTree,
   type VpkEntry,
   vpkSizes,
 } from "../core/modPackage.ts";
+import { layoutText } from "../core/shopLayout.ts";
 import { BusyError } from "./files.ts";
 import { addonsEnabled, disableAddons, enableAddons, repairAddons, type SettingsContext } from "./gameSettings.ts";
 import { t } from "../core/text.ts";
@@ -23,11 +27,12 @@ export class ModOutdatedError extends Error {
 }
 
 const MAX_TREE_BYTES = 64 * 1024 * 1024;
+const MAX_PAGE_BYTES = 1024 * 1024;
 const LAST_SLOT = 99;
 const addonsFolder = ({ installation }: SettingsContext): string => join(installation.citadel, "addons");
 
 /** Reads only the list of files: the packages of the game have several GB. */
-async function entriesOf(file: string): Promise<VpkEntry[]> {
+async function readIndex(file: string): Promise<{ entries: VpkEntry[]; dataAt: number }> {
   const handle = await open(file, "r");
   try {
     const start = Buffer.alloc(12);
@@ -36,11 +41,13 @@ async function entriesOf(file: string): Promise<VpkEntry[]> {
     if (tree > MAX_TREE_BYTES || tree > (await handle.stat()).size) throw new Error("The VPK package is damaged");
     const bytes = Buffer.alloc(tree);
     const { bytesRead } = await handle.read(bytes, 0, tree, header);
-    return readVpkTree(bytes.subarray(0, bytesRead));
+    return { entries: readVpkTree(bytes.subarray(0, bytesRead)), dataAt: header + tree };
   } finally {
     await handle.close();
   }
 }
+
+const entriesOf = async (file: string): Promise<VpkEntry[]> => (await readIndex(file)).entries;
 
 interface Addons {
   /** Every package, also the ones that a mod manager keeps in its own folders. */
@@ -86,10 +93,23 @@ async function ensureClosed({ processes }: SettingsContext): Promise<void> {
   if (await processes.isRunning("deadlock.exe")) throw new BusyError("Deadlock is open");
 }
 
-/** True when the page of the shop is still the one that the mod was made from. */
-async function fitsGame({ installation }: SettingsContext): Promise<boolean> {
-  const entries = await entriesOf(join(installation.citadel, "pak01_dir.vpk"));
-  return entries.find(({ path }) => path === GAME_LAYOUT.path)?.crc === GAME_LAYOUT.crc;
+/** The page of the shop from the game, or null when it is not the one that the script was written for. */
+async function shopPage({ installation }: SettingsContext, wanted: number): Promise<string | null> {
+  const index = join(installation.citadel, "pak01_dir.vpk");
+  const { entries, dataAt } = await readIndex(index);
+  const entry = entries.find(({ path }) => path === GAME_LAYOUT.path);
+  if (entry?.crc !== wanted || entry.length > MAX_PAGE_BYTES) return null;
+  const isInside = entry.archive === IN_INDEX;
+  const file = isInside ? index : index.replace(/dir\.vpk$/, `${String(entry.archive).padStart(3, "0")}.vpk`);
+  const handle = await open(file, "r");
+  try {
+    const bytes = Buffer.alloc(entry.length);
+    await handle.read(bytes, 0, entry.length, entry.offset + (isInside ? dataAt : 0));
+    if (crc32(bytes) !== wanted) throw new Error("The shop page of the game is damaged");
+    return layoutText(bytes);
+  } finally {
+    await handle.close();
+  }
 }
 
 /**
@@ -134,26 +154,26 @@ async function removePackages(context: SettingsContext, keep?: string): Promise<
 export interface ModStatus {
   /** Our file in the addons folder. */
   file: string | null;
-  isCurrent: boolean;
   /** gameinfo.gi tells the game to load the addons folder. */
   isLoaded: boolean;
 }
 
-export async function modStatus(context: SettingsContext, pack: ModPackage): Promise<ModStatus> {
+export async function modStatus(context: SettingsContext): Promise<ModStatus> {
   const { ours } = await readAddons(context);
-  const isCurrent = ours !== null && (await readFile(join(addonsFolder(context), ours))).equals(pack.bytes);
-  return { file: ours, isCurrent, isLoaded: await addonsEnabled(context) };
+  return { file: ours, isLoaded: await addonsEnabled(context) };
 }
 
 /** Installs or updates. "lineAdded" tells that the line in gameinfo.gi came from here, so that removing can undo it. */
 export async function installMod(
   context: SettingsContext,
-  pack: ModPackage,
+  source: ModSource,
+  shopCrc = GAME_LAYOUT.crc,
 ): Promise<{ file: string; lineAdded: boolean; others: number }> {
   await ensureClosed(context);
   // First of all: whatever stops the mod below, the game has to start.
   await repairAddons(context);
-  if (!(await fitsGame(context)))
+  const layout = await shopPage(context, shopCrc);
+  if (layout === null)
     throw new ModOutdatedError(
       t(
         "Deadlock changed its shop, and this version of the mod does not fit it. Update Hexed. Until then, Copy to game does the same by hand.",
@@ -167,6 +187,7 @@ export async function installMod(
         { rival },
       ),
     );
+  const pack = buildModPackage({ ...source, layout });
   const file = ours ?? freeName(mods);
   const isCurrent = ours !== null && (await readFile(join(addonsFolder(context), ours))).equals(pack.bytes);
   if (!isCurrent) await writePackage(context, file, pack.bytes);
@@ -176,9 +197,13 @@ export async function installMod(
 }
 
 /** After an update of the game: puts the line back, or takes the mod out when the shop is a new one. */
-export async function repairMod(context: SettingsContext, pack: ModPackage): Promise<{ lineAdded: boolean }> {
+export async function repairMod(
+  context: SettingsContext,
+  source: ModSource,
+  shopCrc?: number,
+): Promise<{ lineAdded: boolean }> {
   try {
-    return await installMod(context, pack);
+    return await installMod(context, source, shopCrc);
   } catch (error) {
     if (error instanceof ModOutdatedError) await removePackages(context);
     throw error;
