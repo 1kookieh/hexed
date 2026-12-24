@@ -54,5 +54,11 @@
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
     "@fontsource-variable/outfit": "^5.3.1"
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "semver": "^7.8.6",
+    "minimatch@9": "^11.0.8",
+    "minimatch@10": "^11.0.8"
   }
 }

@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # The types follow the Node version inside Electron, which changes with Electron itself.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
     groups:
       # One pull request a week for the small ones. A new major version comes alone, to be read.
       small:
