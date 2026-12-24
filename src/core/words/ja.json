@@ -701,5 +701,7 @@
   "Choose what Hexed may change": "Hexedが変更してよい内容を選んでください",
   "Hexed copies each file before it changes it, and Settings can undo everything.": "Hexedはファイルを変更する前に各ファイルをコピーし、設定ですべてを元に戻せます。",
   "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.": "Steamアカウント番号を添えてdeadlock-api.comに統計を、GitHubに新しいバージョンを問い合わせます。作者は何も受け取りません。",
-  "Make these changes": "これらの変更を適用"
+  "Make these changes": "これらの変更を適用",
+  "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "addons フォルダーを読み込む gameinfo.gi の行を除き、すべて取り消しました。ほかの Mod に必要な行です。",
+  "The statistics service does not share this player.": "統計サービスはこのプレイヤーの情報を公開していません。"
 }

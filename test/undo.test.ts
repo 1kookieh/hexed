@@ -99,8 +99,8 @@ async function installEverything(): Promise<void> {
     ...{ startWithWindows: true },
   });
 }
-const undo = (): Promise<string[]> =>
-  undoAll({ installation, settings, backups, processes, setStartup: (on) => startup.push(on) });
+const undo = async (): Promise<string[]> =>
+  (await undoAll({ installation, settings, backups, processes, setStartup: (on) => startup.push(on) })).problems;
 
 test("undoing everything gives back every file as it was, in both accounts", async () => {
   const before = await snapshot();
@@ -121,7 +121,9 @@ test("what the player and other mods changed after Hexed stays", async () => {
   const other = encodeVpk([{ path: "sounds/a.vsnd_c", data: Buffer.from("x") }]);
   await writeFile(steam("citadel", "addons", "pak50_dir.vpk"), other);
   await writeFile(launchOptionsFile(installation), launch("-novid -condebug -high"));
-  expect(await undo()).toEqual([]);
+  const setStartup = (): void => undefined;
+  const undone = await undoAll({ installation, settings, backups, processes, setStartup });
+  expect(undone).toEqual({ problems: [], sharesAddons: true });
   expect(await readdir(steam("citadel", "addons"))).toEqual(["pak50_dir.vpk"]);
   expect(await readFile(steam("citadel", "addons", "pak50_dir.vpk"))).toEqual(other);
   // The other mod needs the line that Hexed added.
@@ -143,6 +145,8 @@ test("with the game open nothing changes, and what failed can be tried again", a
   const good = await readFile(buildCacheFile(installation));
   await writeFile(buildCacheFile(installation), "damaged");
   expect(await undo()).toHaveLength(1);
+  // The other account is clean already.
+  expect(decodeKv3(await readFile(buildCacheFile({ ...installation, accountId: 2 })))).toEqual(cache());
   expect(settings.value).toMatchObject({ autoInstall: false, installedCount: 1, modWanted: false, condebugAdded: [] });
   await writeFile(buildCacheFile(installation), good);
   expect(await undo()).toEqual([]);
@@ -202,6 +206,8 @@ test("the uninstaller asks, tries again, and deletes only after a yes", async ()
     "Delete the data of Hexed too?",
   ]);
   expect(await run([true], [], false)).toEqual(["wipe"]);
+  // Without the data nobody could undo the rest later.
+  expect(await run([true, false, true], [["Close Deadlock first"]])).toEqual(["undo"]);
 });
 
 test("deleting the data leaves the files that are not of the app", async () => {

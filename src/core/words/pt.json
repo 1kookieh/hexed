@@ -765,5 +765,7 @@
   "Choose what Hexed may change": "Escolha o que o Hexed pode mudar",
   "Hexed copies each file before it changes it, and Settings can undo everything.": "O Hexed copia cada arquivo antes de mudá-lo, e em Configurações dá para desfazer tudo.",
   "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.": "Ele pede ao deadlock-api.com as estatísticas, com seu número de conta Steam, e ao GitHub as novas versões. O autor não recebe nada.",
-  "Make these changes": "Fazer estas mudanças"
+  "Make these changes": "Fazer estas mudanças",
+  "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "Tudo foi desfeito, menos a linha do gameinfo.gi que carrega a pasta addons: seus outros mods precisam dela.",
+  "The statistics service does not share this player.": "O serviço de estatísticas não compartilha este jogador."
 }

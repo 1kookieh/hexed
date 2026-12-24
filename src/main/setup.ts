@@ -97,7 +97,10 @@ export async function runSetup(deps: SetupDeps, chosen: readonly SetupStepId[]):
       return t("Hexed starts with Windows, in the tray.");
     });
   } finally {
-    await settings.update({ setupSteps: steps });
+    await settings.update({
+      // The name of the player stays on the screen only.
+      setupSteps: steps.map((step) => (step.id === "account" ? { ...step, text: "" } : step)),
+    });
     show(false);
   }
 }

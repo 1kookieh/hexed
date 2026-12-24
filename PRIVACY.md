@@ -53,7 +53,7 @@ More details:
 
 Hexed shows public match data of other players. This data comes from deadlock-api.com, which shows the matches of every account.
 
-If you want your matches taken out of that site, ask there: https://deadlock-api.com/data-privacy. You log in with Steam. The site says the change takes 24 to 48 hours.
+If you want your matches taken out of that site, ask there: https://deadlock-api.com/data-privacy. You log in with Steam. The site says the change takes 24 to 48 hours. When the site answers that an account is protected, Hexed shows no name, picture or match of it to other people.
 
 ## 5. Your controls
 

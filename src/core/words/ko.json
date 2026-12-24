@@ -701,5 +701,7 @@
   "Choose what Hexed may change": "Hexed가 바꿀 수 있는 내용을 선택하세요",
   "Hexed copies each file before it changes it, and Settings can undo everything.": "Hexed는 파일을 바꾸기 전에 각 파일을 복사해 두며, 설정에서 모두 되돌릴 수 있어요.",
   "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.": "deadlock-api.com에는 Steam 계정 번호와 함께 통계를, GitHub에는 새 버전을 요청해요. 제작자는 아무것도 받지 않아요.",
-  "Make these changes": "이 변경 내용 적용"
+  "Make these changes": "이 변경 내용 적용",
+  "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.": "addons 폴더를 불러오는 gameinfo.gi의 줄을 빼고 모두 되돌렸습니다. 다른 모드에 필요한 줄입니다.",
+  "The statistics service does not share this player.": "통계 서비스가 이 플레이어를 공유하지 않습니다."
 }

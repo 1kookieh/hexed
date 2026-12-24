@@ -175,6 +175,7 @@ class Fields {
       let current = 0n;
       let shift = 0n;
       for (const byte of value) {
+        if (shift > 63n) throw new Error(`Hero build field ${number} has a number that is too long`);
         current |= BigInt(byte & 0x7f) << shift;
         shift += 7n;
         if (byte < 0x80) {

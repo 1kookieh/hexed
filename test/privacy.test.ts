@@ -2,7 +2,9 @@ import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { decodeHeroBuild, encodeHeroBuild } from "../src/core/heroBuild.ts";
 import { mask } from "../src/core/mask.ts";
+import { parseVdf } from "../src/core/vdf.ts";
 import { cleanCache } from "../src/data/cleanup.ts";
 import { createBackups } from "../src/game/files.ts";
 import { disableCondebug, enableCondebug, restoreSettings, shrinkLaunchCopies } from "../src/game/gameSettings.ts";
@@ -146,4 +148,17 @@ test("old copies leave, but the newest of each kind never does", async () => {
 
 test("the tools of Windows run by their whole path", () => {
   expect(windowsTool("reg.exe")).toMatch(/^[a-z]:\\.+\\System32\\reg\.exe$/i);
+});
+
+test("a text file full of open brackets is read in no time", () => {
+  const start = performance.now();
+  expect(parseVdf(`"a" "1" [$WIN32]\n${"[ ".repeat(100_000)}\n"b" "2"`).map(({ value }) => value)).toEqual(["1", "2"]);
+  expect(performance.now() - start).toBeLessThan(1000);
+});
+
+test("a list of numbers without an end is refused at once", () => {
+  const base = { ...{ heroId: 1, name: "a", description: "", language: 0 }, abilitySteps: [], categories: [] };
+  // Field 11, 200,000 bytes that all say that the number goes on.
+  const endless = Buffer.concat([Buffer.from([0x5a, 0xc0, 0x9a, 0x0c]), Buffer.alloc(200_000, 0x80)]);
+  expect(() => decodeHeroBuild(Buffer.concat([encodeHeroBuild(base), endless]))).toThrow("too long");
 });

@@ -22,11 +22,19 @@ export const hasChanges = ({ autoInstall, installedCount, modWanted, addonsLineA
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** Returns what did not work, in words. The settings keep only what is still there, for the next try. */
-export async function undoAll(deps: UndoDeps): Promise<string[]> {
+export interface Undone {
+  /** What did not work, in words. */
+  problems: string[];
+  /** The line of the addons folder came from Hexed, and stays for the other mods. */
+  sharesAddons: boolean;
+}
+
+/** The settings keep only what is still there, for the next try. */
+export async function undoAll(deps: UndoDeps): Promise<Undone> {
   const { installation, settings, backups, processes } = deps;
-  if (await processes.isRunning("deadlock.exe")) return [t("Close Deadlock first")];
+  if (await processes.isRunning("deadlock.exe")) return { problems: [t("Close Deadlock first")], sharesAddons: false };
   const problems: string[] = [];
+  let sharesAddons = false;
   const step = async (name: string, work: () => Promise<void>): Promise<void> => {
     try {
       await work();
@@ -38,20 +46,21 @@ export async function undoAll(deps: UndoDeps): Promise<string[]> {
 
   deps.setStartup(false);
   await settings.update({ startWithWindows: false, autoInstall: false, setupSteps: [] });
-  await step(t("Builds"), async () => {
-    // The player may have chosen another account since.
-    for (const accountId of new Set([installation.accountId, ...installation.accounts])) {
+  // The player may have chosen another account since. A file that nobody can read does not stop the others.
+  for (const accountId of new Set([installation.accountId, ...installation.accounts]))
+    await step(t("Builds"), async () => {
       const file = buildCacheFile({ ...installation, accountId });
       const { status }: InstallResult = await removeBuilds({ file, accountId, backups, processes });
       if (status === "deferred") throw new Error(t("Close Deadlock first"));
-    }
-    await settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
-  });
+      if (accountId === installation.accountId)
+        await settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
+    });
   await step(t("Shop mod"), async () => {
     const { modWanted, addonsLineAdded } = settings.value;
     // Without anything of ours, the line of another mod is not ours to look at.
     if (modWanted || addonsLineAdded || (await modStatus(context)).file)
       await removeMod(context, { undoLine: addonsLineAdded });
+    sharesAddons = addonsLineAdded && (await modStatus(context)).isLoaded;
     await settings.update({ modWanted: false, addonsLineAdded: false });
   });
   await step(t("Steam launch options"), async () => {
@@ -70,5 +79,5 @@ export async function undoAll(deps: UndoDeps): Promise<string[]> {
       if (wasOpen) openSteam(context);
     }
   });
-  return problems;
+  return { problems, sharesAddons };
 }

@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
@@ -52,6 +52,7 @@ import { type AppEnv, assertSandboxed, resolveEnv } from "./env.ts";
 import { DIAGNOSIS_LINES, diagnosisOf } from "./diagnosis.ts";
 import { registerIpc } from "./ipc.ts";
 import { openLog } from "./log.ts";
+import { loadRecord } from "../data/player.ts";
 import { readOldLook } from "./oldLook.ts";
 import { PAGES_SCHEME, servePage } from "./pages.ts";
 import { createOrchestrator } from "./orchestrator.ts";
@@ -112,8 +113,11 @@ async function findIn(env: AppEnv, chosenDir: string | null, accountId: number |
 
 // The portable copy unpacks itself into a folder that goes away when it closes.
 const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
+/** It never stops the app from opening or from closing. */
 const forgetPictures = (): Promise<void> =>
-  session.defaultSession.clearData({ dataTypes: ["cache"], origins: ["https://avatars.steamstatic.com"] });
+  session.defaultSession
+    .clearData({ dataTypes: ["cache"], origins: ["https://avatars.steamstatic.com"] })
+    .catch(() => undefined);
 
 function startupOf(env: AppEnv): (on: boolean) => void {
   return (on) => {
@@ -136,14 +140,16 @@ async function runUninstall(env: AppEnv): Promise<void> {
         (await dialog.showMessageBox({ type: "question", title: "Hexed", message, detail, ...buttons })).response === 0
       );
     },
-    undo: async () =>
-      undoAll({
+    undo: async () => {
+      const { problems } = await undoAll({
         installation: await findIn(env, gameDir, accountId),
         settings,
         backups: createBackups(join(env.dataDir, "backups"), env.now),
         processes: processesOf(env),
         setStartup: startupOf(env),
-      }),
+      });
+      return problems;
+    },
     async wipe() {
       await settings.settled();
       await wipeData(env.dataDir, { browser: true });
@@ -512,7 +518,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           if (!gameDir) return t("Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.");
           if (!env.real) assertSandboxed(gameDir);
         }
-        // The line that Hexed added belongs to the folder before this one.
+        const before = orchestrator.installation;
+        const { modWanted, addonsLineAdded } = settings.value;
+        // The mod and the line in gameinfo.gi would stay in the folder before this one, without anybody to take them out.
+        if (before && gameDir !== before.citadel && existsSync(before.citadel) && (modWanted || addonsLineAdded))
+          await orchestrator.exclusive(() =>
+            removeMod({ installation: before, backups, processes }, { undoLine: addonsLineAdded }),
+          );
         await settings.update({ gameDir, ...(gameDir === settings.value.gameDir ? {} : { addonsLineAdded: false }) });
         orchestrator.settingsChanged();
         return gameDir ? t("This is the game folder now.") : t("Finding the folder through Steam.");
@@ -529,12 +541,16 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "undo": {
         const { installation } = orchestrator;
         if (!installation) throw new Error(t("Steam was not found yet."));
-        const problems = await orchestrator.exclusive(() =>
+        const { problems, sharesAddons } = await orchestrator.exclusive(() =>
           undoAll({ installation, settings, backups, processes, setStartup }),
         );
         orchestrator.setSetup({ running: false, steps: [] });
         if (problems.length > 0) throw new Error(`${t("Not everything could be undone.")} ${problems.join(" ")}`);
         await orchestrator.removeBuilds(); // They are gone already: this tells the rest of the app.
+        if (sharesAddons)
+          return t(
+            "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.",
+          );
         return t("Everything that Hexed changed in the game is undone.");
       }
       case "delete-data":
@@ -644,9 +660,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           return null;
         };
         const isMe = accountId === me;
-        const [history, rank, seasons, people, crowd] = await Promise.all([
-          source.played(accountId, refresh && accountId === me).catch(missing),
-          source.rank(accountId, refresh && accountId === me).catch(missing),
+        const [record, seasons, people, crowd] = await Promise.all([
+          loadRecord(source, accountId, { isMe, refresh, onError: missing }),
           api.seasons().catch(missing),
           // Steam knows a new picture at once, and the service only when somebody asks it to look again.
           source
@@ -655,13 +670,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
             .catch(missing),
           published.crowd(),
         ]);
-        const person = people?.get(accountId);
+        const person = record?.isHidden ? null : people?.get(accountId);
         return (
-          history &&
+          record &&
           profileOf(assets, {
-            ...{ person: person ? { name: person.name, image: person.image } : null, rank, seasons: seasons ?? [] },
+            ...{ person: person ? { name: person.name, image: person.image } : null, seasons: seasons ?? [] },
             crowd: crowd ?? (crowdSample as Crowd),
-            ...history,
+            ...record,
           })
         );
       },

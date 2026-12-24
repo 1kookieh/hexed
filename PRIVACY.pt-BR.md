@@ -53,7 +53,7 @@ Mais detalhes:
 
 O Hexed mostra dados públicos de partidas de outros jogadores. Esses dados vêm da deadlock-api.com, que mostra as partidas de todas as contas.
 
-Se você quer que suas partidas saiam desse site, peça lá: https://deadlock-api.com/data-privacy. Você entra com a Steam. O site diz que a mudança leva de 24 a 48 horas.
+Se você quer que suas partidas saiam desse site, peça lá: https://deadlock-api.com/data-privacy. Você entra com a Steam. O site diz que a mudança leva de 24 a 48 horas. Quando o site responde que uma conta é protegida, o Hexed não mostra nome, foto nem partidas dela a outras pessoas.
 
 ## 5. Seus controles
 

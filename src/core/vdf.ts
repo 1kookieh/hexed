@@ -21,8 +21,8 @@ const MAX_LENGTH = 32 * 1024 * 1024;
 
 function* tokens(text: string): Generator<Token> {
   if (text.length > MAX_LENGTH) throw new Error("A Valve text file is too large");
-  // Comments and conditions such as [$WIN32] are skipped, like white space.
-  const pattern = /\/\/[^\n]*|\[[^\]\n]*\]|"((?:\\[\s\S]|[^"\\])*)"|([{}])|[^\s{}"]+|"/g;
+  // Comments and conditions such as [$WIN32] are skipped, like white space. One that does not close ends with its line.
+  const pattern = /\/\/[^\n]*|\[[^\]\n]*\]?|"((?:\\[\s\S]|[^"\\])*)"|([{}])|[^\s{}"]+|"/g;
   for (const match of text.matchAll(pattern)) {
     const [whole, quoted, brace] = match;
     const start = match.index;

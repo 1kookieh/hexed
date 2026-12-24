@@ -182,13 +182,13 @@ export function createUpdates(deps: {
         return t("The page with the new version is open in your browser.");
       }
       if (view.status !== "ready" || !ready) return check();
+      await deps.release();
       try {
-        // Again: the file waited on the disk, maybe for hours.
+        // Again, and right before it runs: the file waited on the disk, maybe for hours.
         await assertSigned(ready.path, ready.signed);
       } catch (error) {
         return refuse(view.next ?? "", error);
       }
-      await deps.release();
       failure = "";
       // Silent, and back on the screen when it ends.
       autoUpdater.quitAndInstall(true, true);

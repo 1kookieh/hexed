@@ -46,6 +46,21 @@ async function readJson(file: string): Promise<unknown> {
   }
 }
 
+const READ_AGAIN_MS = 200;
+
+/** Without the file there are no settings yet. When Windows does not let it be read, defaults would be written over it. */
+async function readSettings(file: string): Promise<unknown> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return JSON.parse(await readFile(file, "utf8"));
+    } catch (error) {
+      if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      if (tries === 10) throw error;
+      await new Promise((done) => setTimeout(done, READ_AGAIN_MS));
+    }
+  }
+}
+
 // ---- settings.json
 
 /** What the user chooses in Settings, and what the app has to remember. */
@@ -122,7 +137,10 @@ export function parseSettings(raw: unknown): Settings {
     const parsed = schema.safeParse(source[name]);
     return [name, parsed.success ? parsed.data : defaultSettings[name as keyof Settings]];
   });
-  return Object.fromEntries(entries) as Settings;
+  const settings = Object.fromEntries(entries) as Settings;
+  // Versions up to 1.5.0 kept the Steam name in the text of this step.
+  const setupSteps = settings.setupSteps.map((step) => (step.id === "account" ? { ...step, text: "" } : step));
+  return { ...settings, setupSteps };
 }
 
 export interface SettingsStore {
@@ -152,7 +170,7 @@ export async function openSettings(
   log: (message: string) => void = () => undefined,
 ): Promise<SettingsStore> {
   const file = settingsFile(dataDir);
-  let value = parseSettings(await readJson(file));
+  let value = parseSettings(await readSettings(file));
   let last: Promise<void> = Promise.resolve();
   let again: NodeJS.Timeout | undefined;
   function write(): Promise<void> {

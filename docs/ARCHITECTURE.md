@@ -86,8 +86,8 @@ In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the playe
 
 - **Limits of time and size**: statistics 14 days (`src/data/cleanup.ts`), copies of game files 5 of each kind and 30 days, with the oldest kept up to 90 (`src/game/files.ts`), log 30 days and 512 KB (`src/main/log.ts`). Answers about other people stay in memory.
 - **One log**: `logs/hexed.log`. Every line goes through `src/main/mask.ts`, which hides account numbers, known names, the folder of the user and keys. The report for support uses the same mask.
-- **Undo** (`src/main/undo.ts`): builds of every account, the mod, the lines in `gameinfo.gi`, the launch option and the start with Windows. Each step runs alone, so one that fails can be tried again. What the player changed later stays, and the addons line stays while another mod is there.
-- **Delete** (`src/main/wipe.ts`): only the names that the app uses. The uninstaller (`resources/installer.nsh`) opens the app with `--uninstall`, which asks both questions. An update and a silent uninstall ask nothing and leave everything.
+- **Undo** (`src/main/undo.ts`): builds of every account, the mod, the lines in `gameinfo.gi`, the launch option and the start with Windows. Each step runs alone, so one that fails can be tried again. What the player changed later stays, and the addons line stays while another mod is there, which the answer says. Choosing another game folder takes the mod out of the one before.
+- **Delete** (`src/main/wipe.ts`): only the names that the app uses. The uninstaller (`resources/installer.nsh`) opens the app with `--uninstall`, which asks both questions. An update, a silent uninstall and one for all users ask nothing and leave everything. When something could not be undone, the data stays, because it has the list of what to undo.
 
 ## Updates and releases
 `src/main/updates.ts` uses `electron-updater`. The feed is the GitHub Releases of `1kookieh/hexed` (`publish` in `electron-builder.yml`).
@@ -118,7 +118,7 @@ What was fixed, and the rules that keep it:
 - The `restart` action is refused while a match runs, and waits for a write to the game files to end (`canClose`). Then it relaunches with the same arguments, without `--hidden`, and quits. Tested on 2026-12-24 in the packaged app, with a temporary data folder. The copy used is not recorded. The restart worked, and the page was drawn without the graphics card. Details in `FACTS.md`, E2. The portable copy relaunches from its own file (`PORTABLE_EXECUTABLE_FILE`).
 
 ## Page security
-The pages are on `hexed://app/`, which only reads the folder of the built pages (`src/main/pages.ts`). Versions up to 1.5.0 used `file://`. The look that versions up to 1.3.0 kept there moves over once (`src/main/oldLook.ts`). Every permission of the page is refused. The fuses in `electron-builder.yml` stop the program from running as Node, from taking `NODE_OPTIONS` or an inspector, and from opening with an `app.asar` that is not its own. The installed app also takes no remote debugging port. A copy on test folders does, for the tests.
+The pages are on `hexed://app/`, which only reads the folder of the built pages (`src/main/pages.ts`). The look that versions up to 1.3.0 kept in the storage of the page moves over once (`src/main/oldLook.ts`). Every permission of the page is refused. The fuses in `electron-builder.yml` stop the program from running as Node, from taking `NODE_OPTIONS` or an inspector, and from opening with an `app.asar` that is not its own. The installed app also takes no remote debugging port. A copy on test folders does, for the tests.
 
 The built page has a Content Security Policy (`electron.vite.config.ts`). Scripts come only from the app. Images come only from the API's asset host and Steam's avatar host. The development server does not get the policy, because it needs scripts inside the page.
 

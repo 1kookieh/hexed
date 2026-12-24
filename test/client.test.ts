@@ -8,6 +8,8 @@ import { z } from "zod";
 import { readBody } from "../src/data/body.ts";
 import { openBudget } from "../src/data/budget.ts";
 import { cleanCache } from "../src/data/cleanup.ts";
+import { createApi } from "../src/data/api.ts";
+import { loadRecord } from "../src/data/player.ts";
 import { ApiError, createClient, type Client, type ClientOptions } from "../src/data/client.ts";
 import { liveRoster } from "../src/data/live.ts";
 
@@ -398,4 +400,26 @@ test("while the data is deleted, a late answer reaches the caller and writes no 
   isClosed = true;
   expect((await late.get(request)).data).toEqual([{ id: 1 }]);
   expect(await readdir(cacheDir)).toEqual([]);
+});
+
+test("a protected account shows nothing, is asked once, and its owner still sees the matches", async () => {
+  const protectedApi = (): ReturnType<typeof createApi> =>
+    createApi(
+      createClient({
+        ...{ cacheDir: null, now: () => clock, sleep: () => Promise.resolve() },
+        fetch: (url) => {
+          urls.push(new URL(String(url)));
+          const isRank = String(url).includes("/rank");
+          return Promise.resolve(isRank ? new Response("User is protected", { status: 403 }) : Response.json([]));
+        },
+      }),
+    );
+  const options = { refresh: false, onError: () => undefined };
+  const hidden = await loadRecord(protectedApi(), 5, { ...options, isMe: false });
+  expect(hidden).toEqual({ matches: [], at: 0, rank: null, isHidden: true });
+  expect(urls).toHaveLength(2);
+  expect(await loadRecord(protectedApi(), 5, { ...options, isMe: true })).toMatchObject({
+    rank: null,
+    isHidden: false,
+  });
 });

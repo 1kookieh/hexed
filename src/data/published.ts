@@ -101,7 +101,13 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
     async answer(minBadge, name, at) {
       const newest = (await indexOf(minBadge))?.answers[name];
       if (newest === undefined || !isRecent(newest) || newest < at) return null;
-      return newest === at ? "same" : load(`${minBadge}/${name}`);
+      if (newest === at) return "same";
+      // The date of the entry decides how long it counts here, so it has to be the one of the list.
+      const entry = z
+        .object({ at: z.literal(newest) })
+        .loose()
+        .safeParse(await load(`${minBadge}/${name}`));
+      return entry.success ? entry.data : null;
     },
   };
 }

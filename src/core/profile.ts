@@ -65,6 +65,8 @@ export interface Profile {
   at: number;
   /** The numbers of other players, to compare with. */
   crowd: Crowd | null;
+  /** The player asked the service to share nothing. */
+  isHidden?: boolean;
 }
 
 /** What a group of matches says. */
@@ -108,6 +110,7 @@ export function profileOf(
     matches: readonly PlayedMatch[];
     at: number;
     crowd?: Crowd | null;
+    isHidden?: boolean;
   },
 ): Profile {
   const matches = data.matches.toSorted((a, b) => b.at - a.at || b.matchId - a.matchId);
@@ -122,5 +125,6 @@ export function profileOf(
     list: matches.map(({ heroId, ...match }) => ({ ...match, hero: heroView(assets, heroId) })),
     at: data.at,
     crowd: data.crowd ?? null,
+    ...(data.isHidden ? { isHidden: true } : {}),
   };
 }

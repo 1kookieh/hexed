@@ -1,10 +1,10 @@
 import { closeSync, openSync } from "node:fs";
 import type * as fs from "node:fs/promises";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { openSettings } from "../src/main/store.ts";
+import { openSettings, parseSettings } from "../src/main/store.ts";
 
 const held = vi.hoisted(() => ({ failures: 0 }));
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -92,3 +92,17 @@ test.skipIf(process.platform !== "win32")(
   },
   15_000,
 );
+
+test("settings that Windows does not let read are never replaced by the defaults", async () => {
+  await mkdir(settingsPath());
+  await expect(openSettings(folder)).rejects.toThrow();
+  expect(await readdir(folder)).toEqual(["settings.json"]);
+}, 15_000);
+
+test("the name of the player does not stay in the result of the setup", () => {
+  const steps = [
+    { id: "account", state: "done", text: "Deadlock found, playing as Somebody." },
+    { id: "log", state: "failed", text: "Steam did not close." },
+  ];
+  expect(parseSettings({ setupSteps: steps }).setupSteps.map(({ text }) => text)).toEqual(["", "Steam did not close."]);
+});

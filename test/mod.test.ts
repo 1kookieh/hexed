@@ -76,6 +76,25 @@ test("the page comes from the game of the player, and one with something new is 
   expect(await listMods(context)).toEqual([]);
 });
 
+test("the page is found in a numbered package, with its first bytes in the list", async () => {
+  const [start, rest] = [SHOP.page.subarray(0, 10), SHOP.page.subarray(10)];
+  const entry = Buffer.alloc(18);
+  entry.writeUInt32LE(SHOP.crc, 0);
+  entry.writeUInt16LE(start.length, 4);
+  entry.writeUInt16LE(7, 6);
+  entry.writeUInt32LE(33, 8);
+  entry.writeUInt32LE(rest.length, 12);
+  entry.writeUInt16LE(0xffff, 16);
+  const name = Buffer.from("vxml_c\0panorama/layout\0citadel_shop_mods_build\0");
+  const tree = Buffer.concat([name, entry, start, Buffer.alloc(3)]);
+  const header = Buffer.alloc(28);
+  [0x55aa1234, 2, tree.length].forEach((value, index) => header.writeUInt32LE(value, index * 4));
+  await writeFile(join(citadel, "pak01_dir.vpk"), Buffer.concat([header, tree]));
+  await writeFile(join(citadel, "pak01_007.vpk"), Buffer.concat([Buffer.alloc(33, 9), rest, Buffer.alloc(5, 9)]));
+  const { file } = await install(context);
+  expect((await readFile(join(addons, file))).equals(pack.bytes)).toBe(true);
+});
+
 test("the same sources give the same package on any computer", () => {
   const windows = (text: string): string => text.replaceAll("\r\n", "\n").replaceAll("\n", "\r\n");
   const again = buildModPackage({ layout: windows(layout), script: windows(script), version: "1.2.3" });

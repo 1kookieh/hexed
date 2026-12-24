@@ -103,8 +103,9 @@ async function shopPage({ installation }: SettingsContext, wanted: number): Prom
   const file = isInside ? index : index.replace(/dir\.vpk$/, `${String(entry.archive).padStart(3, "0")}.vpk`);
   const handle = await open(file, "r");
   try {
-    const bytes = Buffer.alloc(entry.length);
-    await handle.read(bytes, 0, entry.length, entry.offset + (isInside ? dataAt : 0));
+    const rest = Buffer.alloc(entry.length);
+    await handle.read(rest, 0, entry.length, entry.offset + (isInside ? dataAt : 0));
+    const bytes = Buffer.concat([entry.preload, rest]);
     if (crc32(bytes) !== wanted) throw new Error("The shop page of the game is damaged");
     return layoutText(bytes);
   } finally {

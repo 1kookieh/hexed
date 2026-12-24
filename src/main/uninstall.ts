@@ -33,6 +33,8 @@ export async function uninstall({ hasChanges, dataDir, ask, undo, wipe }: Uninst
       no: t("Leave it"),
     };
   }
+  // The data has the copies and the list of what to undo.
+  if (!isUndone) return;
   const wantsWipe = await ask({
     message: t("Delete the data of Hexed too?"),
     detail: t("Your settings, match builds, copies of game files and the log, in {folder}.", { folder: dataDir }),

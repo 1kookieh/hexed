@@ -112,3 +112,13 @@ test("the daily workflow puts the numbers of the players where this version look
   const workflow = await readFile(".github/workflows/builds.yml", "utf8");
   expect(workflow).toContain(`out/data/${PUBLISHED_VERSION}/crowd.json`);
 });
+
+test("an answer with another date than the list says is not used", async () => {
+  await publish();
+  const out = join(folder, "out");
+  const name = (await readdir(out)).find((file) => file.startsWith("analytics-")) ?? "";
+  const entry = JSON.parse(await readFile(join(out, name), "utf8")) as object;
+  await writeFile(join(out, name), JSON.stringify({ ...entry, at: NOW + 30 * 24 * HOUR }));
+  await clientOf("mine", reader()).get(request);
+  expect(api).toBe(1);
+});

@@ -1,7 +1,4 @@
-/**
- * The pages of the app come from "hexed://app/", which only reads the folder of the built pages. A page on "file://"
- * could read any file of the computer.
- */
+/** The pages of the app come from "hexed://app/", which only reads the folder of the built pages. */
 import { readFile } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve } from "node:path";
 

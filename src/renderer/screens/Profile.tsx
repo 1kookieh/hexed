@@ -55,7 +55,11 @@ export function Player({ accountId }: { accountId: number }) {
       ) : (
         <Empty title={profile ? t("No matches here") : t("These matches did not load")}>
           <p className="dim">
-            {profile ? t("The statistics service knows no match of this player.") : t("Try again in a minute.")}
+            {profile?.isHidden
+              ? t("The statistics service does not share this player.")
+              : profile
+                ? t("The statistics service knows no match of this player.")
+                : t("Try again in a minute.")}
           </p>
         </Empty>
       )}

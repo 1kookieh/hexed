@@ -38,6 +38,8 @@ export interface VpkEntry {
   length: number;
   /** Number of the file with the data. IN_INDEX is the file of the list itself. */
   archive: number;
+  /** The start of the file, when the list has it. "length" counts only the rest. */
+  preload: Buffer;
 }
 export const IN_INDEX = 0x7fff;
 
@@ -86,13 +88,9 @@ export function readVpkTree(tree: Buffer): VpkEntry[] {
         if (at + 18 > tree.length) throw new Error("The VPK package is cut");
         const path = `${folder === " " || !folder ? "" : `${folder}/`}${name}.${extension}`;
         const [crc, preload] = [tree.readUInt32LE(at), tree.readUInt16LE(at + 4)];
-        entries.push({
-          path,
-          crc,
-          offset: tree.readUInt32LE(at + 8),
-          length: tree.readUInt32LE(at + 12),
-          archive: tree.readUInt16LE(at + 6),
-        });
+        const [archive, offset] = [tree.readUInt16LE(at + 6), tree.readUInt32LE(at + 8)];
+        const length = tree.readUInt32LE(at + 12);
+        entries.push({ path, crc, archive, offset, length, preload: tree.subarray(at + 18, at + 18 + preload) });
         at += 18 + preload;
       }
     }
