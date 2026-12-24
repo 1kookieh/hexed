@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { usePreference } from "../preferences.ts";
+import { useAppState } from "../bridge.ts";
+import { isCalm } from "../look.ts";
 import "./christmas.css";
 
 const FRAME_MS = 33;
@@ -32,7 +33,8 @@ function softFlake(): HTMLCanvasElement {
 /** Snow over the window. It only moves while the player looks at the app, so it costs nothing during a match. */
 export function Snow() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const calm = usePreference("calm");
+  const { settings, needsRestart } = useAppState();
+  const calm = isCalm(settings, needsRestart);
   useEffect(() => {
     const sheet = canvas.current;
     const pen = sheet?.getContext("2d");
@@ -68,8 +70,7 @@ export function Snow() {
     };
     const play = (): void => {
       cancelAnimationFrame(frame);
-      if (document.hasFocus() && !document.hidden && calm !== "yes" && !still.matches)
-        frame = requestAnimationFrame(step);
+      if (document.hasFocus() && !document.hidden && !calm && !still.matches) frame = requestAnimationFrame(step);
     };
     const fit = (): void => {
       sheet.width = innerWidth;

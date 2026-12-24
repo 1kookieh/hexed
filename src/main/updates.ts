@@ -24,7 +24,7 @@ export function createUpdates(deps: {
   log(message: string): void;
 }): Updates {
   const { autoUpdater } = electronUpdater;
-  let view: UpdateView = { version: app.getVersion(), status: "none", next: null };
+  let view: UpdateView = { version: app.getVersion(), status: "none", next: null, reachable: app.isPackaged };
   const set = (next: Partial<UpdateView>): void => {
     view = { ...view, ...next };
     deps.onChange();
@@ -50,11 +50,13 @@ export function createUpdates(deps: {
     if (view.status === "ready" || view.status === "downloading") return "A new version is already on its way.";
     try {
       const result = await autoUpdater.checkForUpdates();
+      set({ reachable: true });
       // The "error" event tells about a download that fails.
       result?.downloadPromise?.catch(() => undefined);
       return result?.isUpdateAvailable ? `Version ${result.updateInfo.version} is out.` : "This is the newest version.";
-    } catch {
-      throw new Error("The list of versions did not answer. Try again later.");
+    } catch (error) {
+      if (/\b404\b/.test(String(error))) set({ reachable: false });
+      return "No answer from GitHub. Hexed can look again later.";
     }
   }
   const quietly = (): void => {
@@ -75,14 +77,14 @@ export function createUpdates(deps: {
         await shell.openExternal(PAGE);
         return "The page with the new version is open in your browser.";
       }
-      if (view.status !== "ready") throw new Error("There is no new version to install yet.");
+      if (view.status !== "ready") return check();
       await deps.release();
       failure = "";
       // Silent, and back on the screen when it ends.
       autoUpdater.quitAndInstall(true, true);
       if (failure) {
         set({ status: "none", next: null });
-        throw new Error("The new version did not install. Look for it again.");
+        return "The new version did not install. Check for updates to download it again.";
       }
       return "Hexed closes and comes back in the new version.";
     },

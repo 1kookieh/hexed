@@ -2,6 +2,7 @@ import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/pro
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { RANK_WAIT_MS } from "../src/core/config.ts";
 import { lineTime, parseLogLine } from "../src/core/logParser.ts";
 import { decodeBuildCode } from "../src/core/buildCode.ts";
 import { decodeHeroBuild, unwrapBuild } from "../src/core/heroBuild.ts";
@@ -844,4 +845,125 @@ test("the party follows the log, and the players of a match are asked for once",
   await say("Lobby 2 for Match 82 created");
   await rounds(1);
   expect(state).toMatchObject({ party: [], players: null });
+});
+
+test("a pause survives a restart, and turning it off starts the work again", async () => {
+  await launch();
+  await orchestrator.setPaused(true);
+  await launch();
+  await rounds(5);
+  expect(orchestrator.state.paused).toBe(true);
+  expect(calls.bases).toBeUndefined();
+  await orchestrator.setPaused(false);
+  await rounds(5);
+  expect(orchestrator.state.paused).toBe(false);
+  expect(calls.bases).toBe(1);
+});
+
+test("a new rank ends the long wait after a failed run, and starts before the usual wait", async () => {
+  await launch();
+  await rounds(5);
+  expect(calls.bases).toBe(1);
+  changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
+  orchestrator.updateBases();
+  await rounds(4);
+  expect(state.bases?.todo).toEqual([1]);
+  const started: number[] = [];
+  changeBases = (results) => {
+    if (settings.value.minBadge === 71) started.push(time);
+    return results;
+  };
+  const changedAt = time;
+  await settings.update({ minBadge: 71 });
+  orchestrator.settingsChanged();
+  await rounds(14);
+  expect(started.length).toBeGreaterThan(0);
+  expect((started[0] ?? 0) - changedAt).toBeGreaterThanOrEqual(RANK_WAIT_MS);
+  expect(state.bases?.minBadge).toBe(71);
+});
+
+test("a rank chosen during a run discards the run of the old rank", async () => {
+  await launch();
+  await rounds(5);
+  let changedAt: number | null = null;
+  changeBases = (results) => {
+    if (changedAt === null) {
+      changedAt = time;
+      void settings.update({ minBadge: 71 });
+      orchestrator.settingsChanged();
+    }
+    return results;
+  };
+  orchestrator.updateBases();
+  const saves: number[] = [];
+  for (let index = 0; index < 20; index++) {
+    await orchestrator.tick();
+    await orchestrator.settle();
+    if (changedAt !== null && saved && saved.updatedAt >= changedAt) saves.push(saved.minBadge);
+    time += 500;
+  }
+  await settings.settled();
+  expect(saves.length).toBeGreaterThan(0);
+  expect(saves.every((rank) => rank === 71)).toBe(true);
+  expect(saved?.minBadge).toBe(71);
+  expect(state.bases?.minBadge).toBe(71);
+  expect(calls.bases).toBe(3);
+});
+
+test("a rank chosen during a failing run does not keep the old long wait", async () => {
+  await launch();
+  await rounds(5);
+  let changedAt: number | null = null;
+  const started: number[] = [];
+  changeBases = (results) => {
+    if (changedAt === null) {
+      changedAt = time;
+      void settings.update({ minBadge: 71 });
+      orchestrator.settingsChanged();
+      throw new Error("network");
+    }
+    if (settings.value.minBadge === 71) started.push(time);
+    return results;
+  };
+  orchestrator.updateBases();
+  await rounds(14);
+  await settings.settled();
+  expect(started.length).toBeGreaterThan(0);
+  expect((started[0] ?? 0) - (changedAt ?? 0)).toBeGreaterThanOrEqual(RANK_WAIT_MS);
+});
+
+test("a theme change starts no installation, and keeping the selected builds does", async () => {
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(40);
+  expect(await names()).toHaveLength(18);
+  const installedAt = settings.value.installedAt;
+  expect(installedAt).toBeTypeOf("number");
+  await settings.update({ theme: "classic" });
+  orchestrator.settingsChanged();
+  await rounds(40);
+  expect(settings.value.installedAt).toBe(installedAt);
+  await settings.update({ keepSelected: true });
+  orchestrator.settingsChanged();
+  await rounds(40);
+  expect(settings.value.installedAt).not.toBe(installedAt);
+  await settings.settled();
+});
+
+test("settings.json keeps the choices after a restart, and a bad value falls back alone", async () => {
+  const first = await openSettings(folder);
+  await first.update({ theme: "classic", textSize: 125, paused: true });
+  expect(await openSettings(folder)).toMatchObject({
+    value: { theme: "classic", textSize: 125, paused: true },
+  });
+  await writeFile(
+    join(folder, "settings.json"),
+    JSON.stringify({ textSize: 9000, theme: "x", minBadge: 71, paused: true }),
+  );
+  expect((await openSettings(folder)).value).toMatchObject({
+    textSize: 100,
+    theme: "season",
+    minBadge: 71,
+    paused: true,
+  });
 });

@@ -101,10 +101,11 @@ Measured on 2026-12-24 with sample data, a window of 1280 x 720, in offscreen El
 What was fixed, and the rules that keep it:
 - Each screen change captured the 44 hero cards and all items. Now only the cards that travel get a name (`data-move` in `tokens.css`, `DESIGN.md`, "Motion between screens").
 - A closed community build drew all its items. Now the items are drawn only when the row is opened (`Hero.tsx`).
-- With "Less motion", a screen change is instant and skips the view transition (`morph` in `src/renderer/bridge.ts`).
+- Without hardware acceleration, a screen change is instant and skips the view transition (`morph` in `src/renderer/bridge.ts`).
 - Data that a screen loads is kept by name for the next time it opens (`useLoaded` with `name`). Data that never changes for its key is not loaded again (`isFixed`, used by the Planner insights).
 
 ## Hardware acceleration
+- An error that nothing catches goes to the log and the app goes on. When the page crashes, it loads again, but not twice within 10 seconds (`src/main/windows.ts`).
 - The setting `hardwareAcceleration` (on by default) is read from `settings.json` before Electron is ready (`wantsHardwareAcceleration` in `src/main/store.ts`). A missing or unreadable file means on.
 - When it is off, `app.disableHardwareAcceleration()` runs before the app is ready (`src/main/index.ts`). Electron accepts the call only before ready (`electron.d.ts`).
 - The running app keeps the value it started with. `needsRestart` is true when the saved value differs from it, and then Settings shows "Restart now".

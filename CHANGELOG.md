@@ -2,9 +2,23 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## 1.4.0 - 2026-12-24
+
+- Settings: every switch moves and saves at the click. Before, it could take 2 seconds, and a second click in that time was lost.
+- Settings: the rank of the builds saves itself. Hexed waits a few seconds, so you can look at some ranks, and keeps the old builds until the new ones are ready.
+- Pause stays on after a restart.
+- The theme, the text size and the contrast are saved with the other settings. Your old choices move over.
+- Settings: clearer names and descriptions. The rare options are together under Advanced, and long lists stay closed.
+- Hardware acceleration takes the place of "Less motion". Turn it off, restart, and the snow and the animations stop too, which leaves the graphics card to the game.
+- What cannot work at the moment is off, with the reason next to it, instead of an error after the click.
+- Profile: the portraits of the heroes are whole and centered, in the last matches, in your heroes and in the match list.
+- The chosen option slides to its new place, in every row of options.
+- When the page crashes, it opens again by itself.
+- A new rank no longer waits half an hour after a failed update.
+
 ## 1.3.0 - 2026-12-24
 
-- The search at the top also finds players, by Steam name, account number or profile address. The best rank comes first, then who played the most in the last 30 days.
+- The search at the top also finds players, by Steam name, account number or the address of a profile with a number. The best rank comes first, then who played the most in the last 30 days.
 - Any player has a page like your profile: rank with points, statistics by season, mode and hero, and the matches.
 - Rounded window buttons, and rounded search bars with a clear edge while you type.
 - What you look up about other players is kept in memory only. Before, the names and ranks of a lobby were saved in the cache folder.

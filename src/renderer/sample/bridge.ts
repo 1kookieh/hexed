@@ -78,7 +78,7 @@ export function openSample(): Bridge {
           delivery: "copied",
         },
       }),
-    update: () => set({ update: { version: "1.1.0", status: "ready", next: "1.2.0" } }),
+    update: () => set({ update: { version: "1.1.0", reachable: true, status: "ready", next: "1.2.0" } }),
     setup: () =>
       set({
         match: null,
@@ -173,6 +173,10 @@ export function openSample(): Bridge {
         case "settings":
           set({ settings: { ...state.settings, ...action.settings } });
           set({ needsRestart: !state.settings.hardwareAcceleration });
+          if (action.settings.minBadge !== undefined) {
+            set({ rankChange: "Making the new builds: 12 of 44 heroes." });
+            setTimeout(() => set({ rankChange: null }), 3000);
+          }
           return { ok: true, text: "Saved." };
         case "restart":
           location.reload();

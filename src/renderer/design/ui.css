@@ -85,6 +85,27 @@
   display: inline-flex;
   background: var(--panel);
 }
+/* The mark of the chosen one travels to the next. */
+.choice,
+.marked {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --chosen;
+}
+:is(.choice, .marked) [aria-pressed="true"],
+.marked [aria-current="true"] {
+  anchor-name: --chosen;
+}
+:is(.choice, .marked)::before {
+  content: "";
+  position: absolute;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  z-index: -1;
+  background: var(--bone);
+  border-radius: calc(var(--r) - 4px);
+  position-anchor: --chosen;
+  transition: inset 300ms var(--out);
+}
 .choice button {
   border-radius: calc(var(--r) - 4px);
   min-height: 38px;
@@ -101,7 +122,6 @@
   color: var(--bone);
 }
 .choice button[aria-pressed="true"] {
-  background: var(--bone);
   color: #000;
 }
 
@@ -150,11 +170,11 @@ option::checkmark {
   border-radius: 99px;
   flex: none;
   width: 52px;
-  height: 28px;
-  padding: 4px;
-  background: var(--raised);
+  height: 30px;
+  padding: 5px;
+  background: #35313f;
   border: 0;
-  transition: background var(--fast);
+  transition: background 220ms;
 }
 .switch span {
   border-radius: 50%;
@@ -163,15 +183,23 @@ option::checkmark {
   height: 20px;
   background: var(--dim);
   transition:
-    translate 220ms var(--out),
-    background var(--fast);
+    translate 320ms var(--spring),
+    width 180ms var(--out),
+    background 180ms;
+}
+/* The knob leans to where it goes. */
+.switch:active span {
+  width: 25px;
 }
 .switch[aria-checked="true"] {
   background: var(--hero);
 }
 .switch[aria-checked="true"] span {
-  translate: 24px;
+  translate: 22px;
   background: #000;
+}
+.switch[aria-checked="true"]:active span {
+  translate: 17px;
 }
 
 .bars {

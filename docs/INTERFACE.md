@@ -75,22 +75,27 @@ Opened from the rail (Ctrl+6). The Profile is the one place for the player and f
 The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API.md`, "Player profile". The merge of the two lists is in `ARCHITECTURE.md`, "Profile flow".
 
 ## Settings
-One page with six parts, in this order: Matches, Builds, Game and mods, Look, App and Backups. The list on the left goes to a part, and follows the scroll as the page scrolls. Each part has its own address (`#settings-<part>`). Opening the address jumps straight to that part.
-- **Matches**: "Notify me when a build is ready" (a Windows notification at the start of each match, on by default); "Copy match builds automatically" (`autoCopy`, on by default, matters only without the mod); "Select the Hexed build" (`keepSelected`); "Pause Hexed" (stops reading matches and touches nothing in the game until it is turned off).
-- **Builds**: Minimum rank, daily update (update now), and "Remove the Hexed builds". Your own builds stay. The minimum rank is a row of tiles, one per rank with its emblem, in the order of the API. The names read "Oracle+", "Phantom+" and so on. The name "All ranks" is for tier 0, if the API lists it. The new rank takes effect with the button "Use <rank>", because it means new builds for every hero.
-- **Game and mods**: the game folder (choose, change or open), the mod (install or remove), the list of every package in `citadel/addons` with what it changes and its state (ours, on, off or in conflict, see `MOD.md`), and the Steam account when there is more than one.
-- **Look**: "Theme" (Christmas or Classic, see `DESIGN.md`, "Christmas theme"), text size, stronger contrast, less motion (the Windows setting counts too, and it stops the snow, the lights and the opening), and the keyboard keys.
-- **App**: the version and the update (see below), "Start with Windows", "Close to tray" (`closeToTray`, on by default), "Hardware acceleration" (`hardwareAcceleration`, on by default), the API key (optional), and the setup again.
-- **Backups**: a copy of each game file from before Hexed changed it. Open the folder, or restore one.
+One page with six parts, in this order: Builds, Matches, Game and mods, Look, App and Advanced. The list on the left goes to a part, and follows the scroll. Each part has its own address (`#settings-<part>`), which jumps straight to it.
 
-The "Remove" and "Restore" actions need the game closed.
+- **Builds**: "Rank of the builds" (one tile per rank with its emblem, in the order of the API; tier 0 is "All ranks"), "Start matches on the Hexed build" (`keepSelected`) and the daily update.
+- **Matches**: "Tell me when the build is ready" (`notify`), "Copy the match build for me" (`autoCopy`, only shown without the shop mod) and "Pause Hexed" (`paused`).
+- **Game and mods**: the game folder, the shop mod, the mods in the folder (closed list, open when one conflicts, see `MOD.md`) and the Steam account when there is more than one.
+- **Look**: the theme (by season, Christmas or Classic, see `DESIGN.md`), the text size and stronger contrast.
+- **App**: the version, automatic updates, "Start with Windows", "Keep running when I close the window" (`closeToTray`) and "Hardware acceleration".
+- **Advanced**: the API key, the first setup again, "Remove the Hexed builds" and the backups (closed list).
 
-Hardware acceleration: "The graphics card draws the window." It counts after a restart. When the choice differs from the running app, "Restart now" appears. The restart is refused during a match, and it waits for a write to the game files to end. The app opens its window after the restart, even when it started hidden.
+**Saving.** Every choice saves itself, without a button and without a message. The control moves at the click, and the app sends its new state right after each action instead of in the next round of the engine, which can be 2 seconds away. Everything is in `settings.json`, the look too: versions up to 1.3.0 kept the look in the window, and it moves over on the first start. When Windows does not let the file change, the choice counts, the app tries again every 5 seconds and once more when it closes, and the log says so.
 
-Updates: "Automatic updates" (`autoUpdate`, on by default) downloads new versions in the background, never during a match, and they go in when the app restarts. The install waits for a write to the game files to end, and it is refused during a match. If the install does not start, the app says so and asks to look again. "Check for updates" checks at any time. The button says "Get the new version" when the copy cannot replace itself, and it opens the release page. See `ARCHITECTURE.md`, "Updates and releases". Not tested against a real release.
+**A new rank** waits 4 seconds (`RANK_WAIT_MS`), so that a look at a few ranks calculates only the last one. Until the new builds are ready the old ones stay, and the line under the title tells the progress. The run of a rank that is no longer chosen is thrown away.
+
+**No errors.** What cannot work now is off or hidden, and its description says why: with the game open, without a game folder, or during a match. The answer of a button takes the place of its description for a few seconds, in the same color whatever it says.
+
+**Hardware acceleration** (`hardwareAcceleration`, on by default) counts after a restart, and "Restart to apply" appears when the choice differs from the running app. Not during a match. Without it the processor draws the window, so the snow, the opening and every animation stop too. This replaces "Less motion". The Windows setting for fewer animations still counts.
+
+**Updates.** With "Automatic updates" (`autoUpdate`, on by default) new versions download in the background, and go in when the app restarts. The app never starts to look for one during a match. The install waits for a write to the game files to end. "Get the new version" opens the release page, for a copy that cannot replace itself. While the releases answer 404, as those of a private repository do, only the version is shown (`reachable`). See `ARCHITECTURE.md`, "Updates and releases".
 
 ## Tray
-The app lives in the tray. With "Close to tray" on (the default), closing the window keeps the app running. Without it, closing the window quits the app, and the builds of your matches stop. A right click on the icon opens the menu of the app, a small window near the pointer that closes when it loses the focus. It has the state, Open Hexed, Play Deadlock (while the game is closed), Copy the match build (when there is one), Restart to update (when one is ready), Settings, Pause and Quit.
+The app lives in the tray. With "Keep running when I close the window" on (the default), closing the window keeps the app running. Without it, closing the window quits the app, and the builds of your matches stop. A right click on the icon opens the menu of the app, a small window near the pointer that closes when it loses the focus or after a choice. Pause keeps it open, so that its switch is seen to move. It has the state, Open Hexed, Play Deadlock (while the game is closed), Copy the match build (when there is one), Restart to update (when one is ready), Settings, Pause and Quit.
 
 ## Window buttons
 Minimize, maximize and close are drawn by the app, as three rounded buttons. Close turns red under the pointer. Windows does not show its snap layouts on them: use Win+Z or drag the window to an edge.

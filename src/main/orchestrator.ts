@@ -28,6 +28,7 @@ import {
   MAX_CLOUD_STRIKES,
   MAX_DATA_AGE_MS,
   PROCESS_CHECK_MS,
+  RANK_WAIT_MS,
   RETRY_MS,
   SETTLE_MS,
 } from "../core/config.ts";
@@ -189,12 +190,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let modDue = true;
   /** The chosen folder that the last search started from. */
   let usedGameDir = settings.value.gameDir;
+  /** What the last call of settingsChanged saw. */
+  let { minBadge: usedBadge, keepSelected: usedKeep } = settings.value;
   let installStatus: InstallStatus = "pending";
   let basesWanted = false;
   let progress = { done: 0, total: 0 };
   let lentFor = 0;
   let lentAt = 0;
-  let paused = false;
   let stopping = false;
   let setup: CoreState["setup"] = { running: false, steps: settings.value.setupSteps };
   let notices: Notice[] = [];
@@ -420,14 +422,22 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         now: Math.floor(now() / 1000),
         heroIds,
         fresh: true,
+        isWanted: () => settings.value.minBadge === minBadge,
         onHero() {
+          if (settings.value.minBadge !== minBadge) return; // The count is of the rank that the player waits for.
           progress.done++;
           dirty = true;
         },
       });
     } catch (error) {
       basesWanted ||= wanted; // The bases of today still look valid, so nothing else would try again.
+      if (settings.value.minBadge !== minBadge) return; // The long wait is only for the rank that failed.
       throw error;
+    }
+    // Another rank was chosen meanwhile, so these are not the builds that the player waits for.
+    if (settings.value.minBadge !== minBadge) {
+      basesWanted ||= wanted;
+      return;
     }
     const t = now();
     const isOld = (entry: BaseResult): boolean =>
@@ -550,7 +560,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       await clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
       if (active) dispatch({ type: "import-done", ok: false, reason: "The mod did not answer" }, t);
     }
-    if (paused) return;
+    if (settings.value.paused) return;
 
     if (active && assets && match.matchId) {
       const { matchId, roster, partial, build, wantedAt } = match;
@@ -634,7 +644,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   function snapshot(): CoreState {
     return {
-      paused,
+      paused: settings.value.paused,
       gameRunning: gameRunning === true,
       installation,
       locateError,
@@ -755,28 +765,43 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       waitUntil.delete("install");
       setInstall("pending", true);
     },
-    removeBuilds: () => changeBuilds(async (target) => (await removeBuilds(target)).status),
+    // Without a build file there is nothing to remove, and that is what was asked for.
+    removeBuilds: () =>
+      changeBuilds(async (target) => {
+        const { status } = await removeBuilds(target);
+        return status === "missing" ? "unchanged" : status;
+      }),
     restoreBackup: (id) => changeBuilds((target) => restoreBuilds(target, id)),
     async setPaused(on) {
-      paused = on;
       dirty = true;
-      if (on) await clipboard.giveBack();
+      await Promise.all([
+        settings.update({ paused: on }),
+        on ? clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`)) : null,
+      ]);
     },
     setSetup(next) {
       setup = next;
       dirty = true;
     },
     settingsChanged() {
-      const { accountId, gameDir } = settings.value;
+      const { accountId, gameDir, minBadge, keepSelected } = settings.value;
       const isOtherAccount = accountId !== null && installation !== null && installation.accountId !== accountId;
       if (isOtherAccount || gameDir !== usedGameDir) {
         installation = null;
         tail = null;
         modDue = true;
         waitUntil.delete("locate");
+        installDue = true;
       }
       if (isOtherAccount) void settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
-      installDue = true;
+      if (keepSelected !== usedKeep) installDue = true;
+      if (minBadge !== usedBadge) {
+        // Also ends the long wait after a run of the rank before that failed.
+        waitUntil.set("bases", now() + RANK_WAIT_MS);
+        stalled = 0;
+        progress = { ...progress, done: 0 };
+      }
+      [usedBadge, usedKeep] = [minBadge, keepSelected];
       dirty = true;
     },
     notify,

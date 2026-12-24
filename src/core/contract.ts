@@ -90,8 +90,15 @@ export const settingsSchema = z.object({
   autoUpdate: z.boolean(),
   /** Closing the window leaves the app next to the clock. */
   closeToTray: z.boolean(),
-  /** The graphics card draws the window. Read once, when the app starts. */
+  /** The graphics card draws the window. Read once, when the app starts. Without it nothing in the window moves. */
   hardwareAcceleration: z.boolean(),
+  /** "season" is the winter theme from December 1 to January 6, and the classic one after it. */
+  theme: z.enum(["season", "christmas", "classic"]),
+  /** In percent. */
+  textSize: z.literal([100, 112, 125]),
+  strongContrast: z.boolean(),
+  /** The Heroes screen as a table and not as cards. */
+  heroesTable: z.boolean(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -100,6 +107,8 @@ export interface UpdateView {
   version: string;
   status: "none" | "available" | "downloading" | "ready";
   next: string | null;
+  /** False when nobody can download the releases, as while their repository is private. Then the app offers nothing. */
+  reachable: boolean;
 }
 
 export interface AppState {
@@ -125,6 +134,8 @@ export interface AppState {
   mod: "active" | "installed" | "missing";
   /** "key" changes when any number of the heroes does. "scope" is the rank and the period of these numbers. */
   data: { at: number | null; offline: boolean; key: string; scope: string | null };
+  /** What the player waits for after choosing another rank. Null when the builds are already of that rank. */
+  rankChange: string | null;
   /** Progress of the daily calculation while it runs. */
   updating: { done: number; total: number } | null;
   heroes: HeroRow[];

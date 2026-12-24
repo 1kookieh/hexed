@@ -95,7 +95,7 @@ function Row({ entry, isOpen, onToggle }: { entry: Entry; isOpen: boolean; onTog
   const art = useAppState().heroes.find(({ id }) => id === hero.id)?.art;
   const cells = (
     <>
-      <Picture src={art?.card ?? hero.image} />
+      <Picture src={hero.image} />
       <span>
         <strong>{hero.name}</strong>
         <time dateTime={new Date(at).toISOString()}>{when(at)}</time>

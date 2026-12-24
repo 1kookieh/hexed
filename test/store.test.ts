@@ -1,0 +1,94 @@
+import { closeSync, openSync } from "node:fs";
+import type * as fs from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { openSettings } from "../src/main/store.ts";
+
+const held = vi.hoisted(() => ({ failures: 0 }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const real = await importOriginal<typeof fs>();
+  return {
+    ...real,
+    rename: async (from: string, to: string) => {
+      if (held.failures > 0) {
+        held.failures--;
+        throw Object.assign(new Error("EPERM: file is held"), { code: "EPERM" });
+      }
+      return real.rename(from, to);
+    },
+  };
+});
+
+let folder: string;
+const settingsPath = (): string => join(folder, "settings.json");
+const savedTheme = async (): Promise<unknown> => JSON.parse(await readFile(settingsPath(), "utf8")).theme;
+beforeEach(async () => {
+  held.failures = 0;
+  folder = await mkdtemp(join(tmpdir(), "hexed-store-"));
+});
+afterEach(() => rm(folder, { recursive: true, force: true }));
+
+test("a settings file that is held for a moment still gets saved", async () => {
+  held.failures = 2;
+  const settings = await openSettings(folder);
+  await settings.update({ theme: "classic" });
+  expect(held.failures).toBe(0);
+  expect(await savedTheme()).toBe("classic");
+}, 15_000);
+
+test("a settings file that stays held is logged, kept in memory, and saved again when it is free", async () => {
+  const logged: string[] = [];
+  const settings = await openSettings(folder, (message) => logged.push(message));
+  await settings.update({ theme: "season" });
+  held.failures = Infinity;
+  await settings.update({ theme: "classic" });
+  expect(settings.value.theme).toBe("classic");
+  expect(logged.join("\n")).toContain("EPERM");
+  expect(await savedTheme()).toBe("season");
+  held.failures = 0;
+  await settings.settled();
+  expect(await savedTheme()).toBe("classic");
+}, 15_000);
+
+test.skipIf(process.platform !== "win32")(
+  "a settings file that another program holds for a moment is saved",
+  async () => {
+    const settings = await openSettings(folder);
+    await settings.update({ theme: "season" });
+    const handle = openSync(settingsPath(), "r");
+    let closed = false;
+    const release = setTimeout(() => {
+      closeSync(handle);
+      closed = true;
+    }, 120);
+    try {
+      await settings.update({ theme: "classic" });
+    } finally {
+      clearTimeout(release);
+      if (!closed) closeSync(handle);
+    }
+    expect(await savedTheme()).toBe("classic");
+  },
+  15_000,
+);
+
+test.skipIf(process.platform !== "win32")(
+  "a settings file that stays held is saved once another program lets go",
+  async () => {
+    const logged: string[] = [];
+    const settings = await openSettings(folder, (message) => logged.push(message));
+    await settings.update({ theme: "season" });
+    const handle = openSync(settingsPath(), "r");
+    try {
+      await settings.update({ theme: "classic" });
+      expect(logged.join("\n")).toContain("EPERM");
+    } finally {
+      closeSync(handle);
+    }
+    await settings.settled();
+    expect(await savedTheme()).toBe("classic");
+  },
+  15_000,
+);

@@ -9,7 +9,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 1. **One second.** The main information of a screen is read at a glance.
 2. **The swap is the star.** What changed because of the enemies gets the most emphasis.
 3. **Honest.** Sample, rank and period appear next to the numbers. Weak data looks weak.
-4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, and the opening once per window (see "Opening"). With reduced motion in Windows, or "Less motion" in Settings, the snow, the lights and the opening stand still.
+4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, and the opening once per window (see "Opening"). With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
 
 ## Base
 | Aspect | Direction |
@@ -24,18 +24,18 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 
 The fonts have the SIL Open Font License and come inside the app.
 ## Christmas theme
-On from December 1 to January 6, unless the player chooses Classic. Settings, Look, "Theme" chooses between Christmas and Classic. The choice is kept by the window, not in `settings.json` (`src/renderer/preferences.ts`, `themeOf`). Not tested in the game.
+On from December 1 to January 6, unless the player chooses Classic. Settings, Look, "Theme" chooses between by season, Christmas and Classic. The choice is in `settings.json` (`src/renderer/look.ts`, `themeOf`). Not tested in the game.
 
 - **Colors.** A clear winter night in place of the violet: dark blue walls and panels, and a pale blue line. At the top of the page, a night sky fades from `#0f1c40` to transparent over 420 px (`christmas.css`). This is the intended look. The warm colors come from the lights. "Stronger contrast" brightens the text and the line again. The theme has no pine green. Not tested in the game.
-- **Lights.** Two strings of colored lights along the top of the page. They scroll with the page and blink slowly. They stand still with "Less motion" or the Windows setting (`christmas.css`, `[data-calm]` and reduced motion). Not tested in the game.
-- **Snow.** One canvas over the window (`src/renderer/design/Snow.tsx`), about 30 frames a second. The number of flakes depends on the window size. It stops when the window has no focus, when it is hidden, and with "Less motion" or the Windows setting. A flake is soft, so it does not read as a dot beside a number.
+- **Lights.** Two strings of colored lights along the top of the page. They scroll with the page and blink slowly. They stand still without hardware acceleration or the Windows setting (`christmas.css`, `[data-calm]` and reduced motion). Not tested in the game.
+- **Snow.** One canvas over the window (`src/renderer/design/Snow.tsx`), about 30 frames a second. The number of flakes depends on the window size. It stops when the window has no focus, when it is hidden, and without hardware acceleration or the Windows setting. A flake is soft, so it does not read as a dot beside a number.
 - **Season.** The theme is read again when the window gets the focus (`src/renderer/main.tsx`), so the season can end while the app is open. Not tested in the game.
 - **Snow caps.** A white cap of snow sits on the main button and on the current screen in the rail. It is one drift: its middle stretches, and its ends do not. Not tested in the game.
 - **Hat.** A red hat sits on the logo.
 - **Measured on 2026-12-24 in the development app.** About 20 ms of script in 3 s with focus, and no frame without focus. Not tested in the game.
 
 ## Opening
-Once per window, about 1.9 s (`src/renderer/design/Opening.tsx`, `opening.css`). The pieces of the mask fly together, the eyes light up, and the name rises. Any key or click ends it. It does not play with "Less motion" or the Windows setting. A reload in the same window does not play it again. In the packaged app, on 2026-12-24 with a temporary folder, it was seen to end about 2.5 s after the start. The animation itself is 1.9 s, and the cause of the difference was not checked. Not tested in the game.
+Once per window, about 1.9 s (`src/renderer/design/Opening.tsx`, `opening.css`). The pieces of the mask fly together, the eyes light up, and the name rises. Any key or click ends it. It does not play without hardware acceleration or the Windows setting. A reload in the same window does not play it again. In the packaged app, on 2026-12-24 with a temporary folder, it was seen to end about 2.5 s after the start. The animation itself is 1.9 s, and the cause of the difference was not checked. Not tested in the game.
 
 ## Icons
 Every screen and option has one emblem, on a grid of 48. All of them follow the mask of the logo: each facet takes one of four steps of light (opacity 1, 0.74, 0.52 and 0.34, lit from the left). Most emblems also have an eye (class `.eye`, `src/renderer/design/app.css`) that is always lit. Folder, play, copy and cards have none. The eye is white on the current item (`aria-current`) and on the main button. The family is in `src/renderer/design/icons.tsx`. Not tested in the game.
@@ -62,7 +62,7 @@ Heroes and players stand side by side in one row, as strips cut on a slant (`.st
 Each strip takes the color of its hero. A free place is a panel. The text sits on a plate at the foot of the strip, inside the lean. In the Lobby, your own strip has a plate in the hero's color. Friends on Steam have an icon of the same color. Each group has one of four colors. Not tested in the game.
 
 ## Motion between screens
-Elements with the same name travel to their new place when the screen changes. Only the cards that travel get a name: the clicked card of the hero grid, and the item of a build. The rule is in `tokens.css` (`data-move`). With "Less motion" in Settings, the change is instant, with no travel (`morph` in `src/renderer/bridge.ts`). Not tested in the game.
+Elements with the same name travel to their new place when the screen changes. Only the cards that travel get a name: the clicked card of the hero grid, and the item of a build. The rule is in `tokens.css` (`data-move`). Without hardware acceleration, the change is instant, with no travel (`morph` in `src/renderer/bridge.ts`). Not tested in the game.
 
 ## Components
 In `src/renderer/design/ui.tsx`: item icon, hero face, button, switch, notice, answer of an action, empty state. The rail is fixed at 92 px, with an icon and a label on each screen. It does not fold. See `INTERFACE.md`, "Navigation".

@@ -1,7 +1,7 @@
 /** The menu next to the clock. It is a small window of its own, made when it opens. */
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { Action } from "../core/contract.ts";
-import { useAction, useAppState } from "./bridge.ts";
+import { useAction, useAppState, useChoice } from "./bridge.ts";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { tint } from "./design/ui.tsx";
 import "./design/tray.css";
@@ -9,6 +9,8 @@ import "./design/tray.css";
 export function Tray() {
   const { status, paused, gameOpen, match, heroes, update } = useAppState();
   const { run, busy, result } = useAction();
+  // The menu stays open after a pause, so that the switch is seen to move.
+  const pause = useChoice<boolean>(paused, (on) => ({ type: "pause", paused: on }));
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => menu.current?.querySelector("button")?.focus({ focusVisible: false }), []);
   // The menu stays open only to say what went wrong.
@@ -52,13 +54,12 @@ export function Tray() {
         <button
           type="button"
           role="menuitemcheckbox"
-          aria-checked={paused}
-          disabled={busy}
-          onClick={() => void run({ type: "pause", paused: !paused })}
+          aria-checked={pause.value}
+          onClick={() => pause.choose(!pause.value)}
         >
           <Icon name="pause" size={20} />
           Pause
-          <span className="switch" aria-checked={paused} aria-hidden>
+          <span className="switch" aria-checked={pause.value} aria-hidden>
             <span />
           </span>
         </button>

@@ -177,7 +177,7 @@ function Mine({ own: { hero, wins, matches, kda } }: { own: Stats["heroes"][numb
   return (
     <li style={tint(art?.color)}>
       <a href={`#hero-${hero.id}`}>
-        <Picture src={art?.card ?? hero.image} />
+        <Picture src={hero.image} />
         <span>
           <strong>{hero.name}</strong>
           <b>{percent(wins / matches, 0)}</b> {`won of ${matches}`}

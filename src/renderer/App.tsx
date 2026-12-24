@@ -7,7 +7,7 @@ import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Empty, Face, Picture, tint } from "./design/ui.tsx";
 import { count, when } from "./format.ts";
-import { useTheme } from "./preferences.ts";
+import { themeOf } from "./look.ts";
 import { Hero } from "./screens/Hero.tsx";
 import { Heroes } from "./screens/Heroes.tsx";
 import { Items } from "./screens/Items.tsx";
@@ -62,7 +62,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
 export function App() {
   const state = useAppState();
   const screen = useScreen();
-  const isSnowing = useTheme() === "christmas";
+  const isSnowing = themeOf(state.settings.theme, new Date()) === "christmas";
   const heroId = Number(/^hero-(\d+)$/.exec(screen)?.[1]);
   const name = screen.replace(/-.*/, ""); // "settings-game" is a part of Settings.
   const playerId = Number(/^player-(\d+)$/.exec(screen)?.[1]);

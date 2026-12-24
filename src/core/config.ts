@@ -197,6 +197,10 @@ export const RETRY_MS = {
   live: 30_000,
   copy: 3000,
 } as const;
+/** After another rank is chosen, so that a look at a few ranks does not calculate each one of them. */
+export const RANK_WAIT_MS = 4000;
+/** When a setting could not be written to its file, how long until the next try. */
+export const SAVE_AGAIN_MS = 5000;
 /** Times in a row that every base disappears before the app stops writing. */
 export const MAX_CLOUD_STRIKES = 2;
 /** Matches in the form of the player, and on each page of the list below it. */

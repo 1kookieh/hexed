@@ -38,8 +38,9 @@
 .played-row > img {
   width: 96px;
   height: 64px;
-  object-fit: cover;
-  object-position: 50% 14%;
+  /* The slant takes a part of the right side, so the middle of what is left is not the middle of the box. */
+  padding: 6px 7px 6px 0;
+  object-fit: contain;
   background: color-mix(in oklch, var(--raw), #000 25%);
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }

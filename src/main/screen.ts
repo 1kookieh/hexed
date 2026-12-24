@@ -160,6 +160,16 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
+function rankChange(core: CoreState, { minBadge }: Settings): string | null {
+  if (!core.bases || core.bases.minBadge === minBadge) return null;
+  if (core.paused) return "The builds change when you turn off Pause.";
+  if (isActive(core.match) && core.match.matchId) return "The builds change after this match.";
+  const { updating } = core;
+  return updating
+    ? `Making the new builds: ${updating.done} of ${updating.total} heroes.`
+    : "The new builds are on their way. Until then you keep the old ones.";
+}
+
 export interface ScreenContext {
   settings: Settings;
   history: readonly MatchRecord[];
@@ -209,6 +219,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
       key: `${core.bases?.updatedAt} ${core.metaKey}`,
       scope: numbers ? scopeText(assets, numbers) : null,
     },
+    rankChange: rankChange(core, settings),
     updating: core.updating,
     heroes: heroRows(core, assets, context),
     notices: notices(core, settings),

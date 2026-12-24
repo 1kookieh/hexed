@@ -29,6 +29,8 @@ const preferences = (sample: boolean) => ({
   sandbox: true,
 });
 
+const CRASH_AGAIN_MS = 10_000;
+
 function createMain(sample: boolean): BrowserWindow {
   const window = new BrowserWindow({
     ...SIZE.app,
@@ -43,6 +45,13 @@ function createMain(sample: boolean): BrowserWindow {
     webPreferences: preferences(sample),
   });
   load(window, sample ? "sample" : "");
+  // The page can crash, as with a bad graphics driver. It opens again, unless it does nothing but crash.
+  let crashedAt = 0;
+  window.webContents.on("render-process-gone", (_event, { reason }) => {
+    if (reason === "clean-exit" || Date.now() - crashedAt < CRASH_AGAIN_MS) return;
+    crashedAt = Date.now();
+    window.webContents.reload();
+  });
   return window;
 }
 

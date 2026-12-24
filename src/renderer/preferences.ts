@@ -1,36 +1,32 @@
-/** How the app looks for this player. It stays in the window: nothing else of the app needs it. */
-import { useSyncExternalStore } from "react";
-
-const DEFAULTS = { size: "100", contrast: "normal", calm: "no", theme: "" } as const;
-export type Preference = keyof typeof DEFAULTS;
-const listeners = new Set<() => void>();
-
-const read = (name: Preference): string => localStorage.getItem(name) ?? DEFAULTS[name];
-
-/** From the first of December to the sixth of January. */
-const isChristmas = (day: Date): boolean => day.getMonth() === 11 || (day.getMonth() === 0 && day.getDate() <= 6);
-/** Without a choice, the season decides. */
-export const themeOf = (chosen: string, day: Date): string => chosen || (isChristmas(day) ? "christmas" : "classic");
+/** How the app looks for this player. The choices are in the settings of the app, like every other one. */
+import { appState, bridge, onAppState } from "./bridge.ts";
+import { isCalm, oldPreferences, themeOf } from "./look.ts";
 
 export function applyPreferences(): void {
+  const { settings, needsRestart } = appState();
+  const { theme, textSize, strongContrast } = settings;
   const { dataset, style } = document.documentElement;
-  dataset.contrast = read("contrast");
-  dataset.theme = themeOf(read("theme"), new Date());
-  if (read("calm") === "yes") dataset.calm = "";
+  dataset.contrast = strongContrast ? "strong" : "normal";
+  dataset.theme = themeOf(theme, new Date());
+  if (isCalm(settings, needsRestart)) dataset.calm = "";
   else delete dataset.calm;
-  style.setProperty("zoom", `${read("size")}%`);
-  for (const listener of listeners) listener();
+  style.setProperty("zoom", `${textSize}%`);
 }
 
-export function setPreference(name: Preference, value: string): void {
-  localStorage.setItem(name, value);
+export function keepPreferences(): void {
   applyPreferences();
+  onAppState(applyPreferences);
+  // The app stays open for days: the season can end meanwhile.
+  addEventListener("focus", applyPreferences);
+  void moveOldPreferences();
 }
 
-const subscribe = (listener: () => void): (() => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-export const usePreference = (name: Preference): string => useSyncExternalStore(subscribe, () => read(name));
-export const useTheme = (): string =>
-  useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme ?? "classic");
+/** Versions up to 1.3.0 kept these in the window, where nothing else of the app could read them. */
+async function moveOldPreferences(): Promise<void> {
+  const settings = oldPreferences((name) => localStorage.getItem(name));
+  if (Object.keys(settings).length > 0) {
+    const { ok } = await bridge.act({ type: "settings", settings });
+    if (!ok) return; // They stay in the window for the next start.
+  }
+  for (const name of ["theme", "size", "contrast", "calm", "heroes"]) localStorage.removeItem(name);
+}

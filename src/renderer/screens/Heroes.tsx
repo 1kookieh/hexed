@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
-import { morph, useAppState } from "../bridge.ts";
+import { bridge, morph, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Bars, Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
 import { compact, percent } from "../format.ts";
@@ -40,7 +40,8 @@ export function Heroes() {
   const { heroes, loaded, data } = useAppState();
   const [search, setSearch] = useState(kept.search);
   const [sort, setSort] = useState(kept.sort);
-  const [look, setLook] = useState<Look>(() => (localStorage.getItem("heroes") === "table" ? "table" : "cards"));
+  const { heroesTable } = useAppState().settings;
+  const [look, setLook] = useState<Look>(heroesTable ? "table" : "cards");
   const wanted = search.trim().toLowerCase();
   const shown = heroes
     .filter(({ name, styles }) =>
@@ -77,7 +78,7 @@ export function Heroes() {
               aria-label={key === "cards" ? "Cards" : "Table"}
               aria-pressed={key === look}
               onClick={() => {
-                localStorage.setItem("heroes", key);
+                void bridge.act({ type: "settings", settings: { heroesTable: key === "table" } });
                 morph(() => setLook(key));
               }}
             >

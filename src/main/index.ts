@@ -1,5 +1,5 @@
 import { appendFileSync, mkdirSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE } from "../core/config.ts";
@@ -70,6 +70,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     }
   }
 
+  // Without these, one forgotten error closes the app or opens a dialog of Electron over the game.
+  process.on("uncaughtException", (error) => log(`uncaught: ${error.stack ?? String(error)}`));
+  process.on("unhandledRejection", (reason) => log(`unhandled: ${String(reason)}`));
+
   /** Outside the installed app, the file "<steam>/deadlock.exe.running" stands for the program. */
   const processes: Processes = env.real
     ? windowsProcesses
@@ -97,7 +101,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   }
 
   const [settings, history, savedBases] = await Promise.all([
-    openSettings(env.dataDir),
+    openSettings(env.dataDir, log),
     openHistory(env.dataDir),
     readBases(env.dataDir),
   ]);
@@ -359,7 +363,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           });
           if (canceled || !filePaths[0]) return "";
           gameDir = findCitadel(filePaths[0]);
-          if (!gameDir) throw new Error("Deadlock is not in that folder. Choose the one named Deadlock.");
+          if (!gameDir) return "Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.";
           if (!env.real) assertSandboxed(gameDir);
         }
         // The line that Hexed added belongs to the folder before this one.
@@ -370,6 +374,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "open-folder": {
         const path = action.folder === "game" ? orchestrator.installation?.citadel : join(env.dataDir, "backups");
         if (!path) throw new Error("The game was not found yet.");
+        if (action.folder === "backups") await mkdir(path, { recursive: true });
         const error = await shell.openPath(path);
         if (error) throw new Error("This folder does not exist yet.");
         return "Folder opened.";
@@ -392,6 +397,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     }
   }
 
+  let isStopped = false;
   const shown = createWindows(
     {
       staysOpen: () => settings.value.closeToTray,
@@ -505,12 +511,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const { installation } = orchestrator;
         return installation ? listMods({ installation, backups, processes }) : [];
       },
-      act,
+      // The next round of the engine can be two seconds away, and a switch cannot wait for it.
+      act: (action) =>
+        act(action).finally(() => {
+          if (!isStopped) shown.apply(screen());
+        }),
     },
     (page, name) => shown.isAllowed(page, name),
   );
 
-  let isStopped = false;
   let loop: Promise<void> = Promise.resolve();
   const next = (): void => {
     if (isStopped) return;
@@ -525,7 +534,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     event.preventDefault(); // A write that has started ends first, and the clipboard goes back.
     isStopped = true;
     const limit = new Promise((done) => setTimeout(done, STOP_LIMIT_MS));
-    void Promise.race([loop.then(() => orchestrator.stop()), limit]).finally(() => {
+    void Promise.race([loop.then(() => orchestrator.stop()).then(() => settings.settled()), limit]).finally(() => {
       shown.release();
       app.quit();
     });

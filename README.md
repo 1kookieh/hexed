@@ -3,13 +3,13 @@
 <p align="center"><img src="docs/images/cover.webp" alt="Hexed. Deadlock builds that know who you are up against"></p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.3.0/Hexed-1.3.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.3.0/Hexed-1.3.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.4.0/Hexed-1.4.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.4.0/Hexed-1.4.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
   <a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new" height="56"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.3.0"></a>
+  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.4.0"></a>
   <a href="#install"><img src="docs/images/readme/windows.svg" alt="Windows 10 and 11"></a>
   <a href="LICENSE"><img src="docs/images/readme/license.svg" alt="License GPL-3.0"></a>
   <a href="https://deadlock-api.com"><img src="docs/images/readme/data.svg" alt="Data from deadlock-api"></a>
@@ -112,7 +112,7 @@ Your party while you wait in the Hideout, then both teams with rank and hero onc
 
 ### Players
 
-Type a Steam name in the search at the top. You get the people with that name who played lately, the best rank first. An account number or a profile address finds anybody. Each one opens a page with the rank and its points, statistics by season, mode and hero, and every match.
+Type a Steam name in the search at the top. You get the people with that name who played lately, the best rank first. An account number, or a profile address that ends in a number, finds any player that deadlock-api knows. Each one opens a page with the rank and its points, statistics by season, mode and hero, and every match.
 
 <p align="center"><img src="docs/images/search.webp" alt="Players in the search, sorted by rank"></p>
 
@@ -137,9 +137,9 @@ Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/
 
 | File                       |                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| `Hexed-1.3.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
-| `Hexed-1.3.0-portable.exe` | A single file that runs from anywhere.                                        |
-| `Hexed-1.3.0.zip`          | The same app in a folder.                                                     |
+| `Hexed-1.4.0-setup.exe`    | The installer. Pick this one if you are not sure. It keeps itself up to date. |
+| `Hexed-1.4.0-portable.exe` | A single file that runs from anywhere.                                        |
+| `Hexed-1.4.0.zip`          | The same app in a folder.                                                     |
 
 Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds the game by itself, puts the builds in your account and adds a small shop mod. Then play as usual.
 
@@ -147,7 +147,7 @@ Close Deadlock and Steam, open Hexed and click **Set up everything**. It finds t
 > The files are not signed, so Windows SmartScreen may stop the first launch. Click **More info**, then **Run anyway**.
 
 > [!IMPORTANT]
-> Hexed is young. It was tested with a simulated game and copies of the game files, and not yet in live matches. Hexed saves a backup of each game file before it writes, and Settings, Backups puts it back.
+> Hexed is young. It was tested with a simulated game and copies of the game files, and not yet in live matches. Hexed saves a backup of each game file before it writes, and Settings, Advanced puts it back.
 
 ### Keys
 
@@ -174,7 +174,7 @@ Only the last step. The base builds still go in by themselves. The build of the 
 <details>
 <summary><b>Will it touch my own builds?</b></summary>
 
-No. It only changes builds that it made. To take those out, go to Settings, Builds, Remove the Hexed builds.
+No. It only changes builds that it made. To take those out, go to Settings, Advanced, Remove the Hexed builds.
 </details>
 
 <details>
@@ -209,7 +209,7 @@ Yes. Settings, Builds has every rank, from All ranks to Eternus. Lower ranks hav
 | Builds do not show up in the game  | The game only reads them when it opens. Close Deadlock, give Hexed a minute to write them, then open the game again. |
 | No build for the match             | Open the shop once, because the build goes in there. Without the mod, paste it from the clipboard.                   |
 | The window flickers or stays black | Settings, App, turn off Hardware acceleration.                                                                       |
-| You want the old game files back   | Settings, Backups, Restore.                                                                                          |
+| You want the old game files back   | Settings, Advanced, Backups, Restore.                                                                                |
 
 Still stuck? [Open an issue](https://github.com/1kookieh/hexed/issues/new/choose) and say what you saw.
 

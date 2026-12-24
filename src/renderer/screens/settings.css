@@ -29,8 +29,12 @@
   background: var(--panel);
   color: var(--bone);
 }
-.settings > nav [aria-current] {
+.settings > nav::before,
+.ranks ul::before {
   background: var(--raised);
+  border-radius: var(--r);
+}
+.settings > nav [aria-current] {
   color: var(--bone);
 }
 .settings > div {
@@ -50,16 +54,14 @@
   background: var(--panel);
   border-radius: var(--r-l);
 }
-.line + .line {
+.lines > * + *,
+details > .line + .line {
   border-top: 1px solid var(--raised);
 }
-.mods > div {
-  flex: 1;
-}
-.mods ul {
+.mods {
   display: grid;
   gap: 4px;
-  margin-top: 12px;
+  padding: 0 20px 20px;
 }
 .mods li {
   display: grid;
@@ -111,17 +113,50 @@
 .line .answer {
   color: var(--good);
 }
-.line .answer.bad {
-  color: var(--bad);
+.line .answer:not(:empty) {
+  display: block;
+  animation: appear 220ms;
+}
+.control {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+}
+.settings summary {
+  cursor: pointer;
+  list-style: none;
+}
+.settings summary > svg {
+  flex: none;
+  margin-right: 14px;
+  color: var(--dim);
+  transition: rotate 260ms var(--out);
+}
+.settings [open] > summary > svg {
+  rotate: 180deg;
+}
+.settings summary:hover h3 {
+  color: var(--hero);
+}
+.settings details {
+  interpolate-size: allow-keywords;
+}
+.settings details::details-content {
+  height: 0;
+  overflow: hidden;
+  transition:
+    height 300ms var(--out),
+    content-visibility 300ms allow-discrete;
+}
+.settings details[open]::details-content {
+  height: auto;
 }
 .ranks {
   flex-wrap: wrap;
 }
 .ranks > div {
   flex: 1;
-}
-.ranks > .button {
-  flex: none;
 }
 .ranks ul {
   display: grid;
@@ -151,15 +186,18 @@
   transition: scale 260ms var(--out);
 }
 .ranks li button:hover {
-  background: var(--raised);
   color: var(--bone);
 }
 .ranks li button:hover img {
   scale: 1.1;
 }
-.ranks li button[aria-pressed="true"] {
-  background: var(--raised);
+.ranks li button:active img {
+  scale: 0.94;
+}
+.ranks ul::before {
   box-shadow: inset 0 0 0 2px var(--hero);
+}
+.ranks li button[aria-pressed="true"] {
   color: var(--bone);
 }
 .line select {
@@ -184,7 +222,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .settings > nav {
-    position: static;
+    position: relative;
+    top: 0;
     display: flex;
     flex-wrap: wrap;
   }

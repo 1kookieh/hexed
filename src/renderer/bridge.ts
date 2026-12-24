@@ -1,5 +1,5 @@
 /** The only door of the screens to the rest of the app. */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Action, ActionResult, AppState, Bridge } from "../core/contract.ts";
 
@@ -24,11 +24,12 @@ bridge.onState((next) => {
   current = next;
   for (const listener of listeners) listener();
 });
-const subscribe = (listener: () => void): (() => void) => {
+export const appState = (): AppState => current;
+export const onAppState = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
-export const useAppState = (): AppState => useSyncExternalStore(subscribe, () => current);
+export const useAppState = (): AppState => useSyncExternalStore(onAppState, appState);
 
 const kept = new Map<string, unknown>();
 const KEPT = 60;
@@ -69,7 +70,7 @@ function keep(id: string, value: unknown): void {
 }
 
 /** Runs an action and keeps its answer, for the button that started it. */
-export function useAction(): { run(action: Action): Promise<void>; busy: boolean; result: ActionResult | null } {
+export function useAction(): { run(action: Action): Promise<boolean>; busy: boolean; result: ActionResult | null } {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
   return {
@@ -78,13 +79,36 @@ export function useAction(): { run(action: Action): Promise<void>; busy: boolean
     async run(action) {
       setBusy(true);
       setResult(null);
-      try {
-        setResult(await bridge.act(action));
-      } catch (error) {
-        setResult({ ok: false, text: error instanceof Error ? error.message : "It did not work. Try again." });
-      } finally {
-        setBusy(false);
-      }
+      const answer = await bridge.act(action).catch((error: unknown) => ({
+        ok: false,
+        text: error instanceof Error ? error.message : "It did not work. Try again.",
+      }));
+      setResult(answer);
+      setBusy(false);
+      return answer.ok;
+    },
+  };
+}
+
+/**
+ * A choice that shows at once and saves itself. The app has the last word: when it refuses, the control goes
+ * back to what the app has.
+ */
+export function useChoice<T>(value: T, toAction: (next: T) => Action): { value: T; choose(next: T): void } {
+  const { run } = useAction();
+  const [wanted, setWanted] = useState<{ value: T; isSaved: boolean } | null>(null);
+  const turn = useRef(0);
+  // The new state can come a moment after the answer: until then the old one must not show again.
+  if (wanted?.isSaved && wanted.value === value) setWanted(null);
+  return {
+    value: wanted ? wanted.value : value,
+    choose(next) {
+      const mine = ++turn.current;
+      setWanted({ value: next, isSaved: false });
+      void run(toAction(next)).then((ok) => {
+        if (mine !== turn.current) return; // A later choice took its place.
+        setWanted(ok ? { value: next, isSaved: true } : null);
+      });
     },
   };
 }

@@ -93,7 +93,7 @@ for (const [index, [me, others]] of teams.entries()) {
 
 const own = meta.heroes.values().next().value;
 const state: AppState = {
-  update: { version: "1.1.0", status: "none", next: null },
+  update: { version: "1.1.0", status: "none", next: null, reachable: true },
   needsRestart: false,
   loaded: true,
   setup: { done: true, running: false, steps: [], accounts: [{ id: 1, name: "Sample player" }] },
@@ -129,9 +129,11 @@ const state: AppState = {
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en")),
   notices: [],
+  rankChange: null,
   settings: {
     ...{ minBadge, accountId: 1, keepSelected: false, startWithWindows: true, autoCopy: true, notify: true },
     ...{ autoUpdate: true, closeToTray: true, hardwareAcceleration: true },
+    ...{ theme: "season", textSize: 100, strongContrast: false, heroesTable: false },
   },
   ranks: rankRows(assets),
   hasApiKey: false,

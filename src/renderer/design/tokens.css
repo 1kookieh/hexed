@@ -30,6 +30,7 @@
   --text: "Outfit Variable", "Segoe UI", sans-serif;
 
   --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --fast: 140ms;
   --move: 420ms;
   --bar: 54px;

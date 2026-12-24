@@ -7,12 +7,10 @@ import "./design/window.css";
 import { App } from "./App.tsx";
 import { Opening } from "./design/Opening.tsx";
 import { WindowButtons } from "./design/WindowButtons.tsx";
-import { applyPreferences } from "./preferences.ts";
+import { keepPreferences } from "./preferences.ts";
 import { Tray } from "./Tray.tsx";
 
-applyPreferences();
-// The app stays open for days: the season can end meanwhile.
-addEventListener("focus", applyPreferences);
+keepPreferences();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Element #root missing in index.html");

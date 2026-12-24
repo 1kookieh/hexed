@@ -4,19 +4,34 @@ import { readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { BADGE_ORACLE, KEEP_STYLE_MS } from "../core/config.ts";
+import { BADGE_ORACLE, KEEP_STYLE_MS, SAVE_AGAIN_MS } from "../core/config.ts";
 import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
 import type { Delivery } from "../core/matchState.ts";
 import { baseBuildSchema, matchBuildSchema } from "../core/saved.ts";
 import { isOtherStyle } from "../core/style.ts";
 import type { BaseResult, MatchBuild } from "../core/types.ts";
 
+/** An antivirus or a backup program holds a file for a moment, and Windows then refuses to replace it. */
+const HELD = new Set(["EPERM", "EACCES", "EBUSY"]);
+const HELD_WAITS_MS = [20, 60, 150, 400, 1000];
+async function replace(from: string, to: string): Promise<void> {
+  for (const wait of HELD_WAITS_MS) {
+    try {
+      return await rename(from, to);
+    } catch (error) {
+      if (!HELD.has((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+  await rename(from, to);
+}
+
 async function writeJson(file: string, value: unknown): Promise<void> {
   const temp = `${file}.${randomUUID()}.tmp`;
   await mkdir(dirname(file), { recursive: true });
   try {
     await writeFile(temp, JSON.stringify(value, null, 1));
-    await rename(temp, file);
+    await replace(temp, file);
   } catch (error) {
     await rm(temp, { force: true });
     throw error;
@@ -36,6 +51,8 @@ async function readJson(file: string): Promise<unknown> {
 /** What the user chooses in Settings, and what the app has to remember. */
 const settingsSchema = z.strictObject({
   ...chosenSchema.shape,
+  /** No match builds and no installs until the player turns it off, also after a restart. */
+  paused: z.boolean(),
   /** Folder "game/citadel" that the player chose. Null finds it through Steam. */
   gameDir: z.string().nullable(),
   /** Result of each step of "Set up everything". Empty until it runs for the first time. */
@@ -71,6 +88,11 @@ const defaultSettings: Settings = {
   autoUpdate: true,
   closeToTray: true,
   hardwareAcceleration: true,
+  theme: "season",
+  textSize: 100,
+  strongContrast: false,
+  heroesTable: false,
+  paused: false,
   setupSteps: [],
   setupClosed: false,
   autoInstall: false,
@@ -95,8 +117,13 @@ export function parseSettings(raw: unknown): Settings {
 
 export interface SettingsStore {
   readonly value: Settings;
-  /** Changes the memory at once and the file in order. */
+  /**
+   * Changes the memory at once and the file in order. It never fails: when Windows does not let the file change, the
+   * memory counts and the app keeps trying.
+   */
   update(patch: Partial<Settings>): Promise<void>;
+  /** Ends after a last try to write what is not in the file yet. */
+  settled(): Promise<void>;
 }
 
 const settingsFile = (dataDir: string): string => join(dataDir, "settings.json");
@@ -110,18 +137,39 @@ export function wantsHardwareAcceleration(dataDir: string): boolean {
   }
 }
 
-export async function openSettings(dataDir: string): Promise<SettingsStore> {
+export async function openSettings(
+  dataDir: string,
+  log: (message: string) => void = () => undefined,
+): Promise<SettingsStore> {
   const file = settingsFile(dataDir);
   let value = parseSettings(await readJson(file));
   let last: Promise<void> = Promise.resolve();
+  let again: NodeJS.Timeout | undefined;
+  function write(): Promise<void> {
+    clearTimeout(again);
+    again = undefined;
+    last = last
+      .then(() => writeJson(file, value))
+      .catch((error: unknown) => {
+        log(`settings.json: ${String(error)}`);
+        clearTimeout(again);
+        again = setTimeout(() => void write(), SAVE_AGAIN_MS);
+        again.unref();
+      });
+    return last;
+  }
   return {
     get value() {
       return value;
     },
     update(patch) {
       value = { ...value, ...patch };
-      last = last.catch(() => undefined).then(() => writeJson(file, value));
-      return last;
+      return write();
+    },
+    async settled() {
+      await last;
+      for (let tries = 0; again && tries < 3; tries++) await write();
+      clearTimeout(again);
     },
   };
 }
