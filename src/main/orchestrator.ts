@@ -65,6 +65,8 @@ export interface CoreState {
   modVersion: string | null;
   /** Accounts in the party, the local player included. Only those that came in after the player are known. */
   party: readonly number[];
+  /** Teammates of the last match of this party. Friends among them were in the party before the player. */
+  allies: readonly number[];
   /** The 12 players of the match, or null while they are not known. */
   players: readonly LivePlayer[] | null;
   bases: BasesFile | null;
@@ -178,6 +180,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let modVersion: string | null = null;
   let team: Team | null = null;
   let party: readonly number[] = [];
+  let allies: readonly number[] = [];
   let players: readonly LivePlayer[] | null = null;
   let heroIdOf: HeroIdOf | null = null;
   let unknownNames = "";
@@ -291,10 +294,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!event) return at;
     if (event.type === "mod-loaded") modVersion = event.version;
     else if (event.type === "team") team = event;
-    else if (event.type === "party-closed") party = [];
+    else if (event.type === "party-closed") party = allies = [];
     else if (event.type === "party") {
       const { joined, accountId } = event;
       const isMe = accountId === installation?.accountId;
+      allies = isMe ? [] : allies.filter((id) => id !== accountId);
       if (isMe) party = joined ? [accountId] : [];
       else party = [...party.filter((id) => id !== accountId), ...(joined ? [accountId] : [])];
     } else if (event.type === "match-created" && event.matchId !== match.matchId) {
@@ -330,7 +334,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       oldTeam = "";
       modVersion = null;
       team = null;
-      party = [];
+      party = allies = [];
       dispatch({ type: "game-closed" }, lastLineAt || t); // The same match in the new file brings the build back.
     }
     for (const line of lines) lastLineAt = applyLine(line, lastLineAt || t);
@@ -626,6 +630,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
           const live = await data.roster(matchId, accountId, signal);
           if (match.matchId !== matchId) return;
           players = live.players;
+          allies = players.flatMap(({ accountId, isAlly }) => (isAlly && accountId) || []);
           if (canGrow()) dispatch({ type: "roster", matchId, roster: live.roster }, now());
         });
       }
@@ -705,6 +710,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       startedAt,
       modVersion,
       party: gameRunning === false ? [] : party,
+      allies,
       players: isActive(match) ? players : null,
       bases,
       updating: jobs.has("bases") ? progress : null,

@@ -63,10 +63,24 @@ export function averageBadge(badges: readonly number[]): number | null {
   return Math.floor(mean / DIVISIONS) * 10 + (mean % DIVISIONS) + 1;
 }
 
+type People = ReadonlyMap<number, SteamPerson>;
+
+const areFriends = (people: People, a: number, b: number): boolean =>
+  !!people.get(a)?.friends.includes(b) || !!people.get(b)?.friends.includes(a);
+
+/**
+ * The game does not write who was in a party before the player came in. The teammates of the last match who are friends
+ * of somebody in the party are those people.
+ */
+export function wholeParty(party: readonly number[], allies: readonly number[], people: People): number[] {
+  const all = [...party];
+  for (const one of all)
+    for (const ally of allies) if (!all.includes(ally) && areFriends(people, one, ally)) all.push(ally);
+  return all;
+}
+
 /** Friends of friends count as one group. Each group is a list of accounts. */
-export function friendGroups(ids: readonly number[], people: ReadonlyMap<number, SteamPerson>): number[][] {
-  const isFriend = (a: number, b: number): boolean =>
-    !!people.get(a)?.friends.includes(b) || !!people.get(b)?.friends.includes(a);
+export function friendGroups(ids: readonly number[], people: People): number[][] {
   const left = new Set(ids);
   const groups: number[][] = [];
   for (const first of ids) {
@@ -74,7 +88,7 @@ export function friendGroups(ids: readonly number[], people: ReadonlyMap<number,
     const group = [first];
     for (const one of group)
       for (const other of left)
-        if (isFriend(one, other)) {
+        if (areFriends(people, one, other)) {
           left.delete(other);
           group.push(other);
         }
@@ -88,12 +102,14 @@ export interface LobbyData {
   /** Null outside a match. */
   players: readonly LivePlayer[] | null;
   party: readonly number[];
+  /** Teammates of the last match of this party. */
+  allies?: readonly number[];
   /** Null when they did not load. */
-  people: ReadonlyMap<number, SteamPerson> | null;
+  people: People | null;
   badges: ReadonlyMap<number, number> | null;
 }
 
-export function lobbyOf(assets: Assets, { me, players, party, ...loaded }: LobbyData): Lobby {
+export function lobbyOf(assets: Assets, { me, players, party, allies = [], ...loaded }: LobbyData): Lobby {
   const people = loaded.people ?? new Map<number, SteamPerson>();
   const badges = loaded.badges ?? new Map<number, number>();
   const isPartial = !loaded.people || !loaded.badges;
@@ -126,7 +142,7 @@ export function lobbyOf(assets: Assets, { me, players, party, ...loaded }: Lobby
     };
   };
   if (!players) {
-    const mine = team(party.map((accountId) => ({ accountId, heroId: 0 })));
+    const mine = team(wholeParty(party, allies, people).map((accountId) => ({ accountId, heroId: 0 })));
     return { kind: "party", isPartial, mine, enemies: null };
   }
   const sorted = players.toSorted((a, b) => a.lane - b.lane || a.heroId - b.heroId);

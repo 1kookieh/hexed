@@ -305,7 +305,7 @@
   "Your team": "味方チーム",
   "Enemy team": "敵チーム",
   "Your party": "あなたのパーティー",
-  "Only players who join after you show up here.": "あなたの後に参加したプレイヤーだけがここに表示されます。",
+  "Deadlock does not tell who was in the party before you. Steam friends show up here after your first match together.": "Deadlockは、あなたより先にパーティーにいた人を知らせません。Steamのフレンドは、一緒に最初の試合をした後にここに表示されます。",
   "Bot": "ボット",
   "You": "あなた",
   "Private profile": "非公開プロフィール",

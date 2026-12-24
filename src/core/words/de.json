@@ -305,7 +305,7 @@
   "Your team": "Dein Team",
   "Enemy team": "Gegnerisches Team",
   "Your party": "Deine Gruppe",
-  "Only players who join after you show up here.": "Hier erscheinen nur Spieler, die nach dir beitreten.",
+  "Deadlock does not tell who was in the party before you. Steam friends show up here after your first match together.": "Deadlock verrät nicht, wer vor dir in der Gruppe war. Steam-Freunde erscheinen hier nach eurem ersten gemeinsamen Match.",
   "Bot": "Bot",
   "You": "Du",
   "Private profile": "Privates Profil",

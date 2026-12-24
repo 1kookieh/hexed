@@ -305,7 +305,7 @@
   "Your team": "我方队伍",
   "Enemy team": "敌方队伍",
   "Your party": "你的队伍",
-  "Only players who join after you show up here.": "只有在你之后加入的玩家会显示在这里。",
+  "Deadlock does not tell who was in the party before you. Steam friends show up here after your first match together.": "Deadlock 不会告知在你之前队伍里有谁。Steam 好友会在你们一起打完第一场比赛后显示在这里。",
   "Bot": "人机",
   "You": "你",
   "Private profile": "资料不公开",

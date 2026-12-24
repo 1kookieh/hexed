@@ -38,6 +38,13 @@ test("a match has two teams by lane, and never shows an account", () => {
   expect(JSON.stringify({ ...lobby, people: null }).replaceAll("Player 700001", "")).not.toContain("70000");
 });
 
+test("friends of the last match join the party that the player came into, and other teammates do not", () => {
+  const people = new Map([person(1, [2]), person(2), person(3, [2]), person(4)]);
+  const data = { me: 1, players: null, party: [1], allies: [1, 4, 3, 2], people, badges: new Map() };
+  const names = lobbyOf(assets, data).mine.players.map(({ person }) => person?.name);
+  expect(names).toEqual(["Player 1", "Player 2", "Player 3"]);
+});
+
 test("names that did not load leave the heroes, and say that something is missing", () => {
   const data = { me: 1, players: null, party: [1, 2], badges: new Map([[1, 83]]) };
   const lobby = lobbyOf(assets, { ...data, people: null });

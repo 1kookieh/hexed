@@ -136,8 +136,18 @@
 .party strong {
   font: 800 25px/1.1 var(--display);
 }
-.party .art {
+.party img.art {
   object-position: 50% 50%;
+  filter: blur(22px) brightness(0.55);
+  scale: 1.3;
+}
+.photo {
+  position: absolute;
+  inset: 11% calc(var(--cut) / 2) auto 0;
+  width: min(184px, 78%);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 6px;
 }
 @keyframes strip {
   from {

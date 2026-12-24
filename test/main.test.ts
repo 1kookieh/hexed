@@ -44,7 +44,11 @@ let folder: string,
   board: { text: string; writes: number },
   calls: Record<string, number>;
 let live: () => Promise<Roster>;
-const PLAYERS = [{ accountId: 9, heroId: 2, isAlly: false, lane: 1 }];
+const PLAYERS = [
+  { accountId: 9, heroId: 2, isAlly: false, lane: 1 },
+  { accountId: 31, heroId: 3, isAlly: true, lane: 1 },
+  { accountId: 32, heroId: 4, isAlly: true, lane: 1 },
+];
 let settings: Awaited<ReturnType<typeof openSettings>>;
 let published: { at: number; results: BaseResult[] } | null;
 let changeBases: (results: BaseResult[]) => BaseResult[];
@@ -877,6 +881,13 @@ test("the party follows the log, and the players of a match are asked for once",
   await rounds(400);
   expect((calls.roster ?? 0) - before).toBe(1);
   expect(state.players).toEqual(PLAYERS);
+  expect(state.allies).toEqual([31, 32]);
+  await say(event("LeftParty", 32));
+  await rounds(1);
+  expect(state.allies).toEqual([31]);
+  await say(event("JoinedParty", me));
+  await rounds(1);
+  expect(state).toMatchObject({ party: [me], allies: [] });
   running = false;
   await rounds(40);
   expect(state).toMatchObject({ party: [], players: null });

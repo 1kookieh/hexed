@@ -65,6 +65,7 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
   - `[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:...>)` closes the party.
   - When the local account joins, the party is only that account. When it leaves, the party is empty. When the game is known to be closed, the party is empty too (`snapshot` in `src/main/orchestrator.ts`).
   - A friend who joins later gives the same line, and the code adds him. No such line was seen in the local log of 2026-12-23 (`FACTS.md`, P3). The players who were already in the party when the local account joined are not written by the game, so they are not known. The party panel of the interface has no ID (checked 2026-12-24). See `FACTS.md`, P1 to P4.
+  - After a match, the allies of that match who are Steam friends of somebody in the party count as part of it, and their friends too (`wholeParty` in `src/core/lobby.ts`). They are forgotten when the local account joins or leaves a party, and one who leaves is taken out. Friends lists that are private do not count, and a friend who was in the team by chance would show up.
 - **Privacy.** Account IDs and names of other players are not written to logs, to history or to fixtures. The answers of the API about them stay in memory (a client without a cache folder). The screen holds the lobby in memory only, and it is rebuilt when the window reads it.
 
 ## Finding Steam and the game

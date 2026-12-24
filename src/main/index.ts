@@ -716,10 +716,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return badges && playersOf(assets, named, badges);
       },
       async lobby() {
-        const { assets, players, party } = orchestrator.state;
+        const { assets, players, party, allies } = orchestrator.state;
         const me = orchestrator.installation?.accountId;
         if (!assets || !me || (!players && party.length === 0)) return null;
-        const ids = players ? players.flatMap(({ accountId }) => accountId ?? []) : party;
+        const ids = players ? players.flatMap(({ accountId }) => accountId ?? []) : [...party, ...allies];
         // Names and ranks are extras: the heroes show up without them.
         const missing = (error: unknown): null => {
           log(`lobby: ${error instanceof ApiError ? error.kind : "failed"}`);
@@ -729,7 +729,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           others.profiles(ids).catch(missing),
           others.badges(ids).catch(missing),
         ]);
-        return lobbyOf(assets, { me, players, party, people, badges });
+        return lobbyOf(assets, { me, players, party, allies, people, badges });
       },
       async plan({ heroId, enemies }) {
         const { assets } = orchestrator.state;

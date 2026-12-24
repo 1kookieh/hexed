@@ -216,7 +216,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     lobby: core.players
       ? `match ${core.match.matchId} ${core.players.map(({ heroId }) => heroId).join()}`
       : core.party.length > 0
-        ? `party ${core.party.join()}`
+        ? `party ${core.party.join()} ${core.allies.join()}`
         : null,
     paused: core.paused,
     gameOpen: core.gameRunning,

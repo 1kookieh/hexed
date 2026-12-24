@@ -305,7 +305,7 @@
   "Your team": "Ваша команда",
   "Enemy team": "Вражеская команда",
   "Your party": "Ваша группа",
-  "Only players who join after you show up here.": "Здесь появятся только игроки, которые присоединятся после вас.",
+  "Deadlock does not tell who was in the party before you. Steam friends show up here after your first match together.": "Deadlock не сообщает, кто был в группе до вас. Друзья из Steam появятся здесь после первого совместного матча.",
   "Bot": "Бот",
   "You": "Вы",
   "Private profile": "Закрытый профиль",

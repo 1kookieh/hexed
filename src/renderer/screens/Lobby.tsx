@@ -62,8 +62,9 @@ export function Lobby() {
       <ol className="party strips">
         {mine.players.map((player, index) => (
           <li key={player.key} className={player.isMe ? "me" : ""} style={{ "--deal": index } as CSSProperties}>
-            {/* Steam keeps the same picture in a larger size. */}
-            <Portrait src={player.person?.image?.replace(/_medium(?=\.jpg$)/, "_full") ?? null} />
+            <Portrait src={player.person?.image ?? null} />
+            {/* Steam has nothing larger than 184 px. The strip is taller, so only the blurred copy fills it. */}
+            {player.person?.image && <Picture src={player.person.image} className="photo" />}
             <div className="plate">
               <strong>{nameOf(player)}</strong>
               <Rank player={player} />
@@ -74,7 +75,13 @@ export function Lobby() {
           <li key={`free-${index}`} className="free" aria-hidden />
         ))}
       </ol>
-      <p className="dim">{t("Only players who join after you show up here.")}</p>
+      {mine.players.length < PARTY && (
+        <p className="dim">
+          {t(
+            "Deadlock does not tell who was in the party before you. Steam friends show up here after your first match together.",
+          )}
+        </p>
+      )}
     </div>
   );
 }

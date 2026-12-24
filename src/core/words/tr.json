@@ -305,7 +305,7 @@
   "Your team": "Sizin takımınız",
   "Enemy team": "Düşman takımı",
   "Your party": "Partiniz",
-  "Only players who join after you show up here.": "Yalnızca sizden sonra katılan oyuncular burada görünür.",
+  "Deadlock does not tell who was in the party before you. Steam friends show up here after your first match together.": "Deadlock, sizden önce grupta kimlerin olduğunu bildirmez. Steam arkadaşlarınız birlikte oynadığınız ilk maçtan sonra burada görünür.",
   "Bot": "Bot",
   "You": "Siz",
   "Private profile": "Gizli profil",
