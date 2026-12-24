@@ -150,12 +150,10 @@ export interface PublishedBuild {
   abilityOrder: number[];
 }
 
-/** Published build with what players think of it. */
+/** Published build with its result. */
 export interface CommunityBuild extends PublishedBuild {
-  /** Players who marked it this week. */
-  favorites: number | null;
-  /** Result at the rank of the app. Null with too few matches. */
-  result: Sample | null;
+  /** Result at the rank of the app. */
+  result: Sample;
   /** Public Steam profile of the author. */
   author: Author | null;
 }
@@ -259,6 +257,8 @@ export interface EnemyLift {
 export interface TeamLift {
   /** 2 = twice as often as in the hero's average match. */
   ratio: number;
+  /** Enemies who raise it the most, at most two. */
+  top?: number[];
   /** Matches behind the number, over all the enemies with data. */
   matches: number;
   /** Some of the matches are from all heroes, because this one has too few purchases. */

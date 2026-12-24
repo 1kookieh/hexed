@@ -15,7 +15,7 @@
 2. Confirm that `deadlock.exe` is closed.
 3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
 4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The Match build of each style is only created here, with the marker `[mf:match:<gun|other>:none]`. After that, only a match changes it, by pasting. Create the missing ones with the lowest free ID from 1 to 1000.
-5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes if the "Always start from the base" option is on (`keepSelected`).
+5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes if the "Select the Hexed build" option is on (`keepSelected`).
 6. Backup with date and hash in `%APPDATA%/Hexed/backups`, keeping the 20 most recent plus the oldest one of each kind.
 7. Write to a temporary file in the same folder, check again that the game is closed, rename, reread and compare. If they differ, restore.
 8. If the file does not exist, instruct the user to open the game once. Do not invent one from scratch.
@@ -30,7 +30,7 @@ For local builds, `publish_timestamp` is absent or 0. The pasted code uses anoth
 One base per style, and one match build per style, for each hero. A hero played in two ways has two bases, and the first one is the main base. Not tested in the game.
 - A style that the hero loses loses its base. Its match build goes too: `planInstall` removes a match build only when the hero no longer has a base of that style. A hero whose calculation failed keeps its builds.
 - A selection that pointed to a removed build goes to the main base.
-- With "Always start from the base" on, a selection of one of Hexed's bases stays. Otherwise the main base is selected when the builds are updated. The setting text in the app says "the base of the hero", so the two may differ for a hero with two bases. See `INTERFACE.md`.
+- With "Select the Hexed build" on, a selection of one of Hexed's bases stays. Otherwise the main base is selected when the builds are updated. The setting text in the app says "every hero starts with the Hexed build selected", so the two may differ for a hero with two bases. See `INTERFACE.md`.
 - The match starts from the style set for the hero in the settings (`styles`). Without one, or when that style has no base, it starts from the main base. The hero page sets it.
 - When a hero has two styles, a match makes two builds. The first one is the style chosen for the hero, and `alt` is the other style. The game takes the first one, then the second one (see "Match import").
 
@@ -41,7 +41,7 @@ One base per style, and one match build per style, for each hero. A hero played 
 | 2 | Mid Game | Mid options |
 | 3 | Late Game, with the sell order in the description. Hyper Late has its own | Late options |
 | 4 | Hyper Late, for a match longer than the average | |
-| 5 | | Options for the whole match |
+| 5 | | Any time |
 
 A line holds 11 items. A phase with more items breaks into rows, and its options keep the same height.
 

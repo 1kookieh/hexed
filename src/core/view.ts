@@ -1,6 +1,17 @@
 /** What the screens show about a build: names, images, prices and texts, ready to draw. */
 import { MIN_AGAINST_MATCHES } from "./config.ts";
-import { baseName, itemNote, matchName, rankText, sampleText, sellIn, STEP_TEXTS, teamText } from "./present.ts";
+import {
+  baseName,
+  count,
+  itemNote,
+  matchName,
+  period,
+  rankText,
+  sampleText,
+  sellIn,
+  STEP_TEXTS,
+  teamText,
+} from "./present.ts";
 import type {
   Assets,
   Author,
@@ -78,9 +89,7 @@ export interface CommunityView {
   id: number;
   name: string;
   author: Author | null;
-  favorites: number | null;
-  /** Null when too few matches at this rank used the build. */
-  result: { winRate: number; matches: number; scope: string } | null;
+  result: { winRate: number; matches: number; scope: string };
   groups: { name: string; optional: boolean; items: ItemView[] }[];
 }
 
@@ -101,7 +110,7 @@ export const STEP_TITLES: Record<Step, string> = {
   early: "Early game",
   mid: "Mid game",
   late: "Late game",
-  hyper: "Hyper late",
+  hyper: "Hyper Late",
 };
 
 const MISSING: Record<MissingData, string> = {
@@ -147,7 +156,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       slot: item?.slot ?? "weapon",
       image: item?.image ?? null,
       price: Math.max(0, (item?.cost ?? 0) - paid),
-      note: itemNote(entry, content, assets),
+      note: itemNote(entry, assets),
       ...(imbue ? { imbue } : {}),
       ...(swapped.has(entry.itemId) ? { isAnswer: true as const } : {}),
     };
@@ -168,7 +177,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       ? `Based on published build ${source.buildId}${source.name ? `, "${source.name}"` : ""}.`
       : "Based on item results, because no published build has enough matches.";
   const people = mains
-    ? ` Items and order from ${mains.players.toLocaleString("en-US")} players who main ${hero.name}, in ${mains.matches.toLocaleString("en-US")} matches.`
+    ? ` Items and order from ${count(mains.players)} players who main ${hero.name}, in ${count(mains.matches)} matches.`
     : "";
   return {
     kind: match ? "match" : "base",
@@ -196,7 +205,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
         ],
       out: swap.outItemId === undefined ? null : single(swap.outItemId),
       later: swap.later,
-      reason: teamText(swap.team),
+      reason: teamText(swap.team, assets.heroes),
     })),
     sample: sampleText(assets, base.sample),
     source: origin + people,
@@ -205,10 +214,6 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
     ...(match?.alt ? { alt: buildView(match.alt, assets) } : {}),
   };
 }
-
-const day = (seconds: number): string =>
-  new Date(seconds * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const period = ({ since, until }: { since: number; until: number }): string => `${day(since)} to ${day(until)}`;
 
 /** Rank and period of a number. */
 export const scopeText = (assets: Assets, scope: Scope): string =>
@@ -227,8 +232,7 @@ function communityView(build: CommunityBuild, assets: Assets): CommunityView {
     id: build.buildId,
     name: build.name.trim() || `Build ${build.buildId}`,
     author: build.author,
-    favorites: build.favorites,
-    result: result && {
+    result: {
       winRate: result.wins / result.matches,
       matches: result.matches,
       scope: scopeText(assets, result),

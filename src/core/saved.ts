@@ -4,7 +4,12 @@ import type { BaseBuild, MatchBuild } from "./types.ts";
 
 const id = z.number().int();
 const lift = z.object({ heroId: id, ratio: z.number(), matches: z.number(), everyone: z.literal(true).optional() });
-const team = z.object({ ratio: z.number(), matches: z.number(), everyone: z.literal(true).optional() });
+const team = z.object({
+  top: z.array(id).optional(),
+  ratio: z.number(),
+  matches: z.number(),
+  everyone: z.literal(true).optional(),
+});
 const power = z.object({ value: z.number(), low: z.number(), high: z.number(), purchases: z.number() });
 const facts = z.object({
   share: z.number(),

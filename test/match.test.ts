@@ -140,8 +140,9 @@ test("an item that players buy more against an enemy replaces the weakest option
   expect(build.swaps[0]?.team.ratio).toBeCloseTo(Math.exp((Math.log(2.4) + Math.log(1.8)) * pulled), 6);
   expect(build.swaps[0]?.team.matches).toBe(5000);
   expect(ids(build.path.mid)).toEqual([20, 22]);
-  expect(teamText(build.path.mid[1]?.team ?? { ratio: 0, matches: 0 })).toBe(
-    "Bought 2.8x as often against a team like this one (5,000 matches).",
+  expect(build.swaps[0]?.team.top).toHaveLength(2);
+  expect(teamText(build.path.mid[1]?.team ?? { ratio: 0, matches: 0 }, [])).toBe(
+    "Mostly for hero 2 and hero 3. Bought 2.8x as often against this team (5,000 matches).",
   );
   // The base stays intact, and the item that left is still at hand.
   expect(base.path.mid).toEqual([{ itemId: 20 }, { itemId: 21 }]);
@@ -254,8 +255,8 @@ test("the defense that this team calls for takes the place of the wrong one, eve
   expect(build.swaps).toMatchObject([{ inItemId: 32, outItemId: 33, later: false }]);
   // Each enemy has 75 purchases, so the pooled 1.3x of all heroes pulls its own 1x: three enemies, 200,000 matches.
   expect(build.swaps[0]?.team).toMatchObject({ everyone: true, matches: 200_000 });
-  expect(teamText(build.swaps[0]?.team ?? { ratio: 0, matches: 0 })).toBe(
-    "Bought 1.8x as often against a team like this one (200,000 matches, some of other heroes).",
+  expect(teamText(build.swaps[0]?.team ?? { ratio: 0, matches: 0 }, [])).toBe(
+    "Mostly for hero 2 and hero 3. Bought 1.8x as often against this team (200,000 matches, some of other heroes).",
   );
   // Against the opposite team, the base was right.
   const other = buildMatch({ ...input, base: wrong, data: { ...data, matchups, pool: everybody(33, 32) } });

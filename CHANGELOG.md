@@ -4,7 +4,9 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 ## Next version
 
-- Builds: Late Game and Hyper Late each say what to sell, as "A > B > C". The notes name both items of each trade.
+- Builds: Late Game and Hyper Late each have a sell priority, as "A > B > C". The first one finishes the late game, the second one finishes the build.
+- Builds: shorter notes. They only say why an item is there, and the changes for a match name the enemies behind them.
+- Heroes: the community builds are the most played ones at your rank, and not the most favorited.
 - Lobby: your own strip takes the color of your hero and says "You", without the solid block. The bars above friends are gone, the icon stays.
 - The status at the top shows its whole text. Before, the steps to paste a build could be cut.
 - Softer edges on the banners of Match and Heroes.

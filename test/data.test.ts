@@ -73,6 +73,14 @@ function server(url: URL): Response {
     if (get("bucket") === "enemy_hero") return Response.json(enemies.flatMap((id) => purchases(id, total / 10)));
     return Response.json(purchases(1, get("account_ids") ? total / 2 : total));
   }
+  if (path.endsWith("hero-build-stats"))
+    return Response.json(
+      [
+        { hero_id: 13, hero_build_id: 951864, ...row(3000) },
+        { hero_id: 13, hero_build_id: 2, ...row(9000) },
+        { hero_id: 7, hero_build_id: 3, ...row(20_000) },
+      ].map((each) => ({ ...each, players: 500 })),
+    );
   if (path.endsWith("/v1/builds"))
     return Response.json([
       { hero_build: { ...sampleBuild.hero_build, author_account_id: 77 } },
@@ -245,6 +253,11 @@ test("a match uses the sample it has when the wider one fails", async () => {
 test("a build of the community shows who made it, with a picture only from Steam", async () => {
   const scope = { heroId: 13, minBadge: 81, now: NOW_S };
   const shown = await loadCommunity(open(), scope);
+  // The most played one of this hero comes first.
+  expect(shown.map(({ buildId, result }) => [buildId, result.matches])).toEqual([
+    [2, 9000],
+    [951864, 3000],
+  ]);
   expect(shown.map(({ author }) => author)).toEqual(
     expect.arrayContaining([
       { name: "Sample", image: "https://avatars.steamstatic.com/a_medium.jpg" },

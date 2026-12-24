@@ -157,7 +157,6 @@ const buildSchema = z.array(
         ability_order: z.object({ currency_changes: z.array(abilityChange).nullish() }).nullish(),
       }),
     }),
-    num_weekly_favorites: count.nullish(),
   }),
 );
 
@@ -478,7 +477,13 @@ export function createApi(client: Client) {
           ttlMs: ASSETS_TTL,
           fresh,
         }),
-        client.get({ path: "/v1/assets/items", params: { language }, schema: itemSchema, ttlMs: ASSETS_TTL, fresh }),
+        client.get({
+          path: "/v1/assets/items",
+          params: { language },
+          schema: itemSchema,
+          ttlMs: ASSETS_TTL,
+          fresh,
+        }),
         client.get({ path: "/v1/assets/ranks", params: { language }, schema: rankSchema, ttlMs: ASSETS_TTL, fresh }),
       ]);
       return {
@@ -771,8 +776,8 @@ export function createApi(client: Client) {
       );
     },
 
-    /** The hero's most marked builds of the week: how their authors imbue, and what the hero page shows. */
-    async popularBuilds(heroId: number): Promise<(PublishedBuild & { favorites: number | null })[]> {
+    /** The hero's most marked builds of the week: how their authors imbue. */
+    async popularBuilds(heroId: number): Promise<PublishedBuild[]> {
       const { data } = await client.get({
         path: "/v1/builds",
         params: {
@@ -785,7 +790,7 @@ export function createApi(client: Client) {
         schema: buildSchema,
         ttlMs: ASSETS_TTL,
       });
-      return data.map((row) => ({ ...toPublished(row), favorites: row.num_weekly_favorites ?? null }));
+      return data.map(toPublished);
     },
   };
 }

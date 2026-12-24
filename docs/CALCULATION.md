@@ -39,9 +39,9 @@ The order must work with the game's auto-buy, which follows the queue without th
 - **Short of souls**: when the mid game costs more than its moment pays for, the least bought item waits for the late game, with the upgrades that depend on it. A component that few people buy (under the mid game value of `MIN_PATH_SHARE`) comes right before its upgrade.
 - **Hyper Late**: the best items that did not fit in the late game, up to `MAX_HYPER`. By then every slot has a good item, so a tier 3 that is not a staple gives its place to a better one, the least bought first. They come last in the queue, so auto-buy goes on when the match is long.
 - **Slots**: the whole queue is simulated with `LANE_SLOTS`, `MID_SLOTS` and `FINAL_SLOTS` slots and `MAX_ACTIVE` active items. Nothing is sold in the lane. An order that gets stuck is refused.
-- **Selling**: only items below `KEEP_TIER` that no later upgrade consumes, cheapest first, and then the ones that players really sell most. The order is written as "A > B > C" in the description of Late Game. It leaves out what Late Game itself buys. Hyper Late has its own order: the sales that make room for its items. The notes name both sides of each trade. The `sell_priority` field stays empty.
+- **Selling**: only items below `KEEP_TIER` that no later upgrade consumes, cheapest first, and then the ones that players really sell most. Late Game and Hyper Late each have their own sell priority in the description, as "A > B > C", and no item is in both. The one of Late Game has the sales that finish that phase, and then the cheap items that nothing else replaces, for a player whose extra slots are still locked. The one of Hyper Late has the sales that make room for its items (`sellIn` in `present.ts`). The `sell_priority` field stays empty.
 - **Options**: each phase has up to `MAX_OPTIONS` alternatives beside it, and the build ends with up to `MAX_SITUATIONAL` for the whole match. These categories are optional, so the game does not queue them.
-- **Notes**: what to do with the item (imbue, keep, upgrade, sell), how many mains buy it and when, and its effect when the 95% interval is above zero. In options, the enemies that make players buy it.
+- **Notes**: only why the item is there: the enemies that call for it, how many matches have it, and its effect when the 95% interval is above zero. The game already shows what an item does, and imbues by itself.
 
 ## Match
 
@@ -90,7 +90,7 @@ The least expected item makes room first. Core items, staples (`STAPLE_SHARE`), 
 
 An answer that still found no place is the first option of its phase. If nothing passes, the match build is the same as the base, and the app says so.
 
-**Team note** on each swap (`teamLift` in `src/core/heroData.ts`, text from `teamText` in `src/core/present.ts`). It covers all six enemies together, not one at a time. The ratio is the product of the purchase ratio against each enemy that has data, each one with the shrinkage above. `matches` is the largest sample among those enemies. A sum would count one match up to six times, so the number shown is a floor of the distinct matches. The text adds "some of other heroes" when part of the number comes from all heroes. Example of the text: `Bought 2.1x as often against a team like this one (98,120 matches, some of other heroes).` Not tested in the game.
+**Team note** on each swap (`teamLift` in `src/core/heroData.ts`, text from `teamText` in `src/core/present.ts`). It covers all six enemies together, not one at a time. The ratio is the product of the purchase ratio against each enemy that has data, each one with the shrinkage above. `matches` is the largest sample among those enemies. A sum would count one match up to six times, so the number shown is a floor of the distinct matches. The text adds "some of other heroes" when part of the number comes from all heroes. `top` has up to two enemies with the largest positive part of the ratio, and the text names them first. Example of the text: `Mostly for Haze and Silver. Bought 2.1x as often against this team (98,120 matches, some of other heroes).`
 
 ## Initial values
 

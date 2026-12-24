@@ -20,21 +20,36 @@ export async function loadMeta(api: Api, request: { minBadge: number; now: numbe
   return { heroes, against };
 }
 
-/** Most marked builds of the week, each with its author, and its own result when enough matches used it. */
+/** The published builds that most matches of the hero use at this rank, each with its result and its author. */
 export async function loadCommunity(
   api: Api,
   request: { heroId: number; minBadge: number; now: number },
 ): Promise<CommunityBuild[]> {
   const period = await currentPeriod(api, request.minBadge, request.now);
-  const [builds, results] = await Promise.all([api.popularBuilds(request.heroId), optional(api.buildStats(period))]);
-  const shown = builds.slice(0, COMMUNITY_BUILDS);
-  const authors = await optional(api.profiles(shown.flatMap(({ authorId }) => authorId ?? [])));
-  return shown.map((build) => {
-    const known = build.authorId ? authors?.get(build.authorId) : undefined;
-    const author = known ? { name: known.name, image: known.image } : null;
-    const row = results?.find(({ buildId }) => buildId === build.buildId);
-    if (!row) return { ...build, author, result: null };
+  const [results, popular] = await Promise.all([api.buildStats(period), optional(api.popularBuilds(request.heroId))]);
+  const rows = results
+    .filter(({ heroId }) => heroId === request.heroId)
+    .sort((a, b) => b.matches - a.matches || a.buildId - b.buildId)
+    .slice(0, COMMUNITY_BUILDS);
+  // Most of them come in one call. An author can also have deleted the build since.
+  const known = new Map(popular?.map((build) => [build.buildId, build]));
+  const found = await Promise.all(
+    rows.map(async (row) => ({
+      row,
+      build: known.get(row.buildId) ?? (await optional(api.publishedBuild(row.buildId))),
+    })),
+  );
+  const authors = await optional(api.profiles(found.flatMap(({ build }) => build?.authorId ?? [])));
+  return found.flatMap(({ build, row }) => {
+    if (!build) return [];
+    const person = build.authorId ? authors?.get(build.authorId) : undefined;
     const { wins, matches, minBadge, since, until } = row;
-    return { ...build, author, result: { wins, matches, minBadge, since, until } };
+    return [
+      {
+        ...build,
+        author: person ? { name: person.name, image: person.image } : null,
+        result: { wins, matches, minBadge, since, until },
+      },
+    ];
   });
 }

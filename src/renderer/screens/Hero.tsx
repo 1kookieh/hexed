@@ -2,7 +2,7 @@ import { type CSSProperties, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
-import { AbilityOrder, Answer, Bars, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
+import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
 import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
 import "./hero.css";
@@ -72,7 +72,6 @@ function Banner({
   places: { wins: number; pick: number; of: number };
 }) {
   const { art, numbers } = row;
-  const share = (place: number): number => 1 - (place - 1) / Math.max(1, places.of);
   return (
     <header className="banner">
       {art.background && <Picture src={art.background} className="banner-scene" />}
@@ -86,17 +85,15 @@ function Banner({
             <div>
               <dt>Win rate</dt>
               <dd>{percent(numbers.winRate)}</dd>
-              <Bars at={share(places.wins)} />
               <dd className="place">
-                {places.wins} of {places.of} heroes
+                Rank {places.wins} of {places.of}
               </dd>
             </div>
             <div>
               <dt>Picked in</dt>
               <dd>{percent(numbers.pick, 0)}</dd>
-              <Bars at={share(places.pick)} />
               <dd className="place">
-                {places.pick} of {places.of} heroes
+                Rank {places.pick} of {places.of}
               </dd>
             </div>
             <div>
@@ -116,18 +113,27 @@ function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(in
   const style = row.styles[index];
   if (!style) return null;
   const heroId = row.id;
+  const words = ({ name, winRate, matches }: HeroRow["styles"][number]) => (
+    <>
+      <strong>{name}</strong>
+      <span>
+        {percent(winRate)} in {count(matches)} matches
+      </span>
+    </>
+  );
   return (
     <div className="styles">
-      <div role="tablist" aria-label="Ways to play">
-        {row.styles.map((entry, at) => (
-          <button key={entry.key} type="button" role="tab" aria-selected={at === index} onClick={() => onPick(at)}>
-            <strong>{entry.name}</strong>
-            <span>
-              {percent(entry.winRate)} in {count(entry.matches)} matches
-            </span>
-          </button>
-        ))}
-      </div>
+      {row.styles.length > 1 ? (
+        <div role="tablist" aria-label="Ways to play">
+          {row.styles.map((entry, at) => (
+            <button key={entry.key} type="button" role="tab" aria-selected={at === index} onClick={() => onPick(at)}>
+              {words(entry)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="only">{words(style)}</p>
+      )}
       <div className="styles-actions">
         {row.styles.length > 1 &&
           (style.chosen ? (
@@ -254,7 +260,7 @@ function Community({ builds, name }: { builds: CommunityView[]; name: string }) 
   return (
     <section>
       <h2>Community builds for {name}</h2>
-      <p className="dim">Most favorited this week</p>
+      <p className="dim">Most played, {builds[0]?.result.scope}</p>
       <ol className="community">
         {builds.map((build, index) => (
           <Shared key={build.id} build={build} index={index} />
@@ -275,7 +281,7 @@ function preview({ groups }: CommunityView): ItemView[] {
 
 function Shared({ build, index }: { build: CommunityView; index: number }) {
   const { run, busy, result } = useAction();
-  const { id, name, author, favorites, groups } = build;
+  const { id, name, author, result: played, groups } = build;
   const [isOpen, setOpen] = useState(false);
   return (
     <li className="shared" style={{ "--deal": index } as CSSProperties}>
@@ -294,16 +300,12 @@ function Shared({ build, index }: { build: CommunityView; index: number }) {
             ))}
           </span>
           <span className="shared-numbers">
-            {build.result && (
-              <span title={build.result.scope}>
-                <strong>{percent(build.result.winRate)}</strong> wins in {compact(build.result.matches)}
-              </span>
-            )}
-            {favorites !== null && (
-              <span title={`${count(favorites)} favorites this week`}>
-                <strong>{compact(favorites)}</strong> favorites
-              </span>
-            )}
+            <span title={`${count(played.matches)} matches`}>
+              <strong>{compact(played.matches)}</strong> matches
+            </span>
+            <span>
+              <strong>{percent(played.winRate)}</strong> won
+            </span>
           </span>
           <Icon name="down" />
         </summary>

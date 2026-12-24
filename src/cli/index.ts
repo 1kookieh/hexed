@@ -99,7 +99,7 @@ function printContent(assets: Assets, build: BuildContent & Pick<BaseBuild, "abi
   for (const step of STEPS) print(stepText(step, build, assets));
   const optional = [...PHASES.flatMap((phase) => build.options[phase]), ...build.situational];
   for (const entry of [...STEPS.flatMap((step) => build.path[step]), ...optional]) {
-    print(`  ${itemName(entry)}: ${itemNote(entry, build, assets)}`);
+    print(`  ${itemName(entry)}: ${itemNote(entry, assets)}`);
   }
 }
 
@@ -205,7 +205,7 @@ async function match(name = "", list = ""): Promise<void> {
   for (const swap of build.swaps) {
     const out = swap.outItemId === undefined ? null : itemName(swap.outItemId);
     const place = !out ? "added" : swap.later ? `before ${out}` : `instead of ${out}`;
-    print(`${swap.phase}: ${itemName(swap.inItemId)}, ${place}. ${teamText(swap.team)}`);
+    print(`${swap.phase}: ${itemName(swap.inItemId)}, ${place}. ${teamText(swap.team, assets.heroes)}`);
   }
   if (build.swaps.length === 0) print("Nothing changed: the match build is the same as the base");
   print(`Calculated in ${((performance.now() - started) / 1000).toFixed(1)} s`);

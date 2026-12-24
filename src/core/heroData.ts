@@ -218,10 +218,19 @@ export function strongestAgainst(
  * make it a worse choice too, so nobody in the team is left out. Null when no enemy has data.
  */
 export function teamLift(data: HeroData, itemId: number, enemies: readonly number[]): TeamLift | null {
-  const lifts = enemies.flatMap((enemy) => liftAgainst(data, itemId, enemy) ?? []);
+  const lifts = enemies.flatMap((heroId) => {
+    const lift = liftAgainst(data, itemId, heroId);
+    return lift ? [{ heroId, ...lift }] : [];
+  });
   if (lifts.length === 0) return null;
+  const top = lifts
+    .filter(({ value }) => value > 0)
+    .sort((a, b) => b.value - a.value || a.heroId - b.heroId)
+    .slice(0, 2)
+    .map(({ heroId }) => heroId);
   return {
     ratio: Math.exp(lifts.reduce((sum, { value }) => sum + value, 0)),
+    ...(top.length > 0 ? { top } : {}),
     // One match has six enemies, so a sum would count it up to six times.
     matches: Math.max(...lifts.map(({ matches }) => matches)),
     ...(lifts.some(({ everyone }) => everyone) ? { everyone: true as const } : {}),

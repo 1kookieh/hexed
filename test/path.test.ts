@@ -230,10 +230,11 @@ test("late and hyper late say what to sell, and no item carries a sell priority"
   ];
   const content = { ...base, sell: [100, 102, 101], trades };
   const build = baseHeroBuild(content, assets);
-  const orders = build.categories.flatMap(({ description }) => /Sell order: .*/.exec(description ?? "")?.[0] ?? []);
-  expect(orders).toEqual(["Sell order: Item 100 > Item 102 > Item 101.", "Sell order: Item 102."]);
-  expect(itemNote(last, content, assets)).toContain("Slots full? Sell Item 102 for it.");
-  expect(itemNote({ itemId: 102 }, content, assets)).toBe(`Sell it for Item ${last.itemId}.`);
+  const orders = build.categories.flatMap(({ description }) => /Sell priority .*/.exec(description ?? "")?.[0] ?? []);
+  expect(orders).toEqual([
+    "Sell priority to finish Late Game: Item 100 > Item 101.",
+    "Sell priority to finish the build: Item 102.",
+  ]);
   for (const { mods } of build.categories) for (const mod of mods) expect(mod.sellPriority).toBeUndefined();
 });
 
@@ -245,22 +246,19 @@ test("the match build exists before the first match, with the same items as the 
   expect(second.categories).toEqual(first.categories);
 });
 
-test("a note says what to do with the item and always fits the limit of the game", () => {
-  const components: Assets = { ...assets, items: [item(1, 1, { imbue: "any" }), item(2, 4, { components: [1] })] };
-  const base = longBase();
-  const content = {
-    ...base,
-    path: { early: list(1), mid: list(2), late: [], hyper: [] },
-    sell: [2],
+test("a note only says why the item is there, and always fits the limit of the game", () => {
+  const facts = {
+    ...({ share: 0.5, matches: 9000, group: "build", buyTime: 120 } as const),
+    power: { value: 0.036, low: 0.01, high: 0.05, purchases: 20_000 },
   };
-  const facts = { share: 0.5, matches: 9000, group: "build", buyTime: 120 } as const;
-  expect(itemNote({ itemId: 1, imbueAbilityId: 12, facts }, content, components)).toBe(
-    "Imbue Ability 12. Keep it: it becomes Item 2. Bought in 50.0% of 9,000 matches with this build, around minute 2.",
+  const known: Assets = { ...assets, items: [item(1, 2, { imbue: "any" })] };
+  expect(itemNote({ itemId: 1, imbueAbilityId: 12, facts }, known)).toBe(
+    "50% of matches with this build have it. Wins 3.6 points more than other tier 2 items (20,000 purchases).",
   );
-  expect(itemNote({ itemId: 2 }, content, components)).toBe("Upgrades Item 1. Sell it if you run out of slots.");
-  const named = { ...components, heroes: [{ ...hero, name: "A Hero With A Very Long Name Indeed" }] };
+  expect(itemNote({ itemId: 1 }, known)).toBe("");
+  const named = { ...known, heroes: [{ ...hero, name: "A Hero With A Very Long Name Indeed" }] };
   const against = [1, 1, 1].map((heroId) => ({ heroId, ratio: 12.3, matches: 1_000_000 }));
-  const note = itemNote({ itemId: 1, imbueAbilityId: 12, facts, against }, content, named);
+  const note = itemNote({ itemId: 1, facts, against }, named);
   expect(Buffer.byteLength(note)).toBeLessThanOrEqual(MAX_ANNOTATION_BYTES);
   expect(note).toMatch(/\.$/);
 });

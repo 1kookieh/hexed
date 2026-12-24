@@ -131,7 +131,7 @@ export function Choice<Key extends string>({
   );
 }
 
-/** An item as a small poster: its picture from edge to edge, on a base with the color of its slot. */
+/** An item as a small poster: its picture from edge to edge, and its price in the color of its slot. */
 export function ItemCard({ item, index, travel = false }: { item: ItemView; index?: number; travel?: boolean }) {
   const [at, setAt] = useState<DOMRect | null>(null);
   const show = (target: Element): void => setAt(target.getBoundingClientRect());
@@ -208,7 +208,7 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
             </ol>
             {sell.length > 0 && (
               <div className="sell">
-                <p>Sell in this order</p>
+                <p>Sell priority</p>
                 <ol className="items small">
                   {sell.map((item) => (
                     <li key={item.id}>
@@ -237,7 +237,7 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
         <section className="phase">
           <header>
             <h3>Any time</h3>
-            <p>Not in the queue</p>
+            <p>Auto-buy skips these.</p>
           </header>
           <ul className="items small">
             {build.situational.map((item) => (
