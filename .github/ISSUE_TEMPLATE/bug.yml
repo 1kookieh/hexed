@@ -1,0 +1,51 @@
+name: Something does not work
+description: A build did not arrive, a screen looks wrong, or the app stopped
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect? A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Open Deadlock
+        2. ...
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Builds in the game
+        - Build for the match
+        - Shop mod
+        - A screen of the app
+        - Installer or update
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Hexed
+      description: It is in Settings, App.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version of Windows
+      placeholder: Windows 11 24H2
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Only the lines that matter. Please leave out Steam account names and files from your Steam folder.
+      render: text

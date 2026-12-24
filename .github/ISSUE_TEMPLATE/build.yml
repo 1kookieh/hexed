@@ -1,0 +1,24 @@
+name: A build looks wrong
+description: An item that nobody buys, one that is missing, or a strange order
+title: "[Build] "
+labels: [build]
+body:
+  - type: input
+    id: hero
+    attributes:
+      label: Hero and style
+      placeholder: Haze, gun
+    validations:
+      required: true
+  - type: input
+    id: enemies
+    attributes:
+      label: Enemies
+      description: Only for the build of a match.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong, and what would you buy?
+      description: Say your rank, and copy "Where it comes from" from the page of the hero.
+    validations:
+      required: true

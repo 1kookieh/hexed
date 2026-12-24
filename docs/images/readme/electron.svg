@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="121" height="28" viewBox="0 0 121 28" role="img" aria-label="Electron: 45">
+  <clipPath id="round"><rect width="121" height="28" rx="9"/></clipPath>
+  <g clip-path="url(#round)"><rect width="121" height="28" fill="#1d1b26"/><rect x="82" width="39" height="28" fill="#2b6777"/></g>
+  <g font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="41" y="18.5" fill="#d9d5e3">Electron</text>
+    <text x="101.5" y="18.5" fill="#fff">45</text>
+  </g>
+</svg>

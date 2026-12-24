@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Common problems
+    url: https://github.com/1kookieh/hexed#when-something-goes-wrong
+    about: Deadlock not found, builds that do not show up, a black window.
