@@ -194,7 +194,9 @@ function waiting(data: HeroData, ordered: readonly { entry: BuildItem; moment: n
       isShort = souls !== null && spent > souls;
       if (isShort) break;
     }
-    const least = mid.sort((a, b) => worthOf(a) - worthOf(b) || b - a)[0];
+    // A cheap item is of no use in the late game, so an expensive one that not everybody buys waits before it.
+    const canWait = (id: number): boolean => (data.items.get(id)?.tier ?? 0) >= KEEP_TIER && worthOf(id) < STAPLE_SHARE;
+    const least = mid.sort((a, b) => Number(canWait(b)) - Number(canWait(a)) || worthOf(a) - worthOf(b) || b - a)[0];
     if (!isShort || least === undefined) return waits;
     for (const id of [least, ...upgradesOf(least)]) waits.add(id);
   }

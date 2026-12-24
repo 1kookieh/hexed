@@ -205,6 +205,24 @@ test("the least bought item of the mid game waits for the late game when the sou
   expect(ids(arrange({ ...data, keep: new Set([2, 4]) }, list(1, 2, 3)).mid)).toContain(2);
 });
 
+test("an expensive item waits for the late game before a cheap one, unless everybody buys it", () => {
+  const waits = (bought: number): number[] => {
+    // Tier 2, but with a price that leaves the mid game short of souls.
+    const cheap = item(1, 2, { cost: 6400 });
+    const data = world(
+      [
+        [cheap, 14, 100],
+        [item(2, 4), 15, bought],
+        [item(3, 4), 16, 900],
+      ],
+      { income, matchLength: 1980 },
+    );
+    return ids(arrange(data, list(1, 2, 3)).late);
+  };
+  expect(waits(400)).toEqual([2]);
+  expect(waits(800)).toEqual([1]);
+});
+
 test("the build has each phase with its options beside it, Hyper Late, and the rest at the bottom", () => {
   const base = longBase();
   const { categories } = baseHeroBuild(base, assets);

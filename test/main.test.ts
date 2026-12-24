@@ -357,6 +357,21 @@ test("opening the app again reads the saved bases, and a new day starts at four 
   }
 });
 
+test("bases of older rules are calculated again on the same day, and stay until then", async () => {
+  await launch();
+  await rounds(5);
+  await orchestrator.stop();
+  const current = state.bases;
+  if (!current) throw new Error("No bases");
+  const { rules: _, ...older } = current;
+  saved = older;
+  await launch();
+  expect(state.bases?.results).toHaveLength(9);
+  await rounds(5);
+  expect(calls.bases).toBe(2);
+  expect(state.bases?.rules).toBe(current.rules);
+});
+
 test("the clipboard keeps what the player copied during the loan, and stays intact when it cannot be saved", async () => {
   let text = "old";
   const items = [{ types: ["x"], getType: () => Promise.reject(new Error("unreadable")) }];

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
-import { buildBase, completeAbilityOrder, rankCandidates, rankMainsBuilds } from "../src/core/base.ts";
+import { buildBase, completeAbilityOrder, likeness, rankCandidates, rankMainsBuilds } from "../src/core/base.ts";
 import { FINAL_SLOTS, MAX_ACTIVE } from "../src/core/config.ts";
 import { adoption, type HeroData, popularity } from "../src/core/heroData.ts";
 import { allItems, finalItems, walk } from "../src/core/path.ts";
@@ -226,6 +226,41 @@ test("the best of the mains' common builds comes first, and a rare one never doe
   const twin = { ...common, buildId: 4 };
   expect(rankMainsBuilds([twin, common]).map(({ buildId }) => buildId)).toEqual([2, 4]);
   expect(rankMainsBuilds([])).toEqual([]);
+});
+
+test("of the builds with a similar result, the closest to what the mains buy comes first", () => {
+  const niche = { buildId: 1, wins: 2010, matches: 3623 };
+  const usual = { buildId: 2, wins: 1424, matches: 2662 };
+  const worse = { buildId: 3, wins: 1200, matches: 2600 };
+  const closeness = new Map([
+    [1, 0.4],
+    [2, 0.8],
+    [3, 0.9],
+  ]);
+  const ids = (list: { buildId: number }[]): number[] => list.map(({ buildId }) => buildId);
+  expect(ids(rankMainsBuilds([niche, usual, worse], closeness))).toEqual([2, 1, 3]);
+  expect(ids(rankMainsBuilds([niche, usual, worse]))).toEqual([1, 2, 3]);
+});
+
+test("a list is close to the mains when it has what they buy, and little else", () => {
+  const items = new Map([100, 101, 102].map((id) => [id, item(id, 2)]));
+  const mains = {
+    matches: 100,
+    stats: new Map([
+      [100, { wins: 50, matches: 100 }],
+      [101, { wins: 40, matches: 80 }],
+    ]),
+  };
+  const list = (...ids: number[]) => ({
+    ...{ heroId: 1, buildId: 1, name: "x", abilityOrder: [] },
+    categories: [{ name: "Mid Game", optional: false, mods: ids.map((itemId) => ({ itemId })) }],
+  });
+  const close = likeness(list(100, 101), mains, items);
+  expect(close).toBeGreaterThan(0.98);
+  expect(likeness(list(100, 101, 102), mains, items)).toBeLessThan(close);
+  expect(likeness(list(100), mains, items)).toBeLessThan(close);
+  expect(likeness(list(102), mains, items)).toBe(0);
+  expect(likeness(list(), mains, items)).toBe(0);
 });
 
 test("an item is common when the players of the build and all the mains buy it", () => {

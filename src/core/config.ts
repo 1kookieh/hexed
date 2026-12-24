@@ -52,10 +52,15 @@ export const MIN_MAINS_BUILD_MATCHES = 300;
 export const MIN_MAINS_BUILD_PLAYERS = 30;
 /** Matches of a common build of the mains, as a share of the matches of their most played one. */
 export const COMMON_BUILD_SHARE = 1 / 3;
+/** A build only loses to another by result when it is worse with this certainty: one-sided 95%, two proportions. */
+export const WORSE_BUILD_Z = 1.645;
 /** Share of the mains with the build that must buy an item for it to enter the path. Few matches reach the late items. */
 export const MIN_PATH_SHARE = { early: 0.25, mid: 0.25, late: 0.05 } as const;
 /** From this share up, an item is a staple: it is placed first, and a better number of another item does not remove it. */
 export const STAPLE_SHARE = 0.5;
+/** From this share up, an item of the top tier is a key item: it enters right after the staples, and cheaper ones share what is left. */
+export const KEY_SHARE = 0.3;
+export const KEY_TIER = 4;
 /** How far ahead of the hero's average souls the path may spend. */
 export const BUDGET_SLACK_S = 90;
 /** Purchases at which a smaller group weighs as much as the wider one: mains, and mains with the build. */

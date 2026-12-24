@@ -689,16 +689,15 @@ export function createApi(client: Client) {
       return heroes;
     },
 
-    /** Ability orders of the hero, of everybody or only of the given players and of one published build. */
+    /** Ability orders of the hero, of everybody or only of the players of one published build. */
     async abilityTree(
       period: Period,
       heroId: number,
-      options: { buildId?: number | undefined; players?: readonly number[] | undefined; fresh?: boolean } = {},
+      options: { buildId?: number | undefined; fresh?: boolean } = {},
     ): Promise<AbilityNode[]> {
-      const { buildId, players, fresh = false } = options;
+      const { buildId, fresh = false } = options;
       const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: API_MIN_PURCHASES };
-      const group = players && { group: { label: `mains-${heroId}`, players } };
-      const { data } = await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra, { fresh, ...group });
+      const { data } = await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra, { fresh });
       return data;
     },
 

@@ -128,12 +128,16 @@ export async function openSettings(dataDir: string): Promise<SettingsStore> {
 
 /** Raise it when BaseBuild or MatchBuild changes meaning. Older bases are calculated again, older matches leave the list. */
 export const BUILD_SHAPE = 4;
+/** Raise it when the same data gives other bases. The saved ones stay in use until the new run replaces them. */
+export const BASE_RULES = 2;
 const int = z.number().int();
 
 // ---- bases.json
 
 const basesSchema = z.object({
   schema: z.literal(BUILD_SHAPE),
+  /** Rules of the run. Versions up to 1.1.2 did not write them. */
+  rules: int.optional(),
   /** Day of the run, from basesDay. */
   day: z.string(),
   updatedAt: z.number(),

@@ -46,6 +46,7 @@ import { buildCacheFile, consoleLogFile, type Installation, type Processes } fro
 import type { ClipboardLease } from "./clipboard.ts";
 import {
   type BasesFile,
+  BASE_RULES,
   BUILD_SHAPE,
   type History,
   type MatchRecord,
@@ -392,7 +393,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   function basesDue(t: number): boolean {
     if (!bases || basesWanted || bases.todo.length > 0) return true;
-    return bases.day !== basesDay(t) || bases.minBadge !== settings.value.minBadge;
+    return bases.rules !== BASE_RULES || bases.day !== basesDay(t) || bases.minBadge !== settings.value.minBadge;
   }
 
   /** Rounds in a row that brought nothing new. The API can be broken all day, and each round costs something. */
@@ -403,7 +404,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const day = basesDay(now());
     const sameRank = bases?.minBadge === minBadge;
     // The hourly limit or the network stopped today's run halfway: only what is missing.
-    const resumes = bases !== null && sameRank && bases.day === day && !basesWanted && bases.todo.length > 0;
+    const sameRun = bases?.rules === BASE_RULES && bases.day === day && !basesWanted;
+    const resumes = bases !== null && sameRank && sameRun && bases.todo.length > 0;
     // New heroes and items arrive here: the app can stay open for weeks.
     const list = resumes && assets ? assets : (await data.assets(true)).assets;
     assets = list;
@@ -437,7 +439,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const merged = [...others, ...mergeBases(before, results)];
     // The first run of a new installation without network: there is nothing to keep.
     if (!merged.some((entry) => "build" in entry)) throw new Error("No base could be calculated");
-    bases = { schema: BUILD_SHAPE, day, updatedAt: t, minBadge, todo, results: merged };
+    bases = { schema: BUILD_SHAPE, rules: BASE_RULES, day, updatedAt: t, minBadge, todo, results: merged };
     installDue = true;
     await deps.bases.save(bases);
     if (todo.length > 0) throw new Error(`${todo.length} heroes are waiting for new data`);

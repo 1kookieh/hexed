@@ -1,4 +1,4 @@
-import { buildBase, otherStyle, rankCandidates, rankMainsBuilds } from "../core/base.ts";
+import { buildBase, commonBuilds, likeness, otherStyle, rankCandidates, rankMainsBuilds } from "../core/base.ts";
 import {
   BADGE_FALLBACK,
   DAY_S,
@@ -37,20 +37,17 @@ interface Job {
   fresh: boolean;
 }
 
-/** Loads the purchases and the ability order of the same players, and builds the base. */
+/** Loads the purchases and the ability order of the players of the build, and builds the base. */
 async function finish(
   { api, data: hero, period, fresh }: Job,
   mainsData: MainsData | undefined,
   sample: Sample,
   published?: PublishedBuild,
 ): Promise<BaseBuild | null> {
-  const buildId = published?.buildId;
-  // The mains with this build, or everybody who uses it when the mains do not.
-  const uses = buildId === undefined || mainsData?.candidates.some((row) => row.buildId === buildId);
-  const players = uses ? mainsData?.players : undefined;
   const [{ data, mains }, tree] = await Promise.all([
     withBuild(api, period, hero, mainsData, published, { daily: true, fresh }),
-    patient(api.abilityTree(period, hero.hero.id, { buildId, players, fresh })),
+    // Everybody with the build at this rank. The same for the mains only costs 16 times more.
+    patient(api.abilityTree(period, hero.hero.id, { buildId: published?.buildId, fresh })),
   ]);
   return buildBase(data, {
     sample,
@@ -66,7 +63,7 @@ async function fromCandidates(
   everybody: readonly BuildCandidate[],
 ): Promise<BaseBuild | null> {
   // The builds of the mains come first, the common ones before the rare ones. The others follow by everybody's result.
-  const preferred = rankMainsBuilds(mains?.candidates ?? []);
+  const preferred = rankMainsBuilds(mains?.candidates ?? [], mains && (await closenessOf(job, mains)));
   const others = rankCandidates(everybody.filter(({ players }) => players >= MIN_BUILD_PLAYERS)).filter((row) =>
     preferred.every(({ buildId }) => buildId !== row.buildId),
   );
@@ -76,6 +73,19 @@ async function fromCandidates(
     if (base) return base;
   }
   return null;
+}
+
+/** How close each common build of the mains is to what they buy. Its lists are free, and the purchases are used again. */
+async function closenessOf({ api, data, period, fresh }: Job, mains: MainsData): Promise<Map<number, number>> {
+  const common = commonBuilds(mains.candidates);
+  if (common.length < 2) return new Map();
+  const [stats, ...builds] = await Promise.all([
+    patient(api.itemStatsOf(period, data.hero.id, mains.players, { fresh })),
+    ...common.map((candidate) => open(api, candidate)),
+  ]);
+  if (!stats) return new Map();
+  const bought = { matches: mains.matches, stats };
+  return new Map(builds.flatMap((build) => (build ? [[build.buildId, likeness(build, bought, data.items)]] : [])));
 }
 
 const sampleOf = ({ wins, matches, minBadge, since, until }: BuildCandidate): Sample => ({

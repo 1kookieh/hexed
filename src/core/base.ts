@@ -5,6 +5,8 @@ import {
   EFFECT_SCALE,
   K,
   KEEP_TIER,
+  KEY_SHARE,
+  KEY_TIER,
   MAX_CLEANUP,
   MAX_HYPER,
   MIN_ADOPTION,
@@ -16,6 +18,7 @@ import {
   MIN_STYLE_MATCHES,
   MIN_STYLE_WIN_RATE,
   STAPLE_SHARE,
+  WORSE_BUILD_Z,
 } from "./config.ts";
 import {
   clearlyWorse,
@@ -84,16 +87,57 @@ export function rankCandidates<T extends WinCount & { buildId: number }>(candida
     .map((entry) => entry.source);
 }
 
-/**
- * Builds of the mains. The best result comes first, but only among the common ones: a few good players lift the win
- * rate of a rare build. The rare ones follow, most played first.
- */
-export function rankMainsBuilds<T extends WinCount & { buildId: number }>(candidates: readonly T[]): T[] {
+/** Builds of the mains that are common enough to compare by result: a few good players lift the win rate of a rare one. */
+export function commonBuilds<T extends WinCount>(candidates: readonly T[]): T[] {
   const most = Math.max(0, ...candidates.map(({ matches }) => matches));
-  const isCommon = ({ matches }: T): boolean => matches >= most * COMMON_BUILD_SHARE;
-  const rare = candidates.filter((entry) => !isCommon(entry));
+  return candidates.filter(({ matches }) => matches >= most * COMMON_BUILD_SHARE);
+}
+
+/**
+ * How close the list of a build is to what all the mains buy now, from 0 to 1: the cosine of both, by souls. A list
+ * written before a patch, or for a niche, has items that few buy and misses the ones that most do.
+ */
+export function likeness(
+  build: PublishedBuild,
+  mains: { matches: number; stats: ReadonlyMap<number, WinCount> },
+  items: ReadonlyMap<number, Item>,
+): number {
+  const listed = new Set(classify(items, build).main.map(({ itemId }) => itemId));
+  let [both, own, all] = [0, 0, 0];
+  for (const { id, cost } of items.values()) {
+    const share = (mains.stats.get(id)?.matches ?? 0) / mains.matches;
+    all += cost * share ** 2;
+    if (!listed.has(id)) continue;
+    own += cost;
+    both += cost * share;
+  }
+  return own > 0 && all > 0 ? both / Math.sqrt(own * all) : 0;
+}
+
+/** True when the lower win rate of "entry" is more than chance. */
+function isWorse(entry: WinCount, best: WinCount): boolean {
+  const [low, high] = [entry.wins / entry.matches, best.wins / best.matches];
+  const variance = (low * (1 - low)) / entry.matches + (high * (1 - high)) / best.matches;
+  return high - low > WORSE_BUILD_Z * Math.sqrt(variance);
+}
+
+/**
+ * Builds of the mains. Among the common ones, the results that the sample cannot tell from the best come first, the
+ * one closest to what the mains buy ahead. The rare ones go last, most played first.
+ */
+export function rankMainsBuilds<T extends WinCount & { buildId: number }>(
+  candidates: readonly T[],
+  closeness: ReadonlyMap<number, number> = new Map(),
+): T[] {
+  const common = rankCandidates(commonBuilds(candidates));
+  const best = common[0];
+  const isTied = (entry: T): boolean => best !== undefined && !isWorse(entry, best);
+  const close = ({ buildId }: T): number => closeness.get(buildId) ?? 0;
+  const rare = candidates.filter((entry) => !common.includes(entry));
   return [
-    ...rankCandidates(candidates.filter(isCommon)),
+    // The sort is stable: without a difference, the order by result stays.
+    ...common.filter(isTied).sort((a, b) => close(b) - close(a)),
+    ...common.filter((entry) => !isTied(entry)),
     ...rare.sort((a, b) => b.matches - a.matches || b.wins - a.wins || a.buildId - b.buildId),
   ];
 }
@@ -190,9 +234,13 @@ function takes(data: HeroData, next: readonly BuildItem[]): boolean {
   );
 }
 
+/** True for the expensive items that the build is about. */
+const isKey = (data: HeroData, itemId: number): boolean =>
+  data.items.get(itemId)?.tier === KEY_TIER && popularity(data, itemId) >= KEY_SHARE;
+
 /**
  * Chooses the items of the path. With enough mains on the published build, the items are the ones they buy:
- * the author's list has extras that nobody reaches. Staples enter first, and then the others by popularity and
+ * the author's list has extras that nobody reaches. Staples enter first, then the key items, and then the others by popularity and
  * effect, while the souls of the moment and the slots allow. What is left out becomes situational.
  */
 function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { list: BuildItem[]; left: BuildItem[] } {
@@ -217,7 +265,7 @@ function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { 
       return {
         entry,
         id,
-        value: share >= STAPLE_SHARE ? 100 + share : value,
+        value: share >= STAPLE_SHARE ? 100 + share : isKey(data, id) ? 50 + share : value,
         matches: data.stats.get(id)?.matches ?? 0,
       };
     })

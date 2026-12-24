@@ -2,10 +2,12 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.2.0 - 2026-12-24
 
-- Builds: closer to what the players who main a hero really buy. The base starts from the best of the builds they use the most, and an item needs both the players of that build and the mains in general. Haze now gets Active Reload and Ricochet.
-- Builds: the abilities follow the order that most of those players take, step by step. Before, they followed the list of one author, which often unlocks everything first.
+- Builds: closer to what the players who main a hero really buy. Among the builds they use the most, the base starts from the one closest to what they buy since the last patch, unless it clearly wins less. An item needs both the players of that build and the mains in general. Haze now gets Active Reload, Fortitude, Slowing Hex and Ricochet, and no longer Spiritual Overflow.
+- Builds: the 6,400 items that many mains buy, like Ricochet on Haze and Mystic Reverb on Lady Geist, enter before the cheap ones. When one does not fit in the mid game, it waits for the late game. Before, it could leave the build.
+- Builds: the abilities follow the order that most players of the build take, step by step. Before, they followed the list of one author, which often unlocks everything first.
+- After this update, Hexed calculates the bases again when it opens. The old ones stay until then.
 - Match: up to two answers to the enemy team go to the start of Hyper Late when they do not fit before it. It was one.
 - Builds: Late Game and Hyper Late each have a sell priority, as "A > B > C". The first one finishes the late game, the second one finishes the build.
 - Builds: shorter notes. They only say why an item is there, and the changes for a match name the enemies behind them.
