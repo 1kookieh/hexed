@@ -61,7 +61,7 @@ import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, writeBases } from "./store.ts";
 import { hasChanges, undoAll } from "./undo.ts";
 import { uninstall } from "./uninstall.ts";
-import { createUpdates } from "./updates.ts";
+import { createUpdates, isInstalled } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { languageFor, plural, speak, spoken, t } from "../core/text.ts";
@@ -238,6 +238,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
 
   const backups = createBackups(join(env.dataDir, "backups"), env.now);
   const setStartup = startupOf(env);
+  // A zip or portable copy that became this installed one is still what Windows would open.
+  if (settings.value.startWithWindows && isInstalled()) setStartup(true);
   /** What versions up to 1.5.0 left, one time, and then each day what is over its time. */
   async function cleanUp(): Promise<void> {
     const isFirst = !settings.value.cleaned;
@@ -536,12 +538,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (gameDir === settings.value.gameDir) return answer;
         const before = orchestrator.installation;
         const { modWanted, addonsLineAdded } = settings.value;
+        const isSame = gameDir !== null && gameDir === before?.citadel;
         // The mod and the line in gameinfo.gi would stay in the folder before this one, without anybody to take them out.
-        if (before && gameDir !== before.citadel && existsSync(before.citadel) && (modWanted || addonsLineAdded))
+        if (before && !isSame && existsSync(before.citadel) && (modWanted || addonsLineAdded))
           await orchestrator.exclusive(() =>
             removeMod({ installation: before, backups, processes }, { undoLine: addonsLineAdded }),
           );
-        await settings.update({ gameDir, addonsLineAdded: false });
+        await settings.update({ gameDir, addonsLineAdded: isSame && addonsLineAdded });
         orchestrator.settingsChanged();
         return answer;
       }

@@ -57,6 +57,10 @@ async function downloadProof(version: string): Promise<Buffer> {
   throw new Error("The signature has too many redirects");
 }
 
+/** The uninstaller sits next to the program only when the installer put it there. */
+export const isInstalled = (): boolean =>
+  existsSync(join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`));
+
 export function createUpdates(deps: {
   isOn(): boolean;
   /** Runs before the app closes for the update. */
@@ -69,14 +73,13 @@ export function createUpdates(deps: {
 }): Updates {
   const { autoUpdater } = electronUpdater;
   const { keys = RELEASE_KEYS, proof = downloadProof } = deps;
-  // The uninstaller sits next to the program only when the installer put it there.
-  const isInstalled = existsSync(join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`));
+  const installed = isInstalled();
   let view: UpdateView = {
     version: app.getVersion(),
     status: "none",
     next: null,
     reachable: app.isPackaged,
-    automatic: isInstalled && keys.length > 0,
+    automatic: installed && keys.length > 0,
   };
   /** The installer that is ready, and what the owner signed about it. */
   let ready: { path: string; signed: SignedFile } | null = null;
@@ -158,7 +161,7 @@ export function createUpdates(deps: {
       try {
         const sha512 = files.find(({ url }) => url === `Hexed-${version}-setup.exe`)?.sha512 ?? "";
         const signed = installerOf(readProof(file, keys), { current: app.getVersion(), version, sha512 });
-        if (isInstalled) {
+        if (installed) {
           void download(signed, version);
           return t("Version {version} is out.", { version });
         }
