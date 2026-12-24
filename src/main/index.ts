@@ -9,6 +9,7 @@ import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts"
 import type { Action, BackupRow } from "../core/contract.ts";
 import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
+import { boardOf } from "../core/board.ts";
 import { lobbyOf } from "../core/lobby.ts";
 import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
@@ -717,6 +718,23 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
             ...record,
           })
         );
+      },
+      async board({ matchId, accountId = orchestrator.installation?.accountId ?? 0 }) {
+        const { assets } = orchestrator.state;
+        if (!assets) return null;
+        const missing = (error: unknown): null => {
+          log(`board: ${error instanceof ApiError ? error.kind : "failed"}`);
+          return null;
+        };
+        const match = await others.endedMatch(matchId).catch(missing);
+        if (!match) return null;
+        const ids = match.players.flatMap((player) => player.accountId ?? []);
+        // Names and ranks are extras: the numbers show up without them.
+        const [people, badges] = await Promise.all([
+          others.profiles(ids).catch(missing),
+          others.badges(ids).catch(missing),
+        ]);
+        return boardOf(assets, match, { accountId, people, badges });
       },
       async players(text) {
         const { assets } = orchestrator.state;

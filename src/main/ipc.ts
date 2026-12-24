@@ -18,10 +18,13 @@ import {
   type PlanResult,
   type HistoryRow,
   type ModRow,
+  type BoardRequest,
+  boardSchema,
   type ProfileRequest,
   profileSchema,
 } from "../core/contract.ts";
 import { SEARCH_LENGTH } from "../core/config.ts";
+import type { Board } from "../core/board.ts";
 import type { BrokerView } from "../core/broker.ts";
 import type { TierList } from "../core/tiers.ts";
 import type { Insights } from "../core/insights.ts";
@@ -44,6 +47,7 @@ export interface Handlers {
   diagnosis(): string;
   insights(): Insights;
   profile(request: ProfileRequest): Promise<Profile | null>;
+  board(request: BoardRequest): Promise<Board | null>;
   players(text: string): Promise<PlayerView[] | null>;
   lobby(): Promise<Lobby | null>;
   plan(plan: Plan): Promise<BuildView>;
@@ -75,6 +79,7 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   answer("patches", () => handlers.patches());
   answer("insights", () => handlers.insights());
   answer("profile", (request) => handlers.profile(profileSchema.parse(request ?? {})));
+  answer("board", (request) => handlers.board(boardSchema.parse(request)));
   answer("players", (request) => handlers.players(search.parse(request)));
   answer("lobby", () => handlers.lobby());
   answer("plan", async (request): Promise<PlanResult> => {

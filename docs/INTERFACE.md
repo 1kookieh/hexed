@@ -72,6 +72,7 @@ Only during an event. The page of a hero and the match show what players take fr
 Opened from the rail (Ctrl+6). The Profile is the one place for the player and for the matches. It shows:
 - name, Steam picture, rank, and the points inside the division ("960 / 1,000"). Pointing at the picture, or giving it the keyboard focus, shows Refresh. It asks for new data and says how many matches are new. The page also loads again when the window gets the focus after 5 minutes;
 - the form of the last 20 matches. A win stands above the line and a loss hangs below it;
+- the scoreboard of a match, in a window over the screen, after a click on the match: both teams with names, ranks of today, souls, kills, deaths, assists, damage, healing and items. The best of each number is green. The X, Esc and a click outside close it. A match with a Hexed build shows the build under it;
 - three filters: season (only the ones the player was in), mode and hero. They change everything below them;
 - the statistics of the matches that the filters leave: won, KDA with its means, souls per minute, average match, time, ranked won, current and best streak, most kills and most souls;
 - the 6 most played heroes, with wins and matches for each. Hidden when one hero is chosen;

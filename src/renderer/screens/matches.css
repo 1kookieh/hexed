@@ -31,8 +31,7 @@
   text-decoration: none;
   transition: background-color var(--fast);
 }
-.played-row:hover,
-.played-row[aria-expanded="true"] {
+.played-row:hover {
   background: var(--raised);
 }
 .played-row > img {

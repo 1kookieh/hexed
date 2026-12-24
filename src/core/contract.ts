@@ -7,6 +7,7 @@ import { type HeroArt, STYLE_KEYS, type StyleKey } from "./types.ts";
 import type { Insights } from "./insights.ts";
 import type { Lobby } from "./lobby.ts";
 import type { PlayerView } from "./players.ts";
+import type { Board } from "./board.ts";
 import type { Profile } from "./profile.ts";
 import type { BrokerView } from "./broker.ts";
 import type { TierList } from "./tiers.ts";
@@ -233,6 +234,13 @@ export const profileSchema = z.object({
 });
 export type ProfileRequest = z.infer<typeof profileSchema>;
 
+export const boardSchema = z.object({
+  matchId: z.number().int().positive(),
+  /** Whose history this is. Without one, the player of this computer. */
+  accountId: profileSchema.shape.accountId,
+});
+export type BoardRequest = z.infer<typeof boardSchema>;
+
 /** Without a hero, the numbers of all of them. */
 const heroOrAll = z.number().int().positive().nullable();
 export const tierSchema = z.object({
@@ -268,6 +276,8 @@ export interface Bridge {
   insights(): Promise<Insights>;
   /** A player and the matches. Null when the data is not known. */
   profile(request?: ProfileRequest): Promise<Profile | null>;
+  /** The scoreboard of a match that ended. Null while the service does not have it. */
+  board(request: BoardRequest): Promise<Board | null>;
   /** Players with this name, the best rank first. Null when the search did not work. */
   players(text: string): Promise<PlayerView[] | null>;
   /** The players of the match, or the party outside one. Null when nobody is known. */
@@ -294,6 +304,7 @@ export const CALLS = [
   "mods",
   "insights",
   "profile",
+  "board",
   "players",
   "lobby",
   "plan",

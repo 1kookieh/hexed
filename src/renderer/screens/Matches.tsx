@@ -8,6 +8,7 @@ import { Icon } from "../design/icons.tsx";
 import { Choice, Face, Picture, tint } from "../design/ui.tsx";
 import { decimal, plural, t } from "../../core/text.ts";
 import { when } from "../format.ts";
+import { Board } from "./Board.tsx";
 import { Build, useStyles } from "./Match.tsx";
 import { result } from "./Person.tsx";
 import "./matches.css";
@@ -42,7 +43,13 @@ function join(list: readonly PlayedView[], builds: readonly HistoryRow[]): Entry
   ].toSorted((a, b) => b.at - a.at);
 }
 
-export function Matches({ list, builds }: { list: readonly PlayedView[]; builds: readonly HistoryRow[] }) {
+export function Matches(props: {
+  list: readonly PlayedView[];
+  builds: readonly HistoryRow[];
+  /** Whose matches these are. Without one, the player of this computer. */
+  accountId?: number | undefined;
+}) {
+  const { list, builds, accountId } = props;
   const [shown, setShown] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
   const [page, setPage] = useState(0);
@@ -51,6 +58,7 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
   // A shorter list can end before the page that was open.
   const last = Math.max(0, Math.ceil(rows.length / PROFILE_PAGE) - 1);
   const start = Math.min(page, last) * PROFILE_PAGE;
+  const shownMatch = all.find(({ id }) => id === open);
   const isMixed = builds.length > 0 && builds.length < all.length;
   return (
     <section>
@@ -60,14 +68,14 @@ export function Matches({ list, builds }: { list: readonly PlayedView[]; builds:
       </header>
       <ol className="played">
         {rows.slice(start, start + PROFILE_PAGE).map((entry) => (
-          <Row
-            key={entry.id}
-            entry={entry}
-            isOpen={open === entry.id}
-            onToggle={() => setOpen(open === entry.id ? null : entry.id)}
-          />
+          <Row key={entry.id} entry={entry} onOpen={() => setOpen(entry.id)} />
         ))}
       </ol>
+      {shownMatch && (
+        <Board matchId={shownMatch.id} accountId={accountId} onClose={() => setOpen(null)}>
+          {shownMatch.build && <Past row={shownMatch.build} />}
+        </Board>
+      )}
       {rows.length > 0 && <Pages current={Math.min(page, last)} last={last} total={rows.length} onChange={setPage} />}
     </section>
   );
@@ -121,7 +129,7 @@ export const length = (seconds: number): string =>
 const changes = (swaps: number): string =>
   swaps === 0 ? t("Same as the base") : plural(swaps, "1 item changed", "{n} items changed");
 
-function Row({ entry, isOpen, onToggle }: { entry: Entry; isOpen: boolean; onToggle(): void }) {
+function Row({ entry, onOpen }: { entry: Entry; onOpen(): void }) {
   const { hero, at, played, build } = entry;
   const won = played?.won ?? null;
   const art = useAppState().heroes.find(({ id }) => id === hero.id)?.art;
@@ -137,28 +145,14 @@ function Row({ entry, isOpen, onToggle }: { entry: Entry; isOpen: boolean; onTog
       ) : (
         <span className="played-late">{t("Result available in a few minutes")}</span>
       )}
-      {build ? (
-        <span className="played-build">
-          {changes(build.swaps)}
-          <Icon name={isOpen ? "up" : "down"} />
-        </span>
-      ) : (
-        <span />
-      )}
+      {build ? <span className="played-build">{changes(build.swaps)}</span> : <span />}
     </>
   );
   return (
     <li className={won === null ? "" : won ? "won" : "lost"} style={tint(art?.color)}>
-      {build ? (
-        <button type="button" className="played-row" aria-expanded={isOpen} onClick={onToggle}>
-          {cells}
-        </button>
-      ) : (
-        <a className="played-row" href={`#hero-${hero.id}`}>
-          {cells}
-        </a>
-      )}
-      {build && isOpen && <Past row={build} />}
+      <button type="button" className="played-row" aria-haspopup="dialog" onClick={onOpen}>
+        {cells}
+      </button>
     </li>
   );
 }

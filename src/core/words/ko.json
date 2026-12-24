@@ -1,4 +1,7 @@
 {
+  "Damage": "피해",
+  "Objectives": "목표물",
+  "Healing": "치유",
   "Gun": "무기",
   "Spirit": "마력",
   "Melee": "근거리 공격",

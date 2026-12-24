@@ -22,6 +22,7 @@ const bridge: Bridge = {
   diagnosis: () => call("diagnosis"),
   insights: () => call("insights"),
   profile: (request) => call("profile", request),
+  board: (request) => call("board", request),
   players: (text) => call("players", text),
   lobby: () => call("lobby"),
   plan: (plan) => call("plan", plan),

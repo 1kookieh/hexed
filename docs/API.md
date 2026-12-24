@@ -20,6 +20,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
 | `/v1/players/steam-search` | players by name or account, for the search at the top. 100 at most, only with 5 matches or more in 30 days when it is a name | 5 min |
 | `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 5 min |
+| `/v1/matches/{match_id}/metadata` | scoreboard of one match, for the history. 1.2 MB, 5 KB of the read budget. Healing is `player_healing` plus `player_barriering`, and the items at the end are the ones with `sold_time_s` 0 | 24 h, only in memory |
 | `/v1/players/{account_id}/rank` | badge and progress of one player, for the Profile | 5 min |
 | `/v1/assets/ranked-seasons` | seasons, and the points that each division takes | 24 h |
 | `/v1/players/rank?account_ids=` | current badges of several players, for the Lobby. Players without a badge are left out | 5 min |

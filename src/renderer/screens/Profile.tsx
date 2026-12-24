@@ -51,7 +51,7 @@ export function Player({ accountId }: { accountId: number }) {
       <h1 className="hidden">{profile?.person?.name ?? t("Player")}</h1>
       {profile && <Summary profile={profile} place="other" />}
       {profile && profile.list.length > 0 ? (
-        <Record key={accountId} profile={profile} builds={null} />
+        <Record key={accountId} accountId={accountId} profile={profile} builds={null} />
       ) : (
         <Empty title={profile ? t("No matches here") : t("These matches did not load")}>
           <p className="dim">
@@ -68,7 +68,8 @@ export function Player({ accountId }: { accountId: number }) {
 }
 
 /** The matches of one season, mode and hero, and what they say. The builds are only known for the own matches. */
-function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRow[] | null }) {
+function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; accountId?: number }) {
+  const { profile, builds, accountId } = props;
   const [season, setSeason] = useState("all");
   const [mode, setMode] = useState("all");
   const [heroId, setHeroId] = useState(0);
@@ -136,6 +137,7 @@ function Record({ profile, builds }: { profile: Data; builds: readonly HistoryRo
       <Matches
         key={`${season} ${mode} ${heroId}`}
         list={chosen}
+        accountId={accountId}
         builds={(builds ?? []).filter((row) => wanted?.has(row.matchId) || isPending(row))}
       />
     </>

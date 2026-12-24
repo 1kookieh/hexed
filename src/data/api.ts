@@ -1,3 +1,4 @@
+import type { EndedMatch } from "../core/board.ts";
 import { z } from "zod";
 import type { CrowdRow } from "../core/crowd.ts";
 import type { Level } from "../core/abilities.ts";
@@ -279,6 +280,27 @@ const seasonSchema = z.array(
     rank_info: z.array(z.object({ sub_rank_xp: z.array(count).nullish() })).nullish(),
   }),
 );
+/** Only what the scoreboard shows, of an answer of more than 1 MB. */
+const endedSchema = z.object({
+  match_info: z.object({
+    ...{ match_id: id, start_time: count, duration_s: count, winning_team: id },
+    players: z.array(
+      z.object({
+        ...{ account_id: id.nullish(), hero_id: id, team: id, net_worth: count },
+        ...{ kills: count, deaths: count, assists: count },
+        items: z.array(z.object({ item_id: id, sold_time_s: count.nullish() })).nullish(),
+        stats: z
+          .array(
+            z.object({
+              ...{ player_damage: count.nullish(), boss_damage: count.nullish() },
+              ...{ player_healing: count.nullish(), player_barriering: count.nullish() },
+            }),
+          )
+          .nullish(),
+      }),
+    ),
+  }),
+});
 const badgesSchema = z.array(z.object({ account_id: id, badge: count }));
 type RawPlayed = z.infer<typeof playedSchema>[number];
 /** 0 is a match from before the API knew the outcome. From 3 on, the match did not count for the player. */
@@ -956,6 +978,31 @@ export function createApi(client: Client) {
           ...{ won: wonOf(row), ranked: row.match_mode === RANKED, change: row.ranked_delta ?? null },
         }));
       return { matches, at };
+    },
+
+    /** The scoreboard of a match that ended. */
+    async endedMatch(matchId: number): Promise<EndedMatch> {
+      const { data } = await client.get({
+        path: `/v1/matches/${matchId}/metadata`,
+        schema: endedSchema,
+        personal: true,
+        ttlMs: ASSETS_TTL,
+      });
+      const { match_info: match } = data;
+      return {
+        ...{ matchId, at: match.start_time, duration: match.duration_s, winner: match.winning_team },
+        players: match.players.map((row) => {
+          // The last sample has the totals, except for the deaths, which can be one more than the game counts.
+          const end = row.stats?.at(-1);
+          return {
+            ...{ accountId: row.account_id || null, heroId: row.hero_id, team: row.team, souls: row.net_worth },
+            ...{ kills: row.kills, deaths: row.deaths, assists: row.assists },
+            ...{ damage: end?.player_damage ?? 0, objectives: end?.boss_damage ?? 0 },
+            healing: (end?.player_healing ?? 0) + (end?.player_barriering ?? 0),
+            itemIds: (row.items ?? []).filter((item) => !item.sold_time_s).map((item) => item.item_id),
+          };
+        }),
+      };
     },
 
     /** Rank of a player after the last ranked match. Null without one. */

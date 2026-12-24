@@ -172,6 +172,8 @@ export function openSample(): Bridge {
       const found = (await samplePlayers()).find((player) => player.accountId === accountId);
       return found ? { ...profile, person: found, rank: found.rank && { ...found.rank, points: null } } : null;
     },
+    // ponytail: the sample has no scoreboard, so it shows the empty state. Add one to scripts/sample.ts for the prototype.
+    board: () => Promise.resolve(null),
     async players(text) {
       await wait(300);
       return (await samplePlayers()).filter(({ name }) => name.toLowerCase().includes(text.toLowerCase()));
