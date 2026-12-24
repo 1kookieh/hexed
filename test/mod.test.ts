@@ -1,9 +1,16 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { buildModPackage, GAME_LAYOUT, type ModPackage, readVpkTree, vpkSizes } from "../src/core/modPackage.ts";
+import {
+  buildModPackage,
+  encodeVpk,
+  GAME_LAYOUT,
+  type ModPackage,
+  readVpkTree,
+  vpkSizes,
+} from "../src/core/modPackage.ts";
 import { createBackups } from "../src/game/files.ts";
 import type { SettingsContext } from "../src/game/gameSettings.ts";
 import { installMod, listMods, modStatus, removeMod, repairMod } from "../src/game/mod.ts";
@@ -147,6 +154,59 @@ test("a copy of ours that a mod manager turned off does not stay behind", async 
   await removeMod(context, { undoLine: true });
   expect(await listMods(context)).toEqual([]);
   expect(await info()).toBe(gameinfo);
+});
+
+/** What versions up to 1.1.0 left in the file: the game does not start with it. */
+const broken = gameinfo.replace("\t\t\tGame\t", "\t\t\tGame\t\t\t\tcitadel/addons\r\n$&");
+
+test("a file that an old version broke is repaired also when the mod cannot stay, and removing undoes it", async () => {
+  const rival = join(addons, "pak10_dir.vpk");
+  await mkdir(addons);
+  for (const reason of ["shop", "rival"]) {
+    await writeFile(join(citadel, "gameinfo.gi"), broken);
+    if (reason === "shop") await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, 1));
+    else {
+      await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, GAME_LAYOUT.crc));
+      await writeFile(rival, gamePackage(GAME_LAYOUT.path, 2));
+    }
+    await expect(repairMod(context, pack)).rejects.toThrow(reason === "shop" ? "changed its shop" : "pak10_dir.vpk");
+    expect(await info()).toMatch(/\tMod\t+citadel [^]*\tWrite\t+citadel /);
+    await rm(rival, { force: true });
+    await removeMod(context, { undoLine: true });
+    expect(await info()).toBe(gameinfo);
+  }
+});
+
+test("removing repairs the line that has to stay for another mod", async () => {
+  await mkdir(addons);
+  await writeFile(join(citadel, "gameinfo.gi"), broken);
+  await writeFile(join(addons, "pak10_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
+  await removeMod(context, { undoLine: true });
+  expect((await modStatus(context, pack)).isLoaded).toBe(true);
+});
+
+test("the line of another program is repaired, but it does not count as ours", async () => {
+  await writeFile(join(citadel, "gameinfo.gi"), broken);
+  expect((await installMod(context, pack)).lineAdded).toBe(false);
+  const repaired = await info();
+  expect((await modStatus(context, pack)).isLoaded).toBe(true);
+  await removeMod(context, { undoLine: false });
+  expect(await info()).toBe(repaired);
+});
+
+test("a package that joins ours with other mods is not ours to remove", async () => {
+  const merged = encodeVpk([
+    { path: "models/other.vmdl_c", data: Buffer.from("other") },
+    ...[...files(pack)].map(([path, data]) => ({ path, data })),
+  ]);
+  await mkdir(addons);
+  await writeFile(join(addons, "pak20_dir.vpk"), merged);
+  await expect(installMod(context, pack)).rejects.toThrow("pak20_dir.vpk");
+  await rename(join(addons, "pak20_dir.vpk"), join(addons, "off_pak20_dir.vpk"));
+  await writeFile(join(addons, "off_pak99_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
+  expect((await installMod(context, pack)).file).toBe("pak98_dir.vpk");
+  await removeMod(context, { undoLine: true });
+  expect((await readFile(join(addons, "off_pak20_dir.vpk"))).equals(merged)).toBe(true);
 });
 
 test("an update of the game that removed the line gets it back", async () => {

@@ -34,13 +34,16 @@ test("adds the addons folder with the Mod and Write paths that the game needs to
   expect(() => addAddons('"GameInfo" { }')).toThrow("SearchPaths");
 });
 
-test("repairs an addons line that has no Mod and Write paths, and leaves the line of another program", () => {
+test("repairs an addons line that has no Mod and Write paths, and leaves a second line of another program", () => {
   const foreign = before("\t\t\tGame\t\t\t\tcitadel/addons\r\n");
   expect(hasAddons(foreign)).toBe(false);
   const repaired = addAddons(foreign);
   expect(hasAddons(repaired)).toBe(true);
   expect(repaired.match(/Game\t+citadel\/addons/g)).toHaveLength(1);
-  expect(removeAddons(repaired)).toBe(repaired);
+  // Up to 1.1.0 our own line had no mark.
+  expect(removeAddons(repaired)).toBe(gameinfo);
+  const both = repaired.replace("\t\t\tGame\t\t\t\tcitadel/addons\r\n", `$&${ours("Game", "citadel/addons")}`);
+  expect(removeAddons(both)).toBe(repaired);
 });
 
 test("keeps the Mod and Write paths that are already there", () => {

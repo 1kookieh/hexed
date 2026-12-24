@@ -56,6 +56,9 @@ const isAddons = ({ key, value }: VdfNode): boolean => key.toLowerCase() === "ga
 const missingKeys = (paths: readonly VdfNode[]): readonly string[] =>
   BASE_KEYS.filter((name) => !paths.some(({ key }) => key.toLowerCase().split("+").includes(name.toLowerCase())));
 
+/** The file names the addons folder. The game may still not start with it. */
+export const namesAddons = (text: string): boolean => (searchPaths(text).children ?? []).some(isAddons);
+
 /** The game loads the addons folder, and starts with it. */
 export function hasAddons(text: string): boolean {
   const paths = searchPaths(text).children ?? [];
@@ -78,7 +81,10 @@ export function addAddons(text: string): string {
   return insert(text, at, added.join(""));
 }
 
-/** Undoes addAddons. A line of another program stays, and then the game still needs the ones beside it. */
+/**
+ * Undoes addAddons. Call it only for a file where Hexed added the addons line. Up to version 1.1.0 that line had no mark.
+ * Next to a marked line, one without the mark is of another program. It stays, and the game still needs Mod and Write.
+ */
 export function removeAddons(text: string): string {
   const paths = searchPaths(text).children ?? [];
   const lineOf = ({ start, end }: VdfNode): [number, number] => {
@@ -90,8 +96,10 @@ export function removeAddons(text: string): string {
       .slice(...lineOf(path))
       .trimEnd()
       .endsWith(MARK);
-  if (paths.some((path) => isAddons(path) && !isOurs(path))) return text;
-  return paths.filter(isOurs).reduceRight((rest, path) => {
+  const [marked, unmarked] = [true, false].map((mark) => paths.some((path) => isAddons(path) && isOurs(path) === mark));
+  const isUndone = (path: VdfNode): boolean =>
+    marked && unmarked ? isAddons(path) && isOurs(path) : isAddons(path) || isOurs(path);
+  return paths.filter(isUndone).reduceRight((rest, path) => {
     const [start, end] = lineOf(path);
     return rest.slice(0, start) + rest.slice(end);
   }, text);

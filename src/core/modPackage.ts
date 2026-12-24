@@ -36,7 +36,7 @@ export interface VpkEntry {
   length: number;
 }
 
-function encodeVpk(files: { path: string; data: Buffer }[]): Buffer {
+export function encodeVpk(files: { path: string; data: Buffer }[]): Buffer {
   const tree: Buffer[] = [];
   let offset = 0;
   for (const { path, data } of files) {
@@ -89,7 +89,9 @@ export function readVpkTree(tree: Buffer): VpkEntry[] {
   return entries;
 }
 
-export const isOurs = (entries: readonly VpkEntry[]): boolean => entries.some(({ path }) => path === SCRIPT);
+/** Only our files. A package that a tool joined from ours and other mods belongs to the player. */
+export const isOurs = (entries: readonly VpkEntry[]): boolean =>
+  entries.length === 2 && [LAYOUT, SCRIPT].every((file) => entries.some(({ path }) => path === file));
 export const changesShop = (entries: readonly VpkEntry[]): boolean => entries.some(({ path }) => path === LAYOUT);
 
 /** Kind of each file by where the game keeps it. The first that matches wins. */

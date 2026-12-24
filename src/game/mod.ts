@@ -14,7 +14,7 @@ import {
   vpkSizes,
 } from "../core/modPackage.ts";
 import { BusyError } from "./files.ts";
-import { addonsEnabled, disableAddons, enableAddons, type SettingsContext } from "./gameSettings.ts";
+import { addonsEnabled, disableAddons, enableAddons, repairAddons, type SettingsContext } from "./gameSettings.ts";
 
 /** The game changed the page of the shop that the mod replaces. Only a new version of the app solves it. */
 export class ModOutdatedError extends Error {
@@ -96,7 +96,7 @@ async function fitsGame({ installation }: SettingsContext): Promise<boolean> {
  * turn it on again. The high numbers go first, because managers start from the low ones.
  */
 function freeName(mods: readonly ModRow[]): string {
-  const taken = new Set(mods.map(({ file }) => Number(/(?:^|\/)pak(\d+)/i.exec(file)?.[1])));
+  const taken = new Set(mods.map(({ file }) => Number(/pak(\d+)(?:_dir)?\.vpk/i.exec(file)?.[1])));
   for (let slot = LAST_SLOT; slot > 0; slot--)
     if (!taken.has(slot)) return `pak${String(slot).padStart(2, "0")}_dir.vpk`;
   throw new Error("There is no free place for the mod: pak01 to pak99 are all in use by other mods.");
@@ -150,6 +150,8 @@ export async function installMod(
   pack: ModPackage,
 ): Promise<{ file: string; lineAdded: boolean; others: number }> {
   await ensureClosed(context);
+  // First of all: whatever stops the mod below, the game has to start.
+  await repairAddons(context);
   if (!(await fitsGame(context)))
     throw new ModOutdatedError(
       "Deadlock changed its shop, and this version of the mod does not fit it. Update Hexed. Until then, Copy to game does the same by hand.",
@@ -179,6 +181,8 @@ export async function repairMod(context: SettingsContext, pack: ModPackage): Pro
 
 export async function removeMod(context: SettingsContext, { undoLine }: { undoLine: boolean }): Promise<void> {
   await ensureClosed(context);
+  // The line can stay for another mod, and the game has to start with it.
+  await repairAddons(context);
   await removePackages(context);
   // Another mod may need the line by now.
   const others = (await readAddons(context)).mods.length > 0;

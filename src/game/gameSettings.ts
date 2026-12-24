@@ -4,7 +4,15 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
-import { addAddons, addCondebug, hasAddons, hasCondebug, launchOptions, removeAddons } from "../core/gameConfig.ts";
+import {
+  addAddons,
+  addCondebug,
+  hasAddons,
+  hasCondebug,
+  launchOptions,
+  namesAddons,
+  removeAddons,
+} from "../core/gameConfig.ts";
 import { type Backups, replaceFile, restoreBackup } from "./files.ts";
 import { APP_ID, type Installation, launchOptionsFile, type Processes } from "./steam.ts";
 
@@ -65,8 +73,15 @@ export async function addonsEnabled({ installation }: SettingsContext): Promise<
   return hasAddons(await readFile(gameinfoFile(installation), RAW));
 }
 
-/** Returns true when the line was added now, so that the removal knows it can undo it. */
-export function enableAddons(context: SettingsContext): Promise<boolean> {
+/** Makes a file that already names the addons folder one that the game starts with. It does not add that line. */
+export async function repairAddons(context: SettingsContext): Promise<void> {
+  const change = (text: string): string => (namesAddons(text) ? addAddons(text) : text);
+  await edit(context, gameinfoFile(context.installation), "gameinfo", ["deadlock.exe"], change);
+}
+
+/** Returns true when the addons line was added now, so that the removal knows it can undo it. */
+export async function enableAddons(context: SettingsContext): Promise<boolean> {
+  await repairAddons(context);
   return edit(context, gameinfoFile(context.installation), "gameinfo", ["deadlock.exe"], addAddons);
 }
 
