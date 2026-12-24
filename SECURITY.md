@@ -38,7 +38,7 @@ Every line must say `OK`.
 gh attestation verify "Hexed-<version>-setup.exe" --repo 1kookieh/hexed
 ```
 
-**Signature file.** From the first release made with a signing key, each release also has `hexed-release.txt`. It is an Ed25519 signature of the list of files. The installed app checks it before it installs an update. An update without a valid signature is not installed.
+**Signature file.** From 1.6.0 on, each release also has `hexed-release.txt`. It is an Ed25519 signature of the list of files. The app checks it, from 1.6.0 on, before it installs an update, and does not install one without a valid signature. Version 1.5.1 and older only compare the checksum in `latest.yml`.
 
 ## Windows signature
 

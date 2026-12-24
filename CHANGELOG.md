@@ -2,7 +2,7 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.6.0 - 2026-12-24
 
 - The app speaks 12 languages: English, Portuguese, Spanish (Latin America and Spain), French, German, Polish, Turkish, Russian, Chinese, Korean and Japanese. It follows Windows, and Settings has the choice. The names of heroes and items and the notes of the builds in the game change too.
 - The builds of the day come ready from the project, once a day, for every player. Your computer only calculates them when they are missing, so the limit of deadlock-api lasts much longer.
@@ -16,9 +16,10 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Profile: pages in the match history, how each statistic compares with other players, in green and red, and pictures of Steam in full size that follow a change.
 - The first launch says what each change does, and makes only the ones that you choose. The shop mod starts unchecked.
 - Settings has a Privacy part: what leaves your computer and to whom, the folder with your data, a report for support that you read before you save it, Undo everything in the game, and Delete my data. The uninstaller offers the last two.
-- Updates carry a signature of the author, and the app checks it before it installs one.
+- Updates carry a signature of the author. From this version on, the app checks it before it installs one.
 - The log has no names, account numbers, folders of your user or keys. Old copies, statistics and log lines have a time limit, and the first start cleans what older versions left.
 - The shop mod is made from your own game, so Hexed no longer carries a file of Valve.
+- An update from 1.3.0 or older starts with the default look. Choose the theme and the text size again in Settings.
 - Notices are in the corner of the window, and the portraits of the match are whole.
 
 ## 1.5.1 - 2026-12-24

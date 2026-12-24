@@ -30,7 +30,7 @@ The workflows use only the token that GitHub gives each run (`github.token`). No
 
 - **Contain.** Revoke the token in GitHub settings. If the account is involved, change the password, end the other sessions and check that two-factor sign-in is on. Remove any token from the repository settings that is not needed.
 - **Check.** Look at the recent releases, tags, workflow runs and Pages deployments. Look at the settings and the list of people with access. Look at the security log of the account.
-- **Fix.** Delete what the attacker made, as in (a). A signed release needs the offline private key, so an attacker with repository access cannot make an installed copy accept a file on its own. A file that a user installs by hand is not checked by the app.
+- **Fix.** Delete what the attacker made, as in (a). A signed release needs the offline private key, so an attacker with repository access cannot make an installed copy of 1.6.0 or later accept a file on its own. Version 1.5.1 and older only compare the checksum in `latest.yml`, so they do accept it: publish a signed release as soon as you have the repository back. A file that a user installs by hand is not checked by the app.
 - **Tell.** Say what was touched and when. If a release was affected, follow (a).
 
 ## (d) Personal data exposed
