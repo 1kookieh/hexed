@@ -238,8 +238,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
 
   const backups = createBackups(join(env.dataDir, "backups"), env.now);
   const setStartup = startupOf(env);
-  // A zip or portable copy that became this installed one is still what Windows would open.
-  if (settings.value.startWithWindows && isInstalled()) setStartup(true);
+  // A zip or portable copy that became this installed one is still what Windows would open. An entry that is right
+  // stays as it is, because writing it again would turn it on for who turned it off in the Task Manager.
+  const opensThis = (): boolean => app.getLoginItemSettings({ path: program }).launchItems.length > 0;
+  if (settings.value.startWithWindows && isInstalled() && !opensThis()) setStartup(true);
   /** What versions up to 1.5.0 left, one time, and then each day what is over its time. */
   async function cleanUp(): Promise<void> {
     const isFirst = !settings.value.cleaned;
