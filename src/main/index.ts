@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
@@ -36,7 +36,7 @@ import { loadBroker, loadCommunity, loadMarks, loadMeta, loadTiers } from "../da
 import { createBackups } from "../game/files.ts";
 import { restoreSettings, type SettingsContext, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames, readHeroNames } from "../game/heroNames.ts";
-import { labelsOf, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
+import { labelsOf, labelWords, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
 import { installMod, listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
 import {
   APP_ID,
@@ -59,13 +59,13 @@ import { PAGES_SCHEME, servePage } from "./pages.ts";
 import { createOrchestrator } from "./orchestrator.ts";
 import { historyRows, screenState, viewOf } from "./screen.ts";
 import { runSetup } from "./setup.ts";
-import { openHistory, openSettings, readBases, wantsHardwareAcceleration, writeBases } from "./store.ts";
+import { openHistory, openSettings, readBases, wantsHardwareAcceleration, withoutTexts, writeBases } from "./store.ts";
 import { hasChanges, undoAll } from "./undo.ts";
 import { uninstall } from "./uninstall.ts";
 import { createUpdates, isInstalled } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
-import { languageFor, plural, speak, spoken, t } from "../core/text.ts";
+import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
 const TICK_MS = 500;
 /** With the game closed there is no log to follow. */
@@ -133,10 +133,15 @@ const modWith = (labels: BrokerLabels | null): ModSource => ({
   labels,
 });
 
+const firstLanguage = (): { language: LanguageCode; installer: string } => ({
+  language: languageFor(app.getPreferredSystemLanguages()),
+  installer: join(dirname(process.execPath), "language.txt"),
+});
+
 /** The questions of the uninstaller. Nothing else of the app runs. */
 async function runUninstall(env: AppEnv): Promise<void> {
-  const settings = await openSettings(env.dataDir);
-  await speak(languageFor(settings.value.language, app.getPreferredSystemLanguages())).catch(() => undefined);
+  const settings = await openSettings(env.dataDir, undefined, firstLanguage());
+  await speak(settings.value.language).catch(() => undefined);
   const { gameDir, accountId } = settings.value;
   await uninstall({
     hasChanges: hasChanges(settings.value),
@@ -180,27 +185,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const find = (accountId: number | null): Promise<Installation> => findIn(env, settings.value.gameDir, accountId);
 
   const [settings, history, savedBases] = await Promise.all([
-    openSettings(env.dataDir, log),
+    openSettings(env.dataDir, log, firstLanguage()),
     openHistory(env.dataDir),
     readBases(env.dataDir),
   ]);
   if (settings.value.dailyDelay === null) await settings.update({ dailyDelay: randomInt(DAILY_SPREAD_MIN + 1) });
-  const useLanguage = (): Promise<void> =>
-    speak(languageFor(settings.value.language, app.getPreferredSystemLanguages())).catch((error: unknown) =>
-      log(`language: ${String(error)}`),
-    );
-  await useLanguage();
-  async function changeLanguage(): Promise<void> {
-    await useLanguage();
-    await orchestrator.languageChanged();
-    insights = null;
-    offerNames = null;
-    // What a finished step said is in the old language.
-    const { running, steps } = orchestrator.state.setup;
-    const quiet = steps.map((step) => (step.state === "done" ? { ...step, text: "" } : step));
-    orchestrator.setSetup({ running, steps: quiet });
-    await settings.update({ setupSteps: quiet });
-  }
+  // Until the app closes. Another choice in Settings counts from the next start on.
+  await speak(settings.value.language).catch((error: unknown) => log(`language: ${String(error)}`));
   let apiKey: string | undefined;
   if (settings.value.apiKey) {
     try {
@@ -261,7 +252,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   setInterval(quietlyClean, CLEAN_EVERY_MS).unref();
 
   const labelsFile = join(env.dataDir, "broker.json");
-  let mod = modWith(await readLabels(labelsFile));
+  const savedLabels = await readLabels(labelsFile);
+  // The names and the numbers are the same in every language.
+  let mod = modWith(savedLabels && { ...savedLabels, words: labelWords() });
   let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
   /** The items of the event with the names that the game gives them. */
   async function eventAssets(): Promise<Assets | null> {
@@ -455,9 +448,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "settings":
         await settings.update(action.settings);
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
-        if (action.settings.language !== undefined) await changeLanguage();
+        if (action.settings.language !== undefined)
+          await settings.update({ setupSteps: withoutTexts(settings.value.setupSteps) });
         orchestrator.settingsChanged();
-        if (action.settings.brokerLabels !== undefined || action.settings.language !== undefined) {
+        if (action.settings.brokerLabels !== undefined) {
           const { minBadge } = orchestrator.state.bases ?? settings.value;
           const request = { minBadge, now: Math.floor(env.now() / 1000) };
           void refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));

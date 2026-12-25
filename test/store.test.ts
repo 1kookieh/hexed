@@ -1,9 +1,10 @@
 import { closeSync, openSync } from "node:fs";
 import type * as fs from "node:fs/promises";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { LANGUAGES } from "../src/core/text.ts";
 import { rankRows } from "../src/main/screen.ts";
 import { openSettings, parseSettings } from "../src/main/store.ts";
 
@@ -115,4 +116,40 @@ test("the builds start from Oracle or higher, and a lower rank of an older versi
   const ranks = [0, 7, 8, 9, 10, 11].map((tier) => ({ tier, name: `Rank ${tier}` }));
   const rows = rankRows({ ranks, heroes: [], items: [], abilities: [] });
   expect(rows.map(({ badge }) => badge)).toEqual([81, 91, 101, 111]);
+});
+
+test("the language comes from Windows, then from the installer, and then from Settings", async () => {
+  const installer = join(folder, "language.txt");
+  const open = (language: "pl" | "de" = "pl") => openSettings(folder, undefined, { language, installer });
+  expect((await open()).value.language).toBe("pl");
+  // Versions up to 1.8.0 had a choice that followed Windows.
+  await writeFile(settingsPath(), JSON.stringify({ language: "auto", theme: "classic" }));
+  expect((await open()).value).toMatchObject({ language: "pl", theme: "classic" });
+
+  await writeFile(installer, "tr");
+  const settings = await open();
+  expect(settings.value.language).toBe("tr");
+  await settings.update({ language: "ko" });
+  expect((await open()).value.language).toBe("ko");
+
+  // A later installation asked again. A step of the setup said something in Korean.
+  await settings.update({ setupSteps: [{ id: "mod", state: "done", text: "..." }] });
+  await writeFile(installer, "ja");
+  await utimes(installer, new Date(), new Date(Date.now() + 60_000));
+  expect((await open()).value).toMatchObject({ language: "ja", setupSteps: [{ id: "mod", text: "" }] });
+
+  await writeFile(installer, "xx");
+  await utimes(installer, new Date(), new Date(Date.now() + 120_000));
+  expect((await open("de")).value.language).toBe("ko");
+});
+
+test("the installer offers every language of the app, and finds the saved one", async () => {
+  const script = await readFile("resources/installer.nsh", "utf8");
+  const offered = [...script.matchAll(/^ +"([^"]+)" "([\w-]+)" \\$/gm)].map(([, name, code]) => [code, name]);
+  expect(Object.fromEntries(offered)).toEqual(
+    Object.fromEntries(Object.entries(LANGUAGES).map(([code, { name }]) => [code, name])),
+  );
+  for (const code of Object.keys(LANGUAGES)) expect(script).toMatch(new RegExp(`do} "${code}" \\d+\n`));
+  await (await openSettings(folder)).update({ language: "pt-BR" });
+  expect(await readFile(settingsPath(), "utf8")).toContain('\n "language": "pt-BR",\n'); // As "fromSettings" reads it.
 });

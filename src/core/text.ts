@@ -102,8 +102,7 @@ let { locale } = LANGUAGES.en as Language;
 let plurals = new Intl.PluralRules(locale);
 
 /** The first language of Windows that the app has: "pt-PT" finds "pt-BR", and "es-MX" the Spanish of its region. */
-export function languageFor(chosen: LanguageCode | "auto", system: readonly string[]): LanguageCode {
-  if (chosen !== "auto") return chosen;
+export function languageFor(system: readonly string[]): LanguageCode {
   for (const tag of system) {
     const exact = LANGUAGE_CODES.find((known) => [known, LANGUAGES[known].locale].includes(tag));
     if (exact) return exact;

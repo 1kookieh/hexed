@@ -1,12 +1,12 @@
 /** Files of the app: settings, last bases and one file per match. A broken file never stops the app. */
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { BADGE_ORACLE, DAILY_SPREAD_MIN, KEEP_STYLE_MS, MAX_STYLES, SAVE_AGAIN_MS } from "../core/config.ts";
-import { settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
-import { LANGUAGE_CODES } from "../core/text.ts";
+import { type SetupStep, settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
+import { LANGUAGE_CODES, type LanguageCode } from "../core/text.ts";
 import type { Delivery } from "../core/matchState.ts";
 import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema, withOthers } from "../core/saved.ts";
 import { allOf, isTwin } from "../core/style.ts";
@@ -95,6 +95,8 @@ const settingsSchema = z.strictObject({
   installedAt: z.number().nullable(),
   /** Language of the builds in the game. Null in versions up to 1.7, which left match builds in the old one. */
   installedLanguage: z.enum(LANGUAGE_CODES).nullable(),
+  /** When the installer asked for the language that is in use. A later installation asks again. */
+  languageAsked: z.number().nullable(),
   /** Times in a row that every installed base disappeared. */
   cloudStrikes: z.number().int().nonnegative(),
   /** Style that the match build starts from, by hero. Without one, it is the main base. */
@@ -116,7 +118,7 @@ const defaultSettings: Settings = {
   closeToTray: true,
   hardwareAcceleration: true,
   theme: "season",
-  language: "auto",
+  language: "en",
   textSize: 100,
   strongContrast: false,
   brokerLabels: true,
@@ -134,17 +136,23 @@ const defaultSettings: Settings = {
   installedCount: 0,
   installedAt: null,
   installedLanguage: null,
+  languageAsked: null,
   cloudStrikes: 0,
   styles: {},
   apiKey: null,
 };
 
+/** What a finished step said is in the language of that moment. */
+export const withoutTexts = (steps: readonly SetupStep[]): SetupStep[] =>
+  steps.map((step) => (step.state === "done" ? { ...step, text: "" } : step));
+
 /** Field by field, so that one bad value does not reset the others. */
-export function parseSettings(raw: unknown): Settings {
+export function parseSettings(raw: unknown, language: LanguageCode = defaultSettings.language): Settings {
+  const defaults = { ...defaultSettings, language };
   const source = (typeof raw === "object" && raw ? raw : {}) as Record<string, unknown>;
   const entries = Object.entries(settingsSchema.shape).map(([name, schema]) => {
     const parsed = schema.safeParse(source[name]);
-    return [name, parsed.success ? parsed.data : defaultSettings[name as keyof Settings]];
+    return [name, parsed.success ? parsed.data : defaults[name as keyof Settings]];
   });
   const settings = Object.fromEntries(entries) as Settings;
   // Versions up to 1.5.0 kept the Steam name in the text of this step.
@@ -174,12 +182,28 @@ export function wantsHardwareAcceleration(dataDir: string): boolean {
   }
 }
 
+/** The choice in the installer (resources/installer.nsh). It counts once: after it, Settings decides. */
+async function withInstallerLanguage(settings: Settings, file: string): Promise<Settings> {
+  try {
+    const [text, { mtimeMs }] = await Promise.all([readFile(file, "utf8"), stat(file)]);
+    if (mtimeMs === settings.languageAsked) return settings;
+    const language = z.enum(LANGUAGE_CODES).parse(text.trim());
+    const setupSteps = language === settings.language ? settings.setupSteps : withoutTexts(settings.setupSteps);
+    return { ...settings, language, languageAsked: mtimeMs, setupSteps };
+  } catch {
+    return settings; // The portable version has no installer, and a silent installation does not ask.
+  }
+}
+
 export async function openSettings(
   dataDir: string,
   log: (message: string) => void = () => undefined,
+  /** The language of Windows, until there is a choice, and the file with the choice in the installer. */
+  first: { language?: LanguageCode; installer?: string } = {},
 ): Promise<SettingsStore> {
   const file = settingsFile(dataDir);
-  let value = parseSettings(await readSettings(file));
+  let value = parseSettings(await readSettings(file), first.language);
+  if (first.installer) value = await withInstallerLanguage(value, first.installer);
   let last: Promise<void> = Promise.resolve();
   let again: NodeJS.Timeout | undefined;
   function write(): Promise<void> {

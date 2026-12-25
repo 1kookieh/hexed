@@ -145,8 +145,6 @@ export interface Orchestrator {
   setSetup(setup: CoreState["setup"]): void;
   /** Call it after settings change: finds Steam again when the account is another one. */
   settingsChanged(): void;
-  /** The texts are in another language: the names too, and then the builds in the game. */
-  languageChanged(): Promise<void>;
   /** The package of the mod is another one. It goes in when the game is closed. */
   modChanged(): void;
   notify(notice: Notice): void;
@@ -521,7 +519,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   async function install(place: Installation, list: Assets, current: BasesFile): Promise<void> {
     const target = targetOf(place);
     const { installedCount, installedLanguage, cloudStrikes, keepSelected } = settings.value;
-    const { code: language } = spoken(); // The one of the texts below, which can change during the write.
+    const { code: language } = spoken();
     const present = (await installedKeys(target))?.filter((key) => key.startsWith("base:")).length ?? null;
     // The account changed meanwhile: what this file says does not count for the new one.
     const moved = (): boolean => installation !== place && (installDue = true);
@@ -855,16 +853,6 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     },
     setSetup(next) {
       setup = next;
-      dirty = true;
-    },
-    async languageChanged() {
-      // Offline the names stay, but every text is made again.
-      const old = assets && { ...assets };
-      assets = await data.assets(false).then(
-        (answer) => answer.assets,
-        () => old,
-      );
-      installDue = true;
       dirty = true;
     },
     modChanged() {

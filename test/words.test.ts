@@ -98,13 +98,12 @@ describe("text", () => {
   });
 
   it("follows Windows, and falls back to English", () => {
-    expect(languageFor("auto", ["pt-PT"])).toBe("pt-BR");
-    expect(languageFor("auto", ["es-MX", "en-US"])).toBe("es-419");
-    expect(languageFor("auto", ["es-ES"])).toBe("es");
-    expect(languageFor("auto", ["zh-Hans-CN"])).toBe("zh-CN");
-    expect(languageFor("auto", ["fi-FI", "de-AT"])).toBe("de");
-    expect(languageFor("auto", ["fi-FI"])).toBe("en");
-    expect(languageFor("ja", ["pt-BR"])).toBe("ja");
+    expect(languageFor(["pt-PT"])).toBe("pt-BR");
+    expect(languageFor(["es-MX", "en-US"])).toBe("es-419");
+    expect(languageFor(["es-ES"])).toBe("es");
+    expect(languageFor(["zh-Hans-CN"])).toBe("zh-CN");
+    expect(languageFor(["fi-FI", "de-AT"])).toBe("de");
+    expect(languageFor(["fi-FI"])).toBe("en");
   });
 });
 

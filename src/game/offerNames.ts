@@ -74,7 +74,8 @@ export function labelsOf(
       }),
     ),
     marks,
-    words: { picked: t("picked"), won: t("won") },
+    words: labelWords(),
   };
 }
+export const labelWords = (): BrokerLabels["words"] => ({ picked: t("picked"), won: t("won") });
 const pair = (name: string, id: number | undefined): [string, number][] => (id === undefined ? [] : [[name, id]]);

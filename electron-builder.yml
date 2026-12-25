@@ -43,6 +43,8 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # The ones of the app: resources/installer.nsh asks for one of them.
+  installerLanguages: [en_US, pt_BR, es_ES, fr_FR, de_DE, pl_PL, tr_TR, ru_RU, zh_CN, ko_KR, ja_JP]
   deleteAppDataOnUninstall: false
   artifactName: Hexed-${version}-setup.${ext}
 portable:

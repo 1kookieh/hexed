@@ -197,10 +197,7 @@ export function openSample(): Bridge {
       switch (action.type) {
         case "settings":
           set({ settings: { ...state.settings, ...action.settings } });
-          if (action.settings.language) {
-            sessionStorage.setItem("language", action.settings.language);
-            location.reload();
-          }
+          if (action.settings.language) sessionStorage.setItem("language", action.settings.language);
           set({ needsRestart: !state.settings.hardwareAcceleration });
           if (action.settings.minBadge !== undefined) {
             const isSame = action.settings.minBadge === start.settings.minBadge;

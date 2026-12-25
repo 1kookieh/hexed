@@ -308,7 +308,7 @@ const THEMES = { season: t("By season"), christmas: t("Christmas"), classic: t("
 const SIZES = { s100: t("Normal"), s112: t("Large"), s125: t("Larger") };
 
 function Look() {
-  const { settings } = useAppState();
+  const { settings, language: spoken } = useAppState();
   const theme = useChoice(settings.theme, (next) => change({ theme: next }));
   const language = useChoice(settings.language, (next) => change({ language: next }));
   const size = useChoice(settings.textSize, (textSize) => change({ textSize }));
@@ -321,12 +321,12 @@ function Look() {
         <Choice options={THEMES} value={theme.value} onChange={theme.choose} label={t("Theme")} />
       </Row>
       <Row name={t("Language")} text={t("Also for the names of heroes and items, and for the builds in the game.")}>
+        {settings.language !== spoken && <RestartButton />}
         <select
           value={language.value}
           onChange={({ target }) => language.choose(target.value as Values["language"])}
           aria-label={t("Language")}
         >
-          <option value="auto">{t("Same as Windows")}</option>
           {LANGUAGE_CODES.map((code) => (
             <option key={code} value={code} lang={code}>
               {LANGUAGES[code].name}
@@ -414,12 +414,22 @@ function App() {
   );
 }
 
+/** For what the app only reads when it starts. */
+function RestartButton() {
+  const { match } = useAppState();
+  const { run, busy } = useAction();
+  return (
+    <Button kind="main" busy={busy} disabled={match !== null} onClick={() => void run({ type: "restart" })}>
+      {match ? t("Restart after the match") : t("Restart to apply")}
+    </Button>
+  );
+}
+
 function Graphics() {
-  const { settings, needsRestart, match } = useAppState();
+  const { settings, needsRestart } = useAppState();
   const { value, choose } = useChoice(settings.hardwareAcceleration, (hardwareAcceleration) =>
     change({ hardwareAcceleration }),
   );
-  const { run, busy } = useAction();
   return (
     <Row
       name={t("Hardware acceleration")}
@@ -427,11 +437,7 @@ function Graphics() {
         "The graphics card draws the window. Turn it off to leave the card to the game: the snow and the animations stop too.",
       )}
     >
-      {needsRestart && (
-        <Button kind="main" busy={busy} disabled={match !== null} onClick={() => void run({ type: "restart" })}>
-          {match ? t("Restart after the match") : t("Restart to apply")}
-        </Button>
-      )}
+      {needsRestart && <RestartButton />}
       <Switch label={t("Hardware acceleration")} on={value} onChange={choose} />
     </Row>
   );

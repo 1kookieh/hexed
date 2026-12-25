@@ -101,8 +101,7 @@ export const settingsSchema = z.object({
   hardwareAcceleration: z.boolean(),
   /** "season" is the winter theme from December 1 to January 6, and the classic one after it. */
   theme: z.enum(["season", "christmas", "classic"]),
-  /** "auto" follows Windows. */
-  language: z.enum(["auto", ...LANGUAGE_CODES]),
+  language: z.enum(LANGUAGE_CODES),
   /** In percent. */
   textSize: z.literal([100, 112, 125]),
   strongContrast: z.boolean(),
@@ -129,7 +128,7 @@ export interface UpdateView {
 }
 
 export interface AppState {
-  /** The one of the texts and names in this state. The page opens again when it changes. */
+  /** The one of the texts and names since the app started. Another one in the settings waits for the next start. */
   language: LanguageCode;
   update: UpdateView;
   /** A setting only counts after the app starts again. */
