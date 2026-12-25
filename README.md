@@ -96,7 +96,7 @@ The project publishes new builds every day, from matches at Oracle or higher, an
 3. Up to four more builds of the same style are added, so the result does not depend on one author.
 4. An item stays when enough of these players buy it. Items with a larger effect than others of the same price come first.
 5. Items follow the time at which players buy them. Hexed simulates the purchases with the souls and slots available at each minute, so that auto-buy does not stop.
-6. The result is split into phases. Early Game is the lane, Mid Game goes to minute 25, and Late Game fills the slots. Hyper Late replaces weaker items in long matches. Each phase has optional items that auto-buy skips.
+6. The result is split into phases. Early Game is the lane, Mid Game goes to minute 25, and Late Game fills the slots. Hyper Late has the expensive items for long matches, which replace weaker ones. Each phase has optional items that auto-buy skips.
 
 When a hero has too few matches since the last patch, Hexed uses the next rank below. If they are still too few, it uses the last 30 days, and then lower ranks. The app shows the rank, the period and the number of matches of each build.
 

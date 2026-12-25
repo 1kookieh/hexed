@@ -368,6 +368,16 @@ test("a second answer for a long match never pushes out the first one", () => {
   ]);
   // They show up without anything else in Hyper Late too, and a match saved before them has none.
   expect(inGame({ ...build, path: { ...build.path, hyper: [] } }).at(-1)?.name).toBe("Counters");
+  // A top tier item of the base for which nothing is sold still ends Hyper Late, before the counters beside it.
+  const waiting = { ...full, waiting: [{ itemId: 30 }] };
+  const long = buildMatch({ matchId: "7", roster, partial: false, base: waiting, data: { ...data, matchups } });
+  expect([long.path, long.swaps, long.sell]).toEqual([build.path, build.swaps, build.sell]);
+  expect(ids(long.waiting ?? [])).toEqual([30]);
+  expect(matchBuildSchema.parse(JSON.parse(JSON.stringify(long)))).toEqual(long);
+  expect(inGame(long).slice(-2)).toEqual([
+    { name: "Hyper Late", optional: false, ids: [40, 30] },
+    { name: "Counters", optional: true, ids: [41] },
+  ]);
   const { counters: _, ...older } = build;
   expect(inGame(matchBuildSchema.parse(older)).at(-1)?.name).toBe("Hyper Late");
 });

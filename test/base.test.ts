@@ -6,7 +6,7 @@ import { FINAL_SLOTS, MAX_ACTIVE } from "../src/core/config.ts";
 import { adoption, type HeroData, popularity, wantedShare } from "../src/core/heroData.ts";
 import { allItems, finalItems, walk } from "../src/core/path.ts";
 import { rate, wilson } from "../src/core/stats.ts";
-import type { Hero, Item, ItemStat, PublishedBuild, Sample } from "../src/core/types.ts";
+import type { BaseBuild, Hero, Item, ItemStat, PublishedBuild, Sample } from "../src/core/types.ts";
 import { countChanges, periods, toAssets } from "../src/data/api.ts";
 
 const hero: Hero = {
@@ -403,9 +403,15 @@ test("Hyper Late asks all the mains when the players of the build buy no other l
     ["Mid", [200, 201, 202, 203]],
     ["Late", [300, 301, 302, 303]],
   ]);
-  const hyper = (mains?: HeroData["mains"]): number[] =>
-    ids(buildBase({ ...data, path, ...(mains ? { mains } : {}) }, { published: build, sample })?.path.hyper ?? []);
+  const made = (mains?: HeroData["mains"]): BaseBuild | null =>
+    buildBase({ ...data, path, ...(mains ? { mains } : {}) }, { published: build, sample });
+  const hyper = (mains?: HeroData["mains"]): number[] => ids(made(mains)?.path.hyper ?? []);
   expect(hyper()).toEqual(expect.arrayContaining([304, 305]));
   const none = new Map([...data.stats].filter(([id]) => !rare.has(id)));
   expect(hyper({ matches: 1000, stats: none })).toEqual([]);
+  // Then what everybody buys with the hero waits there, once, and is not an option too.
+  const alone = made({ matches: 1000, stats: none });
+  expect(ids(alone?.waiting ?? [])).toEqual(expect.arrayContaining([304, 305]));
+  const rest = [...Object.values(alone?.options ?? {}).flat(), ...(alone?.situational ?? [])];
+  expect(ids(rest).filter((id) => rare.has(id))).toEqual([]);
 });

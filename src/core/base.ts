@@ -44,10 +44,12 @@ import {
   type Purchases,
   strongestAgainst,
   suitsStyle,
+  adoption,
   topShare,
   wantedShare,
 } from "./heroData.ts";
 import {
+  waitingItems,
   arrange,
   catalogue,
   consumed,
@@ -544,8 +546,20 @@ export function buildBase(
     const item = data.items.get(itemId);
     return item && suitsStyle(data, style, item) && !isAbandoned(data, itemId);
   });
+  // Where few people play a style, what everybody buys with the hero completes a long match.
+  const common = [...data.items.values()]
+    .filter((item) => suitsStyle(data, style, item) && adoption(data, item.id) > 0)
+    .map(({ id }) => ({ id, value: adoption(data, id), matches: 0 }))
+    .sort(byValue)
+    .flatMap(({ id }) => withTarget(data, { itemId: id }) ?? []);
+  const waiting = waitingItems(data, path, [...popular, ...common]);
+  const isWaiting = ({ itemId }: BuildItem): boolean => waiting.some((entry) => entry.itemId === itemId);
   const strong = ranked.filter(({ item }) => item.tier >= KEEP_TIER).map(({ entry }) => entry);
-  const aside = catalogue(data, path, [...aSide, ...popular], [...extras, ...strong]);
+  const [offered, bottom] = [
+    [...aSide, ...popular],
+    [...extras, ...strong],
+  ].map((group) => group.filter((entry) => !isWaiting(entry))) as [BuildItem[], BuildItem[]];
+  const aside = catalogue(data, path, offered, bottom);
 
   const withFacts = (entry: BuildItem): BuildItem => {
     const facts = factsOf(data, entry.itemId);
@@ -568,6 +582,7 @@ export function buildBase(
         }
       : { kind: "computed", ...(options.anchor === undefined ? {} : { anchor: options.anchor }) },
     path: mapGroups(path, withFacts),
+    ...(waiting.length > 0 ? { waiting: waiting.map(withFacts) } : {}),
     options: mapGroups(aside.options, withReason),
     situational: aside.situational.map(withReason),
     abilityOrder: withoutWaiting(

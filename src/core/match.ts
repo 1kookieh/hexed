@@ -29,6 +29,7 @@ import {
   tierDrift,
 } from "./heroData.ts";
 import {
+  waitingItems,
   allItems,
   arrange,
   catalogue,
@@ -91,7 +92,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
   const laneEnemies = enemies.filter((id) => input.roster.laneEnemies.includes(id));
   let list = usualItems(base.path);
   let { hyper } = base.path;
-  let aside = [...PHASES.flatMap((phase) => base.options[phase]), ...base.situational];
+  let aside = [...(base.waiting ?? []), ...PHASES.flatMap((phase) => base.options[phase]), ...base.situational];
   const swaps: Swap[] = [];
 
   const drifts = new Map(enemies.map((enemy) => [enemy, tierDrift(data, enemy)]));
@@ -262,8 +263,18 @@ export function buildMatch(input: MatchInput): MatchBuild {
       ...(facts ? { facts } : {}),
     };
   };
+  const isIn = (list: readonly BuildItem[], { itemId }: BuildItem): boolean =>
+    list.some((entry) => entry.itemId === itemId);
+  // What had to leave Hyper Late, and the items that already waited there, stay part of the build. What an answer replaced does not.
+  const last = waitingItems(
+    data,
+    path,
+    [...base.path.hyper, ...aside].filter(
+      (entry) => !isIn(counters, entry) && !swaps.some(({ outItemId, later }) => outItemId === entry.itemId && !later),
+    ),
+  );
   // The answers to this team come first, then what a swap took out, then the options of the base.
-  const others = [...spare, ...aside].filter(({ itemId }) => !counters.some((entry) => entry.itemId === itemId));
+  const others = [...spare, ...aside].filter((entry) => !isIn(counters, entry) && !isIn(last, entry));
   const { options, situational } = catalogue(data, path, others);
   const { minBadge, since, until } = data.heroTotal;
   return {
@@ -273,6 +284,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
     laneEnemies,
     base,
     path: mapGroups(path, describe),
+    ...(last.length > 0 ? { waiting: last.map(describe) } : {}),
     options: mapGroups(options, describe),
     ...(counters.length > 0 ? { counters: counters.map(describe) } : {}),
     situational: situational.map(describe),

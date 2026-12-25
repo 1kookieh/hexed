@@ -1,7 +1,7 @@
 {
   "name": "hexed",
   "productName": "Hexed",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "private": true,
   "description": "High-rank Deadlock builds in your account, adjusted to every match.",
   "type": "module",

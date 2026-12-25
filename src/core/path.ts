@@ -15,6 +15,7 @@ import {
   MAX_ACTIVE,
   MAX_OPTIONS,
   MAX_REPLACED,
+  MIN_HYPER,
   MAX_SELL_ITEMS,
   MAX_SITUATIONAL,
   MIN_KEPT_SHARE,
@@ -421,6 +422,27 @@ export function finalItems(data: HeroData, path: Path): BuildItem[] {
   const list = allItems(path);
   const gone = new Set([...consumed(data.items, list), ...walk(data, path).trades.map(({ out }) => out)]);
   return list.filter(({ itemId }) => !gone.has(itemId));
+}
+
+/** Hyper Late as the player sees it. The queue ends with the items that wait for a slot. */
+export const hyperItems = ({ path, waiting = [] }: Pick<BuildContent, "path" | "waiting">): BuildItem[] => [
+  ...path.hyper,
+  ...waiting,
+];
+
+/** The best expensive items for a long match that found no slot, up to MIN_HYPER items in Hyper Late besides the answers to an enemy team. */
+export function waitingItems(data: HeroData, path: Path, ranked: readonly BuildItem[]): BuildItem[] {
+  const waiting: BuildItem[] = [];
+  const own = path.hyper.filter(({ itemId }) => !data.keep?.has(itemId)).length;
+  for (const entry of ranked) {
+    if (own + waiting.length >= MIN_HYPER) break;
+    const item = data.items.get(entry.itemId);
+    if (!item || item.tier <= KEEP_TIER) continue;
+    const list = [...allItems(path), ...waiting];
+    if (list.some(({ itemId }) => itemId === item.id) || consumed(data.items, list).has(item.id)) continue;
+    waiting.push(entry);
+  }
+  return waiting;
 }
 
 /**

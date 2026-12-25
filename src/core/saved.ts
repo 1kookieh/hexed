@@ -36,6 +36,7 @@ const items = z.array(item);
 const content = {
   path: z.object({ early: items, mid: items, late: items, hyper: items }),
   options: z.object({ early: items, mid: items, late: items }),
+  waiting: items.optional(),
   counters: items.optional(),
   situational: items,
   sell: z.array(id),

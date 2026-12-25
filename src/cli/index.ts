@@ -1,3 +1,4 @@
+import { hyperItems } from "../core/path.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -104,13 +105,14 @@ function printContent(assets: Assets, build: BuildContent & Pick<BaseBuild, "abi
     line(phase, build.path[phase]);
     line(`  ${phase} options`, build.options[phase]);
   }
-  line("hyper", build.path.hyper);
+  line("hyper", hyperItems(build));
   if (build.counters) line("  counters", build.counters);
   line("whole match", build.situational);
   print(`${"abilities".padEnd(14)} ${build.abilityOrder.map((id) => abilities.get(id) ?? id).join(" > ")}`);
   for (const step of STEPS) print(stepText(step, build, assets));
   const optional = [
     ...PHASES.flatMap((phase) => build.options[phase]),
+    ...(build.waiting ?? []),
     ...(build.counters ?? []),
     ...build.situational,
   ];
@@ -184,7 +186,7 @@ async function base(name: string | undefined): Promise<void> {
     } else if ("build" in result) {
       for (const build of basesOf(result)) {
         const { path, options, situational, abilityOrder, sample, source, cleanup, missing, style } = build;
-        const counts = STEPS.map((step) => path[step].length).join("/");
+        const counts = STEPS.map((step) => (step === "hyper" ? hyperItems(build) : path[step]).length).join("/");
         print(
           `${(hero?.name ?? "").padEnd(16)} ${style.name.padEnd(6)} ${counts}+${PHASES.map((phase) => options[phase].length).join("/")}+${situational.length} items, ${abilityOrder.length} ability steps, ${cleanup.length} cleanups, ${sampleText(assets, sample)}, ${source.kind} ${source.buildId ?? ""} ${missing.join()}`,
         );

@@ -3,7 +3,7 @@ import { buildBase } from "../src/core/base.ts";
 import { MAX_ANNOTATION_BYTES } from "../src/core/config.ts";
 import { type HeroData, momentOf } from "../src/core/heroData.ts";
 import { imbueTargets } from "../src/core/imbue.ts";
-import { allItems, arrange, sellOrder, walk, withItem } from "../src/core/path.ts";
+import { hyperItems, waitingItems, allItems, arrange, sellOrder, walk, withItem } from "../src/core/path.ts";
 import { baseHeroBuild, itemNote, seedHeroBuild } from "../src/core/present.ts";
 import type { Assets, BaseBuild, Hero, Item, ItemStat, PublishedBuild } from "../src/core/types.ts";
 import { NO_ART } from "./helpers.ts";
@@ -453,6 +453,24 @@ test("a long match replaces two tier 3 items at most, only for a tier 4, and the
   expect(trades.map(({ out }) => out)).toEqual([12, 10]);
   expect(walk(data, arrange(data, usual, list(40, 41, 42))).works).toBe(false);
   expect(walk(data, arrange(data, usual, list(50))).works).toBe(false);
+});
+
+test("Hyper Late has three items of the build, also when nothing frees a slot for them", () => {
+  const data = world([
+    [item(1, 4), 2000, 300],
+    ...[2, 3, 4, 5].map((id): Row => [item(id, 4), 2100, 200]),
+    [item(6, 3), 2100, 200],
+  ]);
+  const path = arrange(data, list(1));
+  // Only the top tier waits, in the order given, and never an item that the path has.
+  expect(waitingItems(data, path, list(1, 6, 3, 2, 4, 5)).map(({ itemId }) => itemId)).toEqual([3, 2, 4]);
+  const some = { ...path, hyper: list(2, 3) };
+  expect(waitingItems(data, some, list(2, 3, 4, 5)).map(({ itemId }) => itemId)).toEqual([4]);
+  expect(hyperItems({ path: some, waiting: list(4) }).map(({ itemId }) => itemId)).toEqual([2, 3, 4]);
+  expect(waitingItems(data, { ...path, hyper: list(2, 3, 4) }, list(5))).toEqual([]);
+  // An answer to the enemies does not count as one of them.
+  const answered = { ...data, keep: new Set([2]) };
+  expect(waitingItems(answered, some, list(4, 5)).map(({ itemId }) => itemId)).toEqual([4, 5]);
 });
 
 test("a tier 3 that players sell more often than a cheap item leaves before it, but only for a tier 4", () => {

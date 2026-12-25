@@ -1,4 +1,5 @@
 /** What the screens show about a build: names, images, prices and texts, ready to draw. */
+import { hyperItems } from "./path.ts";
 import { levelsOf } from "./abilities.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import {
@@ -178,6 +179,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
     const all = [
       ...STEPS.flatMap((step) => content.path[step]),
       ...PHASES.flatMap((phase) => content.options[phase]),
+      ...(content.waiting ?? []),
       ...(content.counters ?? []),
       ...content.situational,
     ];
@@ -211,7 +213,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       step,
       title: stepTitle(step),
       text: phaseText(step),
-      items: content.path[step].map(itemView),
+      items: (step === "hyper" ? hyperItems(content) : content.path[step]).map(itemView),
       options: (step === "hyper" ? (content.counters ?? []) : content.options[step]).map(itemView),
       sell: sellIn(step, content).map(single),
     })),

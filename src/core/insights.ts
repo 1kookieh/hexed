@@ -2,6 +2,7 @@
  * What the Planner and the Items screens show: which heroes do well against a team, and which items everybody buys
  * against it. It only uses numbers that the daily run already brought, so opening these screens costs no request.
  */
+import { hyperItems } from "./path.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import { pooledLift } from "./heroData.ts";
 import type { Pool } from "./pool.ts";
@@ -42,9 +43,10 @@ export function insightsOf(
   const usedBy = new Map<number, ItemRow["usedBy"]>();
   for (const entry of bases) {
     if (!("build" in entry)) continue;
-    for (const { heroId, style, path } of allOf(entry)) {
+    for (const base of allOf(entry)) {
+      const { heroId, style, path } = base;
       for (const step of STEPS) {
-        for (const { itemId } of path[step]) {
+        for (const { itemId } of step === "hyper" ? hyperItems(base) : path[step]) {
           usedBy.set(itemId, [...(usedBy.get(itemId) ?? []), { heroId, style: style.name, step }]);
         }
       }

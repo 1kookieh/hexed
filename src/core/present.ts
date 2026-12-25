@@ -1,4 +1,5 @@
 /** Turns a base or a match build into the message that the game stores. */
+import { hyperItems } from "./path.ts";
 import {
   CATEGORY_ITEM_WIDTH,
   CATEGORY_PADDING,
@@ -299,7 +300,7 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
       ...line("early", mods(path.early), mods(options.early), phaseText("early")),
       ...line("mid", mods(path.mid), mods(options.mid), stepText("mid", content, assets)),
       ...line("late", mods(path.late), mods(options.late), stepText("late", content, assets)),
-      ...line("hyper", mods(path.hyper), mods(counters), stepText("hyper", content, assets)),
+      ...line("hyper", mods(hyperItems(content)), mods(counters), stepText("hyper", content, assets)),
       ...(situational.length > 0
         ? [
             category(t("Any time"), mods(situational), Math.min(situational.length, CATEGORY_ROW), {
