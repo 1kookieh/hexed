@@ -1,5 +1,6 @@
 /** The app without the app: real answers of the API saved by scripts/sample.ts, and actions that only change memory. */
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
+import type { Board } from "../../core/board.ts";
 import type { BrokerView } from "../../core/broker.ts";
 import type { TierList } from "../../core/tiers.ts";
 import type { Insights } from "../../core/insights.ts";
@@ -172,8 +173,8 @@ export function openSample(): Bridge {
       const found = (await samplePlayers()).find((player) => player.accountId === accountId);
       return found ? { ...profile, person: found, rank: found.rank && { ...found.rank, points: null } } : null;
     },
-    // ponytail: the sample has no scoreboard, so it shows the empty state. Add one to scripts/sample.ts for the prototype.
-    board: () => Promise.resolve(null),
+    /** One public match for every row, with invented names. */
+    board: async () => (await import("./board.json")).default as unknown as Board,
     async players(text) {
       await wait(300);
       return (await samplePlayers()).filter(({ name }) => name.toLowerCase().includes(text.toLowerCase()));
