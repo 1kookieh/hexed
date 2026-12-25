@@ -541,10 +541,12 @@ export function periods(
   return [...[minBadge, ...lower.slice(0, 1)].map(patch), ...months];
 }
 
-/** The last days of a period, for what is new. */
+/** The last days of a period, for what is new. The cache tells a period that is over from the current one by its name. */
 export function lastDays(period: Period, days: number): Period {
   const since = Math.floor(period.until / DAY_S - days) * DAY_S;
-  return since > period.since ? { ...period, since, variant: `${days}d` } : period;
+  return since > period.since
+    ? { ...period, since, variant: period.isOver ? `${period.variant}-${days}d` : `${days}d` }
+    : period;
 }
 
 /** Period of an answer: a cached one can start on an earlier day, and it ends when the response arrived. */

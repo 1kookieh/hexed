@@ -87,6 +87,16 @@ it("lets the player leave the opening, and remembers it", () => {
   expect([main.isShown, opening?.isGone, windows.hasSkipped()]).toEqual([true, true, true]);
 });
 
+it("goes to the settings after the opening, when the tray asked for them during it", () => {
+  const { windows, main } = open();
+  const run = vi.fn(() => Promise.resolve());
+  Object.assign(main.webContents, { executeJavaScript: run });
+  windows.open("settings");
+  expect(run).not.toHaveBeenCalled();
+  main.emit("ready-to-show");
+  expect(run).toHaveBeenCalledExactlyOnceWith('location.hash = "#settings"');
+});
+
 it("goes on when the opening is closed, before and after the main window is ready", () => {
   for (const isReady of [false, true]) {
     fake.windows.splice(0);

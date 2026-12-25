@@ -4,12 +4,12 @@ import { join } from "node:path";
 
 /** Statistics are of a balance patch, and nothing reads them after this. */
 const KEEP_MS = 14 * 24 * 3_600_000;
-/** Answers about other people. Versions up to 1.5.0 kept them. */
+/** Versions up to 1.5.0 kept answers about other people here. The files with these names no longer say who they are. */
 const PEOPLE = /^(scoreboards-players|players-(steam|rank|steam-search))-/;
 /** Published builds, which had the account of the author. */
 const BUILDS = /^v1-builds-/;
 
-/** Returns how many files left. "all" also looks inside the published builds, which one time is enough for. */
+/** Returns how many files left. "all" also takes what those versions left, which one time is enough for. */
 export async function cleanCache(folder: string, now: number, all: boolean): Promise<number> {
   const names = await readdir(folder).catch(() => [] as string[]);
   let gone = 0;
@@ -19,7 +19,8 @@ export async function cleanCache(folder: string, now: number, all: boolean): Pro
     try {
       const isOld = (await stat(file)).mtimeMs < now - KEEP_MS;
       const hasPerson =
-        PEOPLE.test(name) || (all && BUILDS.test(name) && (await readFile(file, "utf8")).includes("author_account_id"));
+        all &&
+        (PEOPLE.test(name) || (BUILDS.test(name) && (await readFile(file, "utf8")).includes("author_account_id")));
       if (!isOld && !hasPerson) continue;
       await rm(file, { force: true });
       gone++;

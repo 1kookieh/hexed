@@ -8,7 +8,7 @@ import { z } from "zod";
 import { readBody } from "../src/data/body.ts";
 import { openBudget } from "../src/data/budget.ts";
 import { cleanCache } from "../src/data/cleanup.ts";
-import { createApi } from "../src/data/api.ts";
+import { createApi, lastDays } from "../src/data/api.ts";
 import { loadRecord } from "../src/data/player.ts";
 import { ApiError, createClient, type Client, type ClientOptions } from "../src/data/client.ts";
 import { liveRoster } from "../src/data/live.ts";
@@ -392,6 +392,16 @@ test("the cleaning takes out other people and old answers, and leaves the rest",
   await utimes(join(cacheDir, "analytics-old.json"), 1, 1);
   expect(await cleanCache(cacheDir, Date.now(), true)).toBe(4);
   expect((await readdir(cacheDir)).sort()).toEqual(["assets-items-1.json", "budget.json", "v1-builds-2.json"]);
+  // What this version writes has nobody in it, and each start would pay for it again.
+  await writeFile(join(cacheDir, "scoreboards-players-2.json"), "{}");
+  expect(await cleanCache(cacheDir, Date.now(), false)).toBe(0);
+});
+
+test("the last days of a patch that is over do not share the file of the last days of now", () => {
+  const now = { minBadge: 81, since: 0, until: 90 * 86_400, variant: "30d" };
+  const over = { ...now, until: 60 * 86_400, variant: "patch-1-2", isOver: true };
+  expect(lastDays(now, 14).variant).toBe("14d");
+  expect(lastDays(over, 14).variant).toBe("patch-1-2-14d");
 });
 
 test("while the data is deleted, a late answer reaches the caller and writes no file", async () => {

@@ -14,14 +14,15 @@ const TRY_AGAIN_MS = 20_000;
 /** Who is in the party in the Hideout, or both teams of the match. */
 export function Lobby() {
   const { lobby: key, match, gameOpen } = useAppState();
-  const [tries, setTries] = useState(1);
+  const [last, setLast] = useState({ key, tries: 1 });
+  const tries = last.key === key ? last.tries : 1;
   const lobby = useLoaded(() => bridge.lobby(), `${key} ${tries}`, { name: "lobby" });
   const isPartial = lobby?.isPartial === true && tries < TRIES;
   useEffect(() => {
     if (!isPartial) return;
-    const timer = setTimeout(() => setTries((old) => old + 1), TRY_AGAIN_MS);
+    const timer = setTimeout(() => setLast({ key, tries: tries + 1 }), TRY_AGAIN_MS);
     return () => clearTimeout(timer);
-  }, [isPartial, tries]);
+  }, [isPartial, key, tries]);
   if (!lobby)
     return (
       <div className="page">

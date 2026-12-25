@@ -240,7 +240,7 @@ function Matchups({ page: { against } }: { page: HeroPage }) {
         ) : (
           <>
             {list(t("Wins more"), against.slice(0, half))}
-            {list(t("Wins less"), against.slice(-half).toReversed())}
+            {list(t("Wins less"), against.slice(against.length - half).toReversed())}
           </>
         )}
       </div>

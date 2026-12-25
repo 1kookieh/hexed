@@ -163,11 +163,17 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
 
   const tray = new Tray(resource(ICON));
   const open = (place?: "settings"): void => {
-    if (opening || !isReady) return skip();
+    const go = (): void => {
+      if (place) void main.webContents.executeJavaScript(`location.hash = "#${place}"`);
+    };
+    if (opening || !isReady) {
+      if (place) main.once("show", go);
+      return skip();
+    }
     if (main.isMinimized()) main.restore();
     main.show();
     main.focus();
-    if (place) void main.webContents.executeJavaScript(`location.hash = "#${place}"`);
+    go();
   };
   tray.on("click", () => open());
 
