@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { API_SHARE, BADGE_ORACLE } from "../src/core/config.ts";
 import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
 import { markOf } from "../src/core/rising.ts";
+import { PUBLISHED_VERSION } from "../src/core/saved.ts";
 import { basesOf } from "../src/core/style.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
 import { insightsOf } from "../src/core/insights.ts";
@@ -18,15 +19,20 @@ import { createApi } from "../src/data/api.ts";
 import { openBudget } from "../src/data/budget.ts";
 import { createClient } from "../src/data/client.ts";
 import { computeMatch } from "../src/data/matchups.ts";
+import { openPublished } from "../src/data/published.ts";
 import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../src/data/meta.ts";
 import { readPool } from "../src/data/pool.ts";
 import { rankRows } from "../src/main/screen.ts";
 
+const npm = JSON.parse(await readFile("package.json", "utf8")) as { version: string };
 const [file, folder, ...heroNames] = process.argv.slice(2);
 if (!file || !folder) throw new Error("Usage: sample.ts <bases.json> <output folder> [hero names]");
 const results = JSON.parse(await readFile(file, "utf8")) as BaseResult[];
 const api = createApi(
-  createClient({ cacheDir: ".cache/api", budget: openBudget(".cache/budget.json"), share: API_SHARE }),
+  createClient({
+    ...{ cacheDir: ".cache/api", budget: openBudget(".cache/budget.json"), share: API_SHARE },
+    published: openPublished({ version: PUBLISHED_VERSION }),
+  }),
 );
 const now = Math.floor(Date.now() / 1000);
 const minBadge = BADGE_ORACLE;
@@ -102,7 +108,7 @@ const own = meta.heroes.values().next().value;
 const state: AppState = {
   language: "en",
   update: {
-    version: "1.1.0",
+    version: npm.version,
     status: "none",
     next: null,
     reachable: true,

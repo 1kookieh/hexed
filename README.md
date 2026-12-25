@@ -106,18 +106,17 @@ For each item, Hexed compares how often players buy it against a hero with how o
 
 The picture at the top shows Seven against Vindicta, Infernus, Lash, Venator, Drifter and Graves. These are the changes:
 
-| Item              | Purchases against this team | Phase                                        |
-| ----------------- | --------------------------- | -------------------------------------------- |
-| Trophy Collector  | 1.2x                        | Early Game                                   |
-| Dispel Magic      | 1.8x                        | Mid Game                                     |
-| Counterspell      | 1.4x                        | Mid Game                                     |
-| Plated Armor      | 1.6x                        | Late Game                                    |
-| Bullet Resilience | 1.3x                        | Late Game. Toxic Bullets moves to Hyper Late |
-| Lightning Scroll  | 1.3x                        | Hyper Late                                   |
+| Item             | Purchases against this team | Phase      |
+| ---------------- | --------------------------- | ---------- |
+| Trophy Collector | 1.2x                        | Early Game |
+| Counterspell     | 1.4x                        | Mid Game   |
+| Lightning Scroll | 1.3x                        | Late Game  |
+| Dispel Magic     | 1.9x                        | Hyper Late |
+| Plated Armor     | 1.6x                        | Hyper Late |
 
-Oracle or higher, November 26 to December 24, 2026.
+Oracle or higher, November 26 to December 25, 2026.
 
-- An item needs about 1.2x to enter. A match changes at most six items, and can add two more to Hyper Late.
+- An item needs about 1.2x to enter. A match changes at most six items, and can add two more to Hyper Late. Expensive counters that find no slot are listed beside Hyper Late, and auto-buy skips them.
 - If there are souls and a slot for the item, nothing leaves the build. Otherwise it replaces an item of the same phase and price that is less useful against this team, or a late item waits in Hyper Late.
 - Items that define the hero always stay.
 - The build does not change again until the match ends.
@@ -151,7 +150,7 @@ Player names in the pictures are invented.
     <td valign="top"><img src="docs/images/items.webp" alt="An item and the heroes that use it"><br>Items, with the heroes that build them and the phase.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/images/hero.webp" alt="The page of Lash, with a gun build in the top meta"><br>Hero page. The builds with the best win rates, and the ones that took off this week, have a mark.</td>
+    <td valign="top"><img src="docs/images/hero.webp" alt="The page of Lash, with the gun build in 4th place by win rate"><br>Hero page. The builds with the best win rates, and the ones that took off this week, have a mark.</td>
     <td valign="top"><img src="docs/images/settings.webp" alt="The settings, in a panel over the screen"><br>Settings, in a panel over the screen.</td>
   </tr>
   <tr>
