@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -348,6 +348,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     bases: { initial: savedBases, save: (bases) => writeBases(env.dataDir, bases) },
     clipboard: createLease({ clipboard, createItem: (parts) => new ClipboardItem(parts) }),
     loadHeroNames,
+    gameStamp: (citadel) =>
+      stat(join(citadel, "pak01_dir.vpk")).then(
+        ({ mtimeMs }) => mtimeMs,
+        () => null,
+      ),
     async repairMod(installation) {
       try {
         const { lineAdded } = await repairMod({ installation, backups, processes }, mod);

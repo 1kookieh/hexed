@@ -157,6 +157,7 @@ async function launch(): Promise<void> {
       },
     },
     loadHeroNames,
+    gameStamp: () => Promise.resolve(stamp),
     repairMod: () => {
       calls.mod = (calls.mod ?? 0) + 1;
       return Promise.resolve();
@@ -175,9 +176,11 @@ async function rounds(count: number, stepMs = 500): Promise<void> {
   }
 }
 let saved: BasesFile | null;
+let stamp: number | null;
 let duringWrite: (() => Promise<void>) | null;
 beforeEach(async () => {
   saved = null;
+  stamp = 1;
   duringWrite = null;
   folder = await mkdtemp(join(tmpdir(), "hexed-main-"));
   place = { steam: join(folder, "steam"), citadel: join(folder, "citadel"), accountId: 7, accounts: [7], names: {} };
@@ -540,6 +543,26 @@ test("a removal that fails keeps the automatic installation, and the mod is repa
   await rounds(40);
   expect(await names()).toHaveLength(18);
   expect(calls.mod).toBeUndefined();
+});
+
+test("an update of the game puts the mod in again, also with the app open all the time", async () => {
+  await launch();
+  await settings.update({ modWanted: true });
+  await rounds(60);
+  expect(calls.mod).toBe(1);
+  stamp = null; // Steam is changing the file.
+  await rounds(30);
+  expect(calls.mod).toBe(1);
+  stamp = 2;
+  await rounds(60);
+  expect(calls.mod).toBe(2);
+  running = true;
+  stamp = 3;
+  await rounds(60);
+  expect(calls.mod).toBe(2);
+  running = false;
+  await rounds(60);
+  expect(calls.mod).toBe(3);
 });
 
 test("a killed match keeps the same end in every start of the app", async () => {

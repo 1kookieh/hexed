@@ -1,7 +1,6 @@
 /** A made-up page of the shop, compiled as the game does, and a small package of the game with it. */
-import { crc32 } from "node:zlib";
 import { encodeKv3, type Kv3Value, TAG } from "../src/core/kv3.ts";
-import { encodeVpk, GAME_LAYOUT } from "../src/core/modPackage.ts";
+import { encodeVpk, LAYOUT as SHOP_PAGE, NEEDED } from "../src/core/modPackage.ts";
 
 type Node = { eType: string; name?: string; children?: Node[] };
 const text = (value: string): Kv3Value => ({ tag: TAG.string, value });
@@ -33,6 +32,12 @@ export const attribute = (name: string, value: string, eType = "PANEL_ATTRIBUTE_
   ...{ eType: "PANEL_ATTRIBUTE", name },
   children: [{ eType, name: value }],
 });
+/** The parts that the script needs. The page of the game has them too. */
+const PARTS: [string, string][] = [
+  ...NEEDED.ids.map((id): [string, string] => ["id", id]),
+  ...NEEDED.classes.map((name): [string, string] => ["class", `Small ${name}`]),
+  ...NEEDED.events.map((name): [string, string] => ["onactivate", `${name}();`]),
+];
 export const PAGE: Node = {
   eType: "ROOT",
   children: [
@@ -45,6 +50,7 @@ export const PAGE: Node = {
       children: [
         attribute("id", 'A "page" & <more>'),
         { eType: "PANEL", name: "Image", children: [attribute("src", "panorama/a.vsvg", "REFERENCE_PASSTHROUGH")] },
+        ...PARTS.map(([name, value]) => ({ eType: "PANEL", name: "Label", children: [attribute(name, value)] })),
       ],
     },
   ],
@@ -55,9 +61,13 @@ export const LAYOUT = `<root>
 \t</styles>
 \t<Panel id="A &quot;page&quot; &amp; &lt;more&gt;">
 \t\t<Image src="s2r://panorama/a.vsvg" />
-\t</Panel>
+${PARTS.map(([name, value]) => `\t\t<Label ${name}="${value}" />\n`).join("")}\t</Panel>
 </root>
 `;
 
 const page = compiled(PAGE);
-export const SHOP = { bytes: encodeVpk([{ path: GAME_LAYOUT.path, data: page }]), crc: crc32(page), page };
+/** A small package of the game with a page of the shop. */
+export const shopOf = (data: Buffer): Buffer => encodeVpk([{ path: SHOP_PAGE, data }]);
+/** The same page without one of the parts that the script needs. */
+export const NEW_SHOP = shopOf(compiled({ ...PAGE, children: PAGE.children?.slice(0, 1) ?? [] }));
+export const SHOP = { bytes: shopOf(page), page };

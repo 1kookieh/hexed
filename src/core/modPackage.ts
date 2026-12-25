@@ -4,11 +4,31 @@ import type { BrokerMarks } from "./broker.ts";
 import { t } from "./text.ts";
 
 const SIGNATURE = 0x55aa1234;
-const LAYOUT = "panorama/layout/citadel_shop_mods_build.vxml_c";
+/** The page of the shop, which our package replaces with the same page plus the script. */
+export const LAYOUT = "panorama/layout/citadel_shop_mods_build.vxml_c";
 /** Only our package has this folder, so it also tells our file from the ones of other mods. */
 const SCRIPT = "panorama/scripts/hexed/match_build.vts_c";
-/** The page of the game that the script was written for. After a change by Valve, ours could break the shop. */
-export const GAME_LAYOUT = { path: LAYOUT, crc: 0xb4146041 };
+
+/** What the script looks for in the page, and the actions of the game that it repeats. */
+export const NEEDED = {
+  ids: [
+    ...["CategoryContainer", "ControlButtons", "SelectedBuildOuter", "FavoriteBuildList"],
+    ...["PasteFromClipboardButton", "EditHeroBuildButton", "AddToQueueButton"],
+  ],
+  classes: ["shopModsBuild", "FavoriteBuildEntryContainer", "FavoriteBuildEntryLabel", "SelectedBuildName"],
+  events: [
+    ...["CitadelHudHeroBuildsToggleFavoriteSelector", "CitadelHudHeroBuildsPasteBuildFromClipboard"],
+    ...["CitadelHudHeroBuildsEditSelectedBuild", "CitadelHudHeroBuildsQuickbuyQueueFullBuild"],
+  ],
+};
+/**
+ * True for a page that still has all of it. Valve changes the page now and then, and the package is made from the page
+ * of the player, so a change somewhere else does no harm. Without one of these parts, the script could break the shop.
+ */
+export const fitsScript = (layout: string): boolean =>
+  NEEDED.ids.every((id) => layout.includes(` id="${id}"`)) &&
+  NEEDED.classes.every((name) => new RegExp(` class="(?:[^"]* )?${name}[ "]`).test(layout)) &&
+  NEEDED.events.every((name) => layout.includes(`${name}(`));
 
 const u16 = (value: number): Buffer => {
   const bytes = Buffer.alloc(2);

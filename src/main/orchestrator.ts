@@ -108,6 +108,8 @@ export interface OrchestratorDeps {
   loadHeroNames(citadel: string): Promise<HeroIdOf>;
   /** Puts the gameinfo.gi line and the current VPK back. Runs only with the game closed. */
   repairMod(installation: Installation): Promise<void>;
+  /** A number that changes when Steam updates the game, or null when it is not known. */
+  gameStamp(citadel: string): Promise<number | null>;
   onState(state: CoreState): void;
   log(message: string): void;
 }
@@ -187,6 +189,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let unknownNames = "";
   /** Teams on the scoreboard before this match: it can still show them for a while, so they never count for it. */
   let oldTeam = "";
+  let gameStamp: number | null = null;
   let gameRunning: boolean | null = null; // Unknown until the first check: nothing is written on a guess.
   let checkedAt = -Infinity;
   let lastLineAt = 0;
@@ -574,6 +577,12 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (t - checkedAt < PROCESS_CHECK_MS) return;
     checkedAt = t;
     const running = await deps.processes.isRunning("deadlock.exe");
+    // An update takes our line out of gameinfo.gi, and can change the shop that the mod is made from.
+    const stamp = installation && (await deps.gameStamp(installation.citadel));
+    if (stamp !== null && stamp !== gameStamp) {
+      if (gameStamp !== null) [modDue, settleUntil] = [true, t + SETTLE_MS];
+      gameStamp = stamp;
+    }
     if (running === gameRunning) return;
     if (gameRunning) playedSinceInstall = true;
     gameRunning = running;

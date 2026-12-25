@@ -8,9 +8,10 @@ import {
   buildModPackage,
   changesOf,
   changesShop,
-  GAME_LAYOUT,
+  fitsScript,
   IN_INDEX,
   isOurs,
+  LAYOUT,
   type ModSource,
   readVpkTree,
   type VpkEntry,
@@ -93,23 +94,30 @@ async function ensureClosed({ processes }: SettingsContext): Promise<void> {
   if (await processes.isRunning("deadlock.exe")) throw new BusyError("Deadlock is open");
 }
 
-/** The page of the shop from the game, or null when it is not the one that the script was written for. */
-async function shopPage({ installation }: SettingsContext, wanted: number): Promise<string | null> {
+/** The page of the shop from the game, or null when the script does not fit it. */
+async function shopPage({ installation }: SettingsContext): Promise<string | null> {
   const index = join(installation.citadel, "pak01_dir.vpk");
   const { entries, dataAt } = await readIndex(index);
-  const entry = entries.find(({ path }) => path === GAME_LAYOUT.path);
-  if (entry?.crc !== wanted || entry.length > MAX_PAGE_BYTES) return null;
+  const entry = entries.find(({ path }) => path === LAYOUT);
+  if (!entry || entry.length > MAX_PAGE_BYTES) return null;
   const isInside = entry.archive === IN_INDEX;
   const file = isInside ? index : index.replace(/dir\.vpk$/, `${String(entry.archive).padStart(3, "0")}.vpk`);
+  let bytes: Buffer;
   const handle = await open(file, "r");
   try {
     const rest = Buffer.alloc(entry.length);
     await handle.read(rest, 0, entry.length, entry.offset + (isInside ? dataAt : 0));
-    const bytes = Buffer.concat([entry.preload, rest]);
-    if (crc32(bytes) !== wanted) throw new Error("The shop page of the game is damaged");
-    return layoutText(bytes);
+    bytes = Buffer.concat([entry.preload, rest]);
   } finally {
     await handle.close();
+  }
+  // Also in the middle of an update by Steam. The mod stays, and this runs again later.
+  if (crc32(bytes) !== entry.crc) throw new Error("The shop page of the game is damaged");
+  try {
+    const layout = layoutText(bytes);
+    return fitsScript(layout) ? layout : null;
+  } catch {
+    return null; // Something in the page that this version cannot write again.
   }
 }
 
@@ -168,12 +176,11 @@ export async function modStatus(context: SettingsContext): Promise<ModStatus> {
 export async function installMod(
   context: SettingsContext,
   source: ModSource,
-  shopCrc = GAME_LAYOUT.crc,
 ): Promise<{ file: string; lineAdded: boolean; others: number }> {
   await ensureClosed(context);
   // First of all: whatever stops the mod below, the game has to start.
   await repairAddons(context);
-  const layout = await shopPage(context, shopCrc);
+  const layout = await shopPage(context);
   if (layout === null)
     throw new ModOutdatedError(
       t(
@@ -198,13 +205,9 @@ export async function installMod(
 }
 
 /** After an update of the game: puts the line back, or takes the mod out when the shop is a new one. */
-export async function repairMod(
-  context: SettingsContext,
-  source: ModSource,
-  shopCrc?: number,
-): Promise<{ lineAdded: boolean }> {
+export async function repairMod(context: SettingsContext, source: ModSource): Promise<{ lineAdded: boolean }> {
   try {
-    return await installMod(context, source, shopCrc);
+    return await installMod(context, source);
   } catch (error) {
     if (error instanceof ModOutdatedError) await removePackages(context);
     throw error;

@@ -7,9 +7,11 @@ import {
   type BrokerLabels,
   buildModPackage,
   encodeVpk,
-  GAME_LAYOUT,
+  fitsScript,
+  LAYOUT as SHOP_PAGE,
   type ModPackage,
   type ModSource,
+  NEEDED,
   readVpkTree,
   vpkSizes,
 } from "../src/core/modPackage.ts";
@@ -17,15 +19,15 @@ import { createBackups } from "../src/game/files.ts";
 import type { SettingsContext } from "../src/game/gameSettings.ts";
 import { layoutText } from "../src/core/shopLayout.ts";
 import { installMod, listMods, modStatus, removeMod, repairMod } from "../src/game/mod.ts";
-import { attribute, compiled, LAYOUT, PAGE, SHOP } from "./shopPage.ts";
+import { attribute, compiled, LAYOUT, NEW_SHOP, PAGE, SHOP, shopOf } from "./shopPage.ts";
 
 const layout = LAYOUT;
 const script = await readFile("mod/match_build.js", "utf8");
 const source = { script, version: "1.2.3" };
 const pack = buildModPackage({ ...source, layout });
 /** The shop of the small game of the tests. */
-const install = (into: SettingsContext, mod: ModSource = source) => installMod(into, mod, SHOP.crc);
-const repair = (into: SettingsContext, mod: ModSource = source) => repairMod(into, mod, SHOP.crc);
+const install = (into: SettingsContext, mod: ModSource = source) => installMod(into, mod);
+const repair = (into: SettingsContext, mod: ModSource = source) => repairMod(into, mod);
 
 /** Reads a package back, independent of the code that wrote it. */
 function files({ bytes }: Pick<ModPackage, "bytes">): Map<string, Buffer> {
@@ -79,7 +81,7 @@ test("the page comes from the game of the player, and one with something new is 
 test("the page is found in a numbered package, with its first bytes in the list", async () => {
   const [start, rest] = [SHOP.page.subarray(0, 10), SHOP.page.subarray(10)];
   const entry = Buffer.alloc(18);
-  entry.writeUInt32LE(SHOP.crc, 0);
+  entry.writeUInt32LE(crc32(SHOP.page), 0);
   entry.writeUInt16LE(start.length, 4);
   entry.writeUInt16LE(7, 6);
   entry.writeUInt32LE(33, 8);
@@ -181,7 +183,7 @@ test("reads the files after one at the root, with its folder written as a space 
       entry,
       Buffer.alloc(3),
     ]);
-    expect(readVpkTree(tree).map(({ path }) => path)).toEqual(["cache.sqlite3", "second.sqlite3", GAME_LAYOUT.path]);
+    expect(readVpkTree(tree).map(({ path }) => path)).toEqual(["cache.sqlite3", "second.sqlite3", SHOP_PAGE]);
   }
 });
 
@@ -206,10 +208,10 @@ test("a file that an old version broke is repaired also when the mod cannot stay
   await mkdir(addons);
   for (const reason of ["shop", "rival"]) {
     await writeFile(join(citadel, "gameinfo.gi"), broken);
-    if (reason === "shop") await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, 1));
+    if (reason === "shop") await writeFile(join(citadel, "pak01_dir.vpk"), NEW_SHOP);
     else {
       await writeFile(join(citadel, "pak01_dir.vpk"), SHOP.bytes);
-      await writeFile(rival, gamePackage(GAME_LAYOUT.path, 2));
+      await writeFile(rival, gamePackage(SHOP_PAGE, 2));
     }
     await expect(repair(context)).rejects.toThrow(reason === "shop" ? "changed its shop" : "pak10_dir.vpk");
     expect(await info()).toMatch(/\tMod\t+citadel [^]*\tWrite\t+citadel /);
@@ -261,11 +263,45 @@ test("an update of the game that removed the line gets it back", async () => {
 
 test("a new shop from Valve takes the mod out, and never gets the old one", async () => {
   await install(context);
-  await writeFile(join(citadel, "pak01_dir.vpk"), gamePackage(GAME_LAYOUT.path, 7));
+  await writeFile(join(citadel, "pak01_dir.vpk"), NEW_SHOP);
   await expect(repair(context)).rejects.toThrow("Update Hexed");
   expect(await readdir(addons)).toEqual([]);
   await expect(install(context)).rejects.toThrow("Update Hexed");
   expect(await readdir(addons)).toEqual([]);
+});
+
+test("a change of Valve somewhere else in the shop keeps the mod, made again from the new page", async () => {
+  await install(context);
+  const page = structuredClone(PAGE);
+  // As in the game of 2026-12-24 (6959).
+  page.children?.at(-1)?.children?.at(-1)?.children?.push(attribute("trusted", "false"));
+  await writeFile(join(citadel, "pak01_dir.vpk"), shopOf(compiled(page)));
+  const { lineAdded } = await repair(context);
+  expect(lineAdded).toBe(false);
+  const [file] = await readdir(addons);
+  const [layoutFile] = [...files({ bytes: await readFile(join(addons, file ?? "")) }).values()];
+  expect(layoutFile?.toString()).toContain('trusted="false"');
+});
+
+test("a page without any one of the parts that the script needs does not fit", () => {
+  expect(fitsScript(LAYOUT)).toBe(true);
+  for (const part of [...NEEDED.ids, ...NEEDED.classes, ...NEEDED.events])
+    expect(fitsScript(LAYOUT.replace(new RegExp(`\\b${part}\\b`), "Other")), part).toBe(false);
+});
+
+test("a page that is half written stops the change, and the mod stays", async () => {
+  await install(context);
+  const damaged = Buffer.from(SHOP.bytes);
+  damaged.writeUInt8(damaged.readUInt8(damaged.length - 1) ^ 1, damaged.length - 1);
+  await writeFile(join(citadel, "pak01_dir.vpk"), damaged);
+  await expect(repair(context)).rejects.toThrow("damaged");
+  expect(await readdir(addons)).toHaveLength(1);
+});
+
+test("the list of what the page needs has every part that the script asks for", () => {
+  const ids = [...script.matchAll(/inStore\("(\w+)"\)|fire\("\w+", "(\w+)"\)/g)].map(([, a, b]) => a ?? b);
+  expect(new Set(ids)).toEqual(new Set(NEEDED.ids));
+  for (const name of [...NEEDED.classes, ...NEEDED.events]) expect(script).toContain(`"${name}"`);
 });
 
 test("writes nothing with the game open, with a rival mod, or without a free place", async () => {
@@ -274,7 +310,7 @@ test("writes nothing with the game open, with a rival mod, or without a free pla
   await expect(removeMod(context, { undoLine: true })).rejects.toThrow("Deadlock is open");
   isOpen = false;
   await mkdir(addons);
-  await writeFile(join(addons, "pak05_dir.vpk"), gamePackage(GAME_LAYOUT.path, 1));
+  await writeFile(join(addons, "pak05_dir.vpk"), gamePackage(SHOP_PAGE, 1));
   await expect(install(context)).rejects.toThrow("pak05_dir.vpk");
   await rm(join(addons, "pak05_dir.vpk"));
   for (let slot = 1; slot <= 99; slot++)
@@ -298,7 +334,7 @@ async function otherMods(): Promise<void> {
 
 test("the list names each mod by its state and by what it changes, and keeps the number of one that is off", async () => {
   await otherMods();
-  await writeFile(join(addons, "pak94_dir.vpk"), gamePackage(GAME_LAYOUT.path, 1));
+  await writeFile(join(addons, "pak94_dir.vpk"), gamePackage(SHOP_PAGE, 1));
   const rows = Object.fromEntries(
     (await listMods(context)).map(({ file, state, changes }) => [file, [state, changes]]),
   );

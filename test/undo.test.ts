@@ -92,7 +92,7 @@ async function installEverything(): Promise<void> {
     const target = { file: buildCacheFile({ ...installation, accountId }), accountId, backups, processes };
     expect(await installBases(target, [base], { now: 1 })).toMatchObject({ created: 1 });
   }
-  const { lineAdded } = await installMod(context, mod, SHOP.crc);
+  const { lineAdded } = await installMod(context, mod);
   expect(await enableCondebug(context)).toBe(true);
   await settings.update({
     ...{ autoInstall: true, installedCount: 1, modWanted: true, addonsLineAdded: lineAdded, condebugAdded: [1] },
