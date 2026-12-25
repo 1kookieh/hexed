@@ -421,29 +421,45 @@ const fullSlots = (older: number[]): Row[] => [
   ...Array.from({ length: 12 - older.length }, (_, n): Row => [item(n + 20, 3), 28 + n, 300]),
 ];
 
-test("a long match replaces the older tier 3 items, and never one that was just bought or that the hero is played with", () => {
-  const rows = fullSlots([300, 300, 800, 800]);
-  const data = world([...rows, [item(40, 4), 40, 200], [item(41, 4), 41, 200], [item(42, 4), 42, 200]]);
+test("a long match replaces the older tier 3 items that players sell, and never one that nobody sells, however few buy it", () => {
+  const rows = fullSlots([300, 300, 800, 30]);
+  const plain = world([...rows, [item(40, 4), 40, 200], [item(41, 4), 41, 200], [item(42, 4), 42, 200]]);
   const usual = list(...rows.map(([{ id }]) => id));
+  // One of the late game was just bought, so its sales do not matter.
+  const data = withSales(plain, { 10: 60, 12: 80, 20: 200 });
   const two = [
     { out: 10, in: 40 },
-    { out: 11, in: 41 },
+    { out: 12, in: 41 },
   ];
   expect(walk(data, arrange(data, usual, list(40, 41)))).toEqual({ works: true, trades: two });
   expect(walk(data, arrange(data, usual, list(40, 41, 42))).works).toBe(false);
+  // Nobody sells these, and few buy the last one: without sales in the answer, or with none in it, all of them stay.
+  for (const kept of [plain, withSales(plain, {})]) {
+    expect(walk(kept, arrange(kept, usual, list(40))).works).toBe(false);
+  }
 });
 
 test("a long match replaces two tier 3 items at most, only for a tier 4, and the one that players sell most goes first", () => {
   const rows = fullSlots([300, 300, 300, 300]);
   const plain = world([...rows, ...[40, 41, 42].map((id): Row => [item(id, 4), id, 200]), [item(50, 3), 50, 200]]);
-  const stats = [...plain.stats.values()].map((stat) => ({ ...stat, sold: stat.itemId === 12 ? 60 : 3 }));
-  const data = { ...plain, stats: new Map(stats.map((stat) => [stat.itemId, stat])) };
+  const data = withSales(plain, { 10: 30, 11: 30, 12: 60, 13: 30 });
   const usual = list(...rows.map(([{ id }]) => id));
   const { works, trades } = walk(data, arrange(data, usual, list(40, 41)));
   expect(works).toBe(true);
   expect(trades.map(({ out }) => out)).toEqual([12, 10]);
   expect(walk(data, arrange(data, usual, list(40, 41, 42))).works).toBe(false);
   expect(walk(data, arrange(data, usual, list(50))).works).toBe(false);
+});
+
+test("a tier 3 that players sell more often than a cheap item leaves before it, but only for a tier 4", () => {
+  const [first, ...others] = fullSlots([300, 300, 300, 300]);
+  const rows: Row[] = [[item(1, 2), 11, 300], ...(first ? [first] : []), ...others.slice(1)];
+  const plain = world([...rows, [item(40, 4), 40, 200], [item(50, 3), 50, 200]]);
+  const data = withSales(plain, { 1: 30, 10: 150 });
+  const usual = list(...rows.map(([{ id }]) => id));
+  const outs = (id: number): number[] => walk(data, arrange(data, usual, list(id))).trades.map(({ out }) => out);
+  expect(outs(40)).toEqual([10]);
+  expect(outs(50)).toEqual([1]);
 });
 
 test("in the late game, a cheap item that was just bought is sold after the older ones", () => {

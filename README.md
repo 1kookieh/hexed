@@ -117,7 +117,7 @@ The picture at the top shows Seven against Vindicta, Infernus, Lash, Venator, Dr
 
 Oracle or higher, November 26 to December 24, 2026.
 
-- An item needs about 1.2x to enter. A match changes at most six items, and can add two more to Hyper Late.
+- An item needs about 1.2x to enter. A match changes at most six items, and can add two more to Hyper Late. Expensive counters that find no slot are listed beside Hyper Late, and auto-buy skips them.
 - If there are souls and a slot for the item, nothing leaves the build. Otherwise it replaces an item of the same phase and price that is less useful against this team, or a late item waits in Hyper Late.
 - Items that define the hero always stay.
 - The build does not change again until the match ends.

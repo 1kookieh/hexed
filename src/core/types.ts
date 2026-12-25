@@ -233,6 +233,8 @@ export interface BuildContent {
   path: Record<Step, BuildItem[]>;
   /** Alternatives of each phase, shown next to it. */
   options: Record<Phase, BuildItem[]>;
+  /** Expensive answers to the enemy team that found no slot, shown next to Hyper Late. Only a match build has them. */
+  counters?: BuildItem[];
   /** Alternatives for the whole match, shown at the bottom. */
   situational: BuildItem[];
   /** Items to sell when the slots are full, first to last. */

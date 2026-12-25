@@ -5,6 +5,10 @@ One entry per completed phase or visible app change, the most recent at the top.
 ## Next version
 
 - Builds do not tell you to sell what the build is about any more. The players of that build decide it now, and not everybody with the hero: Split Shot and Point Blank stay on Calico Gun, and the cheap items that these players do sell go first. The same goes for the build of a match.
+- Builds sell an item of 3,200 souls only when players really sell it. Seven keeps Superior Duration, and half of the players sell Cultist Sacrifice, so that one goes first. Hyper Late gets a little shorter in some builds.
+- Match builds: counters to the enemy team that cost 6,400 souls and find no slot, such as Witchmail, Plated Armor or Silencer, are now beside Hyper Late as "Counters". Auto-buy skips them, and you choose what to sell for one.
+- Match builds never tell you to sell a counter in the phase in which you bought it, and sell the other cheap items first.
+- An item that most mains buy enters the build even when the author of the published build forgot it. Haze gets Active Reload.
 - Heroes: "New build" also finds a way to play that took off without a published build behind it, by the items that only it buys. Calico Gun, Dynamo Gun and Viscous Gun are new now.
 - Heroes: "On fire" is called "Trending", with a flame, and "Top meta" says what it measures: "#5 win rate". In the table, these labels are under the name of the hero, and the rows keep their height.
 

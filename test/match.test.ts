@@ -2,11 +2,13 @@ import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
 import { type HeroData, liftAgainst, type Matchup } from "../src/core/heroData.ts";
 import { LIFT_K } from "../src/core/config.ts";
+import { decodeHeroBuild, encodeHeroBuild } from "../src/core/heroBuild.ts";
 import { buildMatch } from "../src/core/match.ts";
 import type { Pool } from "../src/core/pool.ts";
-import { liftText, teamText } from "../src/core/present.ts";
+import { matchBuildSchema } from "../src/core/saved.ts";
+import { liftText, matchHeroBuild, teamText } from "../src/core/present.ts";
 import { walk } from "../src/core/path.ts";
-import type { BaseBuild, Hero, Item, ItemStat, MatchBuild, Roster } from "../src/core/types.ts";
+import type { Assets, BaseBuild, Hero, Item, ItemStat, MatchBuild, Roster } from "../src/core/types.ts";
 
 const hero = (id: number, name: string): Hero => ({
   id,
@@ -338,6 +340,58 @@ test("a second answer for a long match never pushes out the first one", () => {
   const build = buildMatch({ matchId: "7", roster, partial: false, base: full, data: { ...data, matchups } });
   expect(build.swaps).toMatchObject([{ inItemId: 40, phase: "hyper" }]);
   expect(ids(build.path.hyper)).toEqual([40]);
+  // The other one has no slot. The player finds it beside Hyper Late, once, and auto-buy skips it.
+  expect(ids(build.counters ?? [])).toEqual([41]);
+  expect(build.counters?.[0]?.team?.ratio).toBeGreaterThan(1);
+  const rest = [...Object.values(build.options).flat(), ...build.situational, ...Object.values(build.path).flat()];
+  expect(ids(rest)).not.toContain(41);
+  expect(matchBuildSchema.parse(JSON.parse(JSON.stringify(build)))).toEqual(build);
+  const assets: Assets = { heroes, items: [...data.items.values()], abilities: [], ranks: [] };
+  const inGame = (from: MatchBuild) =>
+    decodeHeroBuild(encodeHeroBuild(matchHeroBuild(from, assets))).categories.map(({ name, optional, mods }) => ({
+      name,
+      optional,
+      ids: ids(mods),
+    }));
+  expect(inGame(build).slice(-2)).toEqual([
+    { name: "Hyper Late", optional: false, ids: [40] },
+    { name: "Counters", optional: true, ids: [41] },
+  ]);
+  // They show up without anything else in Hyper Late too, and a match saved before them has none.
+  expect(inGame({ ...build, path: { ...build.path, hyper: [] } }).at(-1)?.name).toBe("Counters");
+  const { counters: _, ...older } = build;
+  expect(inGame(matchBuildSchema.parse(older)).at(-1)?.name).toBe("Hyper Late");
+});
+
+test("an answer to the enemies is sold after everything else, and never in the phase that buys it", () => {
+  // Ten slots of the mid game for nine: item 13 answers the team, and players sell it more often than item 10.
+  const rest = Array.from({ length: 7 }, (_, n) => 50 + n);
+  const sold = (row: ItemStat, times: number): ItemStat => ({ ...row, sold: times });
+  const data = world(
+    [item(13, 1), ...rest.map((id) => item(id, 3))],
+    [
+      sold(stat(10, 2000, 300), 400),
+      sold(stat(13, 1500, 900), 900),
+      ...rest.map((id) => sold(stat(id, 8000, 1100), 0)),
+      sold(stat(20, 5000, 1000), 0),
+    ],
+  );
+  const path = {
+    early: [{ itemId: 10 }],
+    mid: [{ itemId: 20 }, { itemId: 13 }, ...rest.map((itemId) => ({ itemId }))],
+    late: [],
+    hyper: [],
+  };
+  const outs = (from: HeroData): number[] => walk(from, path).trades.map(({ out }) => out);
+  expect(walk({ ...data, keep: new Set([13]) }, path)).toMatchObject({ works: true });
+  expect(outs({ ...data, keep: new Set([13]) })).toEqual([10]);
+  const later = {
+    ...path,
+    early: [{ itemId: 13 }, { itemId: 10 }],
+    mid: path.mid.filter(({ itemId }) => itemId !== 13),
+  };
+  expect(walk(data, later).trades.map(({ out }) => out)).toEqual([13]);
+  expect(walk({ ...data, keep: new Set([13]) }, later).trades.map(({ out }) => out)).toEqual([10]);
 });
 
 test("a weapon item that the mains of an ability build do not buy is never an answer", () => {

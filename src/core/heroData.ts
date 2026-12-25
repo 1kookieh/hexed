@@ -127,6 +127,16 @@ const buildShare = (data: HeroData, itemId: number): number =>
 export const popularity = (data: HeroData, itemId: number): number =>
   Math.sqrt(buildShare(data, itemId) * mainShare(data, itemId));
 
+/**
+ * How much the players of a style want the item in the path. Who follows a published build lacks what its author forgot,
+ * so an item of the style that most mains buy counts with the plain mean of both shares.
+ */
+export const wantedShare = (data: HeroData, style: StyleKey, item: Item): number => {
+  const mains = mainShare(data, item.id);
+  const isStaple = mains >= STAPLE_SHARE && belongs(style, item);
+  return isStaple ? (buildShare(data, item.id) + mains) / 2 : popularity(data, item.id);
+};
+
 /** The larger of both shares: what one group nearly always has is part of how it plays, and is not for sale. */
 export const topShare = (data: HeroData, itemId: number): number =>
   Math.max(buildShare(data, itemId), mainShare(data, itemId));

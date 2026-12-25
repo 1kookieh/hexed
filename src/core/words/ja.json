@@ -27,6 +27,7 @@
   "Early options": "序盤の選択肢",
   "Mid options": "中盤の選択肢",
   "Late options": "終盤の選択肢",
+  "Counters": "カウンター",
   "Items and order from {players} players who main {hero}, in {matches} matches.": "{matches}試合で{hero}をメインに使う{players}人のプレイヤーのアイテムと順番。",
   "Under {percent}": "{percent}未満",
   "{share} of matches with this build have it.": "このビルドの試合のうち{share}で持っています。",

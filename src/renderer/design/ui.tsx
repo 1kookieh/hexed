@@ -234,7 +234,7 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
             )}
             {options.length > 0 && (
               <div className="options">
-                <p>{t("Options for this phase")}</p>
+                <p>{step === "hyper" ? t("Counters") : t("Options for this phase")}</p>
                 <ul className="items small">
                   {options.map((item) => (
                     <li key={item.id}>

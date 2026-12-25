@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
 import { buildBase, completeAbilityOrder, likeness, rankCandidates, rankMainsBuilds } from "../src/core/base.ts";
 import { FINAL_SLOTS, MAX_ACTIVE } from "../src/core/config.ts";
-import { adoption, type HeroData, popularity } from "../src/core/heroData.ts";
+import { adoption, type HeroData, popularity, wantedShare } from "../src/core/heroData.ts";
 import { allItems, finalItems, walk } from "../src/core/path.ts";
 import { rate, wilson } from "../src/core/stats.ts";
 import type { Hero, Item, ItemStat, PublishedBuild, Sample } from "../src/core/types.ts";
@@ -285,6 +285,17 @@ test("an item is common when the players of the build and all the mains buy it",
   expect(popularity({ ...data, mains: group(1000, 640) }, 100)).toBeCloseTo(0.64);
   // A second style has no mains of its own: its players are both groups.
   expect(popularity({ ...data, mains: group(100, 10), path: group(100, 10) }, 100)).toBeCloseTo(0.1);
+});
+
+test("an item of the style that most mains buy counts even when the author of the build forgot it", () => {
+  const group = (own: number) => ({ matches: 1000, stats: new Map([[100, stat(100, own, 0, 300)]]) });
+  const gun = item(100, 2, { slot: "weapon" });
+  const share = (mains: number, build: number, style: "gun" | "melee" = "gun") =>
+    wantedShare({ ...world(), mains: group(mains), path: group(build) }, style, gun);
+  expect(share(700, 100)).toBeCloseTo(0.4);
+  // Not most of them, or not an item of this style: both groups have to buy it.
+  expect(share(400, 0)).toBe(0);
+  expect(share(700, 0, "melee")).toBe(0);
 });
 
 test("periods go from the patch to a rank below, and only then to 30 days", () => {

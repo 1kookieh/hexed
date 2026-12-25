@@ -23,7 +23,6 @@ import type {
   TeamLift,
   Hero,
   MatchBuild,
-  Phase,
   Sample,
   Step,
   StyleKey,
@@ -173,8 +172,8 @@ function teamSentences({ ratio, matches, everyone, top = [] }: TeamLift, heroes:
 export const teamText = (team: TeamLift, heroes: Assets["heroes"]): string => teamSentences(team, heroes).join(" ");
 
 /** Names of the optional categories. The game does not queue what is in them. */
-const optionTitle = (phase: Phase): string =>
-  ({ early: t("Early options"), mid: t("Mid options"), late: t("Late options") })[phase];
+const optionTitle = (step: Step): string =>
+  ({ early: t("Early options"), mid: t("Mid options"), late: t("Late options"), hyper: t("Counters") })[step];
 
 /** Who the items and their order come from. */
 export const mainsText = ({ players, matches }: NonNullable<BaseBuild["mains"]>, hero: string): string =>
@@ -271,18 +270,18 @@ function line(
   options: BuildCategory["mods"],
   description: string,
 ): BuildCategory[] {
-  if (mods.length === 0) return [];
   // The options keep their width, and a long phase breaks into more rows.
   const columns = Math.min(mods.length, CATEGORY_ROW - options.length);
-  const rows = Math.ceil(mods.length / columns);
-  const main = category(STEP_TITLES[step], mods, columns, { optional: false, rows, description });
-  if (options.length === 0 || step === "hyper") return [main];
-  const text = optionalText();
-  return [main, category(optionTitle(step), options, options.length, { optional: true, rows, description: text })];
+  const rows = Math.max(1, Math.ceil(mods.length / Math.max(1, columns)));
+  const rest = { optional: true, rows, description: optionalText() };
+  return [
+    ...(mods.length > 0 ? [category(STEP_TITLES[step], mods, columns, { optional: false, rows, description })] : []),
+    ...(options.length > 0 ? [category(optionTitle(step), options, options.length, rest)] : []),
+  ];
 }
 
 function toHeroBuild(heroId: number, name: string, description: string, content: Content, assets: Assets): HeroBuild {
-  const { path, options, situational, abilityOrder } = content;
+  const { path, options, counters = [], situational, abilityOrder } = content;
   const mods = (entries: readonly BuildItem[]): BuildCategory["mods"] =>
     entries.map((entry) => {
       const note = itemNote(entry, assets);
@@ -298,7 +297,7 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
       ...line("early", mods(path.early), mods(options.early), phaseText("early")),
       ...line("mid", mods(path.mid), mods(options.mid), stepText("mid", content, assets)),
       ...line("late", mods(path.late), mods(options.late), stepText("late", content, assets)),
-      ...line("hyper", mods(path.hyper), [], stepText("hyper", content, assets)),
+      ...line("hyper", mods(path.hyper), mods(counters), stepText("hyper", content, assets)),
       ...(situational.length > 0
         ? [
             category(t("Any time"), mods(situational), Math.min(situational.length, CATEGORY_ROW), {

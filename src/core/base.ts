@@ -45,6 +45,7 @@ import {
   strongestAgainst,
   suitsStyle,
   topShare,
+  wantedShare,
 } from "./heroData.ts";
 import {
   arrange,
@@ -332,18 +333,15 @@ function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { 
         if (!item || !entry) return [];
         const usual = MIN_PATH_SHARE[phaseOf(data, item)];
         const needed = !belongs(style, item) && isProven(data, itemId) ? Math.min(usual, MIN_PROVEN_SHARE) : usual;
-        return popularity(data, itemId) >= needed ? [entry] : [];
+        return wantedShare(data, style, item) >= needed ? [entry] : [];
       })
     : main;
-  const suits = ({ itemId }: BuildItem): boolean => {
-    const item = data.items.get(itemId);
-    return item !== undefined && suitsStyle(data, style, item);
-  };
   const ranked = bought
-    .filter(suits)
-    .map((entry) => {
+    .flatMap((entry) => {
       const { itemId: id } = entry;
-      const share = popularity(data, id);
+      const item = data.items.get(id);
+      if (!item || !suitsStyle(data, style, item)) return [];
+      const share = wantedShare(data, style, item);
       const value =
         Math.log(Math.max(share, MIN_ADOPTION / 10) / MIN_ADOPTION) + effectWeight(powerOf(data, id)?.value ?? 0);
       return {

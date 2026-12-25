@@ -178,6 +178,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
     const all = [
       ...STEPS.flatMap((step) => content.path[step]),
       ...PHASES.flatMap((phase) => content.options[phase]),
+      ...(content.counters ?? []),
       ...content.situational,
     ];
     return itemView(all.find((entry) => entry.itemId === itemId) ?? { itemId });
@@ -211,7 +212,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       title: stepTitle(step),
       text: phaseText(step),
       items: content.path[step].map(itemView),
-      options: step === "hyper" ? [] : content.options[step].map(itemView),
+      options: (step === "hyper" ? (content.counters ?? []) : content.options[step]).map(itemView),
       sell: sellIn(step, content).map(single),
     })),
     situational: content.situational.map(itemView),

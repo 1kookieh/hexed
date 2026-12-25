@@ -7,6 +7,7 @@ import {
   LANE_WEIGHT,
   MAX_HYPER,
   MAX_HYPER_ANSWERS,
+  MAX_OPTIONS,
   MAX_SWAPS,
   MIN_ADOPTION,
   MIN_DEFENSE_ADOPTION,
@@ -243,7 +244,10 @@ export function buildMatch(input: MatchInput): MatchBuild {
     .filter(({ item }) => !taken.has(item.id) && !swaps.some(({ outItemId }) => outItemId === item.id))
     .map(({ item, entry }) => ({ entry, itemId: item.id, score: score(item.id, phaseOf(data, item)) }))
     .filter((answer) => answer.score >= MIN_LIFT)
-    .sort((a, b) => b.score - a.score || a.itemId - b.itemId);
+    .sort((a, b) => b.score - a.score || a.itemId - b.itemId)
+    .map(({ entry }) => entry);
+  // The most expensive ones are for a long match: the player decides what leaves for them, because players keep the rest.
+  const counters = spare.filter(({ itemId }) => (data.items.get(itemId)?.tier ?? 0) > KEEP_TIER).slice(0, MAX_OPTIONS);
 
   const entered = new Set(swaps.map(({ inItemId }) => inItemId));
   /** The base names enemies that may not be here, so the reason is written again for this team. */
@@ -258,7 +262,8 @@ export function buildMatch(input: MatchInput): MatchBuild {
     };
   };
   // The answers to this team come first, then what a swap took out, then the options of the base.
-  const { options, situational } = catalogue(data, path, [...spare.map(({ entry }) => entry), ...aside]);
+  const others = [...spare, ...aside].filter(({ itemId }) => !counters.some((entry) => entry.itemId === itemId));
+  const { options, situational } = catalogue(data, path, others);
   const { minBadge, since, until } = data.heroTotal;
   return {
     matchId,
@@ -268,6 +273,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
     base,
     path: mapGroups(path, describe),
     options: mapGroups(options, describe),
+    ...(counters.length > 0 ? { counters: counters.map(describe) } : {}),
     situational: situational.map(describe),
     ...(swaps.length > 0 ? sellOrder(data, path) : { sell: base.sell, trades: base.trades ?? [] }),
     swaps,

@@ -35,20 +35,18 @@ export const MAX_OPTIONS = 4;
 export const LANE_SLOTS = 9;
 export const FINAL_SLOTS = 12;
 export const MAX_ACTIVE = 4;
-/** From this tier up, an item stays, and only Hyper Late replaces one of this tier. Lower tiers are sold or become a component. */
+/** From this tier up, an item stays, except for one of this tier that players do sell, from the late game on. Lower tiers are sold or become a component. */
 export const KEEP_TIER = 3;
 
 /** From this share up, an item is part of how the hero is played, and it stays to the end when players do not sell it. */
 export const CORE_SHARE = 0.4;
-/** The same for one from KEEP_TIER up, which only a very long match replaces. Lower than this, too little is left to replace. */
-export const CORE_KEEP_SHARE = 0.55;
 /** Below this share of sales, players do not sell an item. */
 export const CORE_SELL_RATE = 0.05;
 /** Share of the purchases that must not become an upgrade before the sales of an item say something. */
 export const MIN_KEPT_SHARE = 0.2;
 /** Purchases by the players of a build at which they say alone how often it sells an item. */
 export const MIN_SALES_MATCHES = 200;
-/** Tier 3 items that a very long match replaces at most. Even after 50 minutes, players sell one in ten. */
+/** Tier 3 items that a build replaces at most. Even after 50 minutes, players sell one in ten. */
 export const MAX_REPLACED = 2;
 /** Longest list of items to sell. */
 export const MAX_SELL_ITEMS = 8;

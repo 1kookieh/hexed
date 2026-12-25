@@ -105,10 +105,15 @@ function printContent(assets: Assets, build: BuildContent & Pick<BaseBuild, "abi
     line(`  ${phase} options`, build.options[phase]);
   }
   line("hyper", build.path.hyper);
+  if (build.counters) line("  counters", build.counters);
   line("whole match", build.situational);
   print(`${"abilities".padEnd(14)} ${build.abilityOrder.map((id) => abilities.get(id) ?? id).join(" > ")}`);
   for (const step of STEPS) print(stepText(step, build, assets));
-  const optional = [...PHASES.flatMap((phase) => build.options[phase]), ...build.situational];
+  const optional = [
+    ...PHASES.flatMap((phase) => build.options[phase]),
+    ...(build.counters ?? []),
+    ...build.situational,
+  ];
   for (const entry of [...STEPS.flatMap((step) => build.path[step]), ...optional]) {
     print(`  ${itemName(entry)}: ${itemNote(entry, assets)}`);
   }

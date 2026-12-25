@@ -5,7 +5,6 @@
 import {
   EARLY_END_S,
   BUDGET_SLACK_S,
-  CORE_KEEP_SHARE,
   CORE_SELL_RATE,
   CORE_SHARE,
   FINAL_SLOTS,
@@ -295,28 +294,30 @@ function sellRates(data: HeroData): (itemId: number) => number {
   return rateOf;
 }
 
-/** What many of these players buy and nobody sells is part of how the hero is played. */
+/** What many of these players buy and nobody sells is part of how the hero is played. A tier 3 that nobody sells stays, however few buy it. */
 function coreOf(data: HeroData, list: readonly BuildItem[]): Set<number> {
   const rateOf = sellRates(data);
   const hasSales = [...data.stats.values()].some(({ sold }) => sold !== undefined);
   const core = list.filter(({ itemId }) => {
     const isCheap = (data.items.get(itemId)?.tier ?? 0) < KEEP_TIER;
-    const isCommon = topShare(data, itemId) >= (isCheap ? CORE_SHARE : CORE_KEEP_SHARE);
-    return isCommon && (hasSales ? rateOf(itemId) < CORE_SELL_RATE : !isCheap);
+    if (isCheap && topShare(data, itemId) < CORE_SHARE) return false;
+    return hasSales ? rateOf(itemId) < CORE_SELL_RATE : !isCheap;
   });
   return new Set(core.map(({ itemId }) => itemId));
 }
 
-/** Items that give their place to a better one, first to sell first: the ones that players really sell most. */
+/** Items that give their place to a better one, first to sell first: the ones that players really sell most. The answers to an enemy team go last. */
 function sellable(data: HeroData, list: readonly BuildItem[], used: ReadonlySet<number>): BuildItem[] {
   const rateOf = sellRates(data);
+  const isAnswer = ({ itemId }: BuildItem): boolean => data.keep?.has(itemId) === true;
   return list
     .flatMap((entry, index) => {
       const tier = data.items.get(entry.itemId)?.tier ?? 0;
       return used.has(entry.itemId) ? [] : [{ entry, index, tier, rate: rateOf(entry.itemId) }];
     })
     .sort((a, b) => b.rate - a.rate || a.tier - b.tier || a.index - b.index)
-    .map(({ entry }) => entry);
+    .map(({ entry }) => entry)
+    .sort((a, b) => Number(isAnswer(a)) - Number(isAnswer(b)));
 }
 
 /** The cheap items, which leave as soon as the slots are full. */
@@ -326,10 +327,12 @@ function cheapOnes(data: HeroData, path: Path): number[] {
   return sellable(data, cheap, consumed(data.items, list)).map(({ itemId }) => itemId);
 }
 
-/** In Hyper Late every slot has a good item, so a tier 3 gives its place to a tier 4. One from the late game was just bought. */
+/** From the late game on, a tier 3 of an earlier phase may give its place to a tier 4, in the same order as the cheap items. */
 function replaceable(data: HeroData, path: Path): number[] {
-  const older = [...path.early, ...path.mid].filter(({ itemId }) => data.items.get(itemId)?.tier === KEEP_TIER);
-  return sellable(data, older, consumed(data.items, allItems(path))).map(({ itemId }) => itemId);
+  const tierOf = ({ itemId }: BuildItem): number => data.items.get(itemId)?.tier ?? 0;
+  const older = [...path.early, ...path.mid].filter((entry) => tierOf(entry) === KEEP_TIER);
+  const cheap = allItems(path).filter((entry) => tierOf(entry) < KEEP_TIER);
+  return sellable(data, [...older, ...cheap], consumed(data.items, allItems(path))).map(({ itemId }) => itemId);
 }
 
 export interface Walk {
@@ -345,18 +348,19 @@ export function walk(data: HeroData, path: Path): Walk {
   const cheap = cheapOnes(data, path);
   const better = replaceable(data, path);
   const core = coreOf(data, allItems(path));
-  // What was bought in the same phase is the last thing to sell in it.
-  const olderFirst = (step: Step): number[] => {
+  const isAnswer = (id: number): boolean => data.keep?.has(id) === true;
+  // What was bought in the same phase is the last thing to sell in it, and an answer to the enemies never leaves so soon.
+  const olderFirst = (step: Step, list: readonly number[]): number[] => {
     const isNew = (id: number): boolean => path[step].some((entry) => entry.itemId === id);
-    return cheap.toSorted((a, b) => Number(isNew(a)) - Number(isNew(b)));
+    const place = (id: number): number => (isAnswer(id) ? 2 : isNew(id) ? 1 : 0);
+    return list.filter((id) => !(isAnswer(id) && isNew(id))).sort((a, b) => place(a) - place(b));
   };
   const tierOf = (id: number): number => items.get(id)?.tier ?? 0;
   const candidatesFor = (step: Step, itemId: number): number[] => {
     if (step === "early") return [];
-    if (step !== "hyper") return olderFirst(step);
-    return tierOf(itemId) > KEEP_TIER && trades.filter(({ out }) => better.includes(out)).length < MAX_REPLACED
-      ? [...cheap, ...better]
-      : cheap;
+    const isLong = step !== "mid" && tierOf(itemId) > KEEP_TIER;
+    const replaced = trades.filter(({ out }) => tierOf(out) === KEEP_TIER).length;
+    return olderFirst(step, isLong && replaced < MAX_REPLACED ? better : cheap);
   };
   const isActive = (id: number): boolean => items.get(id)?.active === true;
   const trades: Trade[] = [];
