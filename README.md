@@ -53,13 +53,12 @@ Hexed is a Windows app that installs a build for every Deadlock hero in the **My
 
 ### Download
 
-Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/latest).
+Get one of these two files from the [latest release](https://github.com/1kookieh/hexed/releases/latest). The others there are for the updates of the app.
 
 | File                       | Description                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------- |
 | `Hexed-1.9.0-setup.exe`    | Installer, recommended. Installs new versions by itself while Deadlock is closed.     |
 | `Hexed-1.9.0-portable.exe` | Single file, no installation. Tells you when a new version is out and can install it. |
-| `Hexed-1.9.0.zip`          | The portable version as a folder.                                                     |
 
 > [!NOTE]
 > The installer has no Windows code-signing certificate, so SmartScreen may stop the first launch. Choose **More info**, then **Run anyway**. [SECURITY.md](SECURITY.md#how-to-check-a-download) explains how to verify a download.
@@ -210,7 +209,7 @@ npm ci
 npm run dev:ui   # interface with sample data
 npm run dev      # full app, with a temporary folder in place of Steam
 npm run check    # types, lint and tests
-npm run dist     # installer, portable and zip, in release/
+npm run dist     # installer and portable, in release/
 ```
 
 ```mermaid

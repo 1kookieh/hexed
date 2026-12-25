@@ -18,7 +18,7 @@ Steps for the owner. The workflow `.github/workflows/release.yml` builds the fil
 4. **Publish.** Run `npm run release -- "<private key file>"`. It needs `git` and `gh` with a login. It does the rest:
    - pushes `main` and waits for `check.yml`
    - makes the tag `v<version>`, pushes it and waits for `release.yml`, which makes a **draft** with the files and attests who built them
-   - downloads the draft and runs `release:sign`, which checks the hash of the installer and the attestation of each file, and then asks for the passphrase. Before you type it, open the zip version from the folder that the command names: after the signature the update installs itself on every computer
+   - downloads the draft and runs `release:sign`, which checks the hash of the installer and the attestation of each file, and then asks for the passphrase. Before you type it, open the portable version from the folder that the command names: after the signature the update installs itself on every computer
    - uploads `hexed-release.txt`, publishes the draft and points the README to the new files.
 
    Started again after an error, it runs a failed build again, or goes on from the draft that is already there. The whole command has not run on a real release yet: only its first checks did.

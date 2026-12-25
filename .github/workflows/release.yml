@@ -33,12 +33,9 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run check
       - run: npm run dist
-      - name: List the parts and the hashes
+      - name: List the hashes
         shell: bash
-        run: |
-          npm sbom --omit=dev --sbom-format=cyclonedx > release/hexed-sbom.cdx.json
-          cd release
-          sha256sum *.exe *.zip latest.yml hexed-sbom.cdx.json > SHA256SUMS.txt
+        run: cd release && sha256sum *.exe *.blockmap latest.yml > SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -46,10 +43,8 @@ jobs:
           retention-days: 7
           path: |
             release/*.exe
-            release/*.zip
             release/*.blockmap
             release/latest.yml
-            release/hexed-sbom.cdx.json
             release/SHA256SUMS.txt
 
   # Can write, and runs nothing from the project or from its packages.
@@ -73,11 +68,10 @@ jobs:
         with:
           subject-path: |
             release/*.exe
-            release/*.zip
             release/latest.yml
       # A draft: the owner signs the files on their own computer, adds hexed-release.txt and then publishes.
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Hexed $GITHUB_REF_NAME" --generate-notes release/*
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Hexed $GITHUB_REF_NAME" release/*.exe release/*.blockmap release/latest.yml --notes ""

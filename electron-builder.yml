@@ -20,6 +20,8 @@ extraFiles:
     to: licenses/Outfit-OFL-1.1.txt
   - from: node_modules/@fontsource-variable/big-shoulders-display/LICENSE
     to: licenses/Big-Shoulders-Display-OFL-1.1.txt
+# The languages of the app. The other 43 are only for the menus of a browser.
+electronLanguages: [en-US, pt-BR, es, es-419, fr, de, pl, tr, ru, zh-CN, ko, ja]
 asar: true
 # The program runs only as Hexed, and only with the pages and the code that came with it.
 electronFuses:
@@ -35,8 +37,6 @@ win:
     - target: nsis
       arch: x64
     - target: portable
-      arch: x64
-    - target: zip
       arch: x64
 nsis:
   include: resources/installer.nsh

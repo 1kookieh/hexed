@@ -2,17 +2,21 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## 1.9.3 - 2026-12-25
+## 1.9.4 - 2026-12-25
 
-- Hyper Late has items of the build itself, three or more in nearly every build, and the counters are extra. When players keep everything else, the last items have no sale of their own: buy them in a long match, and choose what leaves.
-- Match builds: only an item that protects you from the enemies, or hinders them, counts as a counter. Trophy Collector, Golden Goose Egg, Extra Health or Refresher do not enter for an enemy team any more, however often players buy them against it. The same goes for the reasons on the items and for the Planner.
-- Match builds: counters to the enemy team that cost 6,400 souls and find no slot, such as Witchmail, Plated Armor or Silencer, are now listed beside Hyper Late as "Counters". Auto-buy skips them, and you choose what to sell for one.
-- Match builds never tell you to sell a counter in the phase in which you bought it, and prefer to sell other items first.
-- Builds do not tell you to sell what the build is about. The players of that build decide it now, and not everybody with the hero: Split Shot and Point Blank stay on Calico Gun.
-- Builds sell an item of 3,200 souls only when players really sell it. Seven keeps Superior Duration, and sells Cultist Sacrifice, as half of the players do.
-- An item that most mains buy enters the build even when the author of the published build left it out. Haze gets Active Reload at Oracle or higher.
-- Heroes: "New build" also finds a way to play that took off without a published build behind it, by the items that only it buys, such as Calico Gun.
-- Heroes: "On fire" is called "Trending", with a flame, and "Top meta" says what it measures, such as "#5 win rate". In the table, these labels are under the name of the hero.
+Builds:
+
+- Hyper Late has items of the build itself, three or more in nearly every build. When players keep everything else, the last ones have no sale of their own: buy them in a long match, and choose what leaves.
+- Match builds: counters that cost 6,400 souls and find no slot, such as Witchmail or Plated Armor, are beside Hyper Late as "Counters". Auto-buy skips them.
+- Match builds: only an item that protects you from the enemies, or hinders them, is a counter. Trophy Collector or Extra Health do not enter for an enemy team any more.
+- Sell priority: the players of the build decide what it keeps. Calico Gun keeps Split Shot, and Seven keeps Superior Duration. A counter is never sold in the phase in which you bought it.
+- An item that most mains buy enters the build even when the author of the published build left it out, such as Active Reload on Haze.
+
+App:
+
+- Heroes: "On fire" is called "Trending", and "Top meta" says what it measures, such as "#5 win rate". "New build" also finds a way to play without a published build, such as Calico Gun.
+- The installer asks for the language and the folder, and no more for whom to install. It is 7 MB smaller.
+- A release has two downloads, the installer and the portable version. The zip is gone, and a copy from an older zip still updates.
 
 ## 1.9.0 - 2026-12-25
 

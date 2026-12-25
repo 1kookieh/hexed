@@ -11,7 +11,7 @@ Related: how releases are made and signed is in [RELEASE.md](RELEASE.md). How us
 Examples: a file that does not match the workflow build, a release with a bug that breaks the game files, a release that does not start.
 
 - **Contain.** Edit the release on GitHub and set it back to a draft, or delete its files. Do not move or delete a tag that users may already have. Publish the fix as the next version.
-- **Check.** Download the files of the tag into an empty folder. Run `sha256sum --check --ignore-missing SHA256SUMS.txt` there. Compare the files with the run of `release.yml` for the same commit. Check the attestation with `gh attestation verify` (see [SECURITY.md](../SECURITY.md)).
+- **Check.** Download the files of the tag into an empty folder. Compare their SHA-256 with the one that GitHub shows on the release. Compare the files with the run of `release.yml` for the same commit. Check the attestation with `gh attestation verify` (see [SECURITY.md](../SECURITY.md)).
 - **Fix.** Make a new version with the normal steps in [RELEASE.md](RELEASE.md). The workflow builds it again. Do not sign a file that does not match the build.
 - **Tell.** Write in the release notes what is wrong and what to do. Answer the people who reported it.
 

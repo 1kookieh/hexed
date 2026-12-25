@@ -102,7 +102,7 @@ async function signFolder(file: string, folder: string): Promise<void> {
   const latest = readFileSync(join(folder, "latest.yml"), "utf8");
   const version = /^version: (\S+)$/m.exec(latest)?.[1] ?? "";
   if (!isVersion(version)) throw new Error("latest.yml has no version");
-  const names = readdirSync(folder).filter((name) => name.startsWith(`Hexed-${version}`) && /\.(exe|zip)$/.test(name));
+  const names = readdirSync(folder).filter((name) => name.startsWith(`Hexed-${version}`) && name.endsWith(".exe"));
   const setup = `Hexed-${version}-setup.exe`;
   if (!names.includes(setup)) throw new Error(`${setup} is not in the folder`);
   const files = await Promise.all(names.map(async (name) => ({ name, ...(await hashFile(join(folder, name))) })));

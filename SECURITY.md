@@ -18,21 +18,20 @@ If that button does not work, open an issue that says only that you have a secur
 
 Every release is made by the workflow in `.github/workflows/release.yml`. The files of a release are:
 
-- `Hexed-<version>-setup.exe` (installer), `Hexed-<version>-portable.exe` and `Hexed-<version>.zip`
+- `Hexed-<version>-setup.exe` (installer) and `Hexed-<version>-portable.exe`
 - `latest.yml` (the update file: SHA-512 of the installer, in base64)
-- `SHA256SUMS.txt` (SHA-256 of the files above and of the software list `hexed-sbom.cdx.json`)
-- `hexed-sbom.cdx.json` (the list of the packages inside the app)
+- `Hexed-<version>-setup.exe.blockmap` (the parts of the installer, so that an update downloads only what changed)
 - `hexed-release.txt` (the signature file; see below)
 
-**Hashes.** In the folder with the downloaded files, run this in Git Bash:
+Up to 1.9.0, a release also had a zip, `SHA256SUMS.txt` and `hexed-sbom.cdx.json`. The packages of the app are in `package-lock.json`.
 
-```bash
-sha256sum --check --ignore-missing SHA256SUMS.txt
+**Hashes.** GitHub shows the SHA-256 of each file on the page of the release. Compare it with the one of your download, in PowerShell:
+
+```powershell
+Get-FileHash "Hexed-<version>-setup.exe"
 ```
 
-Every line must say `OK`.
-
-**Attestation.** The workflow makes a GitHub attestation for the installer, the zip and `latest.yml`. To check it with the GitHub CLI:
+**Attestation.** The workflow makes a GitHub attestation for the installer, the portable version and `latest.yml`. To check it with the GitHub CLI:
 
 ```bash
 gh attestation verify "Hexed-<version>-setup.exe" --repo 1kookieh/hexed

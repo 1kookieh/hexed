@@ -107,6 +107,14 @@
   ${endIf}
 !macroend
 
+; Hexed is for one person: it changes the builds of their Steam account. So nobody is asked about all users, except where
+; it is already installed that way.
+!macro customInstallMode
+  ${if} $hasPerMachineInstallation != "1"
+    StrCpy $isForceCurrentInstall "1"
+  ${endIf}
+!macroend
+
 ; The app reads it once (src/main/store.ts). An update is silent: it asks nothing and writes nothing.
 !macro customInstall
   ${if} $appLanguage != ""
