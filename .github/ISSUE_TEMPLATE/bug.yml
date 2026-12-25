@@ -35,7 +35,7 @@ body:
     attributes:
       label: Version of Hexed
       description: It is in Settings, App.
-      placeholder: "1.7.0"
+      placeholder: "1.8.0"
     validations:
       required: true
   - type: input
