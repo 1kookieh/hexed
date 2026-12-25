@@ -142,9 +142,14 @@ test("an unkeyed parameter is sent, but neither stored nor part of the cache key
 test("at most 8 calls run together, and equal calls are joined", async () => {
   let running = 0;
   let peak = 0;
+  // Nobody ends before 8 are there, so that a slow disk does not change the peak.
+  let open = (): void => undefined;
+  const full = new Promise<void>((done) => (open = done));
   const api = client([], {
     fetch: async () => {
       peak = Math.max(peak, ++running);
+      if (running === 8) open();
+      await full;
       await new Promise((done) => setTimeout(done, 5));
       running--;
       urls.push(new URL("http://x"));
