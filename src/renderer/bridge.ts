@@ -122,5 +122,6 @@ export function morph(change: () => void, move: "screen" | "list" = "list"): voi
   const { dataset } = document.documentElement;
   if (!("startViewTransition" in document) || document.hidden || dataset.calm !== undefined) return change();
   dataset.move = move;
-  document.startViewTransition(() => flushSync(change));
+  // A quick second click skips the move of the first one. The screen has changed all the same.
+  document.startViewTransition(() => flushSync(change)).ready.catch(() => undefined);
 }

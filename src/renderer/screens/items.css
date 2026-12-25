@@ -45,10 +45,11 @@
   line-height: 1.25;
 }
 .item-list strong {
+  display: -webkit-box;
   overflow: hidden;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .item-list button > :nth-child(2) > span {
   color: var(--slot);

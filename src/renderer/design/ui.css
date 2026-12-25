@@ -665,6 +665,9 @@ option::checkmark {
   border: 0;
   outline: 0;
 }
+.seek input:placeholder-shown {
+  text-overflow: ellipsis;
+}
 .seek input::placeholder {
   color: var(--dim);
 }

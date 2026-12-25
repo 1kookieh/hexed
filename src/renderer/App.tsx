@@ -222,7 +222,7 @@ function Rail({ current, heroes, live }: { current: string; heroes: HeroRow[]; l
                 ) : (
                   <Icon name={screen.icon} size={30} />
                 )}
-                <span>{screen.name}</span>
+                <span data-long={screen.name.length > 10 || undefined}>{screen.name}</span>
                 {key === "match" && live && <i title={t("A match is running")} />}
               </a>
             )
