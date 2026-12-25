@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { API_SHARE, BADGE_ORACLE } from "../src/core/config.ts";
 import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
+import { markOf } from "../src/core/rising.ts";
 import { basesOf } from "../src/core/style.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
 import { insightsOf } from "../src/core/insights.ts";
@@ -17,7 +18,7 @@ import { createApi } from "../src/data/api.ts";
 import { openBudget } from "../src/data/budget.ts";
 import { createClient } from "../src/data/client.ts";
 import { computeMatch } from "../src/data/matchups.ts";
-import { loadBroker, loadCommunity, loadMeta, loadTiers } from "../src/data/meta.ts";
+import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../src/data/meta.ts";
 import { readPool } from "../src/data/pool.ts";
 import { rankRows } from "../src/main/screen.ts";
 
@@ -228,8 +229,10 @@ await save("broker.json", taken);
 const tiers: Record<string, unknown> = {};
 for (const heroId of graded) tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now });
 await save("tiers.json", tiers);
+const spans = await loadSpans(api, now);
 for (const heroId of wanted) {
-  const community = await loadCommunity(api, { heroId, minBadge, now });
+  const used = basesFor(heroId).flatMap(({ source }) => source.buildId ?? []);
+  const community = await loadCommunity(api, { heroId, minBadge, now, bases: used });
   const bases = basesFor(heroId).map((base) => unsigned(buildView(base, assets)));
   for (const { buildId, name, author, categories } of community)
     names[buildId] = {
@@ -243,7 +246,8 @@ for (const heroId of wanted) {
     author: null,
     categories: build.categories.map((group, index) => ({ ...group, name: `Group ${index + 1}` })),
   }));
-  await save(`hero-${heroId}.json`, heroPage(heroId, { assets, meta, bases, community: anonymous }));
+  const marks = basesFor(heroId).map((base) => markOf(heroId, base, results, spans));
+  await save(`hero-${heroId}.json`, heroPage(heroId, { assets, meta, bases, marks, community: anonymous }));
 }
 // The real names stay on this computer: git ignores the file, and the web prototype leaves it out.
 await save("names.local.json", names);

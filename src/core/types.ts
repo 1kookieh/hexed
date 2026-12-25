@@ -156,12 +156,23 @@ export interface PublishedBuild {
   abilityOrder: number[];
 }
 
+/** How a build took off. */
+export interface Rise {
+  /** Shares of the matches with the hero: in the last days, and in the month before them. */
+  now: number;
+  before: number;
+  /** How many last days. */
+  days: number;
+}
+
 /** Published build with its result. */
 export interface CommunityBuild extends PublishedBuild {
-  /** Result at the rank of the app. */
+  /** Result at the rank of the app. For a build that took off: from Oracle, in the days of "rise". */
   result: Sample;
   /** Public Steam profile of the author. */
   author: Author | null;
+  /** Only for a build that took off in the last days. */
+  rise?: Rise;
 }
 export interface Author {
   name: string;

@@ -1,12 +1,16 @@
 import { type CSSProperties, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
+import type { Mark } from "../../core/rising.ts";
+import type { Rise } from "../../core/types.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
+import { Drawing, Flame } from "../design/Marks.tsx";
 import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
 import { Broker } from "./Broker.tsx";
+import "../design/marks.css";
 import "./hero.css";
 
 export function Hero({ heroId }: { heroId: number }) {
@@ -28,6 +32,8 @@ export function Hero({ heroId }: { heroId: number }) {
   );
   const index = Math.min(picked ?? chosen, Math.max(0, row.styles.length - 1));
   const build = page?.bases[index];
+  const top = page?.community.filter(({ rise }) => rise) ?? [];
+  const common = page?.community.filter(({ rise }) => !rise) ?? [];
   const nth = (value: (hero: HeroRow) => number): number =>
     heroes.filter((hero) => value(hero) > value(row)).length + 1;
   return (
@@ -42,7 +48,20 @@ export function Hero({ heroId }: { heroId: number }) {
         }}
       />
       <div className="page">
-        {row.styles.length > 0 && <Styles row={row} index={index} onPick={(next) => morph(() => setPicked(next))} />}
+        {top.length > 0 && (
+          <button
+            type="button"
+            className="hot-text to-top"
+            onClick={() => document.getElementById("top-builds")?.scrollIntoView()}
+          >
+            <Flame size={24} />
+            {t("Top builds right now")}
+            <Icon name="down" size={16} />
+          </button>
+        )}
+        {row.styles.length > 0 && (
+          <Styles row={row} marks={page?.marks ?? []} index={index} onPick={(next) => morph(() => setPicked(next))} />
+        )}
         {build ? (
           <Base build={build} />
         ) : (
@@ -54,12 +73,21 @@ export function Hero({ heroId }: { heroId: number }) {
         )}
         {page && (
           <>
+            <Community
+              builds={top}
+              title={t("Top builds right now")}
+              text={t("The builds that grew most in the last days. Copy one to try it as its author made it.")}
+            />
             <div className="hero-numbers">
               <Measures page={page} />
               <Matchups page={page} />
             </div>
             <Broker key={heroId} heroId={heroId} name={row.name} />
-            <Community builds={page.community} name={row.name} />
+            <Community
+              builds={common}
+              title={t("Community builds for {name}", { name: row.name })}
+              text={t("Most played, {scope}", { scope: common[0]?.result.scope ?? "" })}
+            />
           </>
         )}
       </div>
@@ -109,14 +137,25 @@ function Banner({
   );
 }
 
-function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(index: number): void }) {
+function Styles({
+  row,
+  marks,
+  index,
+  onPick,
+}: {
+  row: HeroRow;
+  marks: HeroPage["marks"];
+  index: number;
+  onPick(index: number): void;
+}) {
   const { run, busy, result } = useAction();
   const style = row.styles[index];
   if (!style) return null;
   const heroId = row.id;
-  const words = ({ name, winRate, matches }: HeroRow["styles"][number]) => (
+  const lookOf = (at: number): string => (marks[at] ? `stands-out mark-${marks[at].kind}` : "");
+  const words = ({ name, winRate, matches }: HeroRow["styles"][number], at = 0) => (
     <>
-      <strong>{t(name)}</strong>
+      {marks[at] ? <Sign mark={marks[at]} name={t(name)} /> : <strong>{t(name)}</strong>}
       <span>{plural(matches, "{rate} in 1 match", "{rate} in {n} matches", { rate: percent(winRate) })}</span>
     </>
   );
@@ -125,13 +164,20 @@ function Styles({ row, index, onPick }: { row: HeroRow; index: number; onPick(in
       {row.styles.length > 1 ? (
         <div role="tablist" aria-label={t("Ways to play")}>
           {row.styles.map((entry, at) => (
-            <button key={entry.key} type="button" role="tab" aria-selected={at === index} onClick={() => onPick(at)}>
-              {words(entry)}
+            <button
+              key={entry.key}
+              type="button"
+              role="tab"
+              className={lookOf(at)}
+              aria-selected={at === index}
+              onClick={() => onPick(at)}
+            >
+              {words(entry, at)}
             </button>
           ))}
         </div>
       ) : (
-        <p className="only">{words(style)}</p>
+        <div className={`only ${lookOf(0)}`}>{words(style)}</div>
       )}
       <div className="styles-actions">
         {row.styles.length > 1 &&
@@ -251,12 +297,16 @@ function Matchups({ page: { against } }: { page: HeroPage }) {
   );
 }
 
-function Community({ builds, name }: { builds: CommunityView[]; name: string }) {
+function Community({ builds, title, text }: { builds: CommunityView[]; title: string; text: string }) {
   if (builds.length === 0) return null;
+  const isHot = builds.some(({ rise }) => rise);
   return (
-    <section>
-      <h2>{t("Community builds for {name}", { name })}</h2>
-      <p className="dim">{t("Most played, {scope}", { scope: builds[0]?.result.scope ?? "" })}</p>
+    <section id={isHot ? "top-builds" : undefined}>
+      <h2 className={isHot ? "hot-title" : undefined}>
+        {isHot && <Flame size={38} />}
+        {title}
+      </h2>
+      <p className="dim">{text}</p>
       <ol className="community">
         {builds.map((build, index) => (
           <Shared key={build.id} build={build} index={index} />
@@ -275,18 +325,48 @@ function preview({ groups }: CommunityView): ItemView[] {
   return all.filter((item) => top.has(item));
 }
 
+/** How much more it is played than before. */
+const share = ({ now, before, days }: Rise): string =>
+  t("{now} of matches in {days} days, {before} before", { now: percent(now), before: percent(before), days });
+
+/** The name of a build that stands out, with the reason next to it and the drawing behind it. */
+function Sign({ mark, name }: { mark: Mark; name: string }) {
+  const [reason, hint] =
+    mark.kind === "meta"
+      ? [t("Top meta"), t("Number {place} in win rate among the builds of all heroes", mark)]
+      : [mark.kind === "new" ? t("New build") : t("On fire"), share(mark.rise)];
+  return (
+    <>
+      <Drawing of={mark.kind} />
+      {mark.kind === "meta" && <i aria-hidden>{mark.place}</i>}
+      <div className="mark-name" title={hint}>
+        <strong>{name}</strong>
+        <em className="mark-tag" aria-label={`${reason}. ${hint}`}>
+          {reason}
+        </em>
+      </div>
+    </>
+  );
+}
+
 function Shared({ build, index }: { build: CommunityView; index: number }) {
   const { run, busy, result } = useAction();
-  const { id, name, author, result: played, groups } = build;
+  const { id, name, author, result: played, rise, groups } = build;
   const [isOpen, setOpen] = useState(false);
   return (
-    <li className="shared" style={{ "--deal": index } as CSSProperties}>
+    <li className={rise ? "shared top-build" : "shared"} style={{ "--deal": index } as CSSProperties}>
       <details name="community" onToggle={({ currentTarget }) => setOpen(currentTarget.open)}>
         <summary>
+          {rise && (
+            <span className={index === 0 ? "rise-place first" : "rise-place"}>
+              {t("Top")} <strong>{index + 1}</strong>
+            </span>
+          )}
           <Picture src={author?.image ?? null} className="shared-author" />
           <span className="shared-name">
             <strong>{name}</strong>
             <span>{author ? t("by {name}", { name: author.name }) : t("Published in the game")}</span>
+            {rise && <span className="rise-line">{share(rise)}</span>}
           </span>
           <span className="shared-items">
             {preview(build).map((item) => (

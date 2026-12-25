@@ -82,6 +82,19 @@ export const POPULAR_BUILDS = 100;
 export const MIN_AGAINST_MATCHES = 200;
 /** Published builds shown on the page of a hero. */
 export const COMMUNITY_BUILDS = 12;
+/** Builds on the rise: the last days that count, each against the rest of the month. */
+export const RISING_DAYS = [7, 2] as const;
+/** What a build needs in those days: matches, share of the matches with the hero, and that share against the one before. */
+export const MIN_RISING_MATCHES = 40;
+export const MIN_RISING_SHARE = 0.015;
+export const MIN_RISING_GROWTH = 1.5;
+/** From here on a base is new: before those days, next to nobody played it. */
+export const NEW_BUILD_GROWTH = 5;
+/** The bases with this many matches that win most, of all heroes, are the top of the meta. */
+export const TOP_META = 10;
+export const MIN_META_MATCHES = 1000;
+/** And how many builds on the rise to show for each hero. */
+export const MAX_RISING = 3;
 /** Purchases before the effect of an item on the chance to win is used. */
 export const MIN_POWER_PURCHASES = 1500;
 

@@ -17,6 +17,8 @@
   --red-deep: #5a1408;
   --bad: #ff7a66;
   --good: #7dff5c;
+  /* Builds that took off in the last days, and nothing else. */
+  --fire: #ff7a1a;
 
   /* The colors of the shop, which players already know. */
   --weapon: #ffa41f;

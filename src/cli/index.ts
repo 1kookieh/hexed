@@ -25,7 +25,7 @@ import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
 import { ApiError, createClient } from "../data/client.ts";
 import { computeMatch } from "../data/matchups.ts";
-import { loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
+import { loadMarks, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { writePublished } from "../data/published.ts";
 import {
@@ -256,6 +256,10 @@ async function crowd(file = ""): Promise<void> {
 
 async function publishRank(folder: string, minBadge: number): Promise<void> {
   const { assets } = await api.assets(true);
+  // One rank has them for everybody. First, because they are 0.2% of the hourly limit: at the end, a wait for the next
+  // hour would keep finished bases from being written. Without them the bases still go out.
+  if (minBadge === BADGE_ORACLE)
+    await loadSpans(api, now()).catch((error: unknown) => print(`Builds that took off: ${String(error)}`));
   const { results, pool } = await computeBases(api, assets, { minBadge, now: now(), fresh: true });
   const missing = results.filter(({ temporary }) => temporary).length;
   print(`${results.length - missing} of ${results.length} heroes`);

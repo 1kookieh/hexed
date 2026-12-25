@@ -1,0 +1,142 @@
+/* Builds that stand out. The button is the same as the others, with a drawing cut inside of it ("Marks.tsx"). */
+.mark-fire {
+  --ink: #ff8a24;
+  --a1: #a31a08;
+  --a2: #d8300c;
+  --a3: #f2600f;
+  --a4: #ff8c1f;
+  --a5: #ffc02e;
+  --a6: #ffe682;
+  --beat: 160ms;
+}
+.mark-new {
+  --ink: #5fd0ff;
+  --a0: #143a78;
+  --a1: #1f5cb8;
+  --a2: #2f9bf5;
+  --a4: #a8ebff;
+  --beat: 420ms;
+}
+.mark-meta {
+  --ink: #ffcf4a;
+  --a1: #a87312;
+  --a2: #c98d1a;
+  --ground: #7a5208;
+  --beat: 700ms;
+}
+/* The button in use is of the color of the mark, and the drawing changes with it. */
+.mark-fire:is([aria-selected="true"], .only) {
+  --a1: #d23c08;
+  --a2: #ee5410;
+  --a3: #ffb02e;
+  --a4: #ffc94a;
+  --a5: #ffe08a;
+  --a6: #fff3c4;
+}
+.mark-new:is([aria-selected="true"], .only) {
+  --a0: #2f9ff0;
+  --a1: #3fb0f8;
+  --a2: #0f5fc4;
+  --a4: #fff;
+}
+.mark-meta:is([aria-selected="true"], .only) {
+  --a1: #c98512;
+  --a2: #dd9a1c;
+  --ground: #f2b32a;
+}
+.styles .stands-out[class] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--r);
+  padding: 10px 168px 11px 24px;
+}
+.styles .stands-out[class]:is([aria-selected="true"], .only) {
+  background: var(--ink);
+  color: #000;
+}
+.styles .stands-out.only span {
+  color: #000c;
+}
+.drawing {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 146px;
+  height: 100%;
+  background: var(--ground, none);
+}
+/* The same slant as in the strips of the heroes. */
+.mark-meta .drawing {
+  clip-path: polygon(15px 0, 100% 0, 100% 100%, 0 100%);
+}
+.drawing g {
+  opacity: 0;
+  animation: frame calc(var(--beat) * 4) steps(1) infinite;
+}
+.drawing g:nth-child(1) {
+  opacity: 1;
+}
+.drawing g:nth-child(2) {
+  animation-delay: calc(var(--beat) * -3);
+}
+.drawing g:nth-child(3) {
+  animation-delay: calc(var(--beat) * -2);
+}
+.drawing g:nth-child(4) {
+  animation-delay: calc(var(--beat) * -1);
+}
+@keyframes frame {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+/* The place of a build stands in the rays, as large as the button. */
+.stands-out > i {
+  position: absolute;
+  z-index: -1;
+  right: 24px;
+  bottom: -0.13em;
+  font: 900 84px/1 var(--display);
+  color: var(--ink);
+}
+.stands-out:is([aria-selected="true"], .only) > i {
+  color: #000;
+}
+.mark-name {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+/* What it stands out for: a plate with the slant of the strips. */
+.mark-tag {
+  width: fit-content;
+  padding: 3px 11px 2px;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: var(--ink, var(--fire));
+  font: 800 17px/1.15 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #000;
+}
+.stands-out:is([aria-selected="true"], .only) .mark-tag {
+  background: #000;
+  color: var(--ink);
+}
+/* Next to a game, a window without the focus does not draw. */
+[data-away] .drawing g {
+  animation-play-state: paused;
+}
+[data-calm] .drawing g {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawing g {
+    animation: none;
+  }
+}

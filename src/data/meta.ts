@@ -1,9 +1,20 @@
 /** What the hero pages show besides the builds: numbers, matchups and the builds of the community. */
-import { BADGE_FALLBACK, BROKER_DAYS, BROKER_MIN_HERO, COMMUNITY_BUILDS, DAY_S } from "../core/config.ts";
+import {
+  BADGE_FALLBACK,
+  BADGE_ORACLE,
+  BROKER_DAYS,
+  BROKER_MIN_HERO,
+  COMMUNITY_BUILDS,
+  DAY_S,
+  MAX_PERIOD_DAYS,
+  MIN_RISING_MATCHES,
+  RISING_DAYS,
+} from "../core/config.ts";
+import { risingBuilds, type Span, type Spans } from "../core/rising.ts";
 import { type BrokerMarks, brokerMarks, type BrokerView, brokerView, sumStats } from "../core/broker.ts";
 import { type TierList, tierList } from "../core/tiers.ts";
-import type { Assets, CommunityBuild, Meta } from "../core/types.ts";
-import { type Api, type Period, periods } from "./api.ts";
+import type { Assets, CommunityBuild, Meta, Rise } from "../core/types.ts";
+import { type Api, type BuildCandidate, lastDays, type Period, periods } from "./api.ts";
 import { optional, orShorter } from "./heroes.ts";
 
 /** The same period as the bases: since the last patch, or 30 days. */
@@ -79,20 +90,50 @@ export async function loadBroker(
     : brokerView(assets, heroes.get(heroId) ?? new Map(), scope, all);
 }
 
-/** The published builds that most matches of the hero use at this rank, each with its result and its author. */
+/**
+ * What all heroes play in the month and in its last days, to find what took off. Always from Oracle up: in two days,
+ * the ranks above have too few matches to show anything. The month does not start at a patch, because the first days
+ * of one are when players try new builds.
+ */
+export async function loadSpans(api: Api, now: number): Promise<Spans<BuildCandidate>> {
+  const [month] = periods(BADGE_ORACLE, null, now, []);
+  if (!month) throw new Error("No period to ask for");
+  const load = async (days: number, period: Period): Promise<Span<BuildCandidate>> => {
+    const [builds, heroes] = await Promise.all([
+      api.buildStats(period, false, MIN_RISING_MATCHES),
+      api.heroStats(period),
+    ]);
+    return { days, builds, heroes };
+  };
+  const [all, ...recent] = await Promise.all([
+    load(MAX_PERIOD_DAYS, month),
+    ...RISING_DAYS.map((days) => optional(load(days, lastDays(month, days)))),
+  ]);
+  return { month: all, recent: recent.filter((span) => span !== null) };
+}
+
+/**
+ * The published builds of the hero, each with its result and its author: the ones that took off in the last days, and
+ * then the ones that most matches use at this rank. "bases" are the builds that already have a base of their own.
+ */
 export async function loadCommunity(
   api: Api,
-  request: { heroId: number; minBadge: number; now: number },
+  request: { heroId: number; minBadge: number; now: number; bases?: readonly number[] },
 ): Promise<CommunityBuild[]> {
-  const period = await currentPeriod(api, request.minBadge, request.now);
-  const [results, popular] = await Promise.all([
+  const { heroId, minBadge, now, bases = [] } = request;
+  const period = await currentPeriod(api, minBadge, now);
+  const [results, spans, popular] = await Promise.all([
     api.buildStats(period),
-    optional(api.popularBuilds(request.heroId, true)),
+    optional(loadSpans(api, now)),
+    optional(api.popularBuilds(heroId, true)),
   ]);
-  const rows = results
-    .filter(({ heroId }) => heroId === request.heroId)
+  const rising = spans ? risingBuilds(heroId, spans, new Set(bases)) : [];
+  const isRising = new Set(rising.map(({ buildId }) => buildId));
+  const common = results
+    .filter((row) => row.heroId === heroId && !isRising.has(row.buildId))
     .sort((a, b) => b.matches - a.matches || a.buildId - b.buildId)
     .slice(0, COMMUNITY_BUILDS);
+  const rows: (BuildCandidate & { rise?: Rise })[] = [...rising, ...common];
   // Most of them come in one call. An author can also have deleted the build since.
   const known = new Map(popular?.map((build) => [build.buildId, build]));
   const found = await Promise.all(
@@ -105,12 +146,13 @@ export async function loadCommunity(
   return found.flatMap(({ build, row }) => {
     if (!build) return [];
     const person = build.authorId ? authors?.get(build.authorId) : undefined;
-    const { wins, matches, minBadge, since, until } = row;
+    const { wins, matches, since, until, rise } = row;
     return [
       {
         ...build,
         author: person ? { name: person.name, image: person.image } : null,
-        result: { wins, matches, minBadge, since, until },
+        result: { wins, matches, minBadge: row.minBadge, since, until },
+        ...(rise ? { rise } : {}),
       },
     ];
   });

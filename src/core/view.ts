@@ -29,8 +29,10 @@ import type {
   Step,
   Style,
   Scope,
+  Rise,
 } from "./types.ts";
 import { HERO_MEASURES, PHASES, STEPS } from "./types.ts";
+import type { Mark } from "./rising.ts";
 import { t } from "./text.ts";
 
 export interface ItemView {
@@ -100,6 +102,8 @@ export interface CommunityView {
   name: string;
   author: Author | null;
   result: { winRate: number; matches: number; scope: string };
+  /** For a build that took off: shares of the matches with the hero, and the days of the first one. */
+  rise?: Rise;
   groups: { name: string; optional: boolean; items: ItemView[] }[];
 }
 
@@ -107,6 +111,8 @@ export interface HeroPage {
   id: number;
   /** The main base first. Empty when there is no base. */
   bases: BuildView[];
+  /** What stands out in each of them. */
+  marks: (Mark | null)[];
   /** What the hero does in an average match, next to the average of all heroes. */
   measures: { key: HeroMeasure; value: number; average: number }[];
   /** Result against every enemy with enough matches, best first. "change" is the difference from the hero's own rate. */
@@ -250,6 +256,7 @@ function communityView(build: CommunityBuild, assets: Assets): CommunityView {
       matches: result.matches,
       scope: scopeText(assets, result),
     },
+    ...(build.rise ? { rise: build.rise } : {}),
     groups: build.categories
       .map(({ name, optional, mods }) => ({
         name: groupName(name),
@@ -271,6 +278,7 @@ export function heroPage(
   data: {
     assets: Assets;
     bases: readonly BuildView[];
+    marks: readonly (Mark | null)[];
     meta: Meta | null;
     community: readonly CommunityBuild[];
   },
@@ -283,6 +291,7 @@ export function heroPage(
   return {
     id: heroId,
     bases: [...data.bases],
+    marks: [...data.marks],
     measures: own
       ? HERO_MEASURES.map((key) => ({
           key,

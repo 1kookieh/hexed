@@ -47,12 +47,14 @@ let fail: (query: { path: string; badge: number; days: number; url: URL }) => nu
 let perDay: number;
 /** Share of the players who buy each item, by its slot. */
 let usual: Record<string, number>;
+/** Matches of build 4 of hero 13, by the days of the question, for a build that just came out. */
+let fresh: ((days: number) => number) | null;
 /** The same for the players who bought one item early, with how often they win. */
 let buyers: { shares: Record<string, number>; wins: number } | null;
 
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "hexed-data-"));
-  [clock, fail, perDay, buyers] = [NOW_S * 1000, () => null, 1000, null];
+  [clock, fail, perDay, buyers, fresh] = [NOW_S * 1000, () => null, 1000, null, null];
   usual = { weapon: 0.6, vitality: 0.6, spirit: 0.6 };
 });
 afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
@@ -79,7 +81,7 @@ function server(url: URL): Response {
     // Everybody with the hero: the second one is not a main.
     return Response.json([5, 6].map((account_id) => ({ account_id, ...row(total / 2) })));
   }
-  if (path.endsWith("hero-stats")) return Response.json([{ hero_id: 1, ...row(total) }]);
+  if (path.endsWith("hero-stats")) return Response.json([1, 13].map((hero_id) => ({ hero_id, ...row(total) })));
   if (path.endsWith("hero-counter-stats"))
     return Response.json(
       enemies.map((id) => ({ hero_id: 1, enemy_hero_id: id, wins: 1, matches_played: Math.round(total / 10) })),
@@ -98,18 +100,22 @@ function server(url: URL): Response {
     if (get("bucket") === "enemy_hero") return Response.json(enemies.flatMap((id) => purchases(id, total / 10)));
     return Response.json(purchases(1, get("account_ids") ? total / 2 : total));
   }
-  if (path.endsWith("hero-build-stats"))
+  if (path.endsWith("hero-build-stats")) {
+    const month = days < 8 ? days / 30 : 1;
     return Response.json(
       [
-        { hero_id: 13, hero_build_id: 951864, ...row(3000) },
-        { hero_id: 13, hero_build_id: 2, ...row(9000) },
+        { hero_id: 13, hero_build_id: 951864, ...row(3000 * month) },
+        { hero_id: 13, hero_build_id: 2, ...row(9000 * month) },
         { hero_id: 7, hero_build_id: 3, ...row(20_000) },
+        ...(fresh ? [{ hero_id: 13, hero_build_id: 4, ...row(fresh(days)) }] : []),
       ].map((each) => ({ ...each, players: 500 })),
     );
+  }
   if (path.endsWith("/v1/builds"))
     return Response.json([
       { hero_build: { ...sampleBuild.hero_build, author_account_id: 77 } },
       { hero_build: { ...sampleBuild.hero_build, hero_build_id: 2, author_account_id: 78 } },
+      { hero_build: { ...sampleBuild.hero_build, hero_build_id: 4, author_account_id: 78 } },
     ]);
   if (path.endsWith("/v1/players/steam"))
     return Response.json([
@@ -256,7 +262,7 @@ test("a style that only the purchases show gets its own base, and the match read
   expect(anchored(await styles())).toEqual([]);
 });
 
-test("a match after the daily run asks the API for nothing", async () => {
+test("a match after the daily run asks the API for nothing, and the first hero page only for the last days", async () => {
   const [base] = (await computeBases(open(), assets, request)).results;
   if (!base || !("build" in base)) throw new Error("No base");
   const paid: string[] = [];
@@ -268,8 +274,14 @@ test("a match after the daily run asks the API for nothing", async () => {
   const roster = { heroId: 1, enemies, laneEnemies: [] };
   const now = clock / 1000;
   await computeMatch(open(), assets, { matchId: "1", roster, partial: false, base: base.build, now });
-  await loadCommunity(open(), { heroId: 1, minBadge: 81, now });
   await loadMeta(open(), { minBadge: 81, now });
+  expect(paid).toEqual([]);
+  // The first hero page asks what took off, for all heroes: the builds of the month, of the week and of two days, and
+  // the heroes of the two days. The next pages are free.
+  await loadCommunity(open(), { heroId: 1, minBadge: 81, now });
+  const asked = paid.splice(0).map((path) => path.split("/").at(-1));
+  expect(asked.toSorted()).toEqual(["hero-build-stats", "hero-build-stats", "hero-build-stats", "hero-stats"]);
+  await loadCommunity(open(), { heroId: 13, minBadge: 81, now });
   expect(paid).toEqual([]);
   // The next run reads everything again.
   await computeBases(open(), assets, { ...request, now });
@@ -378,6 +390,30 @@ test("the builds of the community show up without their authors when the profile
   const shown = await loadCommunity(open(), { heroId: 13, minBadge: 81, now: NOW_S });
   expect(shown).toHaveLength(2);
   expect(shown.every(({ author }) => author === null)).toBe(true);
+});
+
+test("a build that took off comes first, from Oracle for every rank, unless it already has a base", async () => {
+  // All its 1,400 matches are of the last week, so the month has no more than the week.
+  fresh = (days) => Math.min(1400, Math.round(days * 200));
+  const badges = new Set<number>();
+  fail = ({ path, badge, days }) => {
+    if (path.endsWith("hero-build-stats") && days < 8) badges.add(badge);
+    return null;
+  };
+  const scope = { heroId: 13, minBadge: 101, now: NOW_S };
+  const [first, ...others] = await loadCommunity(open(), scope);
+  expect(first).toMatchObject({ buildId: 4, rise: { before: 0 }, result: { minBadge: 81 } });
+  expect(first?.rise?.now).toBeCloseTo(0.2, 1);
+  expect(others.every(({ rise, buildId }) => !rise && buildId !== 4)).toBe(true);
+  expect([...badges]).toEqual([81]);
+  const known = await loadCommunity(open(), { ...scope, bases: [4] });
+  expect(known.some(({ rise }) => rise)).toBe(false);
+});
+
+test("the builds of the community show up when the last days do not answer", async () => {
+  fail = ({ path, days }) => (path.endsWith("hero-build-stats") && days < 8 ? 500 : null);
+  const shown = await loadCommunity(open(), { heroId: 13, minBadge: 81, now: NOW_S });
+  expect(shown.map(({ buildId }) => buildId)).toEqual([2, 951864]);
 });
 
 test("a copied build keeps its items, notes and points, and names the original", () => {

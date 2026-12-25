@@ -15,6 +15,7 @@ import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { matchHeroBuild } from "../core/present.ts";
+import { markOf } from "../core/rising.ts";
 import { basesOf } from "../core/style.ts";
 import type { Assets, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
@@ -32,7 +33,7 @@ import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
 import { readLabels, writeLabels } from "../data/brokerLabels.ts";
-import { loadBroker, loadCommunity, loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
+import { loadBroker, loadCommunity, loadMarks, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { restoreSettings, type SettingsContext, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames, readHeroNames } from "../game/heroNames.ts";
@@ -656,13 +657,17 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (!assets?.heroes.some(({ id }) => id === heroId)) return null;
         const builds = basesOf(bases?.results.find((result) => result.heroId === heroId));
         const { minBadge } = orchestrator.state.bases ?? settings.value;
-        const request = { heroId, minBadge, now: Math.floor(env.now() / 1000) };
+        const used = builds.flatMap(({ source }) => source.buildId ?? []);
+        const request = { heroId, minBadge, now: Math.floor(env.now() / 1000), bases: used };
         const community = await loadCommunity(api, request).catch((error: unknown) => {
           log(`community: ${String(error)}`);
           return [];
         });
+        // Only the marks need them, and the list above already asked.
+        const spans = await loadSpans(api, request.now).catch(() => null);
+        const marks = builds.map((build) => markOf(heroId, build, bases?.results ?? [], spans));
         const views = builds.map((build) => viewOf(build, assets));
-        return heroPage(heroId, { assets, meta, community, bases: views });
+        return heroPage(heroId, { assets, meta, community, bases: views, marks });
       },
       async broker(request) {
         const assets = await eventAssets();

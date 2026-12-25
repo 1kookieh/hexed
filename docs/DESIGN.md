@@ -9,13 +9,14 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 1. **One second.** The main information of a screen is read at a glance.
 2. **The swap is the star.** What changed because of the enemies gets the most emphasis.
 3. **Honest.** Sample, rank and period appear next to the numbers. Weak data looks weak.
-4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, and the opening (see "Opening"). With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
+4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, the opening (see "Opening") and the drawings of the builds that stand out, which change frame by frame, like cut paper, and stop when the window has no focus. With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
 
 ## Base
 | Aspect | Direction |
 |---|---|
 | Theme | flat black background, with no glow behind the page, neutral surfaces with a trace of violet, one level lighter each. Christmas theme below |
 | Accent | the color that the game gives to the hero on screen. Red is for the brand and for what needs attention |
+| Builds that stand out | the button of a style keeps its size and place, and gets a drawing inside (`Marks.tsx`, `marks.css`): fire for "On fire", bolts for "New build", rays and the place for "Top meta". Flat colors in facets, no glow, no outline, nothing outside of the button. The tag is a slanted plate in capitals. Only for these builds: anywhere else, the drawings would mean nothing |
 | Categories | weapon, vitality and spirit in the colors players already know, always with a text or label |
 | Headings and numbers | Big Shoulders Display |
 | Text | Outfit |

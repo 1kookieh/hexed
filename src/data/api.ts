@@ -726,8 +726,8 @@ export function createApi(client: Client) {
     },
 
     /** Published builds of all heroes, in one call. */
-    async buildStats(period: Period, fresh = false): Promise<BuildCandidate[]> {
-      const extra = { min_matches: MIN_BUILD_MATCHES };
+    async buildStats(period: Period, fresh = false, minMatches = MIN_BUILD_MATCHES): Promise<BuildCandidate[]> {
+      const extra = { min_matches: minMatches };
       const result = await stats("/v1/analytics/hero-build-stats", buildStatSchema, period, extra, { fresh });
       const scope = sentScope(result, period);
       return result.data

@@ -200,6 +200,23 @@ When a hero has few matches, the periods are tried in this order (`periods` in `
 
 The 30-day periods bring matches from before the patch, which is why they come last. Items that were nerfed in the patch would look strong there. When the last patch is more than 30 days old, only the 30-day periods are used. A period of 14 days or more (`SHORT_PERIOD_DAYS`) may already give a base from the item results alone. The last period of each rank does the same. Mains are still found over the whole 30 days. When a 30-day query times out, the period is repeated with 14 days. The screen shows the rank and period actually used. Not tested in the game.
 
+## Builds that took off
+
+`src/core/rising.ts`. The list "Top builds right now" follows what players are trying, so the win rate is shown and does not count.
+- For the last 7 and the last 2 days, the share of a build in the matches of its hero is compared with its share in the rest of the 30 days. The month does not start at a patch: the first days of one are when players try new builds.
+- A build enters with `MIN_RISING_MATCHES` (40) matches and `MIN_RISING_SHARE` (1.5%) of the matches with the hero, when that share is at least `MIN_RISING_GROWTH` (1.5) times the one before. The API client also asks for `MIN_STYLE_PLAYERS` (30) players.
+- It shows the span where it gained more. The largest gains come first, `MAX_RISING` (3) per hero.
+- The numbers are always from Oracle up. In two days, the ranks above have too few matches.
+- A build that is the source of a base at the rank of the app stays out, because the app already has it.
+
+Measured with the answers of 2026-12-25: 34 of 44 heroes had at least one.
+
+### What stands out among the bases
+`markOf` gives the button of a base one sign at most, in this order:
+1. "New build": its share grew as above, to at least `NEW_BUILD_GROWTH` (5) times the one before.
+2. "On fire": its share grew as above, by less than that. The share of a base is the one of its source build and of the builds that count with it (`also`).
+3. "Top meta": one of the `TOP_META` (10) highest win rates among the bases of all heroes with `MIN_META_MATCHES` (1,000) matches or more. The number on the button is its place.
+
 ## Grades
 A grade from S to F compares a thing with the others of its group. The score is the distance from the median of the group, after a small part of the standard error comes off (`GRADE_DOUBT`), in units of the usual distance there (median absolute deviation times 1.4826). S starts at 1, A at 0.4, B at -0.3, C at -0.9, D at -1.5, and F is below (`GRADE_CUTS`). When everything is equal, everything is B. One extreme result moves neither the middle nor the unit.
 

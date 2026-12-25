@@ -18,4 +18,9 @@ export function keepPreferences(): void {
   onAppState(applyPreferences);
   // The app stays open for days: the season can end meanwhile.
   addEventListener("focus", applyPreferences);
+  // Drawings that move stand still while the player is in another window, such as the game.
+  const { dataset } = document.documentElement;
+  const follow = (): void => void (document.hasFocus() ? delete dataset.away : (dataset.away = ""));
+  follow();
+  for (const event of ["focus", "blur"]) addEventListener(event, follow);
 }

@@ -94,6 +94,7 @@
 }
 .styles [role="tablist"] {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .styles [role="tab"] {
@@ -130,7 +131,8 @@
 .styles-actions {
   display: flex;
   flex-wrap: wrap;
-  flex: 1;
+  flex: 1 0 auto;
+  max-width: 100%;
   gap: 12px 16px;
   align-items: center;
   justify-content: flex-end;
@@ -336,6 +338,83 @@
   color: var(--bone);
   font: 800 25px/1 var(--display);
 }
+.hot-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.hot-text {
+  color: var(--fire);
+}
+.top-build summary,
+.top-build .shared-author,
+.top-build > .button {
+  height: 98px;
+}
+.top-build summary {
+  grid-template-columns: 62px 98px minmax(250px, 1fr) auto 196px 20px;
+}
+.top-build .shared-author {
+  margin-left: -18px;
+  border-radius: 0;
+  width: 98px;
+}
+.top-build .shared-name {
+  margin-left: -16px;
+}
+.to-top {
+  border: 0;
+  border-radius: var(--r);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: fit-content;
+  margin-bottom: 14px;
+  padding: 9px 14px;
+  background: var(--panel);
+  font: 800 18px/1.2 var(--display);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--fast);
+}
+.to-top:hover {
+  background: var(--raised);
+}
+#top-builds {
+  scroll-margin-top: 24px;
+}
+/* The place. The first one is solid. */
+.rise-place {
+  border-radius: var(--r) 0 0 var(--r);
+  display: grid;
+  align-content: center;
+  height: 98px;
+  background: color-mix(in oklch, var(--fire), black 72%);
+  font: 700 15px/1 var(--display);
+  text-align: center;
+  color: var(--fire);
+}
+.rise-place strong {
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 0.92;
+}
+.rise-place.first {
+  background: var(--fire);
+  color: #000;
+}
+.top-build summary:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.shared-name .rise-line {
+  margin-top: 3px;
+  font-weight: 600;
+  color: color-mix(in oklch, var(--fire), white 25%);
+}
+/* The sentence needs the place of two items. */
+.top-build .shared-items > :nth-child(n + 5) {
+  display: none;
+}
 .shared-groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
@@ -352,6 +431,9 @@
   }
   .shared summary {
     grid-template-columns: 76px minmax(0, 1fr) auto 20px;
+  }
+  .top-build summary {
+    grid-template-columns: 62px 98px minmax(0, 1fr) auto 20px;
   }
 }
 @media (max-width: 1000px) {
@@ -382,6 +464,9 @@
   }
   .shared summary {
     grid-template-columns: 76px minmax(0, 1fr) 20px;
+  }
+  .top-build summary {
+    grid-template-columns: 62px 98px minmax(0, 1fr) 20px;
   }
   .shared > .button {
     width: 92px;
