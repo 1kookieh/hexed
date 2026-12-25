@@ -33,15 +33,16 @@ Notes:
 
 Hexed keeps its files in this folder: `%APPDATA%\Hexed`.
 
-| What                                                            | Kept for                                                                                                                   |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Settings (`settings.json`), including your Steam account number | Until you change or delete it.                                                                                             |
-| Bases (`bases.json`)                                            | Replaced by the next daily run.                                                                                            |
-| Statistics from the API (`cache` folder)                        | Files older than 14 days are deleted. The app checks at start and then every 24 hours.                                     |
-| Answers about other players (search, profiles, Lobby)           | Only in memory, while the app runs. They are not written to disk.                                                          |
-| Your own match history (`history` folder)                       | Until you delete your data. Hexed does not delete it by itself.                                                            |
-| Copies of game files (`backups` folder)                         | At most 5 copies for each kind. Copies older than 30 days are deleted. The oldest copy of each kind is kept up to 90 days. |
-| Log (`logs\hexed.log`)                                          | 30 days, and at most 512 KB. Names, paths and long numbers are masked before they are written.                             |
+| What                                                               | Kept for                                                                                                                   |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Settings (`settings.json`), including your Steam account number    | Until you change or delete it.                                                                                             |
+| Bases (`bases.json`)                                               | Replaced by the next daily run.                                                                                            |
+| Statistics for matches and the Broker (`pool.json`, `broker.json`) | Replaced by the next daily run.                                                                                            |
+| Statistics from the API (`cache` folder)                           | Files older than 14 days are deleted. The app checks at start and then every 24 hours.                                     |
+| Answers about other players (search, profiles, Lobby)              | Only in memory, while the app runs. They are not written to disk.                                                          |
+| Your own match history (`history` folder)                          | Until you delete your data. Hexed does not delete it by itself.                                                            |
+| Copies of game files (`backups` folder)                            | At most 5 copies for each kind. Copies older than 30 days are deleted. The oldest copy of each kind is kept up to 90 days. |
+| Log (`logs\hexed.log`)                                             | 30 days, and at most 512 KB. Names, paths and long numbers are masked before they are written.                             |
 
 More details:
 

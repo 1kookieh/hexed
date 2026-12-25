@@ -37,6 +37,7 @@ O Hexed guarda seus arquivos nesta pasta: `%APPDATA%\Hexed`.
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Configurações (`settings.json`), incluindo o número da sua conta Steam | Até você alterar ou apagar.                                                                                                  |
 | Bases (`bases.json`)                                                   | Substituídas pela próxima execução diária.                                                                                   |
+| Estatísticas das partidas e do Broker (`pool.json`, `broker.json`)     | Substituídas pela próxima execução diária.                                                                                   |
 | Estatísticas da API (pasta `cache`)                                    | Arquivos com mais de 14 dias são apagados. O app verifica ao iniciar e depois a cada 24 horas.                               |
 | Respostas sobre outros jogadores (pesquisa, perfis, Lobby)             | Só na memória, enquanto o app roda. Não são gravadas em disco.                                                               |
 | Seu histórico de partidas (pasta `history`)                            | Até você apagar seus dados. O Hexed não apaga sozinho.                                                                       |

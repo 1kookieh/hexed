@@ -2,6 +2,14 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- Turkish, Spanish (Spain) and Portuguese use the words of the game: "plan" and "referencia" for a build, and "Competitiva" for ranked. In Turkish, a build and a version of the app had the same name.
+- Portuguese, Spanish and Turkish: "1.9x as often" could be read as 1.9 times more. It now compares with the usual number of purchases.
+- Items: a long name in the list, such as Transcendent Cooldown, goes on in a second line.
+- German, Russian and Turkish: the names in the side bar fit their buttons. The search shows "..." when its hint does not fit.
+- A power cut while Hexed saves should not empty the settings any more. Not tested with a real power cut.
+
 ## 1.8.0 - 2026-12-24
 
 - A click on a match in your history opens its summary: the scoreboard, what every player bought and when, the order of the abilities, and which team was ahead in souls. It fits on one screen, without scrolling.
