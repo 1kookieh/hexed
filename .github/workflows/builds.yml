@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  # Runs nothing from the project or from its packages. A rank that failed is missing for a day, and its apps calculate it.
+  # Runs nothing from the project or from its packages.
   pages:
     needs: rank
     if: ${{ !cancelled() }}
@@ -62,6 +62,20 @@ jobs:
           pattern: rank-*
           path: site
           merge-multiple: true
+      # Each deployment replaces the whole site. A rank that failed keeps what it has online, and the app leaves it out
+      # by itself when it is too old.
+      - run: |
+          url=https://1kookieh.github.io/hexed/data/4-4
+          for rank in 81 91 101 111; do
+            folder=site/data/4-4/$rank
+            test -e "$folder/index.json" && continue
+            echo "Rank $rank failed: its files of the last run stay"
+            mkdir -p "$folder"
+            curl -fsS --retry 3 "$url/$rank/index.json" -o "$folder/index.json" || { rm -r "$folder"; continue; }
+            jq -r --arg from "$url/$rank" '"bases.json", (.answers | keys[]) | select(test("^[a-z0-9-]+[.]json$")) |
+              "url = \"\($from)/\(.)\"\noutput = \"\(.)\""' "$folder/index.json" |
+              (cd "$folder" && curl -fsS --retry 3 --parallel --config -) || echo "Some files are missing"
+          done
       # The site only has numbers: a page or a program does not belong there.
       - run: test -z "$(find site ! -type d ! \( -type f -path 'site/data/*.json' \) -print -quit)"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

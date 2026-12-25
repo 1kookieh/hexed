@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { z } from "zod";
+import crowdSample from "../src/core/crowd.json";
 import { PUBLISHED_VERSION } from "../src/core/saved.ts";
 import { createClient } from "../src/data/client.ts";
 import { openPublished, PUBLISHED_URL, writePublished } from "../src/data/published.ts";
@@ -108,9 +109,27 @@ test("nothing that tells who a player is gets published", async () => {
   await expect(writePublished(join(folder, "out"), join(folder, "theirs"), run)).rejects.toThrow("who a player is");
 });
 
+test("the numbers of the players are asked for again soon after a failure", async () => {
+  let isOnline = false;
+  const published = openPublished({
+    version: "v",
+    now: () => clock,
+    fetch: () => (isOnline ? Promise.resolve(Response.json(crowdSample)) : Promise.reject(new TypeError("offline"))),
+  });
+  expect(await published.crowd()).toBeNull();
+  isOnline = true;
+  expect(await published.crowd()).toBeNull();
+  clock += HOUR;
+  expect(await published.crowd()).toMatchObject({ players: crowdSample.players });
+});
+
 test("the daily workflow puts the numbers of the players where this version looks for them", async () => {
   const workflow = await readFile(".github/workflows/builds.yml", "utf8");
   expect(workflow).toContain(`out/data/${PUBLISHED_VERSION}/crowd.json`);
+  expect(workflow).toContain(`hexed/data/${PUBLISHED_VERSION}\n`);
+  expect(workflow).toContain(`site/data/${PUBLISHED_VERSION}/$rank`);
+  const ranks = /badge: \[(.+)\]/.exec(workflow)?.[1] ?? "none";
+  expect(workflow).toContain(`for rank in ${ranks.replaceAll(",", "")}; do`);
 });
 
 test("an answer with another date than the list says is not used", async () => {

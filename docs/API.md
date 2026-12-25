@@ -88,6 +88,7 @@ The cheap form (`hero_id` and `bucket=enemy_hero`) and the old form (`bucket=her
 
 **How the app stays inside the limit.** Not tested in the game: this is API behaviour only.
 - The project publishes the daily bases once a day, for the four ranks that the app offers, from Oracle up (`.github/workflows/builds.yml`, `src/data/published.ts`). They come first. Without them, or for another rank, the installation calls the API directly, with the limit of its own network. There is no server and no shared key.
+- The daily run waits and goes on when the hourly limit stops it, at any step. A rank that still fails keeps the files of its last run online, and the app ignores them after `PUBLISHED_KEEP_MS`.
 - The daily run starts up to `DAILY_SPREAD_MIN` minutes later on each computer, so they do not all ask at once.
 - `src/data/budget.ts` books the expected cost of each call before it is sent, then settles it with the real cost. It keeps the spend of the last hour in `budget.json`, in the cache folder. The CLI keeps it in `.cache/budget.json`.
 - A call that was never made costs `UNKNOWN_COST` (500 MB) until its answer tells the real cost.

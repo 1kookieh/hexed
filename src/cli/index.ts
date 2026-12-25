@@ -23,7 +23,7 @@ import {
 import { createApi } from "../data/api.ts";
 import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
-import { createClient } from "../data/client.ts";
+import { ApiError, createClient } from "../data/client.ts";
 import { computeMatch } from "../data/matchups.ts";
 import { loadMarks, loadMeta, loadTiers } from "../data/meta.ts";
 import { readPool, writePool } from "../data/pool.ts";
@@ -252,28 +252,34 @@ async function crowd(file = ""): Promise<void> {
   print(`${file}: ${result.players} players`);
 }
 
+async function publishRank(folder: string, minBadge: number): Promise<void> {
+  const { assets } = await api.assets(true);
+  const { results, pool } = await computeBases(api, assets, { minBadge, now: now(), fresh: true });
+  const missing = results.filter(({ temporary }) => temporary).length;
+  print(`${results.length - missing} of ${results.length} heroes`);
+  if (missing > 0 || !pool) throw new ApiError("limit", "bases", `${missing} heroes are missing`);
+  const request = { minBadge, now: now(), heroId: null };
+  await Promise.all([loadMeta(api, request), loadTiers(api, assets, request), loadMarks(api, assets, request)]);
+  // The other older patches are asked for less often, and each app does it by itself.
+  const [, last, before] = await api.patches();
+  for (const patch of [last, before]) if (patch) await loadTiers(api, assets, { ...request, patch });
+  const target = join(folder, PUBLISHED_VERSION, String(minBadge));
+  const answers = await writePublished(target, CACHE, { minBadge, at: Date.now(), results, pool });
+  print(`${target}: ${answers} answers`);
+}
+
 /** Every hero of one rank. What the hourly limit stops goes on later, from the answers that are already here. */
 async function publish(folder = ""): Promise<void> {
   if (!folder) throw new Error(USAGE);
   const minBadge = badge();
-  for (let attempt = 1; ; attempt++) {
-    const { assets } = await api.assets(true);
-    const { results, pool } = await computeBases(api, assets, { minBadge, now: now(), fresh: true });
-    const missing = results.filter(({ temporary }) => temporary).length;
-    print(`${results.length - missing} of ${results.length} heroes`);
-    if (missing === 0 && pool) {
-      const request = { minBadge, now: now(), heroId: null };
-      await Promise.all([loadMeta(api, request), loadTiers(api, assets, request), loadMarks(api, assets, request)]);
-      // The other older patches are asked for less often, and each app does it by itself.
-      const [, last, before] = await api.patches();
-      for (const patch of [last, before]) if (patch) await loadTiers(api, assets, { ...request, patch });
-      const target = join(folder, PUBLISHED_VERSION, String(minBadge));
-      const answers = await writePublished(target, CACHE, { minBadge, at: Date.now(), results, pool });
-      return print(`${target}: ${answers} answers`);
+  for (let attempt = 1; ; attempt++)
+    try {
+      return await publishRank(folder, minBadge);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.kind === "schema" || attempt === PUBLISH_TRIES) throw error;
+      print(`Try ${attempt}: ${error.message}`);
+      await sleep(PUBLISH_WAIT_MS);
     }
-    if (attempt === PUBLISH_TRIES) throw new Error(`${missing} heroes are missing`);
-    await sleep(PUBLISH_WAIT_MS);
-  }
 }
 
 /** Works on copies only: the user's real file changes only through the app. */

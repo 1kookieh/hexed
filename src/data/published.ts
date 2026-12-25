@@ -89,7 +89,12 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
     crowd() {
       if (!crowd || now() >= crowd.until) {
         const value = load("crowd.json").then((data) => crowdSchema.safeParse(data).data ?? null);
-        crowd = { until: now() + PUBLISHED_KEEP_MS, value };
+        const asked = { until: now() + PUBLISHED_KEEP_MS, value };
+        crowd = asked;
+        // A failure is only of this moment.
+        void value.then((found) => {
+          if (!found) asked.until = now() + INDEX_TTL_MS;
+        });
       }
       return crowd.value;
     },
