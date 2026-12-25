@@ -827,5 +827,20 @@
   "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "Według sezonu: Boże Narodzenie od 1 grudnia do 6 stycznia, a w pozostałe dni Klasyczny.",
   "Active": "Aktywny",
   "Passive": "Pasywny",
-  "{time} cooldown": "Czas odnowienia: {time}"
+  "{time} cooldown": "Czas odnowienia: {time}",
+  "Main Menu": "Menu główne",
+  "Relaxing In The Hideout": "Odpoczywa w Kryjówce",
+  "Finding Match": "Szukanie meczu",
+  "Spectating a Match": "Ogląda mecz",
+  "Sandbox Mode": "Tryb testowy",
+  "Tutorial": "Samouczek",
+  "In a Match": "W trakcie meczu",
+  "Standard": "Standardowy",
+  "Street Brawl": "Uliczna bójka",
+  "{mode}: {hero}": "{mode}: {hero}",
+  "In a Party": "W zespole",
+  "Playing Solo": "Gra solo",
+  "Show my game on Discord": "Pokazuj moją grę na Discordzie",
+  "Your hero, your party and the time, with the icon of Hexed.": "Twój bohater, zespół i czas, z ikoną Hexed.",
+  "Get Hexed": "Pobierz Hexed"
 }

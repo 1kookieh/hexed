@@ -731,5 +731,20 @@
   "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "按赛季模式下，12 月 1 日至 1 月 6 日显示圣诞主题，其他日子显示经典主题。",
   "Active": "主动",
   "Passive": "被动",
-  "{time} cooldown": "冷却 {time}"
+  "{time} cooldown": "冷却 {time}",
+  "Main Menu": "主菜单",
+  "Relaxing In The Hideout": "在大本营中休息",
+  "Finding Match": "寻找比赛中",
+  "Spectating a Match": "观看比赛",
+  "Sandbox Mode": "沙盒模式",
+  "Tutorial": "教程",
+  "In a Match": "比赛中",
+  "Standard": "标准",
+  "Street Brawl": "街头乱斗",
+  "{mode}: {hero}": "{mode}：{hero}",
+  "In a Party": "组队中",
+  "Playing Solo": "单人游戏",
+  "Show my game on Discord": "在 Discord 上显示我的游戏",
+  "Your hero, your party and the time, with the icon of Hexed.": "显示你的英雄、队伍和时间，并带有 Hexed 图标。",
+  "Get Hexed": "获取 Hexed"
 }

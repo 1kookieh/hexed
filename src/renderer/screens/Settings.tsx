@@ -165,6 +165,12 @@ function InMatch() {
         on={settings.showOnMatch}
         set={(showOnMatch) => change({ showOnMatch })}
       />
+      <Toggle
+        name={t("Show my game on Discord")}
+        text={t("Your hero, your party and the time, with the icon of Hexed.")}
+        on={settings.discord}
+        set={(discord) => change({ discord })}
+      />
       {mod === "missing" && (
         <Toggle
           name={t("Copy the match build for me")}

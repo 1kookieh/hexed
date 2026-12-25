@@ -13,7 +13,7 @@ import {
   shouldPaste,
 } from "../src/core/matchState.ts";
 import type { MatchBuild, Roster } from "../src/core/types.ts";
-import { type LiveTeams, liveRoster } from "../src/data/live.ts";
+import { liveMode, type LiveTeams, liveRoster } from "../src/data/live.ts";
 import { createLogTail } from "../src/game/logTail.ts";
 
 test("reads the lines of the game and of the mod", () => {
@@ -203,6 +203,29 @@ test("the live roster tells who plays, and on which side", async () => {
   expect(live).toHaveLength(12);
   expect(live.find(({ accountId }) => accountId === ME)).toMatchObject({ heroId: 1, isAlly: true });
   expect(live.filter(({ isAlly }) => !isAlly).map(({ heroId }) => heroId)).toEqual([2, 4, 6, 8, 10, 12]);
+});
+
+test("the live broadcast tells the mode of the match", async () => {
+  const bytes = (n: number): string => `0${n}00000000000000`;
+  const mode = (...pairs: [number, number][]): Promise<unknown> => {
+    const rows = pairs.map(
+      ([kind, game]) =>
+        `data: {"m_pGameRules__m_eMatchMode":"${bytes(kind)}","m_pGameRules__m_eGameMode":"${bytes(game)}"}\n\n`,
+    );
+    const text = `event: status\ndata: {"message":"retrying"}\n\n${rows.join("")}event: end\ndata: {}\n\n`;
+    return liveMode("1", { signal: AbortSignal.timeout(5000), fetch: stream(text) });
+  };
+  expect(await mode([4, 1], [1, 1])).toBe("ranked");
+  expect(await mode([1, 1])).toBe("standard");
+  expect(await mode([1, 4])).toBe("brawl");
+  expect(await mode([0, 0], [4, 1])).toBe("ranked");
+  expect(await mode([2, 1])).toBeNull();
+  expect(await mode([1, 3])).toBeNull();
+  await expect(mode()).rejects.toMatchObject({ kind: "http" });
+  const odd = stream('data: {"m_pGameRules__m_eMatchMode":4,"m_pGameRules__m_eGameMode":null}\n\n');
+  await expect(liveMode("1", { signal: AbortSignal.timeout(5000), fetch: odd })).rejects.toMatchObject({
+    kind: "schema",
+  });
 });
 
 test("the party comes from the events of the game", () => {

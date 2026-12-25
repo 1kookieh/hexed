@@ -731,5 +731,20 @@
   "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "シーズンごとの設定では、12月1日から1月6日までクリスマス、それ以外の日はクラシックを表示します。",
   "Active": "アクティブ",
   "Passive": "パッシブ",
-  "{time} cooldown": "クールダウン {time}"
+  "{time} cooldown": "クールダウン {time}",
+  "Main Menu": "メインメニュー",
+  "Relaxing In The Hideout": "ハイドアウトでくつろぎ中",
+  "Finding Match": "マッチを検索中",
+  "Spectating a Match": "マッチを観戦中",
+  "Sandbox Mode": "サンドボックスモード",
+  "Tutorial": "チュートリアル",
+  "In a Match": "試合中",
+  "Standard": "スタンダード",
+  "Street Brawl": "ストリートブロウル",
+  "{mode}: {hero}": "{mode}：{hero}",
+  "In a Party": "パーティーに参加中",
+  "Playing Solo": "ソロでプレイ中",
+  "Show my game on Discord": "ゲームの状況をDiscordに表示",
+  "Your hero, your party and the time, with the icon of Hexed.": "ヒーロー、パーティー、時間を、Hexedのアイコンと一緒に表示します。",
+  "Get Hexed": "Hexedを入手"
 }

@@ -15,17 +15,19 @@ O Hexed não tem servidor, contas, anúncios nem telemetria. O autor não recebe
 
 O Hexed envia dados só para os serviços abaixo. Cada serviço também vê o seu endereço IP, como qualquer site.
 
-| Serviço                    | O que é enviado                                                                                                                                             | Para quê                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| deadlock-api.com           | O número da sua conta Steam. A partida em que você está, com os jogadores. O que você pesquisa. Sua chave da API, só se você digitou uma nas Configurações. | Estatísticas, builds, seu perfil, o Lobby e os times de uma partida.        |
-| deadlock-api.com (imagens) | O endereço de cada imagem de herói, item ou rank.                                                                                                           | Mostrar essas imagens.                                                      |
-| GitHub                     | Uma consulta sobre a versão mais nova do Hexed. As builds diárias são lidas do GitHub Pages.                                                                | Verificar atualizações e obter as builds do dia. Nada sobre você é enviado. |
-| Host de avatares da Steam  | O endereço de cada imagem que o Hexed mostra.                                                                                                               | Mostrar as imagens dos jogadores.                                           |
+| Serviço                                     | O que é enviado                                                                                                                                             | Para quê                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| deadlock-api.com                            | O número da sua conta Steam. A partida em que você está, com os jogadores. O que você pesquisa. Sua chave da API, só se você digitou uma nas Configurações. | Estatísticas, builds, seu perfil, o Lobby e os times de uma partida.        |
+| deadlock-api.com (imagens)                  | O endereço de cada imagem de herói, item ou rank.                                                                                                           | Mostrar essas imagens.                                                      |
+| GitHub                                      | Uma consulta sobre a versão mais nova do Hexed. As builds diárias são lidas do GitHub Pages.                                                                | Verificar atualizações e obter as builds do dia. Nada sobre você é enviado. |
+| Host de avatares da Steam                   | O endereço de cada imagem que o Hexed mostra.                                                                                                               | Mostrar as imagens dos jogadores.                                           |
+| Discord, se estiver aberto neste computador | O que você faz no Deadlock enquanto ele roda: seu herói, o tipo de partida, quantos estão no seu grupo e desde quando.                                      | Mostrar isso no seu perfil do Discord, com o ícone do Hexed.                |
 
 Observações:
 
 - O texto da pesquisa e os números de conta vão só para a deadlock-api.com. Eles não são gravados no log.
 - O app lê as builds diárias que o projeto publica no GitHub Pages. Quando esses arquivos faltam ou estão antigos, o app pergunta diretamente à deadlock-api.com.
+- O Discord mostra essa atividade a outras pessoas, conforme a sua privacidade lá. Ela não tem nome, número de conta nem número de partida. Desligue em Configurações, "Mostrar meu jogo no Discord". Versões até a 1.9.4 não têm isso.
 - O Hexed não envia seus arquivos, suas configurações nem seu log para ninguém.
 - Esses serviços podem tratar os dados fora do seu país. O autor não confirmou onde ficam os servidores.
 

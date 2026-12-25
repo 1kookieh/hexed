@@ -731,5 +731,20 @@
   "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "시즌별은 12월 1일부터 1월 6일까지 크리스마스를, 나머지 날은 클래식을 보여줘요.",
   "Active": "활성",
   "Passive": "지속",
-  "{time} cooldown": "쿨다운 {time}"
+  "{time} cooldown": "쿨다운 {time}",
+  "Main Menu": "메인 메뉴",
+  "Relaxing In The Hideout": "은신처에서 휴식 중",
+  "Finding Match": "매치 찾는 중",
+  "Spectating a Match": "매치 관전 중",
+  "Sandbox Mode": "영웅 체험 모드",
+  "Tutorial": "튜토리얼",
+  "In a Match": "경기 중",
+  "Standard": "일반",
+  "Street Brawl": "길거리 난투",
+  "{mode}: {hero}": "{mode}: {hero}",
+  "In a Party": "파티 중",
+  "Playing Solo": "혼자 플레이 중",
+  "Show my game on Discord": "Discord에 내 게임 표시",
+  "Your hero, your party and the time, with the icon of Hexed.": "영웅, 파티, 시간을 Hexed 아이콘과 함께 보여요.",
+  "Get Hexed": "Hexed 받기"
 }

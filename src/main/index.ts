@@ -24,7 +24,7 @@ import { createApi } from "../data/api.ts";
 import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
 import { ApiError, createClient, type Memory } from "../data/client.ts";
-import { liveRoster } from "../data/live.ts";
+import { liveMode, liveRoster } from "../data/live.ts";
 import { computeMatch } from "../data/matchups.ts";
 import { cleanCache } from "../data/cleanup.ts";
 import type { Crowd } from "../core/crowd.ts";
@@ -67,6 +67,8 @@ import { uninstall } from "./uninstall.ts";
 import { createUpdates, isInstalled } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
 import { createAnnouncer } from "./announce.ts";
+import { createDiscord } from "./discord.ts";
+import { createTeller } from "./presence.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
@@ -86,6 +88,8 @@ const LINKS = {
   privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
   "api-privacy": "https://deadlock-api.com/data-privacy",
 } as const;
+/** The "Hexed" application of Discord. It is public, as in every app with Rich Presence. Empty, nothing is sent. */
+const DISCORD_ID = "";
 /** The name of the entry in the Run key of Windows, since the first version. The uninstaller deletes it too. */
 const STARTUP_NAME = "electron.app.Hexed";
 
@@ -308,6 +312,19 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       note.show();
     },
   });
+  const discord = createDiscord({
+    // A test never speaks to the Discord of who runs it.
+    clientId: env.real ? DISCORD_ID : "",
+    icon: { url: "https://raw.githubusercontent.com/1kookieh/hexed/main/docs/images/icon.png", text: "Hexed" },
+    button: { label: t("Get Hexed"), url: "https://github.com/1kookieh/hexed" },
+    log,
+  });
+  const teller = createTeller({
+    discord,
+    now: env.now,
+    isOn: () => settings.value.discord,
+    modeOf: (matchId) => liveMode(matchId, { signal: AbortSignal.timeout(60_000), apiKey: keyOf }),
+  });
   /** The last build made in the Planner. */
   let planned: MatchBuild | null = null;
   let plans = 0;
@@ -396,6 +413,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       windows?.apply(screen());
       announce(match, startedAt);
     },
+    onLine: (line, at) =>
+      line === null ? teller.restarted() : teller.line(line, at, orchestrator.installation?.accountId ?? null),
   });
   known = () => [apiKey ?? "", ...Object.values(orchestrator.installation?.names ?? {})];
   async function canClose(): Promise<void> {
@@ -480,6 +499,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         if (action.settings.language !== undefined)
           await settings.update({ setupSteps: withoutTexts(settings.value.setupSteps) });
+        teller.update(orchestrator.state);
         orchestrator.settingsChanged();
         if (action.settings.brokerLabels !== undefined) {
           const { minBadge } = orchestrator.state.bases ?? settings.value;
@@ -864,7 +884,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   let loop: Promise<void> = Promise.resolve();
   const next = (): void => {
     if (isStopped) return;
-    loop = orchestrator.tick().catch((error: unknown) => log(`tick: ${String(error)}`));
+    loop = orchestrator
+      .tick()
+      .then(() => teller.update(orchestrator.state))
+      .catch((error: unknown) => log(`tick: ${String(error)}`));
     // After the end of the last one: two rounds never overlap.
     void loop.then(() => setTimeout(next, orchestrator.state.gameRunning ? TICK_MS : IDLE_TICK_MS));
   };
@@ -883,7 +906,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     event.preventDefault(); // A write that has started ends first, and the clipboard goes back.
     isStopped = true;
     const limit = new Promise((done) => setTimeout(done, STOP_LIMIT_MS));
-    const stopped = loop.then(() => orchestrator.stop()).catch((error: unknown) => log(`stop: ${String(error)}`));
+    const stopped = loop
+      .then(() => Promise.all([orchestrator.stop(), discord.stop()]))
+      .catch((error: unknown) => log(`stop: ${String(error)}`));
     // The settings have a limit of their own, so a slow answer of the API cannot cost the last choice.
     void Promise.race([stopped, limit])
       .then(() => settings.settled())

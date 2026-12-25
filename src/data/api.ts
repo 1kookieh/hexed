@@ -89,6 +89,7 @@ const heroSchema = z.array(
     level_info: z
       .record(z.string(), z.object({ required_gold: z.number(), bonus_currencies: z.array(z.string()).nullish() }))
       .nullish(),
+    hideout_rich_presence: text,
   }),
 );
 
@@ -489,6 +490,7 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       },
       abilities: [1, 2, 3, 4].flatMap((slot) => byClass.get(hero.items?.[`signature${slot}`] ?? "")?.id ?? []),
       levels: levelTable(hero.level_info ?? {}),
+      ...(hero.hideout_rich_presence ? { hideout: hero.hideout_rich_presence } : {}),
     }));
   const used = new Set(playable.flatMap((hero) => hero.abilities));
   const abilities = raw
@@ -751,7 +753,7 @@ export function createApi(client: Client) {
           path: "/v1/assets/heroes",
           params: { only_active: true, language },
           schema: heroSchema,
-          variant: "levels", // An answer that 1.1 kept has no levels.
+          variant: "levels", // The same as in 1.9, for a first start without network after an update.
           ttlMs: ASSETS_TTL,
           fresh,
         }),

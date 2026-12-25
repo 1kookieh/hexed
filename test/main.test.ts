@@ -165,6 +165,7 @@ async function launch(): Promise<void> {
     onState: (next) => {
       state = next;
     },
+    onLine: (line, at) => told.push([line, at]),
     log: () => undefined,
   });
 }
@@ -175,11 +176,13 @@ async function rounds(count: number, stepMs = 500): Promise<void> {
     time += stepMs;
   }
 }
+let told: [string | null, number][];
 let saved: BasesFile | null;
 let stamp: number | null;
 let duringWrite: (() => Promise<void>) | null;
 beforeEach(async () => {
   saved = null;
+  told = [];
   stamp = 1;
   duringWrite = null;
   folder = await mkdtemp(join(tmpdir(), "hexed-main-"));
@@ -207,6 +210,18 @@ test("a whole old log with the game closed starts no work and touches nothing", 
   expect(await names()).toEqual([]);
   expect(state.match.status).toBe("ended");
   expect(state.install).toBe("off");
+});
+
+test("every line goes on with its time, and a new log says so first", async () => {
+  const lines = (await session()).slice(0, 6);
+  await writeFile(consoleLogFile(place), lines.join("\r\n") + "\r\n");
+  await launch();
+  await rounds(2);
+  expect(told.map(([line]) => line)).toEqual(lines);
+  expect(told.map(([, time]) => time)).toEqual(lines.map(at));
+  await writeFile(consoleLogFile(place), `${lines[0]}\n`);
+  await rounds(2);
+  expect(told.slice(6).map(([line]) => line)).toEqual([null, lines[0]]);
 });
 
 test("a killed game leaves a match without an end: it is closed, not calculated", async () => {

@@ -108,6 +108,8 @@ export const settingsSchema = z.object({
   notifySound: z.boolean(),
   /** The window comes up with that build, without the focus. */
   showOnMatch: z.boolean(),
+  /** Discord shows the hero, the party and the time of the game, with the icon of Hexed. */
+  discord: z.boolean(),
   /** New versions of the app download by themselves. */
   autoUpdate: z.boolean(),
   /** Closing the window leaves the app next to the clock. */

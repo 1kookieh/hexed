@@ -12,7 +12,7 @@ export function diagnosisOf(
   words: readonly string[],
 ): string {
   const { minBadge, language, theme, paused, autoInstall, modWanted, brokerLabels, autoUpdate } = settings;
-  const { startWithWindows, notify } = settings;
+  const { startWithWindows, notify, discord } = settings;
   const { bases, match, install, gameRunning } = core;
   const facts = {
     version,
@@ -28,6 +28,7 @@ export function diagnosisOf(
       autoUpdate,
       startWithWindows,
       notify,
+      discord,
     },
     hasApiKey: settings.apiKey !== null,
     condebug: settings.condebugAdded.length > 0,

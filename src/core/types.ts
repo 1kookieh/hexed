@@ -32,6 +32,8 @@ export interface Hero {
   abilities: number[];
   /** What each level gives. Without it, no step of the ability order has a level. */
   levels?: Level[];
+  /** What the game says of a player who is in the Hideout with this hero, as in "Gambling In The Hideout". */
+  hideout?: string;
 }
 
 export interface Item {

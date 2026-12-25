@@ -155,7 +155,7 @@ const state: AppState = {
   rankChange: null,
   settings: {
     ...{ minBadge, accountId: 1, keepSelected: false, startWithWindows: true, autoCopy: true, notify: true },
-    ...{ notifySound: true, showOnMatch: false, snow: true, startScreen: "match" },
+    ...{ notifySound: true, showOnMatch: false, discord: true, snow: true, startScreen: "match" },
     ...{ autoUpdate: true, closeToTray: true, hardwareAcceleration: true },
     ...{
       theme: "season",

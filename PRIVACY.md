@@ -15,17 +15,19 @@ Hexed has no server, no accounts, no ads and no telemetry. The author receives n
 
 Hexed sends data only to the services below. Each service also sees your IP address, as any website does.
 
-| Service                   | What is sent                                                                                                                             | Why                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| deadlock-api.com          | Your Steam account number. The match you are in, with its players. What you search for. Your API key, only if you typed one in Settings. | To get statistics, builds, your profile, the Lobby and the teams of a match.      |
-| deadlock-api.com (images) | The address of each picture of a hero, item or rank.                                                                                     | To show them.                                                                     |
-| GitHub                    | A request for the newest version of Hexed. The daily builds are read from GitHub Pages.                                                  | To check for updates and to get the builds of the day. Nothing about you is sent. |
-| Steam (avatar host)       | The address of each picture that Hexed shows.                                                                                            | To show the pictures of the players.                                              |
+| Service                                 | What is sent                                                                                                                             | Why                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| deadlock-api.com                        | Your Steam account number. The match you are in, with its players. What you search for. Your API key, only if you typed one in Settings. | To get statistics, builds, your profile, the Lobby and the teams of a match.      |
+| deadlock-api.com (images)               | The address of each picture of a hero, item or rank.                                                                                     | To show them.                                                                     |
+| GitHub                                  | A request for the newest version of Hexed. The daily builds are read from GitHub Pages.                                                  | To check for updates and to get the builds of the day. Nothing about you is sent. |
+| Steam (avatar host)                     | The address of each picture that Hexed shows.                                                                                            | To show the pictures of the players.                                              |
+| Discord, if it is open on this computer | What you do in Deadlock while it runs: your hero, the kind of match, how many are in your party and since when.                          | To show it on your Discord profile, with the icon of Hexed.                       |
 
 Notes:
 
 - The search text and the account numbers go only to deadlock-api.com. They are not written to the log.
 - The app reads daily builds that the project publishes on GitHub Pages. When these files are missing or old, the app asks deadlock-api.com itself.
+- Discord shows that activity to other people, as your privacy settings there say. It has no name, account number or match number. Turn it off in Settings, "Show my game on Discord". Versions up to 1.9.4 do not have it.
 - Hexed does not send your files, your settings or your log to anyone.
 - These services can process the data outside your country. The author did not confirm where their servers are.
 

@@ -116,6 +116,7 @@ const defaultSettings: Settings = {
   notify: true,
   notifySound: true,
   showOnMatch: false,
+  discord: true,
   autoUpdate: true,
   closeToTray: true,
   hardwareAcceleration: true,

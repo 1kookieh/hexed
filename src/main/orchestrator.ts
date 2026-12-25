@@ -111,6 +111,8 @@ export interface OrchestratorDeps {
   /** A number that changes when Steam updates the game, or null when it is not known. */
   gameStamp(citadel: string): Promise<number | null>;
   onState(state: CoreState): void;
+  /** Every line of the log with its time, and null when the game starts a new one. */
+  onLine?(line: string | null, at: number): void;
   log(message: string): void;
 }
 
@@ -333,13 +335,17 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!tail) return;
     const { lines, restarted } = await tail.read();
     if (restarted) {
+      deps.onLine?.(null, t);
       oldTeam = "";
       modVersion = null;
       team = null;
       party = allies = [];
       dispatch({ type: "game-closed" }, lastLineAt || t); // The same match in the new file brings the build back.
     }
-    for (const line of lines) lastLineAt = applyLine(line, lastLineAt || t);
+    for (const line of lines) {
+      lastLineAt = applyLine(line, lastLineAt || t);
+      deps.onLine?.(line, lastLineAt);
+    }
   }
 
   function applyTeam(t: number): void {

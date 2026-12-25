@@ -763,5 +763,20 @@
   "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "Sezona göre: 1 Aralık - 6 Ocak arası Noel, diğer günler Klasik.",
   "Active": "Aktif",
   "Passive": "Pasif",
-  "{time} cooldown": "Dolum süresi: {time}"
+  "{time} cooldown": "Dolum süresi: {time}",
+  "Main Menu": "Ana Menü",
+  "Relaxing In The Hideout": "Sığınakta Dinleniyor",
+  "Finding Match": "Maç Aranıyor",
+  "Spectating a Match": "Bir Maç İzliyor",
+  "Sandbox Mode": "Alıştırma Modu",
+  "Tutorial": "Eğitim",
+  "In a Match": "Maçta",
+  "Standard": "Standart",
+  "Street Brawl": "Sokak Kavgası",
+  "{mode}: {hero}": "{mode}: {hero}",
+  "In a Party": "Partide",
+  "Playing Solo": "Tek Başına Oynuyor",
+  "Show my game on Discord": "Oyunumu Discord'da göster",
+  "Your hero, your party and the time, with the icon of Hexed.": "Kahramanınız, partiniz ve süre, Hexed simgesiyle.",
+  "Get Hexed": "Hexed'i edin"
 }

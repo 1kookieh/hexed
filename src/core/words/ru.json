@@ -827,5 +827,20 @@
   "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "По сезону: Рождество с 1 декабря по 6 января, в остальные дни — Классика.",
   "Active": "Активное",
   "Passive": "Пассивное",
-  "{time} cooldown": "Перезарядка: {time}"
+  "{time} cooldown": "Перезарядка: {time}",
+  "Main Menu": "Главное меню",
+  "Relaxing In The Hideout": "Отдыхает в Убежище",
+  "Finding Match": "Поиск матча",
+  "Spectating a Match": "Смотрит матч",
+  "Sandbox Mode": "Песочница",
+  "Tutorial": "Обучение",
+  "In a Match": "В матче",
+  "Standard": "Обычный",
+  "Street Brawl": "Уличная стычка",
+  "{mode}: {hero}": "{mode}: {hero}",
+  "In a Party": "В группе",
+  "Playing Solo": "Играет в одиночку",
+  "Show my game on Discord": "Показывать мою игру в Discord",
+  "Your hero, your party and the time, with the icon of Hexed.": "Ваш герой, группа и время, со значком Hexed.",
+  "Get Hexed": "Скачать Hexed"
 }
