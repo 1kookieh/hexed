@@ -2,8 +2,17 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.8.1 - 2026-12-25
 
+- The installer asks for the language. It starts with the one of Windows, or with the one that you already use in Hexed. Settings has the same 12 languages, and "Same as Windows" is gone. Who used it keeps the language of Windows.
+- A new language in Settings has a restart button, like hardware acceleration. The whole app and the builds in the game change after the restart, and the builds need Deadlock closed.
+- Mid Game has its own sell priority. The builds now count on nine slots until minute 25, so the list is there when your slots fill before you have an extra one.
+- Hyper Late no longer sells an item that you just bought in Late Game, and never a good item for a component. It replaces two tier 3 items at most, the ones that players sell most.
+- In Late Game, what most players buy comes before an item that few of them buy.
+- The new sales and orders come from a comparison with 25,200 players in long matches at Oracle or higher. A build now ends with about as many items of each tier as they have after 50 minutes.
+- In a match, a second answer for Hyper Late could push out the first one, which the app still named. It cannot any more.
+- Shorter texts in the categories of the builds.
+- The new installer was tested with a copy of the app. The new builds were not tested in a live match yet.
 - Turkish, Spanish (Spain) and Portuguese use the words of the game: "plan" and "referencia" for a build, and "Competitiva" for ranked. In Turkish, a build and a version of the app had the same name.
 - Portuguese, Spanish and Turkish: "1.9x as often" could be read as 1.9 times more. It now compares with the usual number of purchases.
 - Items: a long name in the list, such as Transcendent Cooldown, goes on in a second line.
