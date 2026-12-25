@@ -177,7 +177,7 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
 
 function rankChange(core: CoreState, { minBadge }: Settings): string | null {
   if (!core.bases || core.bases.minBadge === minBadge) return null;
-  return t("The next daily update, after 04:00, makes the builds of this rank.");
+  return t("The builds of this rank arrive with the next daily update, after 04:00.");
 }
 
 export interface ScreenContext {

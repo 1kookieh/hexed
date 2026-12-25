@@ -294,7 +294,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     const { file, lineAdded, others } = await installMod(context, mod);
     // The first installation is the one that knows: later ones find the line already there.
     if (lineAdded) await settings.update({ addonsLineAdded: true });
-    const placed = t("The mod is in the game as {file}, a name that was free.", { file });
+    const placed = t("Mod installed as {file}.", { file });
     if (others === 0) return placed;
     return `${placed} ${plural(others, "It does not touch your other mod.", "It does not touch your other {n} mods.")}`;
   }
@@ -493,7 +493,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "account":
         await settings.update({ accountId: action.accountId });
         orchestrator.settingsChanged();
-        return t("Account chosen.");
+        return t("Account selected.");
       case "settings":
         await settings.update(action.settings);
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
@@ -606,7 +606,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           if (!gameDir) return t("Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.");
           if (!env.real) assertSandboxed(gameDir);
         }
-        const answer = gameDir ? t("This is the game folder now.") : t("Finding the folder through Steam.");
+        const answer = gameDir ? t("Game folder updated.") : t("Detecting the folder through Steam.");
         if (gameDir === settings.value.gameDir) return answer;
         const before = orchestrator.installation;
         const { modWanted, addonsLineAdded } = settings.value;
@@ -642,29 +642,29 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           return t(
             "Everything is undone, except the line in gameinfo.gi that loads the addons folder: your other mods need it.",
           );
-        return t("Everything that Hexed changed in the game is undone.");
+        return t("All Hexed changes in the game were undone.");
       }
       case "delete-data":
-        if (hasChanges(settings.value)) throw new Error(t("Hexed is still in the game. Undo everything first."));
+        if (hasChanges(settings.value)) throw new Error(t("Hexed still has changes in the game. Undo them first."));
         setStartup(false);
         isWiping = true;
         app.quit();
         return "";
       case "save-diagnosis": {
         const { canceled, filePath } = await dialog.showSaveDialog(shown.main, {
-          title: t("Save the report"),
+          title: t("Save report"),
           defaultPath: join(app.getPath("documents"), "hexed-report.txt"),
         });
         if (canceled || !filePath) return "";
         await writeFile(filePath, report);
-        return t("The report is saved.");
+        return t("Report saved.");
       }
       case "open-link":
         await shell.openExternal(LINKS[action.to]);
         return t("The page is open in your browser.");
       case "pause":
         await orchestrator.setPaused(action.paused);
-        return action.paused ? t("Paused.") : t("Working again.");
+        return action.paused ? t("Paused.") : t("Resumed.");
       case "window":
         shown.control(action.step);
         return "";

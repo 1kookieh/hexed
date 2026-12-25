@@ -75,7 +75,7 @@ export function Settings({ part, onClose }: { part: string | null; onClose(): vo
             <Part id="game" name={t("Game")}>
               <Game />
             </Part>
-            <Part id="look" name={t("Look")}>
+            <Part id="look" name={t("Appearance")}>
               <Look />
             </Part>
             <Part id="app" name={t("App")}>
@@ -111,12 +111,12 @@ function Ranks() {
   const { value, choose } = useChoice(settings.minBadge, (minBadge) => change({ minBadge }));
   return (
     <div className="line ranks">
-      <h3>{t("Rank of the builds")}</h3>
-      {!rankChange && <p>{t("The builds come from matches of this rank and higher.")}</p>}
+      <h3>{t("Minimum rank")}</h3>
+      {!rankChange && <p>{t("Builds are based on matches from this rank and above.")}</p>}
       <p className="answer" role="status">
         {rankChange}
       </p>
-      <ul className="marked" aria-label={t("Rank of the builds")}>
+      <ul className="marked" aria-label={t("Minimum rank")}>
         {ranks.map(({ badge, name, image }) => (
           <li key={badge}>
             <button aria-pressed={badge === value} onClick={() => badge !== value && choose(badge)}>
@@ -136,10 +136,8 @@ function Builds() {
     <>
       <Ranks />
       <Toggle
-        name={t("Start on the Hexed build when none is selected")}
-        text={t(
-          "Only for heroes without a selected build. A build that you chose always stays. If it is a Hexed base, the match uses its version for the enemy team.",
-        )}
+        name={t("Select Hexed builds by default")}
+        text={t("Applies only to heroes with no build selected in the game.")}
         on={settings.keepSelected}
         set={(keepSelected) => change({ keepSelected })}
       />
@@ -151,37 +149,37 @@ function InMatch() {
   const { settings, mod, paused } = useAppState();
   return (
     <>
-      <Toggle name={t("Tell me when the build is ready")} on={settings.notify} set={(notify) => change({ notify })} />
+      <Toggle name={t("Notify when the build is ready")} on={settings.notify} set={(notify) => change({ notify })} />
       {settings.notify && (
         <Toggle
-          name={t("Sound of the notification")}
+          name={t("Notification sound")}
           on={settings.notifySound}
           set={(notifySound) => change({ notifySound })}
         />
       )}
       <Toggle
-        name={t("Show the window when the build is ready")}
-        text={t("For a second screen. The game keeps the keyboard.")}
+        name={t("Show Hexed when the build is ready")}
+        text={t("Useful with a second monitor. Deadlock keeps keyboard focus.")}
         on={settings.showOnMatch}
         set={(showOnMatch) => change({ showOnMatch })}
       />
       <Toggle
-        name={t("Show my game on Discord")}
-        text={t("Your hero, your party and the time, with the icon of Hexed.")}
+        name={t("Discord Rich Presence")}
+        text={t("Displays your hero, party size and elapsed time on your Discord profile.")}
         on={settings.discord}
         set={(discord) => change({ discord })}
       />
       {mod === "missing" && (
         <Toggle
-          name={t("Copy the match build for me")}
-          text={t("You do not have the shop mod. The build goes to the clipboard, and you paste it in the shop.")}
+          name={t("Copy match builds automatically")}
+          text={t("Without the shop mod, each build is copied to the clipboard for you to paste in the shop.")}
           on={settings.autoCopy}
           set={(autoCopy) => change({ autoCopy })}
         />
       )}
       <Toggle
         name={t("Pause Hexed")}
-        text={t("No match builds and no automatic changes to the game, until you turn this off.")}
+        text={t("Stops match builds and automatic changes to the game.")}
         on={paused}
         set={(on) => ({ type: "pause", paused: on })}
       />
@@ -190,16 +188,16 @@ function InMatch() {
 }
 
 const MOD = {
-  active: t("Working in this game. The build of the match goes in when you open the shop."),
-  installed: t("Installed. In a match, the build goes in when you open the shop."),
-  missing: `${t("Puts the build of each match in the shop for you. Without it, you paste the build there yourself.")} ${t(
-    "Valve has no published rules about mods, so this is at the risk of your account.",
+  active: t("Active. The match build is added when you open the shop."),
+  installed: t("Installed. The match build is added when you open the shop."),
+  missing: `${t("Adds each match build to the shop automatically. Without it, you paste the build yourself.")} ${t(
+    "Valve has no published rules on mods. Using one may put your account at risk.",
   )}`,
 };
 const MOD_STATE: Record<ModRow["state"], string> = {
   ours: "Hexed",
   on: t("On"),
-  off: t("Turned off"),
+  off: t("Off"),
   rival: t("Conflicts with Hexed"),
 };
 
@@ -226,7 +224,7 @@ function Game() {
                 title={closed}
                 onClick={() => run({ type: "game-folder", choose: false })}
               >
-                {t("Find it for me")}
+                {t("Detect automatically")}
               </Button>
             )}
             {folders.game && <Button onClick={() => run({ type: "open-folder", folder: "game" })}>{t("Open")}</Button>}
@@ -259,10 +257,8 @@ function Game() {
       </Line>
       {hasBroker && mod !== "missing" && (
         <Toggle
-          name={t("Broker in the game")}
-          text={t(
-            "The grade and the pick rate under each item that he offers, from red to green. A change goes in when Deadlock is closed.",
-          )}
+          name={t("Broker ratings in the game")}
+          text={t("Displays the grade and pick rate under each Broker item. Changes apply once Deadlock is closed.")}
           on={settings.brokerLabels}
           set={(brokerLabels) => change({ brokerLabels })}
         />
@@ -278,12 +274,12 @@ function Mods({ mods }: { mods: ModRow[] }) {
   return (
     <More
       name={t("Mods in the game folder")}
-      text={`${plural(mods.length, "1 file", "{n} files")}. ${
-        rivals > 0
-          ? plural(rivals, "{n} of them also changes the shop.", "{n} of them also change the shop.")
-          : t("None of them gets in the way of Hexed.")
-      }`}
-      open={rivals > 0}
+      text={`${plural(mods.length, "1 file", "{n} files")}. ${plural(
+        rivals,
+        "{n} of them also changes the shop.",
+        "{n} of them also change the shop.",
+      )}`}
+      open
     >
       <ul className="mods">
         {mods.map(({ file, changes: kinds, state }) => (
@@ -301,7 +297,7 @@ function Mods({ mods }: { mods: ModRow[] }) {
 function Account({ id, accounts }: { id: number | null; accounts: { id: number; name: string }[] }) {
   const { value, choose } = useChoice(id ?? 0, (accountId) => ({ type: "account", accountId }));
   return (
-    <Row name={t("Steam account")} text={t("The builds go to this account.")}>
+    <Row name={t("Steam account")} text={t("Builds are installed on this account.")}>
       <select
         id="account"
         aria-label={t("Steam account")}
@@ -318,8 +314,8 @@ function Account({ id, accounts }: { id: number | null; accounts: { id: number; 
   );
 }
 
-const THEMES = { season: t("By season"), christmas: t("Christmas"), classic: t("Classic") };
-const SIZES = { s100: t("Normal"), s112: t("Large"), s125: t("Larger") };
+const THEMES = { season: t("Seasonal"), christmas: t("Christmas"), classic: t("Classic") };
+const SIZES = { s100: t("Normal"), s112: t("Large"), s125: t("Extra large") };
 
 function Look() {
   const { settings, language: spoken } = useAppState();
@@ -330,14 +326,16 @@ function Look() {
     <>
       <Row
         name={t("Theme")}
-        text={t("By season shows Christmas from December 1 to January 6, and Classic on the other days.")}
+        text={t(
+          "Seasonal uses the Christmas theme from December 1 to January 6, and Classic for the rest of the year.",
+        )}
       >
         <Choice options={THEMES} value={theme.value} onChange={theme.choose} label={t("Theme")} />
       </Row>
       {themeOf(settings.theme, new Date()) === "christmas" && (
         <Toggle name={t("Snow and lights")} on={settings.snow} set={(snow) => change({ snow })} />
       )}
-      <Row name={t("Language")} text={t("Also for the names of heroes and items, and for the builds in the game.")}>
+      <Row name={t("Language")} text={t("Also applies to hero and item names, and to the builds in the game.")}>
         {settings.language !== spoken && <RestartButton />}
         <select
           value={language.value}
@@ -360,7 +358,7 @@ function Look() {
         />
       </Row>
       <Toggle
-        name={t("Stronger contrast")}
+        name={t("High contrast")}
         on={settings.strongContrast}
         set={(strongContrast) => change({ strongContrast })}
       />
@@ -370,10 +368,10 @@ function Look() {
 
 const UPDATE: Record<UpdateView["status"], (next: string) => string> = {
   none: () => "",
-  downloading: (next) => t("Version {version} is downloading.", { version: next }),
-  ready: (next) => t("Version {version} is ready.", { version: next }),
-  available: (next) => t("Version {version} is out.", { version: next }),
-  refused: (next) => t("Version {version} has no valid signature, so Hexed did not take it.", { version: next }),
+  downloading: (next) => t("Downloading version {version}.", { version: next }),
+  ready: (next) => t("Version {version} is ready to install.", { version: next }),
+  available: (next) => t("Version {version} is available.", { version: next }),
+  refused: (next) => t("Version {version} was rejected because it has no valid signature.", { version: next }),
 };
 
 /** At the foot of the panel, always in sight. */
@@ -395,7 +393,7 @@ function Version() {
           {update.status === "ready"
             ? t("Restart and update")
             : update.status === "available"
-              ? t("Get the new version")
+              ? t("Download update")
               : t("Check for updates")}
         </Button>
       )}
@@ -417,11 +415,11 @@ function App() {
   const first = useChoice(settings.startScreen, (startScreen) => change({ startScreen }));
   return (
     <>
-      <Row name={t("First screen")}>
+      <Row name={t("Start screen")}>
         <select
           value={first.value}
           onChange={({ target }) => first.choose(target.value as Values["startScreen"])}
-          aria-label={t("First screen")}
+          aria-label={t("Start screen")}
         >
           {Object.entries(SCREENS).map(([key, name]) => (
             <option key={key} value={key}>
@@ -435,8 +433,8 @@ function App() {
           name={t("Automatic updates")}
           text={
             update.automatic
-              ? t("New versions install by themselves while Deadlock is closed. Hexed closes and opens again.")
-              : t("Hexed looks for new versions and tells you. You download them.")
+              ? t("New versions are installed while Deadlock is closed. Hexed restarts to finish.")
+              : t("Hexed notifies you of new versions, and you download them.")
           }
           on={settings.autoUpdate}
           set={(autoUpdate) => change({ autoUpdate })}
@@ -444,12 +442,13 @@ function App() {
       )}
       <Toggle
         name={t("Start with Windows")}
-        text={t("Hexed opens next to the clock, without a window. Then it is ready before your first match.")}
+        text={t("Hexed starts in the system tray, without opening a window.")}
         on={settings.startWithWindows}
         set={(startWithWindows) => change({ startWithWindows })}
       />
       <Toggle
-        name={t("Keep running when I close the window")}
+        name={t("Close to the system tray")}
+        text={t("Hexed keeps running after you close the window.")}
         on={settings.closeToTray}
         set={(closeToTray) => change({ closeToTray })}
       />
@@ -477,9 +476,7 @@ function Graphics() {
   return (
     <Row
       name={t("Hardware acceleration")}
-      text={t(
-        "The graphics card draws the window. Turn it off to leave the card to the game: the snow and the animations stop too.",
-      )}
+      text={t("Uses the graphics card to render the app. Turning it off also disables snow and animations.")}
     >
       {needsRestart && <RestartButton />}
       <Switch label={t("Hardware acceleration")} on={value} onChange={choose} />
@@ -493,31 +490,31 @@ function Leave() {
     <>
       <Line
         name={t("Privacy policy")}
-        text={t("Hexed has no accounts, no ads and no tracking. Its author receives nothing.")}
+        text={t("Hexed has no accounts, ads or tracking, and sends nothing to its author.")}
       >
-        {(run) => <Button onClick={() => run({ type: "open-link", to: "privacy" })}>{t("Read it")}</Button>}
+        {(run) => <Button onClick={() => run({ type: "open-link", to: "privacy" })}>{t("Read")}</Button>}
       </Line>
       <Line
         name={t("Your matches on deadlock-api.com")}
-        text={t("That site shows the matches of every account. On its page you can ask to take yours out.")}
+        text={t("This site shows the matches of every account. You can request the removal of yours there.")}
       >
-        {(run) => <Button onClick={() => run({ type: "open-link", to: "api-privacy" })}>{t("Open the page")}</Button>}
+        {(run) => <Button onClick={() => run({ type: "open-link", to: "api-privacy" })}>{t("Open page")}</Button>}
       </Line>
       <Line
         name={t("Data on this computer")}
-        text={t("Your settings, match builds, statistics, copies of game files and a log without names.")}
+        text={t("Settings, match builds, statistics, backups of game files and a log without names.")}
       >
-        {(run) => <Button onClick={() => run({ type: "open-folder", folder: "data" })}>{t("Open the folder")}</Button>}
+        {(run) => <Button onClick={() => run({ type: "open-folder", folder: "data" })}>{t("Open folder")}</Button>}
       </Line>
       <Report />
       <Line
-        name={t("Undo everything in the game")}
+        name={t("Undo all game changes")}
         text={
           hasChanges
             ? t(
-                "Takes out the Hexed builds, the mod and the launch option. What you or other mods changed stays. Steam closes and opens again if it is open.",
+                "Removes the Hexed builds, the mod and the launch option, and turns off Start with Windows. Changes made by you or other mods are kept. Steam restarts if it is open.",
               )
-            : t("Nothing of Hexed is in the game.")
+            : t("Hexed has no changes in the game.")
         }
       >
         {(run, busy) => (
@@ -525,7 +522,7 @@ function Leave() {
             busy={busy}
             disabled={gameOpen || !folders.game || !hasChanges}
             label={t("Undo")}
-            sure={t("Yes, undo it")}
+            sure={t("Yes, undo")}
             onSure={() => run({ type: "undo" })}
           />
         )}
@@ -534,8 +531,8 @@ function Leave() {
         name={t("Delete my data")}
         text={
           hasChanges
-            ? t("Hexed is still in the game. Undo everything first.")
-            : t("Deletes what Hexed keeps on this computer, the copies of game files too, and closes it.")
+            ? t("Hexed still has changes in the game. Undo them first.")
+            : t("Deletes the settings, builds, statistics, backups and log of Hexed, and closes the app.")
         }
       >
         {(run, busy) => (
@@ -543,7 +540,7 @@ function Leave() {
             busy={busy}
             disabled={hasChanges}
             label={t("Delete")}
-            sure={t("Yes, delete it")}
+            sure={t("Yes, delete")}
             onSure={() => run({ type: "delete-data" })}
           />
         )}
@@ -558,15 +555,15 @@ function Report() {
   return (
     <>
       <Line
-        name={t("Report for support")}
-        text={t("The version, the state of the app and the last lines of the log, without names or account numbers.")}
+        name={t("Support report")}
+        text={t("App version, current state and recent log entries, without names or account numbers.")}
       >
         {(run) => (
           <div className="sure">
             <Button kind="quiet" onClick={() => void (text ? setText(null) : bridge.diagnosis().then(setText))}>
-              {text ? t("Close") : t("Show it")}
+              {text ? t("Close") : t("Show")}
             </Button>
-            {text && <Button onClick={() => run({ type: "save-diagnosis" })}>{t("Save as a file")}</Button>}
+            {text && <Button onClick={() => run({ type: "save-diagnosis" })}>{t("Save to file")}</Button>}
           </div>
         )}
       </Line>
@@ -590,8 +587,8 @@ function Care() {
         name={t("Daily update")}
         text={
           data.at
-            ? t("New builds for every hero, each day after 04:00. Last one {when}.", { when: when(data.at) })
-            : t("New builds for every hero, each day after 04:00. It did not run yet.")
+            ? t("Builds are updated every day after 04:00. Last update: {when}.", { when: when(data.at) })
+            : t("Builds are updated every day after 04:00. No update has run yet.")
         }
       >
         {(run, busy) => (
@@ -609,17 +606,17 @@ function Care() {
         {(run, busy) => <ApiKey hasKey={hasApiKey} busy={busy} onSave={(key) => run({ type: "api-key", key })} />}
       </Line>
       <Line
-        name={t("First setup")}
-        text={t("The steps that find the game and put in the mod and the builds. You can run any of them again.")}
+        name={t("Initial setup")}
+        text={t("Finds the game and installs the mod and the builds. You can repeat any step.")}
       >
-        {(run) => <Button onClick={() => run({ type: "setup-close", done: false })}>{t("Open the setup")}</Button>}
+        {(run) => <Button onClick={() => run({ type: "setup-close", done: false })}>{t("Open setup")}</Button>}
       </Line>
       <Line
-        name={t("Remove the Hexed builds")}
+        name={t("Remove Hexed builds")}
         text={
           gameOpen
-            ? t("Takes them out of My Builds. The builds you made stay. Close Deadlock first.")
-            : t("Takes them out of My Builds. The builds you made stay.")
+            ? t("Removes them from My Builds. Your own builds are kept. Close Deadlock first.")
+            : t("Removes them from My Builds. Your own builds are kept.")
         }
       >
         {(run, busy) => (
@@ -634,21 +631,19 @@ function Care() {
       </Line>
       <More
         name={t("Backups")}
-        text={`${t("Hexed copies each game file before it changes it.")} ${
-          backups?.[0] ? t("Last copy {when}.", { when: when(backups[0].at) }) : t("No copies yet.")
+        text={`${t("Hexed backs up each game file before changing it.")} ${
+          backups?.[0] ? t("Last backup: {when}.", { when: when(backups[0].at) }) : t("No backups yet.")
         }`}
       >
         <Line
-          name={t("All the copies")}
+          name={t("All backups")}
           text={
             gameOpen
-              ? t("The oldest ones are only in the folder. Close Deadlock to put one back.")
-              : t("The oldest ones are only in the folder.")
+              ? t("Older backups are only in the folder. Close Deadlock to restore a backup.")
+              : t("Older backups are only in the folder.")
           }
         >
-          {(run) => (
-            <Button onClick={() => run({ type: "open-folder", folder: "backups" })}>{t("Open the folder")}</Button>
-          )}
+          {(run) => <Button onClick={() => run({ type: "open-folder", folder: "backups" })}>{t("Open folder")}</Button>}
         </Line>
         {backups?.slice(0, 8).map(({ id, at, label }) => (
           <Line key={id} name={label} text={when(at)} onDone={() => setChanges(changes + 1)}>
@@ -656,7 +651,7 @@ function Care() {
               <Sure
                 busy={busy}
                 label={t("Restore")}
-                sure={t("Yes, put it back")}
+                sure={t("Yes, restore")}
                 disabled={gameOpen}
                 onSure={() => run({ type: "restore", id })}
               />

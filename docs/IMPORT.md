@@ -15,7 +15,7 @@
 2. Confirm that `deadlock.exe` is closed.
 3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
 4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The Match build of each style is only created here, with the marker `[mf:match:<style>:none]`. After that, only a match changes it, by pasting. Create the missing ones with the lowest free ID from 1 to 1000.
-5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes for a hero without a selected build, and only with "Start on the Hexed build when none is selected" on (`keepSelected`).
+5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes for a hero without a selected build, and only with "Select Hexed builds by default" on (`keepSelected`).
 6. Backup with date and hash in `%APPDATA%/Hexed/backups`, keeping the 20 most recent plus the oldest one of each kind.
 7. Write to a temporary file in the same folder, check again that the game is closed, rename, reread and compare. If they differ, restore.
 8. If the file does not exist, instruct the user to open the game once. Do not invent one from scratch.
@@ -30,7 +30,7 @@ For local builds, `publish_timestamp` is absent or 0. The pasted code uses anoth
 One base per style, and one match build per style, for each hero. A hero has up to three bases (`MAX_STYLES`), and the first one is the main base. Not tested in the game.
 - A style that the hero loses loses its base. Its match build goes too: `planInstall` removes a match build only when the hero no longer has a base of that style. A hero whose calculation failed keeps its builds.
 - A selection that pointed to a removed build goes to the main base.
-- Whatever the player selected stays, ours or not. With "Start on the Hexed build when none is selected" on, a hero without a selected build gets the main base.
+- Whatever the player selected stays, ours or not. With "Select Hexed builds by default" on, a hero without a selected build gets the main base.
 - The match starts from the style set for the hero in the settings (`styles`). Without one, or when that style has no base, it starts from the main base. The hero page sets it.
 - When a hero has more than one style, a match makes one build for each of them. The first one is the style chosen for the hero, and `others` holds the other styles, in order. The game takes the first one, then the next ones (see "Match import"). Not tested in the game.
 
@@ -66,4 +66,4 @@ When the mod is not active and was not set up, the app copies the build of the m
 Each other style is copied only when the player presses "Copy to game" for that style. This path does not restore the clipboard afterwards. "Copy to game" in the window copies the style that is shown, at any time. Not tested in the game.
 
 ## Restore
-Settings has "Remove the Hexed builds" and "Backups", in "Backups and data" (see `INTERFACE.md`). Both require the game closed.
+Settings has "Remove Hexed builds" and "Backups", in "Backups and data" (see `INTERFACE.md`). Both require the game closed.

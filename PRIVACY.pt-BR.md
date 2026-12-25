@@ -27,7 +27,7 @@ Observações:
 
 - O texto da pesquisa e os números de conta vão só para a deadlock-api.com. Eles não são gravados no log.
 - O app lê as builds diárias que o projeto publica no GitHub Pages. Quando esses arquivos faltam ou estão antigos, o app pergunta diretamente à deadlock-api.com.
-- O Discord mostra essa atividade a outras pessoas, conforme a sua privacidade lá. Ela não tem nome, número de conta nem número de partida. Desligue em Configurações, "Mostrar meu jogo no Discord". Versões até a 1.9.4 não têm isso.
+- O Discord mostra essa atividade a outras pessoas, conforme a sua privacidade lá. Ela não tem nome, número de conta nem número de partida. Desligue em Configurações, Partidas. Versões até a 1.9.4 não têm isso.
 - O Hexed não envia seus arquivos, suas configurações nem seu log para ninguém.
 - Esses serviços podem tratar os dados fora do seu país. O autor não confirmou onde ficam os servidores.
 
@@ -63,9 +63,9 @@ Se você quer que suas partidas saiam desse site, peça lá: https://deadlock-ap
 Nas Configurações, abra "Backups e dados":
 
 - Abrir a pasta de dados.
-- Ver o relatório para suporte e salvá-lo como arquivo, se quiser. O app nunca o envia.
+- Ver o relatório de suporte e salvá-lo como arquivo, se quiser. O app nunca o envia.
 - Desfazer tudo o que o Hexed alterou no jogo.
-- Apagar meus dados. Isso apaga o que o Hexed guarda neste computador, inclusive as cópias de arquivos do jogo, e fecha o app. Desfaça as alterações no jogo antes.
+- Apagar meus dados. Isso apaga o que o Hexed guarda neste computador, inclusive os backups dos arquivos do jogo, e fecha o app. Desfaça as alterações no jogo antes.
 
 O desinstalador pergunta as mesmas duas coisas: desfazer as alterações no jogo e apagar os dados.
 

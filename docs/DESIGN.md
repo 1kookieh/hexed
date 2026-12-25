@@ -26,9 +26,9 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 
 The fonts have the SIL Open Font License and come inside the app.
 ## Christmas theme
-On from December 1 to January 6, unless the player chooses Classic. Settings, Look, "Theme" chooses between by season, Christmas and Classic, and "Snow and lights" turns off what moves in the Christmas theme (`snow`). The choice is in `settings.json` (`src/renderer/look.ts`, `themeOf`). Not tested in the game.
+On from December 1 to January 6, unless the player chooses Classic. Settings, Appearance, "Theme" chooses between Seasonal, Christmas and Classic, and "Snow and lights" turns off what moves in the Christmas theme (`snow`). The choice is in `settings.json` (`src/renderer/look.ts`, `themeOf`). Not tested in the game.
 
-- **Colors.** A clear winter night in place of the violet: dark blue walls and panels, and a pale blue line. At the top of the page, a night sky fades from `#0f1c40` to transparent over 420 px (`christmas.css`). This is the intended look. The warm colors come from the lights. "Stronger contrast" brightens the text and the line again. The theme has no pine green. Not tested in the game.
+- **Colors.** A clear winter night in place of the violet: dark blue walls and panels, and a pale blue line. At the top of the page, a night sky fades from `#0f1c40` to transparent over 420 px (`christmas.css`). This is the intended look. The warm colors come from the lights. "High contrast" brightens the text and the line again. The theme has no pine green. Not tested in the game.
 - **Lights.** Two strings of colored lights along the top of the page. They scroll with the page and blink slowly. They stand still without hardware acceleration or the Windows setting (`christmas.css`, `[data-calm]` and reduced motion). Not tested in the game.
 - **Snow.** One canvas over the window (`src/renderer/design/Snow.tsx`), about 30 frames a second. The number of flakes depends on the window size. It stops when the window has no focus, when it is hidden, and without hardware acceleration or the Windows setting. A flake is soft, so it does not read as a dot beside a number.
 - **Season.** The theme is read again when the window gets the focus (`src/renderer/main.tsx`), so the season can end while the app is open. Not tested in the game.
@@ -43,7 +43,7 @@ A window of its own, 320 x 360 px, before the main one (`src/renderer/design/Ope
 Every screen and option has one emblem, on a grid of 48. All of them follow the mask of the logo: each facet takes one of four steps of light (opacity 1, 0.74, 0.52 and 0.34, lit from the left). Most emblems also have an eye (class `.eye`, `src/renderer/design/app.css`) that is always lit. Folder, play, copy and cards have none. The eye is white on the current item (`aria-current`) and on the main button. The family is in `src/renderer/design/icons.tsx`. Not tested in the game.
 - **Screens:** swords for Match, two people side by side for Lobby, a crystal ball for Planner, a hat for Heroes, a gem for Items, and a person for Profile (the rail shows the player's picture when it has loaded).
 - **Others:** a gear for Settings, and a folder, play, copy, cards and search.
-- **Settings parts:** a spell book for Builds, an eye for Look, a shield for Backups.
+- **Settings parts:** a spell book for Builds, an eye for Appearance, a shield for Backups.
 - **Signs:** check, back, down, up, table and close are single lines on a grid of 24.
 - **Logo:** a mask cut in red facets lit from the left, with light eyes and nothing behind it (`resources/icon.svg`, and `icon.ico` for the window, the installer and the tray). The hat is added only in the Christmas theme. Not tested in the game.
 - **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.webp`. Not tested in the game.

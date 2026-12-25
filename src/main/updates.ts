@@ -136,7 +136,7 @@ export function createUpdates(deps: {
     offer = null;
     deps.log(`update ${version}: ${String(error)}`);
     set({ status: "refused", next: version });
-    return t("Version {version} has no valid signature, so Hexed did not take it.", { version });
+    return t("Version {version} was rejected because it has no valid signature.", { version });
   };
 
   async function download(signed: SignedFile, version: string): Promise<void> {
@@ -160,7 +160,7 @@ export function createUpdates(deps: {
 
   async function check(): Promise<string> {
     if (!app.isPackaged) return t("Only the installed app looks for new versions.");
-    if (view.status === "ready" || view.status === "downloading") return t("A new version is already on its way.");
+    if (view.status === "ready" || view.status === "downloading") return t("An update is already in progress.");
     set({ isChecking: true });
     try {
       return await look();
@@ -176,22 +176,22 @@ export function createUpdates(deps: {
       set({ reachable: true });
       if (!result?.isUpdateAvailable) {
         set({ status: "none", next: null });
-        return t("This is the newest version.");
+        return t("Up to date");
       }
       info = result.updateInfo;
     } catch (error) {
       if (/\b404\b/.test(String(error))) set({ reachable: false });
-      return t("No answer from GitHub. Hexed can look again later.");
+      return t("Could not reach GitHub. Try again later.");
     }
     const { version, files } = info;
-    if (!isVersion(version) || !isNewer(version, app.getVersion())) return t("This is the newest version.");
+    if (!isVersion(version) || !isNewer(version, app.getVersion())) return t("Up to date");
     if (keys.length > 0) {
       let file: Buffer;
       try {
         file = await proof(version);
       } catch (error) {
         // Without an answer nothing is known. An answer without a signature is a release that nobody vouches for.
-        if (!/ 404$/.test(String(error))) return t("No answer from GitHub. Hexed can look again later.");
+        if (!/ 404$/.test(String(error))) return t("Could not reach GitHub. Try again later.");
         return refuse(version, error);
       }
       try {
@@ -199,7 +199,7 @@ export function createUpdates(deps: {
         const signed = installerOf(readProof(file, keys), { current: app.getVersion(), version, sha512 });
         if (installed) {
           downloading = download(signed, version);
-          return t("Version {version} is out.", { version });
+          return t("Version {version} is available.", { version });
         }
         offer = signed;
       } catch (error) {
@@ -207,7 +207,7 @@ export function createUpdates(deps: {
       }
     }
     set({ status: "available", next: version });
-    return t("Version {version} is out.", { version });
+    return t("Version {version} is available.", { version });
   }
   const quietly = (): void => {
     if (deps.isOn()) void check().catch(() => undefined);
@@ -254,11 +254,11 @@ export function createUpdates(deps: {
     async apply() {
       if (view.status === "available" && view.next && offer) {
         void download(offer, view.next);
-        return t("Version {version} is downloading.", { version: view.next });
+        return t("Downloading version {version}.", { version: view.next });
       }
       if (view.status === "available") {
         await shell.openExternal(PAGE);
-        return t("The page with the new version is open in your browser.");
+        return t("The download page is open in your browser.");
       }
       if (view.status !== "ready" || !ready) return check();
       await deps.release();
@@ -271,7 +271,7 @@ export function createUpdates(deps: {
       // The installer closes what still runs, so it starts in "finish", when nothing is being written any more.
       comesBack = true;
       app.quit();
-      return t("Hexed closes and comes back in the new version.");
+      return t("Hexed is restarting to finish the update.");
     },
     async finish() {
       if (!ready || !(comesBack || deps.isOn())) return;

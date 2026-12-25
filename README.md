@@ -69,7 +69,7 @@ Get one of these two files from the [latest release](https://github.com/1kookieh
 2. Choose what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. The mod is off by default.
 3. Click **Make these changes** and start the game.
 
-Hexed keeps a backup of each game file that it changes. **Settings, Backups and data** restores them, and also has **Undo everything in the game**.
+Hexed keeps a backup of each game file that it changes. **Settings, Backups and data** restores them, and can also undo every change in the game.
 
 ### With and without the shop mod
 
@@ -125,7 +125,7 @@ The numbers describe what players buy. They do not prove that an item wins match
 
 ### Your selected build
 
-Hexed does not replace a build that you chose. If the Hexed base is selected when the match starts, the game changes to its version for the enemy team. A build from another author, or one of your own, stays selected. For heroes without a selected build, Settings has "Start on the Hexed build when none is selected", which is off by default.
+Hexed does not replace a build that you chose. If the Hexed base is selected when the match starts, the game changes to its version for the enemy team. A build from another author, or one of your own, stays selected. For heroes without a selected build, Settings, Builds has a switch that selects the Hexed build, which is off by default.
 
 ## Screens
 
@@ -161,7 +161,7 @@ Player names in the pictures are invented.
 <details>
 <summary>Christmas theme</summary>
 
-The theme is on from December 1 to January 6. Settings, Look has the Classic theme.
+The theme is on from December 1 to January 6. The option "Theme" in Settings has the Classic one.
 
 <img src="docs/images/christmas.webp" alt="The match screen with the Christmas theme">
 </details>
@@ -194,7 +194,7 @@ See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [term
 | The build is different from yesterday | The base follows what high-rank players buy, and is calculated once a day.                                           |
 | The window flickers or stays black    | In Settings, App, turn off Hardware acceleration.                                                                    |
 | You want the original game files back | In Settings, Backups and data, open Backups and choose Restore.                                                      |
-| You want to remove Hexed              | Use Settings, Backups and data, Undo everything in the game, then uninstall. The uninstaller also offers both steps. |
+| You want to remove Hexed              | In Settings, Backups and data, undo the changes in the game, then uninstall. The uninstaller also offers both steps. |
 
 For anything else, [open an issue](https://github.com/1kookieh/hexed/issues/new/choose).
 

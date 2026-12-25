@@ -21,14 +21,14 @@ const STEPS: Record<SetupStepId, { name: string; text: string; risk?: string }> 
       "Puts one file in the addons folder, and a line in gameinfo.gi so that the game reads that folder. The shop then takes the build of each match by itself.",
     ),
     risk: t(
-      "Valve has no published rules about mods, so this is at the risk of your account. Without it, you paste the build in the shop.",
+      "Valve has no published rules on mods. Using one may put your account at risk. Without it, you paste the build in the shop.",
     ),
   },
   builds: {
     name: t("Install the builds"),
     text: t("Adds a build for every hero to My Builds and updates it each day. Your own builds stay."),
   },
-  startup: { name: t("Start with Windows"), text: t("Hexed opens next to the clock, without a window.") },
+  startup: { name: t("Start with Windows"), text: t("Hexed starts in the system tray, without opening a window.") },
 };
 /** The mod is the only one that asks to be chosen. */
 const CHOSEN: SetupStepId[] = ["log", "builds", "startup"];
@@ -121,7 +121,7 @@ export function Setup() {
           </label>
         )}
         <p className="setup-note">
-          {t("Hexed copies each file before it changes it, and Settings can undo everything.")}{" "}
+          {t("Hexed backs up each file before changing it, and Settings can undo everything.")}{" "}
           {t(
             "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
           )}{" "}

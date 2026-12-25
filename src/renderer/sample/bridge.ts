@@ -209,7 +209,9 @@ export function openSample(): Bridge {
           set({ needsRestart: !state.settings.hardwareAcceleration });
           if (action.settings.minBadge !== undefined) {
             const isSame = action.settings.minBadge === start.settings.minBadge;
-            set({ rankChange: isSame ? null : "The next daily update, after 04:00, makes the builds of this rank." });
+            set({
+              rankChange: isSame ? null : "The builds of this rank arrive with the next daily update, after 04:00.",
+            });
           }
           return { ok: true, text: "Saved." };
         case "restart":
@@ -226,7 +228,7 @@ export function openSample(): Bridge {
           return { ok: true, text: "The next match of this hero starts from this base." };
         case "pause":
           set({ paused: action.paused });
-          return { ok: true, text: action.paused ? "Paused." : "Running." };
+          return { ok: true, text: action.paused ? "Paused." : "Resumed." };
         case "dismiss":
           set({ notices: state.notices.filter(({ id }) => id !== action.id) });
           return { ok: true, text: "" };

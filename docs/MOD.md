@@ -34,7 +34,7 @@ During an event, the script writes a grade from S to F, the share of the picks a
 - The window of the game is not replaced, only its cards get a child. If Valve changes it, the labels are missing and the choice works as always.
 - The sizes are in the units of Panorama, which the game scales with the height of the screen, together with the card.
 - Without an event, the package has no labels.
-- The switch "Broker in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
+- The switch "Broker ratings in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
 
 ## Rules
 - One import per match, only while the store is open.

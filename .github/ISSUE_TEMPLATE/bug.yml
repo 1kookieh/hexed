@@ -47,5 +47,5 @@ body:
     id: log
     attributes:
       label: Report
-      description: Settings, Backups and data (Privacy in older versions), Report for support, Show it. It has no names or account numbers. Do not paste files from your Steam folder or your API key.
+      description: The support report, in Settings, Backups and data (Privacy in older versions). It has no names or account numbers. Do not paste files from your Steam folder or your API key.
       render: text

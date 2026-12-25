@@ -27,7 +27,7 @@ Notes:
 
 - The search text and the account numbers go only to deadlock-api.com. They are not written to the log.
 - The app reads daily builds that the project publishes on GitHub Pages. When these files are missing or old, the app asks deadlock-api.com itself.
-- Discord shows that activity to other people, as your privacy settings there say. It has no name, account number or match number. Turn it off in Settings, "Show my game on Discord". Versions up to 1.9.4 do not have it.
+- Discord shows that activity to other people, as your privacy settings there say. It has no name, account number or match number. Turn it off in Settings, Matches. Versions up to 1.9.4 do not have it.
 - Hexed does not send your files, your settings or your log to anyone.
 - These services can process the data outside your country. The author did not confirm where their servers are.
 
@@ -65,7 +65,7 @@ In Settings, open "Backups and data":
 - Open the data folder.
 - See the support report, and save it as a file if you want. The app never sends it.
 - Undo everything that Hexed changed in the game.
-- Delete my data. This deletes what Hexed keeps on this computer, including the copies of game files, and closes the app. Undo the game changes first.
+- Delete my data. This deletes what Hexed keeps on this computer, including the backups of game files, and closes the app. Undo the game changes first.
 
 The uninstaller asks the same two questions: undo the changes in the game, and delete the data.
 

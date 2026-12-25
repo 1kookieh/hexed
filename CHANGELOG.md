@@ -4,6 +4,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 ## Next version
 
+- Settings: the names and descriptions are clearer and use the usual terms, such as "Discord Rich Presence", "Minimum rank", "High contrast" and "Up to date". The first setup, the uninstaller and the answers of the buttons use the same words. In all 12 languages.
 - Tier lists: the name of the patch stays in one line in every language.
 
 ## 1.9.5 - 2026-12-25

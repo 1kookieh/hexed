@@ -17,7 +17,7 @@ export async function uninstall({ hasChanges, dataDir, ask, undo, wipe }: Uninst
   let question = {
     message: t("Undo what Hexed changed in Deadlock?"),
     detail: t(
-      "Takes out the Hexed builds, the mod and the launch option. What you or other mods changed stays. Steam closes and opens again if it is open.",
+      "Removes the Hexed builds, the mod and the launch option, and turns off Start with Windows. Changes made by you or other mods are kept. Steam restarts if it is open.",
     ),
     yes: t("Undo"),
     no: t("Leave it"),
@@ -37,7 +37,9 @@ export async function uninstall({ hasChanges, dataDir, ask, undo, wipe }: Uninst
   if (!isUndone) return;
   const wantsWipe = await ask({
     message: t("Delete the data of Hexed too?"),
-    detail: t("Your settings, match builds, copies of game files and the log, in {folder}.", { folder: dataDir }),
+    detail: t("Settings, match builds, statistics, backups of game files and the log, in {folder}.", {
+      folder: dataDir,
+    }),
     yes: t("Delete"),
     no: t("Keep"),
   });

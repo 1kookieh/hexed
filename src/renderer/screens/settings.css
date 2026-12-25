@@ -116,6 +116,7 @@ details > .line + .line {
   font-size: 13.5px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .line .answer {
   color: var(--good);
