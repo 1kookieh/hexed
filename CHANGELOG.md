@@ -9,7 +9,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Mid Game has its own sell priority. The builds now count on nine slots until minute 25, so the list is there when your slots fill before you have an extra one.
 - Hyper Late no longer sells an item that you just bought in Late Game, and never a good item for a component. It replaces two tier 3 items at most, the ones that players sell most.
 - In Late Game, what most players buy comes before an item that few of them buy.
-- The new sales and orders come from a comparison with 25,200 players in long matches at Oracle or higher. A build now ends with about as many items of each tier as they have after 50 minutes.
+- The new sales and orders come from a comparison with 2,100 matches of 35 minutes or more at Oracle or higher, from Dec 12 to 25. A build now ends with about as many items of each tier as they have after 50 minutes.
 - In a match, a second answer for Hyper Late could push out the first one, which the app still named. It cannot any more.
 - Shorter texts in the categories of the builds.
 - The new installer was tested with a copy of the app. The new builds were not tested in a live match yet.
