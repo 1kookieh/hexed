@@ -12,6 +12,7 @@
   <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.8.1"></a>
   <a href="#installation"><img src="docs/images/readme/windows.svg" alt="Windows 10 and 11"></a>
   <a href="https://github.com/1kookieh/hexed/actions/workflows/check.yml"><img src="https://github.com/1kookieh/hexed/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks" height="28"></a>
+  <a href="https://github.com/1kookieh/hexed/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2F1kookieh.github.io%2Fhexed%2Fdata%2Fdownloads.json&style=for-the-badge&labelColor=1d1b26&color=c8102e" alt="Downloads of the releases" height="28"></a>
   <a href="https://github.com/1kookieh/hexed/stargazers"><img src="https://img.shields.io/github/stars/1kookieh/hexed?style=for-the-badge&label=stars&labelColor=1d1b26&color=c8102e" alt="Stars on GitHub" height="28"></a>
   <a href="LICENSE"><img src="docs/images/readme/license.svg" alt="License GPL-3.0"></a>
   <a href="https://deadlock-api.com"><img src="docs/images/readme/data.svg" alt="Data from deadlock-api"></a>
