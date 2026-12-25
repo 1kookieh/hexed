@@ -2,7 +2,7 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.8.0 - 2026-12-24
 
 - A click on a match in your history opens its summary: the scoreboard, what every player bought and when, the order of the abilities, and which team was ahead in souls. It fits on one screen, without scrolling.
 - Hexed opens in a small window that looks for a new version. If there is one, it downloads, installs and opens by itself. "Open now" skips the wait, and "Automatic updates" in Settings turns this off.

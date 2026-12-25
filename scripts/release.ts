@@ -107,7 +107,7 @@ async function release(key: string): Promise<void> {
   const wanted = ["*.exe", "*.zip", "latest.yml"].flatMap((pattern) => ["--pattern", pattern]);
   gh("release", "download", tag, "--dir", folder, ...wanted);
   console.log(
-    `The files are in ${folder}\nOpen the zip version from there and look at it before you type the passphrase.`,
+    `The files are in ${folder}\nClose Hexed in the tray, open the zip version from there and look at it, and only then type the passphrase.`,
   );
   // It checks who built the files before it asks for the passphrase.
   show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
