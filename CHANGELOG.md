@@ -6,7 +6,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 - Builds do not tell you to sell what the build is about any more. The players of that build decide it now, and not everybody with the hero: Split Shot and Point Blank stay on Calico Gun, and the cheap items that these players do sell go first. The same goes for the build of a match.
 - Heroes: "New build" also finds a way to play that took off without a published build behind it, by the items that only it buys. Calico Gun, Dynamo Gun and Viscous Gun are new now.
-- Heroes: "On fire" is called "Trending", with a flame, and "Top meta" says what it measures: "#5 win rate". In the table, these labels stay on the line of the hero.
+- Heroes: "On fire" is called "Trending", with a flame, and "Top meta" says what it measures: "#5 win rate". In the table, these labels are under the name of the hero, and the rows keep their height.
 
 ## 1.9.0 - 2026-12-25
 

@@ -90,18 +90,29 @@
 .hero-table .mark-tag {
   font-size: 14px;
 }
-.hero-table :is(.face, .mark-tag) {
-  display: inline-flex;
-  vertical-align: middle;
+/* The marks are under the name, so that they take no width from the numbers. */
+.hero-table th a {
+  display: grid;
+  grid-template-columns: auto max-content;
+  justify-content: start;
+  gap: 2px 12px;
+  align-items: center;
+  align-content: center;
+}
+.hero-table .face {
+  display: contents;
+}
+.hero-table .face-frame {
+  grid-row: 1 / 3;
+}
+.hero-table a:not(:has(.mark-tag)) .face-name {
+  grid-row: 1 / 3;
 }
 /* Above the link of the row, so that the reason shows. */
-.hero-table .mark-tag {
-  position: relative;
+.hero-table .marks {
+  display: flex;
+  gap: 4px;
   z-index: 1;
-  margin-left: 12px;
-}
-.hero-table .mark-tag:has(> .mark-fire) {
-  margin-left: 26px;
 }
 .cast-text b {
   margin-right: 8px;

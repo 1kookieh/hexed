@@ -169,7 +169,9 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
             <th scope="row">
               <a href={`#hero-${hero.id}`}>
                 <Face hero={hero} size={48} />
-                <Marks hero={hero} />
+                <div className="marks">
+                  <Marks hero={hero} />
+                </div>
               </a>
             </th>
             <td>{hero.styles.map(({ name }) => t(name)).join(", ") || BASE[hero.base]}</td>
