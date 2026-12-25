@@ -16,7 +16,7 @@ A list with a check box for each change, in this order: the log of the game (`-c
 
 The step "Find the game" also holds the choice of the game folder. If Deadlock is not found, the setup and the window offer "Choose" or "Change" for the game folder. The player picks the folder in the Windows dialog. The app accepts the Deadlock folder, any folder inside it, or the Steam library that holds it. Any other folder is refused. The path comes only from the dialog, never from the screen.
 
-The first launch opens a small window, 480 x 650, like the last step of the installer. It cannot be maximized. When the setup ends, or the player chooses "Later", the window grows to 1280 x 820 and is centered.
+The first launch opens a small window, 540 x 820, like the last step of the installer. It cannot be maximized. When the setup ends, or the player chooses "Later", the window grows to 1280 x 820 and is centered.
 
 How the app finds Steam and the game: `ARCHITECTURE.md`, "Finding Steam and the game".
 
@@ -28,7 +28,7 @@ The header holds the logo, the drawn name (see `DESIGN.md`, "Icons"), the search
 
 ## Match
 - When no match runs, the screen shows a summary of the Profile: form, KDA and the last matches.
-- Status in one sentence, for example "Reading the enemy team.", "Calculating the build for this match.", "Build ready. It goes in when you open the shop." (with the mod) or "Build ready. Copy it, and paste it in the shop." (without it), "Build copied. In the shop, edit ..., paste and save." and "The build for this match is in the game."
+- Status in one sentence, for example "Reading the enemy team.", "Calculating the build for this match.", "Build ready. Open the shop to install it." (with the mod) or "Build ready to copy." (without it), "Build copied. In the shop, edit ..., paste and save." and "The build is in the game."
 - My hero, the 6 enemies and my lane when known.
 - When the hero has more than one base, one button per style, next to "Changed for this team", shows each style with its number of changes. They only switch the view. "Copy to game" copies the style that is shown.
 - Build by phase. Swapped items are highlighted, with the original item and the reason. An answer that found no place is the first option of its phase.
