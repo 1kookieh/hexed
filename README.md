@@ -80,7 +80,7 @@ Hexed keeps a backup of each game file that it changes. **Settings, Backups and 
 | Broker statistics   | In the app and under each item     | In the app                                                     |
 
 > [!IMPORTANT]
-> Four parts of version 1.9.4 have not been verified in a live match yet: the shop mod on the Deadlock update of December 24, the new Broker labels, the change from the base to the match build, and the change of language. The [changelog](CHANGELOG.md) lists what was not tested in each version.
+> Five parts of version 1.9.4 have not been verified in a live match yet: the shop mod on the Deadlock update of December 24, the new Broker labels, the change from the base to the match build, the change of language, and your game on Discord. The [changelog](CHANGELOG.md) lists what was not tested in each version.
 
 ## How it works
 
@@ -180,7 +180,7 @@ Hexed does not read or change the memory of the game, inject code, or send keybo
 
 The shop mod puts one file in the `addons` folder and a line in `gameinfo.gi`, and leaves the files of other mods as they are. Valve has no published rules about mods, so using it is at the risk of your account. Hexed works without the mod.
 
-There is no account and no tracking. Hexed asks [deadlock-api](https://deadlock-api.com) for statistics, with your Steam account number, the players of your match, what you type in the search, and an API key if you added one. It asks Steam for profile pictures, and GitHub for new versions and the builds of the day. Versions after 1.9.4 also show your game on your Discord profile, without a name, an account or a match number, and Settings turns that off. A new version is installed only with a valid signature of the project.
+There is no account and no tracking. Hexed asks [deadlock-api](https://deadlock-api.com) for statistics, with your Steam account number, the players of your match, what you type in the search, and an API key if you added one. It asks Steam for profile pictures, and GitHub for new versions and the builds of the day. It shows your game on your Discord profile, without a name, an account or a match number, and Settings turns that off. A new version is installed only with a valid signature of the project.
 
 See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [terms](TERMS.md) and the [security policy](SECURITY.md).
 
