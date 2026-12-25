@@ -559,6 +559,10 @@ option::checkmark {
     opacity: 0;
   }
 }
+/* Next to a game, a window without the focus does not draw. */
+[data-away] :is(.free, .unknown, .reading i, .setup-mark) {
+  animation-play-state: paused !important;
+}
 @keyframes breathe {
   to {
     opacity: 0.55;

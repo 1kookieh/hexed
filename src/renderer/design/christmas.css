@@ -89,7 +89,8 @@
   inset: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='46'%3E%3CradialGradient id='g32'%3E%3Cstop stop-color='%23ff4b3a' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23ff4b3a' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='32' cy='26' r='20' fill='url(%23g32)'/%3E%3CradialGradient id='g162'%3E%3Cstop stop-color='%234fe07a' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%234fe07a' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='162' cy='26' r='20' fill='url(%23g162)'/%3E%3Cg transform='translate(32 15) rotate(8)'%3E%3Crect x='-3.5' y='-3' width='7' height='6' rx='1.5' fill='%233d6b57'/%3E%3Cpath d='M0 3C6 6 6.500 13 0 20C-6.500 13 -6 6 0 3Z' fill='%23ff4b3a'/%3E%3Cpath d='M-2 8Q-3 11 -1.500 14' stroke='%23fff' stroke-opacity='.75' stroke-width='1.500' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(162 15) rotate(8)'%3E%3Crect x='-3.5' y='-3' width='7' height='6' rx='1.5' fill='%233d6b57'/%3E%3Cpath d='M0 3C6 6 6.500 13 0 20C-6.500 13 -6 6 0 3Z' fill='%234fe07a'/%3E%3Cpath d='M-2 8Q-3 11 -1.500 14' stroke='%23fff' stroke-opacity='.75' stroke-width='1.500' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E")
     repeat-x;
-  animation: blink 2.4s ease-in-out infinite alternate;
+  /* In steps, the window is not drawn again at every frame of the screen. */
+  animation: blink 2.4s steps(24) infinite alternate;
   content: "";
 }
 .lights::after {
@@ -113,6 +114,12 @@
   .lights::after {
     animation: none;
   }
+}
+
+/* Next to a game, a window without the focus does not draw. */
+[data-away] .lights::before,
+[data-away] .lights::after {
+  animation-play-state: paused;
 }
 
 /* Without this, the shorter time of every animation makes the lights flicker. */
