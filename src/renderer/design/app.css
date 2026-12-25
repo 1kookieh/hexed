@@ -74,14 +74,15 @@
   -webkit-app-region: no-drag;
 }
 .gear:hover,
-.gear[aria-pressed="true"] {
+.gear[aria-expanded="true"] {
   background: var(--raised);
   color: var(--bone);
 }
 .gear svg {
   transition: rotate 420ms var(--out);
 }
-.gear:hover svg {
+.gear:hover svg,
+.gear[aria-expanded="true"] svg {
   rotate: 60deg;
 }
 .bar .button {

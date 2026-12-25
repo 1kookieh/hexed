@@ -255,11 +255,11 @@ function Gear({ isOpen, back }: { isOpen: boolean; back: string }) {
       type="button"
       className="gear"
       title={isOpen ? t("Close Settings") : t("Settings (Ctrl+,)")}
-      aria-label={isOpen ? t("Close Settings") : t("Settings")}
-      aria-pressed={isOpen}
+      aria-label={t("Settings")}
+      aria-expanded={isOpen}
       onClick={() => (location.hash = isOpen ? back : "settings")}
     >
-      <Icon name={isOpen ? "close" : "settings"} size={22} />
+      <Icon name="settings" size={22} />
     </button>
   );
 }
