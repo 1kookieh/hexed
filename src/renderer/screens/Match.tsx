@@ -65,22 +65,26 @@ export function Match() {
         )}
         {profile && <Summary profile={profile} place="link" />}
         {best.length > 0 && (
-          <section>
-            <h3>{t("Strongest heroes now")}</h3>
-            {data.scope && <p className="dim">{data.scope}</p>}
-            <ol className="strongest strips">
-              {best.map((hero) => (
-                <li key={hero.id} style={tint(hero.art.color)}>
-                  <a href={`#hero-${hero.id}`}>
-                    <Picture src={hero.art.card ?? hero.image} />
-                    <span>
-                      <strong>{hero.name}</strong>
-                      {percent(hero.numbers?.winRate ?? 0)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
+          <section className="waiting-heroes">
+            <div>
+              <header>
+                <h3>{t("Strongest heroes now")}</h3>
+                {data.scope && <p className="dim">{data.scope}</p>}
+              </header>
+              <ol className="strongest strips">
+                {best.map((hero) => (
+                  <li key={hero.id} style={tint(hero.art.color)}>
+                    <a href={`#hero-${hero.id}`}>
+                      <Picture src={hero.art.card ?? hero.image} />
+                      <span>
+                        <strong>{hero.name}</strong>
+                        {percent(hero.numbers?.winRate ?? 0)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </section>
         )}
       </div>
