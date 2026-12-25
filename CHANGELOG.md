@@ -14,6 +14,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Hexed does not throw away numbers of the day at each start any more, so it asks the API for less.
 - Lobby: names and ranks that did not load are asked for again in every match, and not only in the first one that you follow with the screen open.
 - "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
+- Lobby: the empty screen shows the places of both teams.
 - The ability of an imbue item is written in full on small windows, and past matches fit in the smallest one.
 - The new screens were tested with real data. The window that shows by itself was not tested over the game yet.
 

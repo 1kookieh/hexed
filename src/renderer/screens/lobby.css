@@ -29,8 +29,35 @@
   animation: strip 420ms var(--out) backwards;
   animation-delay: calc(var(--deal, 0) * 35ms);
 }
-.team > .empty {
-  animation: breathe 700ms ease-in-out infinite alternate;
+/* Without players: the title, what is missing, and the seats of both teams. */
+.nobody {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 40px;
+  align-items: center;
+  min-height: 84px;
+}
+.nobody .empty {
+  gap: 2px;
+  min-height: 0;
+  color: var(--dim);
+}
+.nobody h2 {
+  color: var(--bone);
+}
+.seats {
+  display: grid;
+  gap: 18px;
+}
+.seats .team {
+  height: clamp(130px, calc((100vh - 330px) / 2), 330px);
+}
+.seats .art svg {
+  margin: 0;
+  opacity: 0.12;
+}
+.seats[data-busy] .free {
+  animation: breathe 700ms ease-in-out calc(var(--deal) * 70ms) infinite alternate;
 }
 .art {
   display: grid;
@@ -127,7 +154,7 @@
   --group: #6be82f;
 }
 .party {
-  height: clamp(280px, 46vh, 420px);
+  height: clamp(260px, 43vh, 420px);
 }
 .party .plate {
   gap: 6px;

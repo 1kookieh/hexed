@@ -23,31 +23,40 @@ export function Lobby() {
     const timer = setTimeout(() => setLast({ key, tries: tries + 1 }), TRY_AGAIN_MS);
     return () => clearTimeout(timer);
   }, [isPartial, key, tries]);
-  if (!lobby)
+  if (!lobby) {
+    const isLoading = key !== null && lobby === undefined;
     return (
-      <div className="page">
-        <h1>{t("Lobby")}</h1>
-        {key && lobby === undefined ? (
-          <div className="duel" role="status" aria-label={t("Loading the players")}>
-            {[0, 1].map((side) => (
-              <ol key={side} className="team strips">
-                {Array.from({ length: PARTY }, (_, index) => (
-                  <li key={index} className="free empty" style={{ animationDelay: `${index * 70}ms` }} />
-                ))}
-              </ol>
-            ))}
-          </div>
-        ) : (
-          <Empty title={match ? t("Reading the players") : gameOpen ? t("No party") : t("Deadlock is closed")}>
-            <p>
-              {match
-                ? t("Names and ranks show up about a minute into the match.")
-                : t("Your party shows up here in the Hideout, and both teams during a match.")}
-            </p>
-          </Empty>
-        )}
+      <div className="page duel">
+        <div className="nobody">
+          <h1>{t("Lobby")}</h1>
+          {!isLoading && (
+            <Empty title={match ? t("Reading the players") : gameOpen ? t("No party") : t("Deadlock is closed")}>
+              <p>
+                {match
+                  ? t("Names and ranks show up about a minute into the match.")
+                  : t("Your party shows up here in the Hideout, and both teams during a match.")}
+              </p>
+            </Empty>
+          )}
+        </div>
+        <div
+          className="seats"
+          data-busy={isLoading || match !== null || undefined}
+          {...(isLoading ? { role: "status", "aria-label": t("Loading the players") } : { "aria-hidden": true })}
+        >
+          {[0, 1].map((side) => (
+            <ol key={side} className="team strips">
+              {Array.from({ length: PARTY }, (_, index) => (
+                <li key={index} className="free" style={{ "--deal": index } as CSSProperties}>
+                  <Portrait src={null} />
+                </li>
+              ))}
+            </ol>
+          ))}
+        </div>
       </div>
     );
+  }
   const { mine, enemies } = lobby;
   if (enemies)
     return (
