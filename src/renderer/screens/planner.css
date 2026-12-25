@@ -14,6 +14,11 @@
   align-items: stretch;
   height: 218px;
 }
+/* A row of its own size, or it grows to the height of the pictures and covers what comes below. */
+.board,
+.board > ol {
+  grid-template-rows: minmax(0, 1fr);
+}
 /* The two teams lean the same way, with "vs" between them. */
 .board > .slot {
   clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
@@ -218,6 +223,10 @@
   .board {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
+  }
+  .board,
+  .board > ol {
+    grid-template-rows: none;
   }
   .board > .slot {
     height: 120px;
