@@ -770,7 +770,7 @@
   "Settings, match builds, statistics, backups of game files and a log without names.": "Настройки, сборки матчей, статистика, резервные копии файлов игры и журнал без имён.",
   "Undo all game changes": "Отменить все изменения в игре",
   "Hexed has no changes in the game.": "В игре нет изменений Hexed.",
-  "Yes, undo": "Да, отменить",
+  "Yes, undo": "Да, отменить изменения",
   "Delete my data": "Удалить мои данные",
   "Deletes the settings, builds, statistics, backups and log of Hexed, and closes the app.": "Удаляет настройки, сборки, статистику, резервные копии и журнал Hexed и закрывает приложение.",
   "Yes, delete": "Да, удалить",
