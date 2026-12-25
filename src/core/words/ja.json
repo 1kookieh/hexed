@@ -495,7 +495,7 @@
   "Optional, from deadlock-api.com.": "任意。deadlock-api.comから取得できます。",
   "Initial setup": "初期設定",
   "Finds the game and installs the mod and the builds. You can repeat any step.": "ゲームを検出し、Modとビルドをインストールします。各手順はやり直せます。",
-  "Open setup": "設定を開く",
+  "Open setup": "初期設定を開く",
   "Remove Hexed builds": "Hexedのビルドを削除",
   "Removes them from My Builds. Your own builds are kept. Close Deadlock first.": "マイビルドから削除します。自分のビルドは保持されます。先にDeadlockを閉じてください。",
   "Removes them from My Builds. Your own builds are kept.": "マイビルドから削除します。自分のビルドは保持されます。",

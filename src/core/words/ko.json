@@ -495,7 +495,7 @@
   "Optional, from deadlock-api.com.": "선택 사항, deadlock-api.com에서 받을 수 있어요.",
   "Initial setup": "초기 설정",
   "Finds the game and installs the mod and the builds. You can repeat any step.": "게임을 찾고 Mod와 빌드를 설치해요. 모든 단계는 다시 실행할 수 있어요.",
-  "Open setup": "설정 열기",
+  "Open setup": "초기 설정 열기",
   "Remove Hexed builds": "Hexed 빌드 삭제",
   "Removes them from My Builds. Your own builds are kept. Close Deadlock first.": "내 빌드에서 제거해요. 직접 만든 빌드는 유지돼요. 먼저 Deadlock을 닫아 주세요.",
   "Removes them from My Builds. Your own builds are kept.": "내 빌드에서 제거해요. 직접 만든 빌드는 유지돼요.",
