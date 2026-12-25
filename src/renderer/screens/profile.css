@@ -75,14 +75,3 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.record-filter select {
-  min-height: 46px;
-  padding: 0 16px;
-  background: var(--panel);
-  border: 0;
-  color: var(--dim);
-  font-weight: 600;
-}
-.record-filter select:hover {
-  color: var(--bone);
-}

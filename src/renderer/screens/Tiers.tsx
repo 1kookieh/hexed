@@ -5,7 +5,7 @@ import type { Grade } from "../../core/tiers.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
-import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
+import { Choice, Empty, HeroSelect, Picture, tint } from "../design/ui.tsx";
 import { compact, count, day, percent, points } from "../format.ts";
 import { plural, t } from "../../core/text.ts";
 import { RankPicker } from "./Broker.tsx";
@@ -135,25 +135,6 @@ export function HeroTiers({ wanted }: { wanted: ReadonlySet<number> }) {
   );
 }
 
-function HeroSelect({ value, onChange }: { value: number | null; onChange(heroId: number | null): void }) {
-  const { heroes } = useAppState();
-  return (
-    <select
-      className="field"
-      aria-label={t("Hero")}
-      value={value ?? ""}
-      onChange={({ target }) => onChange(Number(target.value) || null)}
-    >
-      <option value="">{t("All heroes")}</option>
-      {heroes.map(({ id, name }) => (
-        <option key={id} value={id}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 interface ItemGroup {
   key: string;
   name: string;
@@ -162,7 +143,7 @@ interface ItemGroup {
 
 /** Items of the shop, or the ones of the Broker. "accepts" is the search and the kind of the screen. */
 export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: ItemView): boolean }) {
-  const { settings, data } = useAppState();
+  const { settings, data, heroes } = useAppState();
   const [chosen, setChosen] = useState({ ...kept });
   const change = (next: Partial<typeof kept>): void => morph(() => setChosen({ ...Object.assign(kept, next) }));
   const { heroId, group, patch } = chosen;
@@ -200,7 +181,7 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
   return (
     <>
       <div className="tier-filters">
-        <HeroSelect value={heroId} onChange={(next) => change({ heroId: next })} />
+        <HeroSelect heroes={heroes} value={heroId} onChange={(next) => change({ heroId: next })} />
         {!broker && <PatchSelect value={patch} onChange={(next) => change({ patch: next })} />}
         {/* Numbers as keys would jump in front of "all", so the keys here are words. */}
         <Choice

@@ -5,7 +5,7 @@ import type { Profile as Data, Stats } from "../../core/profile.ts";
 import type { CrowdMetric } from "../../core/crowd.ts";
 import { isIn, standingOf, statsOf } from "../../core/record.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
-import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
+import { Choice, Empty, HeroSelect, Picture, tint } from "../design/ui.tsx";
 import { decimal, plural, t } from "../../core/text.ts";
 import { count, percent } from "../format.ts";
 import { length, Matches } from "./Matches.tsx";
@@ -75,10 +75,13 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
   const [heroId, setHeroId] = useState(0);
   const { list, seasons } = profile;
   const period = seasons.find(({ id }) => id === season);
+  const { heroes: known } = useAppState();
   const heroes = useMemo(
     () =>
-      [...new Map(list.map(({ hero }) => [hero.id, hero])).values()].toSorted((a, b) => a.name.localeCompare(b.name)),
-    [list],
+      [...new Map(list.map(({ hero }) => [hero.id, known.find(({ id }) => id === hero.id) ?? hero])).values()].toSorted(
+        (a, b) => a.name.localeCompare(b.name),
+      ),
+    [list, known],
   );
   const chosen = useMemo(
     () =>
@@ -91,10 +94,10 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
     [list, period, mode, heroId],
   );
   const stats = useMemo(() => statsOf(chosen), [chosen]);
-  const [known, wanted] = [list, chosen].map((group) => new Set(group.map(({ matchId }) => String(matchId))));
+  const [listed, wanted] = [list, chosen].map((group) => new Set(group.map(({ matchId }) => String(matchId))));
   // The API does not know yet if the newest match was ranked.
   const isPending = ({ matchId, at, hero }: HistoryRow): boolean =>
-    !known?.has(matchId) &&
+    !listed?.has(matchId) &&
     mode === "all" &&
     (!period || isIn({ at: at / 1000 }, period)) &&
     (heroId === 0 || hero.id === heroId);
@@ -108,14 +111,7 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
           label={t("Season")}
         />
         <Choice options={MODES} value={mode} onChange={setMode} label={t("Mode")} />
-        <select value={heroId} onChange={(event) => setHeroId(Number(event.target.value))} aria-label={t("Hero")}>
-          <option value={0}>{t("All heroes")}</option>
-          {heroes.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <HeroSelect heroes={heroes} value={heroId || null} onChange={(id) => setHeroId(id ?? 0)} />
       </div>
       {stats ? (
         <>

@@ -153,6 +153,9 @@ select:open::picker-icon {
   border: 0;
   border-radius: var(--r);
   box-shadow: 0 18px 44px #000;
+  /* The list is outside of the page for "::-webkit-scrollbar", so its thin line is made with these two. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--hero), var(--panel) 52%) transparent;
 }
 option {
   min-height: 38px;
@@ -161,7 +164,7 @@ option {
 }
 option:hover,
 option:focus-visible {
-  background: #35313f;
+  background: color-mix(in oklch, var(--raised), var(--bone) 12%);
 }
 option:checked {
   background: var(--hero);
@@ -169,6 +172,60 @@ option:checked {
 }
 option::checkmark {
   display: none;
+}
+.hero-select {
+  width: 232px;
+  height: 46px;
+  padding: 0 14px 0 6px;
+  background: var(--panel);
+  border: 0;
+  font-weight: 600;
+}
+.hero-select:hover {
+  background: var(--raised);
+}
+.hero-select :is(button, option) {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  text-align: left;
+}
+.hero-select button {
+  flex: 1;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.hero-select button > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-select::picker(select) {
+  max-height: 420px;
+}
+.hero-select option {
+  min-height: 44px;
+  padding: 0 14px 0 5px;
+  font-weight: 500;
+}
+.hero-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  background: linear-gradient(color-mix(in oklch, var(--raw), #000 12%), color-mix(in oklch, var(--raw), #000 62%));
+  border-radius: var(--r-s);
+}
+.hero-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-mark:has(svg) {
+  background: none;
 }
 
 .switch {

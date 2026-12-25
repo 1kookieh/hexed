@@ -145,6 +145,42 @@ export function Choice<Key extends string>({
   );
 }
 
+/** A box to choose one hero, or none for all of them. */
+export function HeroSelect({
+  heroes,
+  value,
+  onChange,
+}: {
+  heroes: (HeroView & { art?: { color: string | null } })[];
+  value: number | null;
+  onChange(heroId: number | null): void;
+}) {
+  const inside = (hero: (typeof heroes)[number] | undefined): ReactNode => (
+    <>
+      <span className="hero-mark" style={tint(hero?.art?.color)}>
+        {hero ? <Picture src={hero.image} /> : <Icon name="heroes" size={26} />}
+      </span>
+      <span>{hero?.name ?? t("All heroes")}</span>
+    </>
+  );
+  return (
+    <select
+      className="hero-select"
+      aria-label={t("Hero")}
+      value={value ?? ""}
+      onChange={({ target }) => onChange(Number(target.value) || null)}
+    >
+      <button type="button">{inside(heroes.find(({ id }) => id === value))}</button>
+      <option value="">{inside(undefined)}</option>
+      {heroes.map((hero) => (
+        <option key={hero.id} value={hero.id}>
+          {inside(hero)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** An item as a small poster: its picture from edge to edge, and its price in the color of its slot. */
 export function ItemCard({ item, index, travel = false }: { item: ItemView; index?: number; travel?: boolean }) {
   const [at, setAt] = useState<DOMRect | null>(null);
