@@ -2,6 +2,12 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
+- Lobby: names and ranks that did not load are asked for again in every match, and not only in the first one that you follow with the screen open.
+- Hexed does not throw away numbers of the day at each start any more, so it asks the API for less.
+
 ## 1.8.1 - 2026-12-25
 
 - The installer asks for the language. It starts with the one of Windows, or with the one that you already use in Hexed. Settings has the same 12 languages, and "Same as Windows" is gone. Who used it keeps the language of Windows.
@@ -18,9 +24,6 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Items: a long name in the list, such as Transcendent Cooldown, goes on in a second line.
 - German, Russian and Turkish: the names in the side bar fit their buttons. The search shows "..." when its hint does not fit.
 - A power cut while Hexed saves should not empty the settings any more. Not tested with a real power cut.
-- "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
-- Lobby: names and ranks that did not load are asked for again in every match, and not only in the first one that you follow with the screen open.
-- Hexed does not throw away numbers of the day at each start any more, so it asks the API for less.
 
 ## 1.8.0 - 2026-12-24
 
