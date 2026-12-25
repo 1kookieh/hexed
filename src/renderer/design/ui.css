@@ -113,10 +113,15 @@
   background: transparent;
   border: 0;
   color: var(--dim);
-  font-weight: 600;
-  transition:
-    background var(--fast),
-    color var(--fast);
+  font: 800 17px/1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition: color var(--fast);
+}
+/* The chosen one is a plate with the slant of the strips. */
+.choice::before {
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 .choice button:hover {
   color: var(--bone);

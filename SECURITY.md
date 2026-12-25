@@ -50,4 +50,4 @@ The installer has no Windows code-signing certificate. Windows SmartScreen may s
 - It never injects a DLL or other code into the game.
 - It never presses keys or moves the mouse.
 
-What Hexed does touch, and what leaves your computer, is written in the app, in Settings, Privacy.
+What Hexed does touch, and what leaves your computer, is written in the [privacy policy](PRIVACY.md).

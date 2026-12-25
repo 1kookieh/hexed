@@ -92,6 +92,12 @@ for (const [index, [me, others]] of teams.entries()) {
   });
 }
 
+const spans = await loadSpans(api, now);
+const marks = new Map(
+  results.flatMap((result) =>
+    basesOf(result).map((base) => [`${result.heroId} ${base.style.key}`, markOf(result.heroId, base, results, spans)]),
+  ),
+);
 const own = meta.heroes.values().next().value;
 const state: AppState = {
   language: "en",
@@ -131,7 +137,7 @@ const state: AppState = {
         base: list.length > 0 ? "installed" : "none",
         styles: list.map(({ style, sample }, index) => ({
           ...{ key: style.key, name: style.name, winRate: sample.wins / sample.matches, matches: sample.matches },
-          ...{ at: sample.until * 1000, chosen: index === 0 },
+          ...{ at: sample.until * 1000, chosen: index === 0, mark: marks.get(`${hero.id} ${style.key}`) ?? null },
         })),
         reason: list.length > 0 ? null : "Not enough matches at any rank in the last 30 days.",
         lastMatchAt: history.find((row) => row.hero.id === hero.id)?.at ?? null,
@@ -143,6 +149,7 @@ const state: AppState = {
   rankChange: null,
   settings: {
     ...{ minBadge, accountId: 1, keepSelected: false, startWithWindows: true, autoCopy: true, notify: true },
+    ...{ notifySound: true, showOnMatch: false, snow: true, startScreen: "match" },
     ...{ autoUpdate: true, closeToTray: true, hardwareAcceleration: true },
     ...{
       theme: "season",
@@ -229,7 +236,6 @@ await save("broker.json", taken);
 const tiers: Record<string, unknown> = {};
 for (const heroId of graded) tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now });
 await save("tiers.json", tiers);
-const spans = await loadSpans(api, now);
 for (const heroId of wanted) {
   const used = basesFor(heroId).flatMap(({ source }) => source.buildId ?? []);
   const community = await loadCommunity(api, { heroId, minBadge, now, bases: used });
@@ -246,8 +252,8 @@ for (const heroId of wanted) {
     author: null,
     categories: build.categories.map((group, index) => ({ ...group, name: `Group ${index + 1}` })),
   }));
-  const marks = basesFor(heroId).map((base) => markOf(heroId, base, results, spans));
-  await save(`hero-${heroId}.json`, heroPage(heroId, { assets, meta, bases, marks, community: anonymous }));
+  const standing = basesFor(heroId).map(({ style }) => marks.get(`${heroId} ${style.key}`) ?? null);
+  await save(`hero-${heroId}.json`, heroPage(heroId, { assets, meta, bases, marks: standing, community: anonymous }));
 }
 // The real names stay on this computer: git ignores the file, and the web prototype leaves it out.
 await save("names.local.json", names);

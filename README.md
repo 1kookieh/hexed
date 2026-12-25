@@ -67,7 +67,7 @@ Get a file from the [latest release](https://github.com/1kookieh/hexed/releases/
 2. Choose what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. The mod is off by default.
 3. Click **Make these changes** and start the game.
 
-Hexed keeps a backup of each game file that it changes. **Settings, Advanced** restores them, and **Settings, Privacy** has **Undo everything in the game**.
+Hexed keeps a backup of each game file that it changes. **Settings, Backups and data** restores them, and also has **Undo everything in the game**.
 
 ### With and without the shop mod
 
@@ -181,15 +181,15 @@ See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [term
 
 ## Troubleshooting
 
-| Problem                               | Solution                                                                                                       |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Deadlock was not found                | In Settings, Game and mods, choose the folder that contains `game`, usually `Steam\steamapps\common\Deadlock`. |
-| The builds are not in the game        | The game reads them when it opens. Close Deadlock, wait a minute for Hexed to write them, and open it again.   |
-| There is no build for the match       | Open the shop once. Without the mod, paste the build from the clipboard.                                       |
-| The build is different from yesterday | The base follows what high-rank players buy, and is calculated once a day.                                     |
-| The window flickers or stays black    | In Settings, App, turn off Hardware acceleration.                                                              |
-| You want the original game files back | In Settings, Advanced, open Backups and choose Restore.                                                        |
-| You want to remove Hexed              | Use Settings, Privacy, Undo everything in the game, then uninstall. The uninstaller also offers both steps.    |
+| Problem                               | Solution                                                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Deadlock was not found                | In Settings, Game, choose the folder that contains `game`, usually `Steam\steamapps\common\Deadlock`.                |
+| The builds are not in the game        | The game reads them when it opens. Close Deadlock, wait a minute for Hexed to write them, and open it again.         |
+| There is no build for the match       | Open the shop once. Without the mod, paste the build from the clipboard.                                             |
+| The build is different from yesterday | The base follows what high-rank players buy, and is calculated once a day.                                           |
+| The window flickers or stays black    | In Settings, App, turn off Hardware acceleration.                                                                    |
+| You want the original game files back | In Settings, Backups and data, open Backups and choose Restore.                                                      |
+| You want to remove Hexed              | Use Settings, Backups and data, Undo everything in the game, then uninstall. The uninstaller also offers both steps. |
 
 For anything else, [open an issue](https://github.com/1kookieh/hexed/issues/new/choose).
 

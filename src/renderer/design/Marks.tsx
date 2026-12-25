@@ -1,4 +1,9 @@
 import type { ReactNode } from "react";
+import type { Mark } from "../../core/rising.ts";
+import { t } from "../../core/text.ts";
+import type { Rise } from "../../core/types.ts";
+import { percent } from "../format.ts";
+import "./marks.css";
 
 /**
  * The drawings inside the button of a build that stands out: cut paper in flat colors, like the emblems of the app.
@@ -85,6 +90,24 @@ export function Drawing({ of }: { of: keyof typeof DRAWINGS }) {
         <g key={index}>{frame}</g>
       ))}
     </svg>
+  );
+}
+
+/** How much more it is played than before. */
+export const share = ({ now, before, days }: Rise): string =>
+  t("{now} of matches in {days} days, {before} before", { now: percent(now), before: percent(before), days });
+
+/** What a build stands out for. "of" is the build, where the tag is not next to its name. */
+export function Tag({ mark, of }: { mark: Mark; of?: string }) {
+  const [reason, why] =
+    mark.kind === "meta"
+      ? [t("Top meta"), t("Number {place} in win rate among the builds of all heroes", mark)]
+      : [mark.kind === "new" ? t("New build") : t("On fire"), share(mark.rise)];
+  const hint = of ? `${of}. ${why}` : why;
+  return (
+    <em className={`mark-tag mark-${mark.kind}`} title={hint} aria-label={`${reason}. ${hint}`}>
+      {reason}
+    </em>
   );
 }
 

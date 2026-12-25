@@ -155,7 +155,7 @@ function Enemies({ match, page }: { match: MatchView; page: HeroPage | null | un
             <a href={`#hero-${enemy.id}`}>
               <Picture src={row?.art.card ?? enemy.image} />
               <span>
-                {match.laneEnemies.includes(enemy.id) && <em>{t("Your lane")}</em>}
+                {match.laneEnemies.includes(enemy.id) && <em className="mark-tag">{t("Your lane")}</em>}
                 <strong>{enemy.name}</strong>
                 {against ? (
                   <span
@@ -233,11 +233,11 @@ export function Build({ build, styles }: { build: BuildView; styles: ReactNode }
                     {change.in.name} <span>{count(change.in.price)}</span>
                   </h3>
                   <p className="changes-kind">
-                    {!change.out
-                      ? change.title
-                      : change.later
-                        ? t("{phase}, before {name}", { phase: change.title, name: change.out.name })
-                        : t("{phase}, instead of {name}", { phase: change.title, name: change.out.name })}
+                    <em className="mark-tag">{change.title}</em>
+                    {change.out &&
+                      (change.later
+                        ? t("Before {name}", { name: change.out.name })
+                        : t("Instead of {name}", { name: change.out.name }))}
                   </p>
                   <p>{change.reason}</p>
                 </div>

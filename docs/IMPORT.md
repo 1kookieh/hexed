@@ -66,4 +66,4 @@ When the mod is not active and was not set up, the app copies the build of the m
 Each other style is copied only when the player presses "Copy to game" for that style. This path does not restore the clipboard afterwards. "Copy to game" in the window copies the style that is shown, at any time. Not tested in the game.
 
 ## Restore
-Settings has "Remove the Hexed builds" and "Restore backup", in the parts Builds and Backups (see `INTERFACE.md`). Both require the game closed.
+Settings has "Remove the Hexed builds" and "Backups", in "Backups and data" (see `INTERFACE.md`). Both require the game closed.

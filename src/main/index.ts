@@ -15,9 +15,9 @@ import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { matchHeroBuild } from "../core/present.ts";
-import { markOf } from "../core/rising.ts";
+import { type Mark, markOf } from "../core/rising.ts";
 import { basesOf } from "../core/style.ts";
-import type { Assets, MatchBuild } from "../core/types.ts";
+import type { Assets, BaseBuild, BaseResult, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
 import { computeBases } from "../data/bases.ts";
@@ -300,6 +300,23 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   /** The last build made in the Planner. */
   let planned: MatchBuild | null = null;
   let plans = 0;
+  /** What players did in the last days, for the marks on the builds. */
+  type Recent = Awaited<ReturnType<typeof loadSpans>> | null;
+  let spans: Recent = null;
+  let marked: { spans: Recent; results: readonly BaseResult[]; marks: Map<BaseBuild, Mark> } | null = null;
+  function marksNow(): Map<BaseBuild, Mark> {
+    const results = orchestrator.state.bases?.results ?? [];
+    if (!marked || marked.spans !== spans || marked.results !== results) {
+      const pairs = results.flatMap((result) =>
+        basesOf(result).flatMap((base): [BaseBuild, Mark][] => {
+          const mark = markOf(result.heroId, base, results, spans);
+          return mark ? [[base, mark]] : [];
+        }),
+      );
+      marked = { spans, results, marks: new Map(pairs) };
+    }
+    return marked.marks;
+  }
   let insights: { key: string; value: ReturnType<typeof insightsOf> } | null = null;
   const poolFile = join(env.dataDir, "pool.json");
   let pool = await readPool(poolFile);
@@ -334,6 +351,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       async meta(request) {
         const meta = await loadMeta(daily, request);
         await refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
+        // Nothing waits for them.
+        void loadSpans(daily, request.now).then(
+          (next) => {
+            spans = next;
+            windows?.apply(screen());
+          },
+          (error: unknown) => log(`marks: ${String(error)}`),
+        );
         return meta;
       },
       match: (assets, request) => computeMatch(api, assets, { ...request, pool }),
@@ -363,8 +388,12 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       if (!build || !matchId || told === matchId || status === "ended") return;
       told = matchId;
       // An app that opens in the middle of a match has nothing new to say.
-      if (!settings.value.notify || env.now() - startedAt > TELL_LIMIT_MS || !Notification.isSupported()) return;
-      const note = new Notification({ title: state.match?.build?.title ?? "Hexed", body: state.status });
+      if (env.now() - startedAt > TELL_LIMIT_MS) return;
+      const { notify, notifySound, showOnMatch } = settings.value;
+      if (showOnMatch) windows?.reveal();
+      if (!notify || !Notification.isSupported()) return;
+      const title = state.match?.build?.title ?? "Hexed";
+      const note = new Notification({ title, body: state.status, silent: !notifySound });
       note.on("click", () => windows?.open());
       note.show();
     },
@@ -408,6 +437,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       dataDir: env.dataDir,
       update: updates.view,
       needsRestart: settings.value.hardwareAcceleration !== hardwareAcceleration,
+      marks: marksNow(),
     });
 
   async function setKey(key: string): Promise<string> {
@@ -663,9 +693,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           log(`community: ${String(error)}`);
           return [];
         });
-        // Only the marks need them, and the list above already asked.
-        const spans = await loadSpans(api, request.now).catch(() => null);
-        const marks = builds.map((build) => markOf(heroId, build, bases?.results ?? [], spans));
+        // The list above already asked for them.
+        spans ??= await loadSpans(api, request.now).catch(() => null);
+        const now = marksNow();
+        const marks = builds.map((build) => now.get(build) ?? null);
         const views = builds.map((build) => viewOf(build, assets));
         return heroPage(heroId, { assets, meta, community, bases: views, marks });
       },

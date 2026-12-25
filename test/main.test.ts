@@ -1066,11 +1066,13 @@ test("settings.json keeps the choices after a restart, and a bad value falls bac
   });
   await writeFile(
     join(folder, "settings.json"),
-    JSON.stringify({ textSize: 9000, theme: "x", minBadge: 91, paused: true }),
+    JSON.stringify({ textSize: 9000, theme: "x", startScreen: "shop", snow: false, minBadge: 91, paused: true }),
   );
   expect((await openSettings(folder)).value).toMatchObject({
     textSize: 100,
     theme: "season",
+    // An option that is newer than the file starts with what the app did before.
+    ...{ startScreen: "match", snow: false, notifySound: true, showOnMatch: false },
     minBadge: 91,
     paused: true,
   });

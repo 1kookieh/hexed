@@ -5,6 +5,7 @@ import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts
 import { BADGE_ORACLE } from "../core/config.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText } from "../core/present.ts";
+import type { Mark } from "../core/rising.ts";
 import { basesOf, chosenBase } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView, scopeText } from "../core/view.ts";
@@ -145,7 +146,7 @@ const BASE: Record<CoreState["install"], HeroRow["base"]> = {
 const whyNone = ({ reason, temporary }: { reason: string; temporary?: boolean }): string =>
   temporary ? t("The data of this hero has not arrived yet. The build shows up by itself.") : t(reason);
 
-function heroRows(core: CoreState, assets: Assets, { settings: { styles }, history }: ScreenContext): HeroRow[] {
+function heroRows(core: CoreState, assets: Assets, { settings: { styles }, history, marks }: ScreenContext): HeroRow[] {
   const results = new Map(core.bases?.results.map((entry) => [entry.heroId, entry]));
   return assets.heroes
     .map((hero): HeroRow => {
@@ -165,6 +166,7 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
           matches: base.sample.matches,
           at: base.sample.until * 1000,
           chosen: base === chosen,
+          mark: marks?.get(base) ?? null,
         })),
         reason: entry && "reason" in entry ? whyNone(entry) : null,
         lastMatchAt: history.find((record) => record.build.heroId === hero.id)?.startedAt ?? null,
@@ -184,6 +186,8 @@ export interface ScreenContext {
   dataDir: string;
   update: UpdateView;
   needsRestart: boolean;
+  /** Missing until the numbers of the last days are here. */
+  marks?: ReadonlyMap<BaseBuild, Mark>;
 }
 
 /** Every rank that the builds can start from: Oracle and above. */

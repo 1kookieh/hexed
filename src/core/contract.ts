@@ -1,4 +1,5 @@
 /** Everything that crosses between the main process and the screens. */
+import type { Mark } from "./rising.ts";
 import { z } from "zod";
 import { BADGE_ORACLE } from "./config.ts";
 import { LANGUAGE_CODES, type LanguageCode } from "./text.ts";
@@ -51,7 +52,16 @@ export interface HeroRow extends HeroView {
   /** "waiting" goes into the game when Deadlock closes. "none" has no build at all. */
   base: "installed" | "waiting" | "preparing" | "off" | "none";
   /** One base per way to play the hero, the main one first. The match build starts from the chosen one. */
-  styles: { key: StyleKey; name: string; winRate: number; matches: number; at: number; chosen: boolean }[];
+  styles: {
+    key: StyleKey;
+    name: string;
+    winRate: number;
+    matches: number;
+    at: number;
+    chosen: boolean;
+    /** What it stands out for among the bases of every hero. */
+    mark: Mark | null;
+  }[];
   /** Why there is no base. */
   reason: string | null;
   lastMatchAt: number | null;
@@ -93,6 +103,10 @@ export const settingsSchema = z.object({
   brokerLabels: z.boolean(),
   /** A Windows notification when the build of the match is ready. */
   notify: z.boolean(),
+  /** That notification makes a sound. */
+  notifySound: z.boolean(),
+  /** The window comes up with that build, without the focus. */
+  showOnMatch: z.boolean(),
   /** New versions of the app download by themselves. */
   autoUpdate: z.boolean(),
   /** Closing the window leaves the app next to the clock. */
@@ -101,6 +115,10 @@ export const settingsSchema = z.object({
   hardwareAcceleration: z.boolean(),
   /** "season" is the winter theme from December 1 to January 6, and the classic one after it. */
   theme: z.enum(["season", "christmas", "classic"]),
+  /** What moves in the Christmas theme: the snow and the lights. */
+  snow: z.boolean(),
+  /** The screen that the app opens with. */
+  startScreen: z.enum(["match", "lobby", "planner", "heroes", "items", "profile"]),
   language: z.enum(LANGUAGE_CODES),
   /** In percent. */
   textSize: z.literal([100, 112, 125]),

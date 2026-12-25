@@ -58,7 +58,7 @@ Se você quer que suas partidas saiam desse site, peça lá: https://deadlock-ap
 
 ## 5. Seus controles
 
-Nas Configurações, abra a seção Privacidade:
+Nas Configurações, abra "Backups e dados":
 
 - Abrir a pasta de dados.
 - Ver o relatório para suporte e salvá-lo como arquivo, se quiser. O app nunca o envia.

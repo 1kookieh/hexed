@@ -61,14 +61,14 @@
 }
 .standing {
   display: block;
-  margin-top: 7px;
-  font: 700 15px/1.1 var(--text);
+  margin-top: 8px;
+  font-size: 15px;
 }
 .standing.top {
-  color: var(--good);
+  --ink: var(--good);
 }
 .standing.bottom {
-  color: var(--bad);
+  --ink: var(--bad);
 }
 @media (max-width: 1160px) {
   .record {

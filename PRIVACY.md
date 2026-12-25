@@ -58,7 +58,7 @@ If you want your matches taken out of that site, ask there: https://deadlock-api
 
 ## 5. Your controls
 
-In Settings, open the Privacy section:
+In Settings, open "Backups and data":
 
 - Open the data folder.
 - See the support report, and save it as a file if you want. The app never sends it.

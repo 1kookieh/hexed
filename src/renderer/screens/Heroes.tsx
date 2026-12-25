@@ -3,6 +3,7 @@ import type { HeroRow } from "../../core/contract.ts";
 import { list, plural, spoken, t } from "../../core/text.ts";
 import { bridge, morph, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
+import { Tag } from "../design/Marks.tsx";
 import { Bars, Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
 import { compact, percent } from "../format.ts";
 import { HeroTiers } from "./Tiers.tsx";
@@ -106,6 +107,7 @@ export function Heroes() {
               <a href={`#hero-${hero.id}`} className={`cast-card ${hero.base}`} style={tint(hero.art.color)}>
                 <Picture src={hero.art.card ?? hero.image} />
                 <span className="cast-text">
+                  <Marks hero={hero} />
                   <strong>{hero.name}</strong>
                   <span>
                     <b>{hero.numbers ? percent(hero.numbers.winRate) : t("No data")}</b>
@@ -129,6 +131,17 @@ export function Heroes() {
       )}
     </div>
   );
+}
+
+/** The builds of a hero that stand out, one of each kind at most. */
+function Marks({ hero }: { hero: HeroRow }) {
+  const found = new Map(
+    hero.styles.toReversed().flatMap(({ name, mark }) => (mark ? [[mark.kind, { name, mark }]] : [])),
+  );
+  return (["new", "fire", "meta"] as const).map((kind) => {
+    const one = found.get(kind);
+    return one && <Tag key={kind} mark={one.mark} of={t(one.name)} />;
+  });
 }
 
 /** The same heroes as numbers. Each bar goes from the lowest hero to the highest one. */
@@ -157,6 +170,7 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
               <a href={`#hero-${hero.id}`}>
                 <Face hero={hero} size={48} />
               </a>
+              <Marks hero={hero} />
             </th>
             <td>{hero.styles.map(({ name }) => t(name)).join(", ") || BASE[hero.base]}</td>
             {hero.numbers ? (

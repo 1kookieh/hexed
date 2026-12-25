@@ -1,86 +1,107 @@
-import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Action, ModRow, Settings as Values, UpdateView } from "../../core/contract.ts";
 import { LANGUAGE_CODES, LANGUAGES, plural, t } from "../../core/text.ts";
 import { bridge, useAction, useAppState, useChoice, useLoaded } from "../bridge.ts";
-import { Icon, type IconName } from "../design/icons.tsx";
+import { Guard } from "../design/Guard.tsx";
+import { Icon } from "../design/icons.tsx";
 import { Button, Choice, Picture, Switch } from "../design/ui.tsx";
 import { when } from "../format.ts";
+import { themeOf } from "../look.ts";
 import "./settings.css";
 
-const PARTS = {
-  builds: { name: t("Builds"), icon: "builds", Part: Builds },
-  match: { name: t("Matches"), icon: "match", Part: InMatch },
-  game: { name: t("Game and mods"), icon: "folder", Part: Game },
-  look: { name: t("Look"), icon: "look", Part: Look },
-  app: { name: t("App"), icon: "settings", Part: App },
-  privacy: { name: t("Privacy"), icon: "shield", Part: Privacy },
-  advanced: { name: t("Advanced"), icon: "window", Part: Advanced },
-} as const satisfies Record<string, { name: string; icon: IconName; Part: ComponentType }>;
-type Part = keyof typeof PARTS;
-const KEYS = Object.keys(PARTS) as Part[];
 const change = (next: Partial<Values>): Action => ({ type: "settings", settings: next });
 
 /** How long the answer of a button takes the place of its description. */
 const ANSWER_MS = 5000;
+/** The panel is still there while it slides out. */
+const LEAVE_MS = 200;
 
-/** Every option is on one page. The list on the left goes to a part, and follows the scroll. */
-export function Settings() {
-  // The address says which part to show, so that other screens can link to it.
-  const wanted = location.hash.split("-")[1];
-  const [seen, setSeen] = useState<string>(KEYS[0] ?? "");
-  const page = useRef<HTMLDivElement>(null);
+/** A panel over the screen that is open, with every option in one list. "part" is where it opens; null closes it. */
+export function Settings({ part, onClose }: { part: string | null; onClose(): void }) {
+  const isOpen = part !== null;
+  const [isThere, setThere] = useState(isOpen);
+  if (isOpen && !isThere) setThere(true);
+  const panel = useRef<HTMLElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => void (close.current = onClose));
   useEffect(() => {
-    const parts = [...(page.current?.querySelectorAll("section") ?? [])];
-    const main = page.current?.closest("main");
-    if (!main) return;
-    const follow = (): void => {
-      const line = main.getBoundingClientRect().top + main.clientHeight * 0.3;
-      // The last part is too short to ever reach the line.
-      const isEnd = main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 4;
-      const top = isEnd ? parts.at(-1) : parts.findLast((part) => part.getBoundingClientRect().top <= line);
-      if (top) setSeen(top.id.replace("part-", ""));
+    if (!isOpen) {
+      const timer = setTimeout(() => setThere(false), LEAVE_MS);
+      return () => clearTimeout(timer);
+    }
+    const before = document.activeElement;
+    panel.current?.focus({ preventScroll: true });
+    const leave = (event: KeyboardEvent): void => {
+      // The first Esc closes the open list or the search of the bar, and never throws a typed key away.
+      if (event.key !== "Escape" || document.querySelector("select:open")) return;
+      if (!(event.target instanceof HTMLInputElement && event.target.value)) close.current();
     };
-    main.addEventListener("scroll", follow, { passive: true });
-    return () => main.removeEventListener("scroll", follow);
-  }, []);
-  const isOpen = useRef(false);
+    window.addEventListener("keydown", leave);
+    return () => {
+      window.removeEventListener("keydown", leave);
+      if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
   useEffect(() => {
-    // On arrival it jumps: the list of mods loads during a slow scroll, and moves the place it goes to.
-    const behavior = isOpen.current ? "smooth" : "instant";
-    isOpen.current = true;
-    if (wanted) document.getElementById(`part-${wanted}`)?.scrollIntoView({ behavior });
-  }, [wanted]);
+    if (part) document.getElementById(`part-${part}`)?.scrollIntoView();
+  }, [part]);
+  if (!isThere) return null;
   return (
-    <div className="page settings" ref={page}>
-      <nav className="marked" aria-label={t("Parts of the settings")}>
-        {/* The column is narrow, and the word is long in some languages. */}
-        <h1 style={{ fontSize: Math.min(54, Math.floor(440 / t("Settings").length)) }}>{t("Settings")}</h1>
-        {KEYS.map((key) => (
-          <a
-            key={key}
-            href={`#settings-${key}`}
-            aria-current={key === seen ? "true" : undefined}
-            onClick={() => document.getElementById(`part-${key}`)?.scrollIntoView({ behavior: "smooth" })}
-          >
-            <Icon name={PARTS[key].icon} size={20} />
-            {PARTS[key].name}
-          </a>
-        ))}
-      </nav>
-      <div>
-        {KEYS.map((key) => {
-          const { name, Part } = PARTS[key];
-          return (
-            <section key={key} id={`part-${key}`} aria-labelledby={`title-${key}`}>
-              <h2 id={`title-${key}`}>{name}</h2>
-              <div className="lines">
-                <Part />
-              </div>
-            </section>
-          );
-        })}
-      </div>
-    </div>
+    <>
+      <div className="settings-behind" data-leaving={!isOpen || undefined} onClick={onClose} />
+      <aside
+        ref={panel}
+        className="settings"
+        role="dialog"
+        aria-label={t("Settings")}
+        tabIndex={-1}
+        inert={!isOpen}
+        data-leaving={!isOpen || undefined}
+      >
+        <header>
+          <h1>{t("Settings")}</h1>
+          <button type="button" aria-label={t("Close Settings")} title={t("Close Settings")} onClick={onClose}>
+            <Icon name="shut" size={18} />
+          </button>
+        </header>
+        <div className="settings-list">
+          <Guard>
+            <Part id="builds" name={t("Builds")}>
+              <Builds />
+            </Part>
+            <Part id="match" name={t("Matches")}>
+              <InMatch />
+            </Part>
+            <Part id="game" name={t("Game")}>
+              <Game />
+            </Part>
+            <Part id="look" name={t("Look")}>
+              <Look />
+            </Part>
+            <Part id="app" name={t("App")}>
+              <App />
+            </Part>
+            <details className="care" id="part-care">
+              <summary>
+                <h2>{t("Backups and data")}</h2>
+                <Icon name="down" size={20} />
+              </summary>
+              <Care />
+            </details>
+          </Guard>
+        </div>
+        <Version />
+      </aside>
+    </>
+  );
+}
+
+function Part({ id, name, children }: { id: string; name: string; children: ReactNode }) {
+  return (
+    <section id={`part-${id}`} aria-labelledby={`title-${id}`}>
+      <h2 id={`title-${id}`}>{name}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -90,13 +111,11 @@ function Ranks() {
   const { value, choose } = useChoice(settings.minBadge, (minBadge) => change({ minBadge }));
   return (
     <div className="line ranks">
-      <div>
-        <h3>{t("Rank of the builds")}</h3>
-        {!rankChange && <p>{t("The builds come from matches of this rank and higher.")}</p>}
-        <p className="answer" role="status">
-          {rankChange}
-        </p>
-      </div>
+      <h3>{t("Rank of the builds")}</h3>
+      {!rankChange && <p>{t("The builds come from matches of this rank and higher.")}</p>}
+      <p className="answer" role="status">
+        {rankChange}
+      </p>
       <ul className="marked" aria-label={t("Rank of the builds")}>
         {ranks.map(({ badge, name, image }) => (
           <li key={badge}>
@@ -112,7 +131,7 @@ function Ranks() {
 }
 
 function Builds() {
-  const { settings, data, updating } = useAppState();
+  const { settings } = useAppState();
   return (
     <>
       <Ranks />
@@ -124,25 +143,6 @@ function Builds() {
         on={settings.keepSelected}
         set={(keepSelected) => change({ keepSelected })}
       />
-      <Line
-        name={t("Daily update")}
-        text={
-          data.at
-            ? t("New builds for every hero, each day after 04:00. Last one {when}.", { when: when(data.at) })
-            : t("New builds for every hero, each day after 04:00. It did not run yet.")
-        }
-      >
-        {(run, busy) => (
-          <Button busy={busy || updating !== null} onClick={() => run({ type: "update-bases" })}>
-            {updating
-              ? plural(updating.total, "{done} of {total} hero", "{done} of {total} heroes", {
-                  done: updating.done,
-                  total: updating.total,
-                })
-              : t("Update now")}
-          </Button>
-        )}
-      </Line>
     </>
   );
 }
@@ -151,11 +151,19 @@ function InMatch() {
   const { settings, mod, paused } = useAppState();
   return (
     <>
+      <Toggle name={t("Tell me when the build is ready")} on={settings.notify} set={(notify) => change({ notify })} />
+      {settings.notify && (
+        <Toggle
+          name={t("Sound of the notification")}
+          on={settings.notifySound}
+          set={(notifySound) => change({ notifySound })}
+        />
+      )}
       <Toggle
-        name={t("Tell me when the build is ready")}
-        text={t("A Windows notification when the build against the enemy team is done.")}
-        on={settings.notify}
-        set={(notify) => change({ notify })}
+        name={t("Show the window when the build is ready")}
+        text={t("For a second screen. The game keeps the keyboard.")}
+        on={settings.showOnMatch}
+        set={(showOnMatch) => change({ showOnMatch })}
       />
       {mod === "missing" && (
         <Toggle
@@ -253,7 +261,7 @@ function Game() {
           set={(brokerLabels) => change({ brokerLabels })}
         />
       )}
-      {mods && mods.length > 0 && <Mods mods={mods} />}
+      {mods?.some(({ state }) => state === "rival") && <Mods mods={mods} />}
       {setup.accounts.length > 1 && <Account id={settings.accountId} accounts={setup.accounts} />}
     </>
   );
@@ -320,6 +328,9 @@ function Look() {
       >
         <Choice options={THEMES} value={theme.value} onChange={theme.choose} label={t("Theme")} />
       </Row>
+      {themeOf(settings.theme, new Date()) === "christmas" && (
+        <Toggle name={t("Snow and lights")} on={settings.snow} set={(snow) => change({ snow })} />
+      )}
       <Row name={t("Language")} text={t("Also for the names of heroes and items, and for the builds in the game.")}>
         {settings.language !== spoken && <RestartButton />}
         <select
@@ -334,7 +345,7 @@ function Look() {
           ))}
         </select>
       </Row>
-      <Row name={t("Text size")} text={t("Makes everything in the window larger.")}>
+      <Row name={t("Text size")}>
         <Choice
           options={SIZES}
           value={`s${size.value}`}
@@ -344,7 +355,6 @@ function Look() {
       </Row>
       <Toggle
         name={t("Stronger contrast")}
-        text={t("Brighter text and clearer edges.")}
         on={settings.strongContrast}
         set={(strongContrast) => change({ strongContrast })}
       />
@@ -360,31 +370,60 @@ const UPDATE: Record<UpdateView["status"], (next: string) => string> = {
   refused: (next) => t("Version {version} has no valid signature, so Hexed did not take it.", { version: next }),
 };
 
-function App() {
-  const { settings, update } = useAppState();
+/** At the foot of the panel, always in sight. */
+function Version() {
+  const { update } = useAppState();
+  const { run, busy, result } = useAction();
   const canApply = update.status === "ready" || update.status === "available";
   return (
+    <footer>
+      <p role="status">
+        <b>Hexed {update.version}</b> {UPDATE[update.status](update.next ?? "") || result?.text}
+      </p>
+      {update.reachable && (
+        <Button
+          kind={canApply ? "main" : "plain"}
+          busy={busy || update.status === "downloading"}
+          onClick={() => void run({ type: "update", step: canApply ? "apply" : "check" })}
+        >
+          {update.status === "ready"
+            ? t("Restart and update")
+            : update.status === "available"
+              ? t("Get the new version")
+              : t("Check for updates")}
+        </Button>
+      )}
+    </footer>
+  );
+}
+
+const SCREENS: Record<Values["startScreen"], string> = {
+  match: t("Match"),
+  lobby: t("Lobby"),
+  planner: t("Planner"),
+  heroes: t("Heroes"),
+  items: t("Items"),
+  profile: t("Profile"),
+};
+
+function App() {
+  const { settings, update } = useAppState();
+  const first = useChoice(settings.startScreen, (startScreen) => change({ startScreen }));
+  return (
     <>
-      <Line
-        name={t("Version")}
-        text={`${t("You have {version}.", { version: update.version })} ${UPDATE[update.status](update.next ?? "")}`}
-      >
-        {(run, busy) =>
-          update.reachable && (
-            <Button
-              kind={canApply ? "main" : "plain"}
-              busy={busy || update.status === "downloading"}
-              onClick={() => run({ type: "update", step: canApply ? "apply" : "check" })}
-            >
-              {update.status === "ready"
-                ? t("Restart and update")
-                : update.status === "available"
-                  ? t("Get the new version")
-                  : t("Check for updates")}
-            </Button>
-          )
-        }
-      </Line>
+      <Row name={t("First screen")}>
+        <select
+          value={first.value}
+          onChange={({ target }) => first.choose(target.value as Values["startScreen"])}
+          aria-label={t("First screen")}
+        >
+          {Object.entries(SCREENS).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </Row>
       {update.reachable && (
         <Toggle
           name={t("Automatic updates")}
@@ -405,7 +444,6 @@ function App() {
       />
       <Toggle
         name={t("Keep running when I close the window")}
-        text={t("Hexed stays next to the clock, because it makes your match builds while you play.")}
         on={settings.closeToTray}
         set={(closeToTray) => change({ closeToTray })}
       />
@@ -443,43 +481,22 @@ function Graphics() {
   );
 }
 
-const OUTSIDE = [
-  {
-    name: "deadlock-api.com",
-    text: t(
-      "Your Steam account number, the match you are in with its players, and what you search for. The profile, the Lobby and the builds come from there.",
-    ),
-  },
-  { name: "GitHub", text: t("The question if there is a new version, and the builds of the day. Nothing about you.") },
-  { name: "Steam", text: t("The pictures of the players that you see.") },
-];
-
-function Privacy() {
+function Leave() {
   const { gameOpen, folders, hasChanges } = useAppState();
   return (
     <>
-      <More
-        name={t("What leaves this computer")}
+      <Line
+        name={t("Privacy policy")}
         text={t("Hexed has no accounts, no ads and no tracking. Its author receives nothing.")}
       >
-        {OUTSIDE.map(({ name, text }) => (
-          <div className="line" key={name}>
-            <div>
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </div>
-          </div>
-        ))}
-        <Line name={t("Privacy policy")} text={t("Like any site, each of them also sees your IP address.")}>
-          {(run) => <Button onClick={() => run({ type: "open-link", to: "privacy" })}>{t("Read it")}</Button>}
-        </Line>
-        <Line
-          name={t("Your matches on deadlock-api.com")}
-          text={t("That site shows the matches of every account. On its page you can ask to take yours out.")}
-        >
-          {(run) => <Button onClick={() => run({ type: "open-link", to: "api-privacy" })}>{t("Open the page")}</Button>}
-        </Line>
-      </More>
+        {(run) => <Button onClick={() => run({ type: "open-link", to: "privacy" })}>{t("Read it")}</Button>}
+      </Line>
+      <Line
+        name={t("Your matches on deadlock-api.com")}
+        text={t("That site shows the matches of every account. On its page you can ask to take yours out.")}
+      >
+        {(run) => <Button onClick={() => run({ type: "open-link", to: "api-privacy" })}>{t("Open the page")}</Button>}
+      </Line>
       <Line
         name={t("Data on this computer")}
         text={t("Your settings, match builds, statistics, copies of game files and a log without names.")}
@@ -556,12 +573,32 @@ function Report() {
   );
 }
 
-function Advanced() {
-  const { hasApiKey, data, gameOpen, folders } = useAppState();
+/** What a player needs now and then: things to do, and not options. */
+function Care() {
+  const { hasApiKey, data, updating, gameOpen, folders } = useAppState();
   const [changes, setChanges] = useState(0);
   const backups = useLoaded(() => bridge.backups(), `${data.at} ${changes}`);
   return (
     <>
+      <Line
+        name={t("Daily update")}
+        text={
+          data.at
+            ? t("New builds for every hero, each day after 04:00. Last one {when}.", { when: when(data.at) })
+            : t("New builds for every hero, each day after 04:00. It did not run yet.")
+        }
+      >
+        {(run, busy) => (
+          <Button busy={busy || updating !== null} onClick={() => run({ type: "update-bases" })}>
+            {updating
+              ? plural(updating.total, "{done} of {total} hero", "{done} of {total} heroes", {
+                  done: updating.done,
+                  total: updating.total,
+                })
+              : t("Update now")}
+          </Button>
+        )}
+      </Line>
       <Line name={t("API key")} text={t("Optional, from deadlock-api.com.")}>
         {(run, busy) => <ApiKey hasKey={hasApiKey} busy={busy} onSave={(key) => run({ type: "api-key", key })} />}
       </Line>
@@ -621,23 +658,22 @@ function Advanced() {
           </Line>
         ))}
       </More>
+      <Leave />
     </>
   );
 }
 
-function Row({ name, text, children }: { name: string; text: string; children: ReactNode }) {
+function Row({ name, text, children }: { name: string; text?: string; children: ReactNode }) {
   return (
     <div className="line">
-      <div>
-        <h3>{name}</h3>
-        <p>{text}</p>
-      </div>
+      <h3>{name}</h3>
       <div className="control">{children}</div>
+      {text && <p>{text}</p>}
     </div>
   );
 }
 
-function Toggle({ name, text, on, set }: { name: string; text: string; on: boolean; set(on: boolean): Action }) {
+function Toggle({ name, text, on, set }: { name: string; text?: string; on: boolean; set(on: boolean): Action }) {
   const { value, choose } = useChoice(on, set);
   return (
     <Row name={name} text={text}>
@@ -668,13 +704,7 @@ function Line({
   const answer = result?.text && result !== old ? result : null;
   return (
     <div className="line">
-      <div>
-        <h3>{name}</h3>
-        {!answer && <p>{text}</p>}
-        <p className="answer" role="status">
-          {answer?.text}
-        </p>
-      </div>
+      <h3>{name}</h3>
       <div className="control">
         {children(async (action) => {
           const ok = await run(action);
@@ -682,6 +712,10 @@ function Line({
           return ok;
         }, busy)}
       </div>
+      {!answer && <p>{text}</p>}
+      <p className="answer" role="status">
+        {answer?.text}
+      </p>
     </div>
   );
 }
@@ -691,11 +725,9 @@ function More({ name, text, open, children }: { name: string; text: string; open
   return (
     <details open={open}>
       <summary className="line">
-        <div>
-          <h3>{name}</h3>
-          <p>{text}</p>
-        </div>
+        <h3>{name}</h3>
         <Icon name="down" size={20} />
+        <p>{text}</p>
       </summary>
       {children}
     </details>

@@ -1,16 +1,14 @@
 import { type CSSProperties, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import type { Mark } from "../../core/rising.ts";
-import type { Rise } from "../../core/types.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
-import { Drawing, Flame } from "../design/Marks.tsx";
+import { Drawing, Flame, share, Tag } from "../design/Marks.tsx";
 import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
 import { Broker } from "./Broker.tsx";
-import "../design/marks.css";
 import "./hero.css";
 
 export function Hero({ heroId }: { heroId: number }) {
@@ -325,29 +323,17 @@ function preview({ groups }: CommunityView): ItemView[] {
   return all.filter((item) => top.has(item));
 }
 
-/** How much more it is played than before. */
-const share = ({ now, before, days }: Rise): string =>
-  t("{now} of matches in {days} days, {before} before", { now: percent(now), before: percent(before), days });
-
 /** The name of a build that stands out, with the reason next to it and the drawing behind it. */
-function Sign({ mark, name }: { mark: Mark; name: string }) {
-  const [reason, hint] =
-    mark.kind === "meta"
-      ? [t("Top meta"), t("Number {place} in win rate among the builds of all heroes", mark)]
-      : [mark.kind === "new" ? t("New build") : t("On fire"), share(mark.rise)];
-  return (
-    <>
-      <Drawing of={mark.kind} />
-      {mark.kind === "meta" && <i aria-hidden>{mark.place}</i>}
-      <div className="mark-name" title={hint}>
-        <strong>{name}</strong>
-        <em className="mark-tag" aria-label={`${reason}. ${hint}`}>
-          {reason}
-        </em>
-      </div>
-    </>
-  );
-}
+const Sign = ({ mark, name }: { mark: Mark; name: string }) => (
+  <>
+    <Drawing of={mark.kind} />
+    {mark.kind === "meta" && <i aria-hidden>{mark.place}</i>}
+    <div className="mark-name">
+      <strong>{name}</strong>
+      <Tag mark={mark} />
+    </div>
+  </>
+);
 
 function Shared({ build, index }: { build: CommunityView; index: number }) {
   const { run, busy, result } = useAction();

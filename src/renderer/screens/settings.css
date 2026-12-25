@@ -1,71 +1,186 @@
-.settings {
-  grid-template-columns: 216px minmax(0, 1fr);
-  gap: 26px 44px;
-  max-width: 1120px;
+/* A panel over the screen, under the bar: the gear, the search and the window buttons still answer. */
+.settings-behind {
+  position: fixed;
+  inset: var(--bar) 0 0;
+  z-index: 29;
+  background: #000a;
+  animation: appear 200ms;
 }
-.settings > nav {
-  position: sticky;
-  top: 34px;
+.settings {
+  position: fixed;
+  inset: var(--bar) 0 0 auto;
+  z-index: 32; /* Over the snow, which would hide the text. */
   display: grid;
-  gap: 4px;
-  align-self: start;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 520px;
+  max-width: calc(100% - 92px);
+  overflow: hidden;
+  background: var(--rail);
+  border-radius: var(--r-l) 0 0;
+  outline: 0;
+  animation: slide-in 260ms var(--out);
+}
+@keyframes slide-in {
+  from {
+    translate: 100%;
+  }
+}
+.settings[data-leaving] {
+  translate: 100%;
+  transition: translate 180ms ease-in;
+  animation: none;
+}
+.settings-behind[data-leaving] {
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.settings > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 14px 28px;
 }
 .settings h1 {
-  margin-bottom: 18px;
-  font-size: 54px;
+  font-size: 40px;
 }
-.settings > nav a {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: var(--r);
-  color: var(--dim);
-  font-weight: 500;
-  text-decoration: none;
-}
-.settings > nav a:hover {
-  background: var(--panel);
-  color: var(--bone);
-}
-.settings > nav::before,
-.ranks ul::before {
-  background: var(--raised);
-  border-radius: var(--r);
-}
-.settings > nav [aria-current] {
-  color: var(--bone);
-}
-.settings > div {
+.settings > header button {
   display: grid;
-  gap: 40px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--panel);
+  border: 0;
+  border-radius: var(--r-s);
 }
-.settings section {
-  scroll-margin-top: 30px;
+.settings > header button:hover {
+  background: var(--raised);
+}
+.settings-list {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+  padding: 4px 20px 26px;
+  overflow: hidden auto;
 }
 .settings h2 {
-  margin-bottom: 12px;
-  font-size: 30px;
+  padding: 0 8px 8px;
+  font-size: 23px;
 }
-/* The lines of a part are one surface: only the space between parts divides. */
-.lines {
-  overflow: hidden;
+.settings section {
+  scroll-margin-top: 4px;
+}
+.settings > footer {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 10px 20px 10px 28px;
   background: var(--panel);
-  border-radius: var(--r-l);
+  color: var(--dim);
 }
-.lines > * + *,
+.settings > footer b {
+  color: var(--bone);
+}
+/* The options of a group are one surface: only the space between groups divides. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  min-height: 54px;
+  padding: 9px 14px 9px 18px;
+  background: var(--panel);
+}
+.settings :is(section, .care) > .line:first-of-type,
+.settings h2 + .line {
+  border-radius: var(--r) var(--r) 0 0;
+}
+.settings section > .line:last-child {
+  border-radius: 0 0 var(--r) var(--r);
+}
+.line + .line,
+.line + details,
+details + .line,
 details > .line + .line {
   border-top: 1px solid var(--raised);
+}
+.line h3 {
+  flex: 1 1 110px;
+  font: 600 15.5px/1.3 var(--text);
+  text-transform: none;
+}
+.line p {
+  flex: 0 0 100%;
+  color: var(--dim);
+  font-size: 13.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.line .answer {
+  color: var(--good);
+}
+.line .answer:empty {
+  display: none;
+}
+.line .answer:not(:empty) {
+  animation: appear 220ms;
+}
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin-left: auto;
+}
+.line .button {
+  min-height: 38px;
+}
+.settings summary {
+  cursor: pointer;
+  list-style: none;
+}
+.settings summary > svg {
+  flex: none;
+  color: var(--dim);
+  transition: rotate 260ms var(--out);
+}
+.settings [open] > summary > svg {
+  rotate: 180deg;
+}
+.settings summary:hover :is(h2, h3) {
+  color: var(--hero);
+}
+.settings details {
+  interpolate-size: allow-keywords;
+}
+.settings details::details-content {
+  height: 0;
+  overflow: hidden;
+  transition:
+    height 300ms var(--out),
+    content-visibility 300ms allow-discrete;
+}
+.settings details[open]::details-content {
+  height: auto;
+}
+.care > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 14px;
 }
 .mods {
   display: grid;
   gap: 4px;
-  padding: 0 20px 20px;
+  padding: 0 14px 14px;
+  background: var(--panel);
 }
 .mods li {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 128px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
   padding: 8px 14px;
@@ -93,77 +208,16 @@ details > .line + .line {
 .mods .off {
   opacity: 0.7;
 }
-.line {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 76px;
-  padding: 14px 20px 14px 24px;
-}
-.line h3 {
-  font: 600 17px/1.3 var(--text);
-  text-transform: none;
-}
-.line p {
-  max-width: 62ch;
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-.line .answer {
-  color: var(--good);
-}
-.line .answer:not(:empty) {
-  display: block;
-  animation: appear 220ms;
-}
-.control {
-  display: flex;
-  flex: none;
-  gap: 12px;
-  align-items: center;
-}
-.settings summary {
-  cursor: pointer;
-  list-style: none;
-}
-.settings summary > svg {
-  flex: none;
-  margin-right: 14px;
-  color: var(--dim);
-  transition: rotate 260ms var(--out);
-}
-.settings [open] > summary > svg {
-  rotate: 180deg;
-}
-.settings summary:hover h3 {
-  color: var(--hero);
-}
-.settings details {
-  interpolate-size: allow-keywords;
-}
-.settings details::details-content {
-  height: 0;
-  overflow: hidden;
-  transition:
-    height 300ms var(--out),
-    content-visibility 300ms allow-discrete;
-}
-.settings details[open]::details-content {
-  height: auto;
-}
-.ranks {
-  flex-wrap: wrap;
-}
-.ranks > div {
-  flex: 1;
-}
 .ranks ul {
   display: grid;
   flex: 1 0 100%;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-  padding: 4px 0 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.ranks ul::before {
+  background: var(--raised);
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 2px var(--hero);
 }
 .ranks li button {
   display: grid;
@@ -180,8 +234,8 @@ details > .line + .line {
     color var(--fast);
 }
 .ranks li button :is(img, span) {
-  width: 74px;
-  height: 74px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   transition: scale 260ms var(--out);
 }
@@ -201,14 +255,15 @@ details > .line + .line {
   color: var(--bone);
 }
 .line select {
-  border-radius: var(--r);
-  min-width: 170px;
-  height: 44px;
+  min-width: 150px;
+  height: 38px;
   padding: 0 12px;
   background: var(--raised);
   border: 0;
+  border-radius: var(--r);
 }
 .line .field {
+  max-width: 200px;
   background: var(--raised);
 }
 .report {
@@ -229,21 +284,4 @@ details > .line + .line {
   display: flex;
   flex: none;
   gap: 6px;
-}
-@media (max-width: 1000px) {
-  .settings {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .settings > nav {
-    position: relative;
-    top: 0;
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .settings h1 {
-    width: 100%;
-  }
-  .line {
-    flex-wrap: wrap;
-  }
 }

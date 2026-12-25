@@ -16,7 +16,8 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 |---|---|
 | Theme | flat black background, with no glow behind the page, neutral surfaces with a trace of violet, one level lighter each. Christmas theme below |
 | Accent | the color that the game gives to the hero on screen. Red is for the brand and for what needs attention |
-| Builds that stand out | the button of a style keeps its size and place, and gets a drawing inside (`Marks.tsx`, `marks.css`): fire for "On fire", bolts for "New build", rays and the place for "Top meta". Flat colors in facets, no glow, no outline, nothing outside of the button. The tag is a slanted plate in capitals. Only for these builds: anywhere else, the drawings would mean nothing |
+| Builds that stand out | the button of a style keeps its size and place, and gets a drawing inside (`Marks.tsx`, `marks.css`): fire for "On fire", bolts for "New build", rays and the place for "Top meta". Flat colors in facets, no glow, no outline, nothing outside of the button. Only for these builds: anywhere else, the drawings would mean nothing |
+| Tags and choices | a tag (`.mark-tag`) is a slanted plate in capitals of the display font, black on a flat color (`--ink`): the mark of a build, the phase of a changed item, "Your lane", the place in the profile. The chosen one of a `Choice` is the same plate in bone |
 | Categories | weapon, vitality and spirit in the colors players already know, always with a text or label |
 | Headings and numbers | Big Shoulders Display |
 | Text | Outfit |
@@ -25,7 +26,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 
 The fonts have the SIL Open Font License and come inside the app.
 ## Christmas theme
-On from December 1 to January 6, unless the player chooses Classic. Settings, Look, "Theme" chooses between by season, Christmas and Classic. The choice is in `settings.json` (`src/renderer/look.ts`, `themeOf`). Not tested in the game.
+On from December 1 to January 6, unless the player chooses Classic. Settings, Look, "Theme" chooses between by season, Christmas and Classic, and "Snow and lights" turns off what moves in the Christmas theme (`snow`). The choice is in `settings.json` (`src/renderer/look.ts`, `themeOf`). Not tested in the game.
 
 - **Colors.** A clear winter night in place of the violet: dark blue walls and panels, and a pale blue line. At the top of the page, a night sky fades from `#0f1c40` to transparent over 420 px (`christmas.css`). This is the intended look. The warm colors come from the lights. "Stronger contrast" brightens the text and the line again. The theme has no pine green. Not tested in the game.
 - **Lights.** Two strings of colored lights along the top of the page. They scroll with the page and blink slowly. They stand still without hardware acceleration or the Windows setting (`christmas.css`, `[data-calm]` and reduced motion). Not tested in the game.

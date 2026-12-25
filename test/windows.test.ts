@@ -33,9 +33,15 @@ vi.mock("electron", async () => {
       this.use();
       this.isShown = true;
       this.emit("show");
+      this.emit("focus");
+    }
+    showInactive() {
+      this.use();
+      this.isShown = true;
     }
     focus() {
       this.use();
+      this.emit("focus");
     }
     isVisible() {
       this.use();
@@ -116,6 +122,22 @@ it("stays in the tray after a hidden start, until the player opens it", () => {
   expect([main.isShown, opening, windows.isHidden()]).toEqual([false, undefined, true]);
   windows.open();
   expect([main.isShown, windows.hasSkipped()]).toEqual([true, false]);
+});
+
+it("comes up without the focus for a match, but never during the opening", () => {
+  const { windows, main } = open(true);
+  const focused = vi.fn();
+  main.on("focus", focused);
+  windows.reveal();
+  expect(main.isShown).toBe(false);
+  main.emit("ready-to-show");
+  windows.reveal();
+  expect(main.isShown).toBe(true);
+  expect(focused).not.toHaveBeenCalled();
+  fake.windows.splice(0);
+  const early = open();
+  early.windows.reveal();
+  expect(early.main.isShown).toBe(false);
 });
 
 it("only lets the opening read the state and start actions", () => {

@@ -94,6 +94,8 @@ export interface WindowsDeps {
 export interface Windows {
   readonly main: BrowserWindow;
   open(place?: "settings"): void;
+  /** Shows the window and leaves the focus where it is, because the player is in the game. */
+  reveal(): void;
   /** The small opening leaves and the main window comes. */
   enter(): void;
   /** True for a player who left the opening before it ended. */
@@ -244,6 +246,9 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   return {
     main,
     open,
+    reveal() {
+      if (!opening && isReady) main.showInactive();
+    },
     enter() {
       if (!opening) return;
       isWanted = true;

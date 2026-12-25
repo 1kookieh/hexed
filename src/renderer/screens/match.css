@@ -242,14 +242,9 @@
   text-transform: uppercase;
 }
 .versus-enemies em {
-  border-radius: 99px;
+  --ink: var(--bone);
   justify-self: start;
-  padding: 1px 6px;
-  background: var(--bone);
-  color: #000;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 600;
+  font-size: 14px;
 }
 .good {
   color: var(--good);
@@ -278,7 +273,12 @@
   font-size: 27px;
 }
 .changes-kind {
-  color: var(--hero);
+  --ink: var(--hero);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 5px 0 6px;
   font-weight: 600;
 }
 .changes h3 span {

@@ -6,6 +6,10 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 - Heroes: "Top builds right now" shows up to three builds that took off in the last 2 or 7 days, with their growth, items and win rate, ready to copy. The list changes by itself every day. Heroes without such a build do not show it.
 - Heroes: the button of a build shows when it stands out. "New build" and "On fire" took off in the last days, and "Top meta" is one of the ten that win most among all heroes, with its place.
+- Heroes: a card shows when a build of the hero is new, on fire or in the top meta.
+- One look for labels and choices on every screen: slanted plates in capitals, such as the phase of a changed item and the "Top 13%" of the profile.
+- Settings opens as a panel over the screen, in one list. What is not an option, such as backups and data, is in a closed group at its end.
+- New settings: the first screen, the sound of the notification, the window that shows when the build of a match is ready, and the snow and the lights of the Christmas theme.
 - "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
 - Lobby: names and ranks that did not load are asked for again in every match, and not only in the first one that you follow with the screen open.
 - The builds of the day ask the API for less, so they are ready sooner, also when Hexed has to calculate them itself. The items of a few builds change.

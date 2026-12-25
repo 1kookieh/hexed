@@ -152,7 +152,7 @@ function Standing({ crowd, metric, value }: { crowd: Data["crowd"]; metric: Crow
   const { side, percent: share } = standingOf(crowd, metric, value);
   return (
     <span
-      className={`standing ${side}`}
+      className={`mark-tag standing ${side}`}
       title={t("Against {players} players of the last 30 days, of every rank", { players: count(crowd.players) })}
     >
       {side === "top" ? t("Top {percent}%", { percent: share }) : t("Bottom {percent}%", { percent: share })}

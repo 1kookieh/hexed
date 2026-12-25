@@ -1,11 +1,12 @@
-import { Component, type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { bridge, morph, useAction, useAppState, useLoaded } from "./bridge.ts";
+import { type ComponentType, type CSSProperties, useEffect, useRef, useState } from "react";
+import { appState, bridge, morph, useAction, useAppState, useLoaded } from "./bridge.ts";
 import { SEARCH_LENGTH } from "../core/config.ts";
 import type { HeroRow, Notice } from "../core/contract.ts";
 import type { PlayerView } from "../core/players.ts";
+import { Guard } from "./design/Guard.tsx";
 import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
-import { Answer, Button, Empty, Face, Picture, tint } from "./design/ui.tsx";
+import { Answer, Button, Face, Picture, tint } from "./design/ui.tsx";
 import { list, plural, t } from "../core/text.ts";
 import { when } from "./format.ts";
 import { themeOf } from "./look.ts";
@@ -27,45 +28,40 @@ const SCREENS: Record<string, { name: string; icon: IconName; tone: string; Scre
   heroes: { name: t("Heroes"), icon: "heroes", tone: "#ffc21f", Screen: Heroes },
   items: { name: t("Items"), icon: "items", tone: "#b66dff", Screen: Items },
   profile: { name: t("Profile"), icon: "person", tone: "#6be82f", Screen: Profile },
-  settings: { name: t("Settings"), icon: "settings", tone: "#ff7ac2", Screen: Settings },
 };
 /** In the order of use: to play, to look something up, and the player. */
 const MAIN = [["match", "lobby", "planner"], ["heroes", "items"], ["profile"]];
 const here = (): string => location.hash.slice(1);
-/** The address is the state of the navigation, so that "back" works. */
-function useScreen(): string {
-  const [screen, setScreen] = useState(here);
+/** "#settings-game" opens Settings at its part "game", over the screen that is there. */
+const partOf = (address: string): string | null => /^settings(?:-|$)(.*)/.exec(address)?.[1] ?? null;
+/** The address is the state of the navigation, so that "back" works. "part" is null while Settings is closed. */
+function useScreen(): { screen: string; part: string | null } {
+  const [at, setAt] = useState(() => {
+    const part = partOf(here());
+    return { part, screen: (part === null && here()) || appState().settings.startScreen };
+  });
+  const shown = useRef(at.screen);
   useEffect(() => {
-    const follow = (): void => morph(() => setScreen(here()), "screen");
+    const follow = (): void => {
+      const part = partOf(here());
+      const screen = part === null ? here() : shown.current;
+      const change = (): void => setAt({ screen, part });
+      if (screen === shown.current) return change();
+      shown.current = screen;
+      morph(change, "screen");
+    };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
-  return screen;
-}
-
-/** An error in one screen leaves the rest of the app working. It goes away with the next screen. */
-class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError = () => ({ failed: true });
-  override render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div className="page">
-        <Empty title={t("This screen did not open")}>
-          <p className="dim">{t("The other screens still work.")}</p>
-          <Button onClick={() => location.reload()}>{t("Reload")}</Button>
-        </Empty>
-      </div>
-    );
-  }
+  return at;
 }
 
 export function App() {
   const state = useAppState();
-  const screen = useScreen();
-  const isSnowing = themeOf(state.settings.theme, new Date()) === "christmas";
+  const { screen, part } = useScreen();
+  const isSnowing = state.settings.snow && themeOf(state.settings.theme, new Date()) === "christmas";
   const heroId = Number(/^hero-(\d+)$/.exec(screen)?.[1]);
-  const name = screen.replace(/-.*/, ""); // "settings-game" is a part of Settings.
+  const name = screen.replace(/-.*/, ""); // "items-12" is an item in Items.
   const playerId = Number(/^player-(\d+)$/.exec(screen)?.[1]);
   const current = playerId ? "player" : heroId ? "heroes" : Object.hasOwn(SCREENS, name) ? name : "match";
   const place = playerId ? screen : heroId || current;
@@ -102,15 +98,15 @@ export function App() {
         </p>
         {state.update.status === "ready" && !match && <Restart next={state.update.next} />}
         {!state.gameOpen && <Play />}
-        <Gear isOpen={current === "settings"} />
+        <Gear isOpen={part !== null} back={screen} />
       </header>
-      <Rail current={heroId ? `hero-${heroId}` : current} heroes={heroes} live={match !== null} />
+      <Rail inert={part !== null} current={heroId ? `hero-${heroId}` : current} heroes={heroes} live={match !== null} />
       {updating && (
         <div className="progress" role="progressbar" aria-valuemax={updating.total} aria-valuenow={updating.done}>
           <span style={{ scale: `${updating.done / Math.max(1, updating.total)} 1` }} />
         </div>
       )}
-      <main key={place} ref={main} tabIndex={-1}>
+      <main key={place} ref={main} tabIndex={-1} inert={part !== null}>
         {isSnowing && <div className="lights" aria-hidden />}
         <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
@@ -122,6 +118,7 @@ export function App() {
         </aside>
       )}
       {isSnowing && <Snow />}
+      <Settings part={part} onClose={() => (location.hash = screen)} />
       <footer>
         <p>
           {updating
@@ -196,14 +193,15 @@ function Notified({ notice: { id, tone, text, action, sticky } }: { notice: Noti
 
 const RECENT = 4;
 /** The screens, and the heroes that the player used last. */
-function Rail({ current, heroes, live }: { current: string; heroes: HeroRow[]; live: boolean }) {
+function Rail(props: { current: string; heroes: HeroRow[]; live: boolean; inert: boolean }) {
+  const { current, heroes, live, inert } = props;
   const recent = heroes
     .filter(({ lastMatchAt }) => lastMatchAt !== null)
     .toSorted((a, b) => (b.lastMatchAt ?? 0) - (a.lastMatchAt ?? 0))
     .slice(0, RECENT);
   const profile = useProfile();
   return (
-    <nav className="rail" aria-label={t("Screens")}>
+    <nav className="rail" aria-label={t("Screens")} inert={inert}>
       {MAIN.flatMap((group) => group.map((key, place) => ({ key, isFirst: place === 0 }))).map(
         ({ key, isFirst }, index) => {
           const screen = SCREENS[key];
@@ -250,17 +248,8 @@ function Rail({ current, heroes, live }: { current: string; heroes: HeroRow[]; l
   );
 }
 
-/** Settings sits next to the state of the app, on every screen. The same button goes back to where the player was. */
-function Gear({ isOpen }: { isOpen: boolean }) {
-  const before = useRef("match");
-  useEffect(() => {
-    const remember = ({ oldURL }: HashChangeEvent): void => {
-      const old = new URL(oldURL).hash.slice(1);
-      if (old && !old.startsWith("settings")) before.current = old;
-    };
-    window.addEventListener("hashchange", remember);
-    return () => window.removeEventListener("hashchange", remember);
-  }, []);
+/** Settings sits next to the state of the app, on every screen. The same button closes it. */
+function Gear({ isOpen, back }: { isOpen: boolean; back: string }) {
   return (
     <button
       type="button"
@@ -268,7 +257,7 @@ function Gear({ isOpen }: { isOpen: boolean }) {
       title={isOpen ? t("Close Settings") : t("Settings (Ctrl+,)")}
       aria-label={isOpen ? t("Close Settings") : t("Settings")}
       aria-pressed={isOpen}
-      onClick={() => (location.hash = isOpen ? before.current : "settings")}
+      onClick={() => (location.hash = isOpen ? back : "settings")}
     >
       <Icon name={isOpen ? "close" : "settings"} size={22} />
     </button>

@@ -407,6 +407,7 @@
   background: rgb(255 255 255 / 0.05);
 }
 .shared-name .rise-line {
+  white-space: normal; /* Longer than its place in some languages, and the number at its end matters. */
   margin-top: 3px;
   font-weight: 600;
   color: color-mix(in oklch, var(--fire), white 25%);

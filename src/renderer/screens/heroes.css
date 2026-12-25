@@ -85,6 +85,15 @@
   font: 800 27px/1 var(--display);
   text-transform: uppercase;
 }
+.cast-text .mark-tag,
+.hero-table .mark-tag {
+  font-size: 14px;
+}
+.hero-table .mark-tag {
+  display: inline-block;
+  margin-left: 12px;
+  vertical-align: middle;
+}
 .cast-text b {
   margin-right: 8px;
   color: var(--hero);
