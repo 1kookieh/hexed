@@ -680,7 +680,7 @@
   "Deaths per match": "Maç başına ölüm",
   "Assists per match": "Maç başına asist",
   "Patch": "Yama",
-  "Patch of {date}": "{date} yaması",
+  "Update of {date}": "{date} güncellemesi",
   "{patch}, now": "{patch}, güncel",
   "Not everything could be undone.": "Her şey geri alınamadı.",
   "Everything that Hexed changed in the game is undone.": "Hexed'in oyunda yaptığı tüm değişiklikler geri alındı.",

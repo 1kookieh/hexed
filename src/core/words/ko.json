@@ -648,7 +648,7 @@
   "Deaths per match": "경기당 사망",
   "Assists per match": "경기당 도움",
   "Patch": "패치",
-  "Patch of {date}": "{date} 패치",
+  "Update of {date}": "{date} 업데이트",
   "{patch}, now": "{patch} (현재)",
   "Not everything could be undone.": "모든 것을 되돌릴 수는 없었어요.",
   "Everything that Hexed changed in the game is undone.": "Hexed가 게임에서 바꾼 내용을 모두 되돌렸어요.",

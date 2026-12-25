@@ -15,6 +15,7 @@ import {
   channelOf,
   planSchema,
   type Plan,
+  type Patch,
   type PlanResult,
   type HistoryRow,
   type ModRow,
@@ -39,7 +40,7 @@ export interface Handlers {
   hero(heroId: number): Promise<HeroPage | null>;
   broker(request: BrokerRequest): Promise<BrokerView | null>;
   tiers(request: TierRequest): Promise<TierList | null>;
-  patches(): Promise<number[]>;
+  patches(): Promise<Patch[]>;
   history(): HistoryRow[];
   past(matchId: string): BuildView | null;
   backups(): Promise<BackupRow[]>;

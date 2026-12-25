@@ -648,7 +648,7 @@
   "Deaths per match": "场均死亡",
   "Assists per match": "场均助攻",
   "Patch": "补丁",
-  "Patch of {date}": "{date} 补丁",
+  "Update of {date}": "{date} 更新",
   "{patch}, now": "{patch}（当前）",
   "Not everything could be undone.": "并非所有改动都能撤销。",
   "Everything that Hexed changed in the game is undone.": "Hexed 在游戏中所做的所有改动都已撤销。",

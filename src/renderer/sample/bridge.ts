@@ -132,7 +132,13 @@ export function openSample(): Bridge {
       await wait(minBadge === start.settings.minBadge ? 0 : 400);
       return views[`${heroId} ${minBadge}`] ?? null;
     },
-    patches: () => Promise.resolve([1_795_716_000, 1_793_383_200, 1_790_100_000]),
+    patches: () =>
+      Promise.resolve([
+        { start: 1_795_716_000, name: null },
+        { start: 1_793_383_200, name: "Halloween 2026" },
+        { start: 1_790_704_800, name: "City Never Sleeps" },
+        { start: 1_789_581_600, name: null },
+      ]),
     async tiers({ heroId }) {
       const views = (await import("./tiers.json")).default as unknown as Record<string, TierList>;
       return views[String(heroId)] ?? null;

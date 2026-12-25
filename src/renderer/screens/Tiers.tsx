@@ -1,5 +1,6 @@
 /** Tier lists, a way to look at the heroes and at the items. */
 import { type ReactNode, useState } from "react";
+import type { Patch } from "../../core/contract.ts";
 import type { Grade } from "../../core/tiers.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
@@ -18,23 +19,24 @@ const kept = remembered("tiers", {
   patch: null as number | null,
 });
 
-/** The patches have no number, only the day they came out. */
+/** Valve names the large patches. The others only have the day they came out. */
 function PatchSelect({ value, onChange }: { value: number | null; onChange(patch: number | null): void }) {
   const patches = useLoaded(() => bridge.patches(), "patches", { name: "patches" }) ?? [];
   if (patches.length < 2) return null;
   const [current, ...older] = patches;
-  const name = (start: number | undefined): string => t("Patch of {date}", { date: day((start ?? 0) * 1000) });
+  const name = (patch: Patch | undefined): string =>
+    patch?.name ?? t("Update of {date}", { date: day((patch?.start ?? 0) * 1000) });
   return (
     <select
-      className="field"
+      className="field patch-select"
       aria-label={t("Patch")}
       value={value ?? ""}
       onChange={({ target }) => onChange(Number(target.value) || null)}
     >
       <option value="">{t("{patch}, now", { patch: name(current) })}</option>
-      {older.map((start) => (
-        <option key={start} value={start}>
-          {name(start)}
+      {older.map((patch) => (
+        <option key={patch.start} value={patch.start}>
+          {name(patch)}
         </option>
       ))}
     </select>

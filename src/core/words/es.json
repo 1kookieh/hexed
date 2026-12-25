@@ -712,7 +712,7 @@
   "Deaths per match": "Muertes por partida",
   "Assists per match": "Asistencias por partida",
   "Patch": "Parche",
-  "Patch of {date}": "Parche del {date}",
+  "Update of {date}": "Actualización del {date}",
   "{patch}, now": "{patch}, actual",
   "Not everything could be undone.": "No se pudo deshacer todo.",
   "Everything that Hexed changed in the game is undone.": "Se ha deshecho todo lo que Hexed cambió en el juego.",

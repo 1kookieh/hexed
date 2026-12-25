@@ -134,3 +134,10 @@
   flex-wrap: wrap;
   gap: 14px;
 }
+/* As wide as the name of the patch. */
+.patch-select {
+  width: auto;
+  min-width: 220px;
+  height: 46px;
+  font-weight: 600;
+}

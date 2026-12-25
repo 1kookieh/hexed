@@ -648,7 +648,7 @@
   "Deaths per match": "1 試合のデス",
   "Assists per match": "1 試合のアシスト",
   "Patch": "パッチ",
-  "Patch of {date}": "{date} のパッチ",
+  "Update of {date}": "{date} のアップデート",
   "{patch}, now": "{patch}（現在）",
   "Not everything could be undone.": "すべてを元に戻せたわけではありません。",
   "Everything that Hexed changed in the game is undone.": "Hexedがゲームに加えた変更はすべて元に戻しました。",

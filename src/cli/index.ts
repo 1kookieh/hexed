@@ -275,7 +275,7 @@ async function publishRank(folder: string, minBadge: number): Promise<void> {
   await Promise.all([loadMeta(api, request), loadTiers(api, assets, request), loadMarks(api, assets, request)]);
   // The other older patches are asked for less often, and each app does it by itself.
   const [, last, before] = await api.patches();
-  for (const patch of [last, before]) if (patch) await loadTiers(api, assets, { ...request, patch });
+  for (const patch of [last, before]) if (patch) await loadTiers(api, assets, { ...request, patch: patch.start });
   const target = join(folder, PUBLISHED_VERSION, String(minBadge));
   const answers = await writePublished(target, CACHE, { minBadge, at: Date.now(), results, pool });
   print(`${target}: ${answers} answers, ${Math.round(budget.spent)} of ${API_HOUR} MB in the last hour`);

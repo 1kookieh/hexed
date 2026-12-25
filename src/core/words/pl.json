@@ -744,7 +744,7 @@
   "Deaths per match": "Śmierci na mecz",
   "Assists per match": "Asysty na mecz",
   "Patch": "Patch",
-  "Patch of {date}": "Patch z {date}",
+  "Update of {date}": "Aktualizacja z {date}",
   "{patch}, now": "{patch}, obecny",
   "Not everything could be undone.": "Nie wszystko udało się cofnąć.",
   "Everything that Hexed changed in the game is undone.": "Wszystko, co Hexed zmienił w grze, zostało cofnięte.",

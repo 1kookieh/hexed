@@ -41,7 +41,7 @@ export async function loadTiers(
 ): Promise<TierList | null> {
   const { minBadge, now, patch } = request;
   const patches = patch ? await api.patches() : [];
-  const next = patches[patches.indexOf(patch ?? 0) - 1];
+  const next = patches[patches.findIndex(({ start }) => start === patch) - 1]?.start;
   const period: Period =
     patch && next
       ? { minBadge, since: patch, until: next, variant: `patch-${patch}-${next}`, isOver: true }

@@ -276,6 +276,12 @@ export const brokerSchema = z.object({
 });
 export type BrokerRequest = z.infer<typeof brokerSchema>;
 
+/** A patch of the game: when it came out, in seconds, and its name when Valve gave one. */
+export interface Patch {
+  start: number;
+  name: string | null;
+}
+
 /** What the preload offers to the screens. */
 export interface Bridge {
   state(): Promise<AppState>;
@@ -283,8 +289,8 @@ export interface Bridge {
   hero(heroId: number): Promise<HeroPage | null>;
   /** Grades at the rank of the builds. Null while there are no numbers. */
   tiers(request: TierRequest): Promise<TierList | null>;
-  /** Start of each patch that the tier lists know, in seconds, newest first. */
-  patches(): Promise<number[]>;
+  /** The patches that the tier lists know, newest first. */
+  patches(): Promise<Patch[]>;
   /** What players take from the Broker during an event. Null without one. */
   broker(request: BrokerRequest): Promise<BrokerView | null>;
   history(): Promise<HistoryRow[]>;

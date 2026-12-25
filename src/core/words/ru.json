@@ -744,7 +744,7 @@
   "Deaths per match": "Смертей за матч",
   "Assists per match": "Помощи за матч",
   "Patch": "Патч",
-  "Patch of {date}": "Патч от {date}",
+  "Update of {date}": "Обновление от {date}",
   "{patch}, now": "{patch}, текущий",
   "Not everything could be undone.": "Не всё удалось отменить.",
   "Everything that Hexed changed in the game is undone.": "Все изменения, которые Hexed внёс в игру, отменены.",
