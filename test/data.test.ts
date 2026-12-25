@@ -155,10 +155,13 @@ test("a rank that is only late is not replaced by a lower one, whatever stopped 
 test("mains that are late make the hero wait, and mains that failed are named in the base", async () => {
   fail = ({ url }) => (isMains(url) ? "offline" : null);
   expect((await computeBases(open(), assets, request)).results).toMatchObject([{ temporary: true }]);
-  fail = ({ url }) => (isMains(url) ? 404 : null);
-  const [result] = (await computeBases(open(), assets, request)).results;
-  expect(result).toMatchObject({ build: { missing: expect.arrayContaining(["mains"]) as unknown } });
-  expect(result).not.toHaveProperty("temporary");
+  // Who they are, and then how much they played.
+  for (const isAsked of [isMains, (url: URL) => url.searchParams.get("min_matches") === "1"]) {
+    fail = ({ url }) => (url.pathname.endsWith("scoreboards/players") && isAsked(url) ? 404 : null);
+    const [result] = (await computeBases(open(), assets, request)).results;
+    expect(result).toMatchObject({ build: { missing: expect.arrayContaining(["mains"]) as unknown } });
+    expect(result).not.toHaveProperty("temporary");
+  }
 });
 
 test("the share of the mains stays the same while a new patch gets more matches every day", async () => {

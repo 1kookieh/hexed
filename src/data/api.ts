@@ -838,11 +838,11 @@ export function createApi(client: Client) {
         return { sort_direction: "desc", limit: MAX_SCOREBOARD };
       };
       const group: Group = { label: `mains-${heroId}`, send: everybody };
-      // An answer from the cache has no accounts: only the wanted players are in it.
+      // An answer from the cache asks for nobody and has no accounts: only the wanted players are in it.
       const schema = z
         .array(z.object({ account_id: id.optional(), matches: count }))
         .transform((rows) =>
-          rows.flatMap(({ account_id: who, matches }) => (who === undefined || wanted.has(who) ? [{ matches }] : [])),
+          rows.flatMap(({ account_id: who = -1, matches }) => (!wanted.size || wanted.has(who) ? [{ matches }] : [])),
         );
       const { data } = await stats("/v1/analytics/scoreboards/players", schema, period, extra, { group, fresh });
       return data.reduce((sum, row) => sum + row.matches, 0);
