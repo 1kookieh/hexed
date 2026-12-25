@@ -121,6 +121,8 @@ type RawItem = z.infer<typeof itemSchema>[number];
 const patchSchema = z.array(z.object({ title: z.string(), pub_date: z.string(), content: text }));
 /** Accounts in one call, as in the queries about mains. */
 const CROWD_BATCH = 500;
+/** Longest list of players that the API gives. */
+const MAX_SCOREBOARD = 10_000;
 const crowdRowSchema = z.array(
   z.object({
     ...{ account_id: id, matches_played: count, wins: count, time_played: count },
@@ -561,7 +563,8 @@ function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
 /** Players that a query is limited to. The label goes into the cache key: the list itself changes every day. */
 interface Group {
   label: string;
-  players: Players;
+  /** What the call sends to get only them. */
+  send: () => Promise<Params>;
 }
 /** Some people. Who they are is only asked for when a query needs it. */
 export interface Players {
@@ -599,7 +602,7 @@ export function createApi(client: Client) {
       schema,
       ttlMs,
       variant: group ? `${period.variant}|${group.label}` : period.variant,
-      ...(group ? { unkeyed: async () => ({ account_ids: (await group.players.ids()).join() }) } : {}),
+      ...(group ? { unkeyed: group.send } : {}),
       ...(people ? { people } : {}),
       fresh,
       personal,
@@ -607,6 +610,10 @@ export function createApi(client: Client) {
   }
   const withAuthor = (author: boolean) =>
     author ? { schema: authoredSchema, variant: "author", personal: true } : { schema: buildSchema };
+  const mainsOf = (heroId: number, players: Players): Group => ({
+    label: `mains-${heroId}`,
+    send: async () => ({ account_ids: (await players.ids()).join() }),
+  });
   const toStat = (row: z.infer<typeof itemStatSchema>[number]): ItemStat => ({
     itemId: row.item_id,
     wins: row.wins,
@@ -819,18 +826,31 @@ export function createApi(client: Client) {
       };
     },
 
-    /** How many matches the given players have with the hero. */
+    /**
+     * How many matches the given players have with the hero. It reads the list of everybody, and only counts them here:
+     * asking for them by account reads 50 times more. The list ends at 10,000 players, where one match each is left.
+     */
     async matchesOf(period: Period, heroId: number, players: Players, fresh = false): Promise<number> {
+      const wanted = new Set<number>();
       const extra = { hero_id: heroId, sort_by: "matches", min_matches: 1, limit: players.count };
-      const group: Group = { label: `mains-${heroId}`, players };
-      const options = { group, fresh };
-      const { data } = await stats("/v1/analytics/scoreboards/players", playerMatchesSchema, period, extra, options);
+      const everybody = async (): Promise<Params> => {
+        for (const id of await players.ids()) wanted.add(id);
+        return { sort_direction: "desc", limit: MAX_SCOREBOARD };
+      };
+      const group: Group = { label: `mains-${heroId}`, send: everybody };
+      // An answer from the cache has no accounts: only the wanted players are in it.
+      const schema = z
+        .array(z.object({ account_id: id.optional(), matches: count }))
+        .transform((rows) =>
+          rows.flatMap(({ account_id: who, matches }) => (who === undefined || wanted.has(who) ? [{ matches }] : [])),
+        );
+      const { data } = await stats("/v1/analytics/scoreboards/players", schema, period, extra, { group, fresh });
       return data.reduce((sum, row) => sum + row.matches, 0);
     },
 
     /** The hero's matches of the given players: total, and builds they used. */
     async resultsOf(period: Period, heroId: number, players: Players, fresh = false) {
-      const group: Group = { label: `mains-${heroId}`, players };
+      const group = mainsOf(heroId, players);
       const [matches, builds] = await Promise.all([
         this.matchesOf(period, heroId, players, fresh),
         stats(
@@ -882,17 +902,12 @@ export function createApi(client: Client) {
     },
 
     /**
-     * Items of the given players with the hero, in all matches or only with one published build. Their share comes
-     * from "resultsOf", so both keep for the same time: old purchases over new matches look like abandoned items.
+     * Items of the given players with the hero. Their share comes from "resultsOf", so both keep for the same time:
+     * old purchases over new matches look like abandoned items.
      */
-    async itemStatsOf(
-      period: Period,
-      heroId: number,
-      players: Players,
-      { buildId, fresh = false }: { buildId?: number; fresh?: boolean } = {},
-    ): Promise<Map<number, ItemStat>> {
-      const extra = { hero_id: heroId, hero_build_id: buildId, min_matches: 10 };
-      const group: Group = { label: `mains-${heroId}`, players };
+    async itemStatsOf(period: Period, heroId: number, players: Players, fresh = false): Promise<Map<number, ItemStat>> {
+      const extra = { hero_id: heroId, min_matches: 10 };
+      const group = mainsOf(heroId, players);
       const { data } = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { group, fresh });
       return new Map(data.map((row) => [row.item_id, toStat(row)]));
     },

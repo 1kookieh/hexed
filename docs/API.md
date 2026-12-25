@@ -75,11 +75,12 @@ Measured on 2026-12-23 with real calls, badge 81 and up, 27 days, unless noted.
 | `hero-counter-stats` | 133 to 156 | all heroes in one call |
 | `item-stats`, `hero_id` and `bucket=enemy_hero` | 23 to 47 | one hero against the enemies. The app uses this |
 | `item-stats`, `bucket=hero` and `enemy_hero_ids` | 2,339 per enemy | 103,000 for all heroes. This used up the limit on 2026-12-23 |
-| `player-performance-curve`, one hero | 129 to 168 | |
-| `scoreboards/players` | 3 to 4 | with 40 to 179 `account_ids` |
+| `player-performance-curve`, one hero | 121 to 168 | the last 7 days cost 40, but they moved items in 9 of 68 bases, so the app asks for the whole period |
+| `scoreboards/players` | 2 to 8 | without `account_ids`, up to 10,000 players |
+| `scoreboards/players`, with `account_ids` | 60 to 206 | not used: the app counts the mains in the list of everybody. Measured on 2026-12-25 with 150 to 500 accounts |
 | `hero-stats`, with `account_ids` | 660 to 746 | replaced by the scoreboard: the sum of matches is the same (23,380 and 860) |
 | `hero-build-stats`, with `account_ids` | 186 | |
-| `item-stats`, with `account_ids` | 389 to 406 | |
+| `item-stats`, with `account_ids` | 292 to 482 | 379 to 340 and 482 to 439 from Oracle 3 up instead of Oracle 1, so a higher rank saves only a tenth |
 | `item-stats`, `hero_build_id` for everybody | 5 to 44 | |
 | `ability-order-tree`, `hero_build_id` for everybody | 25 | the app uses this, one call per hero |
 | `ability-order-tree`, with `account_ids` | 329 to 434 | not used. For 43 heroes and builds, the mains and everybody gave the same order |
@@ -92,7 +93,7 @@ The cheap form (`hero_id` and `bucket=enemy_hero`) and the old form (`bucket=her
 - The daily run starts up to `DAILY_SPREAD_MIN` minutes later on each computer, so they do not all ask at once.
 - `src/data/budget.ts` books the expected cost of each call before it is sent, then settles it with the real cost. It keeps the spend of the last hour in `budget.json`, in the cache folder. The CLI keeps it in `.cache/budget.json`.
 - A call that was never made costs `UNKNOWN_COST` (500 MB) until its answer tells the real cost.
-- `src/data/client.ts` uses only a `share` of each limit. `API_SHARE` (0.85) is the share for everything. `API_DAILY_SHARE` (0.75) is the share of the daily run in the app, so there is always room for a match. The CLI uses `API_SHARE`.
+- `src/data/client.ts` uses only a `share` of each limit. `API_SHARE` (0.85) is the share for everything. `API_DAILY_SHARE` (0.75) is the share of the daily run in the app, so there is always room for a match. The CLI uses `API_SHARE`, and all of it for `publish`, which runs on a computer of GitHub without matches.
 - When less than 10% of a window is left, the client waits for its reset.
 - A call waits for room for up to 90 s. A longer wait fails, and the caller tries again later.
 - Constants are in `src/core/config.ts`.

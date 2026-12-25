@@ -57,6 +57,10 @@ beforeEach(async () => {
 });
 afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
 
+/** Who mains the hero, and not how much everybody played. */
+const isMains = (url: URL): boolean =>
+  url.pathname.endsWith("scoreboards/players") && url.searchParams.get("min_matches") !== "1";
+
 function server(url: URL): Response {
   const path = url.pathname;
   const get = (name: string): string | null => url.searchParams.get(name);
@@ -70,8 +74,11 @@ function server(url: URL): Response {
     items.map(({ id, tier, slot }) => {
       return { item_id: id, bucket, ...row(matches * (usual[slot] ?? 0)), avg_buy_time_s: tier * 420 };
     });
-  if (path.endsWith("scoreboards/players"))
-    return Response.json([{ account_id: 5, ...row(get("account_ids") ? total / 2 : 100) }]);
+  if (path.endsWith("scoreboards/players")) {
+    if (isMains(url)) return Response.json([{ account_id: 5, ...row(100) }]);
+    // Everybody with the hero: the second one is not a main.
+    return Response.json([5, 6].map((account_id) => ({ account_id, ...row(total / 2) })));
+  }
   if (path.endsWith("hero-stats")) return Response.json([{ hero_id: 1, ...row(total) }]);
   if (path.endsWith("hero-counter-stats"))
     return Response.json(
@@ -146,11 +153,9 @@ test("a rank that is only late is not replaced by a lower one, whatever stopped 
 });
 
 test("mains that are late make the hero wait, and mains that failed are named in the base", async () => {
-  const isMains = ({ path, url }: { path: string; url: URL }): boolean =>
-    path.endsWith("scoreboards/players") && !url.searchParams.has("account_ids");
-  fail = (query) => (isMains(query) ? "offline" : null);
+  fail = ({ url }) => (isMains(url) ? "offline" : null);
   expect((await computeBases(open(), assets, request)).results).toMatchObject([{ temporary: true }]);
-  fail = (query) => (isMains(query) ? 404 : null);
+  fail = ({ url }) => (isMains(url) ? 404 : null);
   const [result] = (await computeBases(open(), assets, request)).results;
   expect(result).toMatchObject({ build: { missing: expect.arrayContaining(["mains"]) as unknown } });
   expect(result).not.toHaveProperty("temporary");
@@ -164,6 +169,8 @@ test("the share of the mains stays the same while a new patch gets more matches 
     const mains = await loadMains(api, period, period, 1, true);
     const full = await withBuild(api, period, data, mains, undefined, { daily: true, fresh: true });
     expect(mainShare(full.data, 100)).toBeCloseTo(0.6, 2);
+    // The same again from the disk, where nobody has an account.
+    expect((await loadMains(api, period, period, 1))?.matches).toBe(mains?.matches);
     clock += DAY_S * 1000;
   }
 });

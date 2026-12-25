@@ -6,6 +6,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 - "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
 - Lobby: names and ranks that did not load are asked for again in every match, and not only in the first one that you follow with the screen open.
+- The builds of the day ask the API for less, so they are ready sooner, also when Hexed has to calculate them itself. The items of a few builds change.
 - Hexed does not throw away numbers of the day at each start any more, so it asks the API for less.
 
 ## 1.8.1 - 2026-12-25

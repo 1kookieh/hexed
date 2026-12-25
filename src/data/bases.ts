@@ -114,7 +114,7 @@ async function closenessOf({ api, data, period, fresh }: Job, mains: MainsData):
   const common = commonBuilds(mains.candidates);
   if (common.length < 2) return new Map();
   const [stats, ...builds] = await Promise.all([
-    patient(api.itemStatsOf(period, data.hero.id, mains.players, { fresh })),
+    patient(api.itemStatsOf(period, data.hero.id, mains.players, fresh)),
     ...common.map((candidate) => open(api, candidate)),
   ]);
   if (!stats) return new Map();

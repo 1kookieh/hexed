@@ -160,20 +160,14 @@ export async function withBuild(
   const heroId = data.hero.id;
   const uses = published && mains?.candidates.find(({ buildId }) => buildId === published.buildId);
   const joined = published && also.length > 0 ? [published.buildId, ...also] : [];
-  const followers = published && !uses && joined.length === 0 ? await followersOf(api, period, published) : undefined;
+  const followers = published && joined.length === 0 ? await followersOf(api, period, published) : undefined;
   const [everyMatch, withPublished, voters, income, matchLength, groups, buyers] = await Promise.all([
-    mains && extra(api.itemStatsOf(period, heroId, mains.players, { fresh })),
-    joined.length > 0
-      ? null
-      : mains && uses
-        ? extra(api.itemStatsOf(period, heroId, mains.players, { buildId: published.buildId, fresh }))
-        : published && followers
-          ? extra(api.itemStatsWith(period, heroId, published.buildId, fresh))
-          : null,
+    mains && extra(api.itemStatsOf(period, heroId, mains.players, fresh)),
+    // Everybody with the build: the same for the mains only costs 16 times more.
+    published && followers ? extra(api.itemStatsWith(period, heroId, published.buildId, fresh)) : null,
     extra(api.popularBuilds(heroId)),
     daily ? extra(api.income(period, heroId)) : null,
     daily ? extra(api.matchLength(period)) : null,
-    // Everybody with each build: the same for the mains only costs 16 times more.
     Promise.all(
       joined.map(async (buildId): Promise<Purchases[]> => {
         const row = (await extra(api.buildStats(period, fresh)))?.find((entry) => entry.buildId === buildId);
@@ -187,7 +181,7 @@ export async function withBuild(
   if (mains && !everyMatch) missing.push("mains");
   if (!voters) missing.push("imbue");
   if (daily && (!income || !matchLength)) missing.push("income");
-  const buildMatches = (uses ?? followers)?.matches;
+  const buildMatches = followers?.matches;
   // Without the build that the base starts from, the others would tell another story: the mains speak alone then.
   const together = groups[0]?.length ? groups.flat() : [];
   const single =

@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { text as textOf } from "node:stream/consumers";
 import { parseArgs } from "node:util";
-import { API_SHARE, BADGE_ORACLE, DAY_S } from "../core/config.ts";
+import { API_HOUR, API_SHARE, BADGE_ORACLE, DAY_S } from "../core/config.ts";
 import { decodeBuildCode, encodeBuildCode } from "../core/buildCode.ts";
 import { crowdOf } from "../core/crowd.ts";
 import { decodeKv3 } from "../core/kv3.ts";
@@ -66,10 +66,12 @@ const { values, positionals } = parseArgs({
 /** What all heroes buy against each enemy, from the last "base --all". */
 const POOL_FILE = ".cache/pool.json";
 const CACHE = ".cache/api";
+const budget = openBudget(".cache/budget.json");
 const client = createClient({
   cacheDir: CACHE,
-  budget: openBudget(".cache/budget.json"),
-  share: API_SHARE,
+  budget,
+  // The computer that publishes has no match to leave room for.
+  share: positionals[0] === "publish" ? 1 : API_SHARE,
   apiKey: () => process.env.DEADLOCK_API_KEY,
   onError: (error) => console.error(`warning: ${error.message} (using the cache)`),
 });
@@ -265,7 +267,7 @@ async function publishRank(folder: string, minBadge: number): Promise<void> {
   for (const patch of [last, before]) if (patch) await loadTiers(api, assets, { ...request, patch });
   const target = join(folder, PUBLISHED_VERSION, String(minBadge));
   const answers = await writePublished(target, CACHE, { minBadge, at: Date.now(), results, pool });
-  print(`${target}: ${answers} answers`);
+  print(`${target}: ${answers} answers, ${Math.round(budget.spent)} of ${API_HOUR} MB in the last hour`);
 }
 
 /** Every hero of one rank. What the hourly limit stops goes on later, from the answers that are already here. */
