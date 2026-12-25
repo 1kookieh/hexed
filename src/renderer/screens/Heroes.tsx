@@ -57,6 +57,16 @@ export function Heroes() {
     <div className="page">
       <header className="heroes-head">
         <h1>{t("Heroes")}</h1>
+        <Choice<Look>
+          options={LOOKS}
+          value={look}
+          onChange={(key) => {
+            kept.tiers = key === "tiers";
+            if (!kept.tiers) void bridge.act({ type: "settings", settings: { heroesTable: key === "table" } });
+            morph(() => setLook(key));
+          }}
+          label={t("Look")}
+        />
         <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
@@ -76,16 +86,6 @@ export function Heroes() {
             label={t("Order")}
           />
         )}
-        <Choice<Look>
-          options={LOOKS}
-          value={look}
-          onChange={(key) => {
-            kept.tiers = key === "tiers";
-            if (!kept.tiers) void bridge.act({ type: "settings", settings: { heroesTable: key === "table" } });
-            morph(() => setLook(key));
-          }}
-          label={t("Look")}
-        />
       </header>
       {data.scope && look !== "tiers" && (
         <p className="dim">{t("Win rates and picks: {scope}", { scope: data.scope })}</p>

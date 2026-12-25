@@ -105,7 +105,7 @@ export function Tag({ mark, of }: { mark: Mark; of?: string }) {
       : [mark.kind === "new" ? t("New build") : t("On fire"), share(mark.rise)];
   const hint = of ? `${of}. ${why}` : why;
   return (
-    <em className={`mark-tag mark-${mark.kind}`} title={hint} aria-label={`${reason}. ${hint}`}>
+    <em role="note" className={`mark-tag mark-${mark.kind}`} title={hint} aria-label={`${reason}. ${hint}`}>
       {reason}
     </em>
   );

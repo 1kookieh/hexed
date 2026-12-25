@@ -214,11 +214,9 @@ function Past({ row: { matchId, enemies, delivery, partial } }: { row: HistoryRo
                   <div>
                     <strong>{item.name}</strong>
                     <p>
-                      {!out
-                        ? title
-                        : later
-                          ? t("{phase}, before {name}", { phase: title, name: out.name })
-                          : t("{phase}, instead of {name}", { phase: title, name: out.name })}
+                      <em className="mark-tag">{title}</em>
+                      {out &&
+                        (later ? t("Before {name}", { name: out.name }) : t("Instead of {name}", { name: out.name }))}
                     </p>
                   </div>
                 </li>

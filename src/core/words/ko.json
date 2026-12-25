@@ -342,8 +342,6 @@
   "Ways to play this match": "이 경기의 플레이 방식",
   "Changed for this team": "이 팀을 위해 바뀜",
   "No changes. Players of {hero} buy nothing clearly more often against this team.": "변경 없음. {hero} 플레이어는 이 팀을 상대로 뚜렷하게 더 자주 사는 아이템이 없어요.",
-  "{phase}, before {name}": "{phase}, {name} 이전",
-  "{phase}, instead of {name}": "{phase}, {name} 대신",
   "Not used in the game.": "게임에서 사용하지 않음.",
   "Installed by the mod.": "Mod가 설치함.",
   "Copied by hand.": "직접 복사함.",

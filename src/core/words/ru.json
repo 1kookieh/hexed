@@ -342,8 +342,6 @@
   "Ways to play this match": "Способы играть этот матч",
   "Changed for this team": "Изменено для этой команды",
   "No changes. Players of {hero} buy nothing clearly more often against this team.": "Изменений нет. Игроки {hero} не покупают против этой команды заметно чаще что-либо.",
-  "{phase}, before {name}": "{phase}, перед {name}",
-  "{phase}, instead of {name}": "{phase}, вместо {name}",
   "Not used in the game.": "Не используется в игре.",
   "Installed by the mod.": "Установлено модом.",
   "Copied by hand.": "Скопировано вручную.",

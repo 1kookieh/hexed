@@ -342,8 +342,6 @@
   "Ways to play this match": "本局的玩法",
   "Changed for this team": "针对此队伍的改动",
   "No changes. Players of {hero} buy nothing clearly more often against this team.": "没有改动。使用 {hero} 的玩家对此队伍没有明显更常购买的物品。",
-  "{phase}, before {name}": "{phase}，在 {name} 之前",
-  "{phase}, instead of {name}": "{phase}，代替 {name}",
   "Not used in the game.": "未在游戏中使用。",
   "Installed by the mod.": "已由 Mod 安装。",
   "Copied by hand.": "已手动复制。",

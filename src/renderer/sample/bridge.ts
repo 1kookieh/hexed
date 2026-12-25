@@ -150,7 +150,7 @@ export function openSample(): Bridge {
     mods: () =>
       Promise.resolve([
         { file: "pak01_dir.vpk", changes: ["Looks"], state: "on" },
-        { file: "pak02_dir.vpk", changes: ["Sounds"], state: "on" },
+        { file: "pak02_dir.vpk", changes: ["Interface", "Sounds"], state: "rival" },
         { file: ".disabled/pak03_dir.vpk", changes: ["Interface", "Looks"], state: "off" },
         { file: "pak99_dir.vpk", changes: ["Interface"], state: "ours" },
       ]),

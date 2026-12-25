@@ -342,8 +342,6 @@
   "Ways to play this match": "この試合のプレイ方法",
   "Changed for this team": "このチームに合わせて変更",
   "No changes. Players of {hero} buy nothing clearly more often against this team.": "変更なし。{hero}のプレイヤーは、このチームに対して明らかに多く購入するアイテムはありません。",
-  "{phase}, before {name}": "{phase}、{name}の前",
-  "{phase}, instead of {name}": "{phase}、{name}の代わりに",
   "Not used in the game.": "ゲームでは使われていません。",
   "Installed by the mod.": "Modがインストールしました。",
   "Copied by hand.": "手動でコピーしました。",

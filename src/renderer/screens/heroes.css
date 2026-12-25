@@ -4,7 +4,8 @@
   gap: 14px 18px;
   align-items: center;
 }
-.heroes-head h1 {
+/* The look stays next to the title, whatever the others are. */
+.heroes-head h1 + * {
   margin-right: auto;
 }
 .heroes-find {

@@ -66,6 +66,12 @@ export function Items() {
     <div className="page item-browser">
       <header className="heroes-head">
         <h1>{t("Items")}</h1>
+        <Choice<View>
+          options={hasBroker ? { ...usual, broker } : (usual as typeof VIEWS)}
+          value={view}
+          onChange={(next) => change({ view: next })}
+          label={t("Look")}
+        />
         <label className="heroes-find seek">
           <Icon name="search" size={18} />
           <input
@@ -81,12 +87,6 @@ export function Items() {
         {view === "list" && (
           <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label={t("Order")} />
         )}
-        <Choice<View>
-          options={hasBroker ? { ...usual, broker } : (usual as typeof VIEWS)}
-          value={view}
-          onChange={(next) => change({ view: next })}
-          label={t("Look")}
-        />
       </header>
       {view !== "list" ? (
         <ItemTiers key={view} broker={view === "broker"} accepts={accepts} />

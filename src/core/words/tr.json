@@ -342,8 +342,6 @@
   "Ways to play this match": "Bu maçı oynama yolları",
   "Changed for this team": "Bu takım için değişti",
   "No changes. Players of {hero} buy nothing clearly more often against this team.": "Değişiklik yok. {hero} oyuncuları bu takıma karşı belirgin şekilde daha çok bir şey satın almıyor.",
-  "{phase}, before {name}": "{phase}, {name} öncesi",
-  "{phase}, instead of {name}": "{phase}, {name} yerine",
   "Not used in the game.": "Oyunda kullanılmıyor.",
   "Installed by the mod.": "Mod tarafından kuruldu.",
   "Copied by hand.": "Elle kopyalandı.",

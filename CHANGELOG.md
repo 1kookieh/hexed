@@ -8,6 +8,8 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Heroes: the button of a build shows when it stands out. "New build" and "On fire" took off in the last days, and "Top meta" is one of the ten that win most among all heroes, with its place.
 - Heroes: a card shows when a build of the hero is new, on fire or in the top meta.
 - One look for labels and choices on every screen: slanted plates in capitals, such as the phase of a changed item and the "Top 13%" of the profile.
+- Heroes and Items: the switch between the list, the table and the tier list stays next to the title and no longer moves when you use it.
+- The ability of an imbue item is written in full on small windows.
 - Settings opens as a panel over the screen, in one list. What is not an option, such as backups and data, is in a closed group at its end.
 - New settings: the first screen, the sound of the notification, the window that shows when the build of a match is ready, and the snow and the lights of the Christmas theme.
 - "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
