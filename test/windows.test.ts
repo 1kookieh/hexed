@@ -2,12 +2,14 @@ import type { EventEmitter } from "node:events";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({ windows: [] as FakeWindow[] }));
+const MINUTE = 60_000;
 interface FakeWindow extends EventEmitter {
   url: string;
   isShown: boolean;
   isGone: boolean;
   webContents: object;
   destroy(): void;
+  hide(): void;
 }
 
 vi.mock("electron", async () => {
@@ -38,6 +40,12 @@ vi.mock("electron", async () => {
     showInactive() {
       this.use();
       this.isShown = true;
+      this.emit("show");
+    }
+    hide() {
+      this.use();
+      this.isShown = false;
+      this.emit("hide");
     }
     focus() {
       this.use();
@@ -148,4 +156,63 @@ it("only lets the opening read the state and start actions", () => {
     true,
     false,
   ]);
+});
+
+it("ends the page of a window that stays closed, and loads it again when it is opened", () => {
+  vi.useFakeTimers();
+  try {
+    const { windows, main } = open(true);
+    const page = main.webContents as EventEmitter;
+    const calls: string[] = [];
+    Object.assign(page, {
+      forcefullyCrashRenderer: () => {
+        calls.push("end");
+        setTimeout(() => page.emit("render-process-gone", {}, { reason: "killed" }), 0);
+      },
+      reload: () => calls.push("load"),
+    });
+    main.emit("ready-to-show");
+    vi.advanceTimersByTime(6 * MINUTE);
+    expect(calls).toEqual(["end"]);
+
+    windows.open();
+    expect([calls, main.isShown]).toEqual([["end", "load"], false]);
+    page.emit("did-stop-loading");
+    expect([main.isShown, windows.isHidden()]).toEqual([true, false]);
+
+    // Closed for a short time, it stays as it was.
+    main.hide();
+    vi.advanceTimersByTime(MINUTE);
+    windows.open();
+    vi.advanceTimersByTime(10 * MINUTE);
+    expect([calls.length, main.isShown]).toEqual([2, true]);
+
+    // For a match, it comes back without the focus.
+    main.hide();
+    vi.advanceTimersByTime(6 * MINUTE);
+    const focused = vi.fn();
+    main.on("focus", focused);
+    windows.reveal();
+    windows.reveal();
+    expect(calls).toEqual(["end", "load", "end", "load"]);
+    page.emit("did-stop-loading");
+    expect([main.isShown, focused.mock.calls.length]).toEqual([true, 0]);
+
+    // The menu of the tray asks for the settings while the page is gone.
+    main.hide();
+    vi.advanceTimersByTime(6 * MINUTE);
+    const run = vi.fn(() => Promise.resolve());
+    Object.assign(page, { executeJavaScript: run });
+    windows.open("settings");
+    expect(run).not.toHaveBeenCalled();
+    page.emit("did-stop-loading");
+    expect([main.isShown, run.mock.calls.length]).toEqual([true, 1]);
+
+    // A page that crashes by itself still opens again.
+    page.emit("render-process-gone", {}, { reason: "crashed" });
+    vi.advanceTimersByTime(0);
+    expect(calls).toHaveLength(7);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import type { Insights } from "../../core/insights.ts";
 import { rankHeroes, rankItems } from "../../core/rank.ts";
-import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
+import { bridge, remembered, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Answer, Button, Empty, Face, ItemCard, Picture, tint } from "../design/ui.tsx";
 import { plural, t, times } from "../../core/text.ts";
@@ -17,16 +17,16 @@ interface Board {
   enemies: number[];
 }
 // Kept while another screen is open.
-let kept: Board = { me: null, enemies: [] };
+const kept = remembered<Board>("planner", { me: null, enemies: [] });
 
 /** Any team, before the match: who does well against it, what everybody buys against it, and the build. */
 export function Planner() {
   const { heroes, match, data } = useAppState();
-  const [board, setBoard] = useState(kept);
+  const [board, setBoard] = useState<Board>({ ...kept });
   const [target, setTarget] = useState<"me" | "enemies">("enemies");
   const insights = useLoaded(() => bridge.insights(), data.key, { name: "insights", isFixed: true });
   const { me, enemies } = board;
-  const change = (next: Partial<Board>): void => setBoard((old) => (kept = { ...old, ...next }));
+  const change = (next: Partial<Board>): void => setBoard({ ...Object.assign(kept, next) });
   const rowOf = (id: number | null): HeroRow | undefined => heroes.find((hero) => hero.id === id);
 
   const toggle = (id: number): void => {

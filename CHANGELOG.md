@@ -16,6 +16,8 @@ One entry per completed phase or visible app change, the most recent at the top.
 - "Settings" in the menu beside the clock opens the settings also while the opening window is still there.
 - Lobby: the empty screen shows the places of both teams.
 - The ability of an imbue item is written in full on small windows, and past matches fit in the smallest one.
+- Less memory in the tray: a window that stays closed for 5 minutes gives back 100 to 200 MB. It opens again in about a third of a second, on the same screen and with the same filters.
+- The Christmas lights draw fewer frames, and none while you are in another window, such as the game.
 - The new screens were tested with real data. The window that shows by itself was not tested over the game yet.
 
 ## 1.8.1 - 2026-12-25

@@ -112,6 +112,13 @@ What was fixed, and the rules that keep it:
 - Without hardware acceleration, a screen change is instant and skips the view transition (`morph` in `src/renderer/bridge.ts`).
 - Data that a screen loads is kept by name for the next time it opens (`useLoaded` with `name`). Data that never changes for its key is not loaded again (`isFixed`, used by the Planner insights).
 
+## Cost at rest
+Measured on 2026-12-25 with the built app on temporary folders and a 50 Hz screen. The Steam folder was empty, so the reading of the log is not in these numbers.
+- A window without the focus draws nothing: `[data-away]` pauses every animation that does not end (`preferences.ts`). Before, the Christmas lights drew 50 frames per second. With the focus, the lights blink in steps, and the window draws about 30.
+- With the game open, the app uses about 2% of one core with the window in the background, and 1.4% in the tray.
+- A main window that stays closed for `SLEEP_MS`, or that starts hidden, ends its page (`forcefullyCrashRenderer` in `src/main/windows.ts`). The working set goes from about 580 MB to 325-375 MB after use, and from 428 MB to 335 MB after a hidden start. The window object stays, and loads the page again when the player opens it or when a match needs it: about 0.3 s. Windows records no crash.
+- What a screen has to remember goes through `remembered` (`src/renderer/bridge.ts`), because a module variable is lost with the page.
+
 ## Hardware acceleration
 - An error that nothing catches goes to the log and the app goes on. When the page crashes, it loads again, but not twice within 10 seconds (`src/main/windows.ts`).
 - The setting `hardwareAcceleration` (on by default) is read from `settings.json` before Electron is ready (`wantsHardwareAcceleration` in `src/main/store.ts`). A missing or unreadable file means on.

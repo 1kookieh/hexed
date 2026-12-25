@@ -2,7 +2,7 @@
 import { type ReactNode, useState } from "react";
 import type { Grade } from "../../core/tiers.ts";
 import type { ItemView } from "../../core/view.ts";
-import { bridge, morph, useAppState, useLoaded } from "../bridge.ts";
+import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
 import { Choice, Empty, Picture, tint } from "../design/ui.tsx";
 import { compact, count, day, percent, points } from "../format.ts";
@@ -11,12 +11,12 @@ import { RankPicker } from "./Broker.tsx";
 import "./tiers.css";
 
 // Kept while another screen is open.
-const kept = {
+const kept = remembered("tiers", {
   heroId: null as number | null,
   group: "all",
   rank: null as number | null,
   patch: null as number | null,
-};
+});
 
 /** The patches have no number, only the day they came out. */
 function PatchSelect({ value, onChange }: { value: number | null; onChange(patch: number | null): void }) {

@@ -35,8 +35,10 @@ const preferences = (sample: boolean) => ({
 });
 
 const CRASH_AGAIN_MS = 10_000;
+/** A window that stays closed for this long gives its memory back, 100 to 200 MB. */
+const SLEEP_MS = 5 * 60_000;
 
-function createMain(sample: boolean): BrowserWindow {
+function createMain(sample: boolean, isAsleep = () => false): BrowserWindow {
   const window = new BrowserWindow({
     ...SIZE.app,
     minWidth: 980,
@@ -53,7 +55,7 @@ function createMain(sample: boolean): BrowserWindow {
   // The page can crash, as with a bad graphics driver. It opens again, at most once in this time.
   let crashedAt = 0;
   window.webContents.on("render-process-gone", (_event, { reason }) => {
-    if (reason === "clean-exit") return;
+    if (reason === "clean-exit" || isAsleep()) return;
     const wait = Math.max(0, crashedAt + CRASH_AGAIN_MS - Date.now());
     crashedAt = Date.now() + wait;
     setTimeout(() => window.isDestroyed() || window.webContents.reload(), wait);
@@ -112,7 +114,8 @@ export interface Windows {
 
 export function createWindows(deps: WindowsDeps, options: { hidden: boolean; setup: boolean }): Windows {
   let quitting = false;
-  const main = createMain(false);
+  let isAsleep = false;
+  const main = createMain(false, () => isAsleep);
   let isSetup = false;
   const fit = (setup: boolean): void => {
     if (setup === isSetup || main.isDestroyed()) return;
@@ -152,9 +155,35 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     isWanted = true;
     swap();
   });
+  let nap: NodeJS.Timeout | undefined;
+  /** Ends the page of a closed window. The window stays, with its place and its address. */
+  const rest = (): void => {
+    clearTimeout(nap);
+    nap = setTimeout(() => {
+      if (quitting || main.isDestroyed() || main.isVisible() || !isReady) return;
+      isAsleep = true;
+      isReady = false;
+      isWanted = false;
+      main.webContents.forcefullyCrashRenderer();
+    }, SLEEP_MS);
+  };
+  const wake = (then?: () => void): void => {
+    if (!isAsleep) return;
+    isAsleep = false;
+    // Also after a load that failed: a window that never comes back would be worse.
+    main.webContents.once("did-stop-loading", () => {
+      isReady = true;
+      swap();
+      then?.();
+    });
+    main.webContents.reload();
+  };
+  main.on("hide", rest);
+  main.on("show", () => clearTimeout(nap));
   main.once("ready-to-show", () => {
     isReady = true;
     swap();
+    if (options.hidden && !isWanted) rest();
   });
   main.on("close", (event) => {
     if (quitting) return;
@@ -170,6 +199,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     };
     if (opening || !isReady) {
       if (place) main.once("show", go);
+      wake();
       return skip();
     }
     if (main.isMinimized()) main.restore();
@@ -247,7 +277,8 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     main,
     open,
     reveal() {
-      if (!opening && isReady) main.showInactive();
+      if (isAsleep) wake(() => main.isVisible() || main.showInactive());
+      else if (!opening && isReady) main.showInactive();
     },
     enter() {
       if (!opening) return;
@@ -279,6 +310,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     },
     release() {
       quitting = true;
+      clearTimeout(nap);
       menu?.destroy();
       opening?.destroy();
       tray.destroy();

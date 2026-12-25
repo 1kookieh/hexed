@@ -32,6 +32,14 @@ export const onAppState = (listener: () => void): (() => void) => {
 };
 export const useAppState = (): AppState => useSyncExternalStore(onAppState, appState);
 
+/** Choices of a screen, for the next time it opens. The page can end while the window is closed, so they go in its storage. */
+export function remembered<T extends object>(name: string, start: T): T {
+  addEventListener("visibilitychange", () => {
+    if (document.hidden) sessionStorage.setItem(name, JSON.stringify(start));
+  });
+  return Object.assign(start, JSON.parse(sessionStorage.getItem(name) ?? "{}"));
+}
+
 const kept = new Map<string, unknown>();
 const KEPT = 60;
 /**

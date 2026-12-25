@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import { list, plural, spoken, t } from "../../core/text.ts";
-import { bridge, morph, useAppState } from "../bridge.ts";
+import { bridge, morph, remembered, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Tag } from "../design/Marks.tsx";
 import { Bars, Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
@@ -37,7 +37,7 @@ const BASE = {
   none: t("No build yet"),
 } as const;
 // Kept while the hero page is open.
-const kept = { search: "", sort: "pick" as keyof typeof SORTS, tiers: false };
+const kept = remembered("heroes", { search: "", sort: "pick" as keyof typeof SORTS, tiers: false });
 const LOOKS = { cards: t("Cards"), table: t("Table"), tiers: t("Tier list") };
 type Look = keyof typeof LOOKS;
 

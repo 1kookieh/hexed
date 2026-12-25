@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ItemRow } from "../../core/insights.ts";
 import type { ItemView } from "../../core/view.ts";
-import { bridge, useAppState, useLoaded } from "../bridge.ts";
+import { bridge, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Choice, Empty, Face, Picture } from "../design/ui.tsx";
 import { plural, t, times } from "../../core/text.ts";
@@ -20,10 +20,10 @@ type View = keyof typeof VIEWS;
 type Slot = keyof typeof SLOTS;
 type Sort = keyof typeof SORTS;
 // Kept while another screen is open.
-const kept = {
+const kept = remembered("items", {
   ...{ search: "", slot: "all" as Slot, sort: "used" as Sort, open: null as number | null },
   view: "list" as View,
-};
+});
 
 /** "items-123" opens one item. The search of the header uses it. */
 const linked = (): number | null => Number(/^#items-(\d+)$/.exec(location.hash)?.[1]) || null;
