@@ -65,13 +65,13 @@ import { hasChanges, undoAll } from "./undo.ts";
 import { uninstall } from "./uninstall.ts";
 import { createUpdates, isInstalled } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
+import { createAnnouncer } from "./announce.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
 const TICK_MS = 500;
 /** With the game closed there is no log to follow. */
 const IDLE_TICK_MS = 2000;
-const TELL_LIMIT_MS = 10 * 60_000;
 const copied = (): string => t("Copied. In the shop, edit any build of the hero, paste and save.");
 const STOP_LIMIT_MS = 10_000;
 /** The opening stays at least this long, so that it does not only flash. */
@@ -295,8 +295,18 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   }
 
   let windows: Windows | null = null;
-  /** The match whose build was already announced. */
-  let told = "";
+  const announce = createAnnouncer({
+    now: () => env.now(),
+    settings: () => settings.value,
+    reveal: () => windows?.reveal(),
+    notify({ silent }) {
+      if (!Notification.isSupported()) return;
+      const { match, status } = screen();
+      const note = new Notification({ title: match?.build?.title ?? "Hexed", body: status, silent });
+      note.on("click", () => windows?.open());
+      note.show();
+    },
+  });
   /** The last build made in the Planner. */
   let planned: MatchBuild | null = null;
   let plans = 0;
@@ -382,20 +392,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       }
     },
     onState({ match, startedAt }) {
-      const state = screen();
-      windows?.apply(state);
-      const { build, status, matchId } = match;
-      if (!build || !matchId || told === matchId || status === "ended") return;
-      told = matchId;
-      // An app that opens in the middle of a match has nothing new to say.
-      if (env.now() - startedAt > TELL_LIMIT_MS) return;
-      const { notify, notifySound, showOnMatch } = settings.value;
-      if (showOnMatch) windows?.reveal();
-      if (!notify || !Notification.isSupported()) return;
-      const title = state.match?.build?.title ?? "Hexed";
-      const note = new Notification({ title, body: state.status, silent: !notifySound });
-      note.on("click", () => windows?.open());
-      note.show();
+      windows?.apply(screen());
+      announce(match, startedAt);
     },
   });
   known = () => [apiKey ?? "", ...Object.values(orchestrator.installation?.names ?? {})];
