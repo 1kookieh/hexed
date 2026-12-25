@@ -51,6 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -76,6 +77,16 @@ jobs:
               "url = \"\($from)/\(.)\"\noutput = \"\(.)\""' "$folder/index.json" |
               (cd "$folder" && curl -fsS --retry 3 --parallel --config -) || echo "Some files are missing"
           done
+      # For the README. The files that the app itself reads at each start, such as latest.yml, are not downloads.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          file=site/data/downloads.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].assets[]' |
+            jq -s '[.[] | select(.name | test("[.](exe|zip)$")) | .download_count] | add // 0 |
+              {schemaVersion: 1, label: "downloads", message: tostring}' > "$file" ||
+            curl -fsS --retry 3 https://1kookieh.github.io/hexed/data/downloads.json -o "$file" || rm -f "$file"
       # The site only has numbers: a page or a program does not belong there.
       - run: test -z "$(find site ! -type d ! \( -type f -path 'site/data/*.json' \) -print -quit)"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
