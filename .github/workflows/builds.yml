@@ -56,7 +56,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -94,7 +94,16 @@ jobs:
           name: github-pages-${{ github.run_attempt }}
           path: site
       - id: deploy
+        continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         # A name of its own for each try: the files of the one before are still there, and two with one name are refused.
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      # GitHub does not always list the files right after the upload.
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: again
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
