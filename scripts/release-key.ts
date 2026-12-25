@@ -15,6 +15,7 @@ import { RELEASE_KEYS } from "../src/main/updateKeys.ts";
 import { hashFile, isVersion, makeProof, PROOF_FILE, readProof } from "../src/main/updateProof.ts";
 
 const MIN_PASSPHRASE = 12;
+const TRIES = 3;
 const REPO = "1kookieh/hexed";
 const PROJECT = realpathSync.native(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -79,6 +80,24 @@ function assertBuilt(paths: readonly string[], version: string): void {
   }
 }
 
+/** What is typed does not show, so a mistake gets a reason and another try. */
+async function openKey(file: string): Promise<KeyObject> {
+  const key = readFileSync(file);
+  for (let left = TRIES - 1; ; left--) {
+    const passphrase = await ask("Passphrase: ");
+    try {
+      return createPrivateKey({ key, passphrase });
+    } catch (error) {
+      if (left === 0) throw new Error("That passphrase does not open this key", { cause: error });
+      const reason =
+        passphrase.length < MIN_PASSPHRASE
+          ? `Fewer than ${MIN_PASSPHRASE} characters came in. Ctrl+V may not work here: type it by hand.`
+          : "That passphrase does not open this key. Look at Caps Lock and at a space at the end.";
+      console.log(`${reason} Try again.`);
+    }
+  }
+}
+
 async function signFolder(file: string, folder: string): Promise<void> {
   const latest = readFileSync(join(folder, "latest.yml"), "utf8");
   const version = /^version: (\S+)$/m.exec(latest)?.[1] ?? "";
@@ -93,7 +112,7 @@ async function signFolder(file: string, folder: string): Promise<void> {
     [...names, "latest.yml"].map((name) => join(resolve(folder), name)),
     version,
   );
-  const key = createPrivateKey({ key: readFileSync(file), passphrase: await ask("Passphrase: ") });
+  const key = await openKey(file);
   if (!RELEASE_KEYS.includes(publicText(createPublicKey(key))))
     throw new Error("This key is not in src/main/updateKeys.ts, so no copy of Hexed would accept it");
   const proof = makeProof(key, version, files);
