@@ -5,6 +5,7 @@
 import {
   EARLY_END_S,
   BUDGET_SLACK_S,
+  CORE_KEEP_SHARE,
   CORE_SELL_RATE,
   CORE_SHARE,
   FINAL_SLOTS,
@@ -19,6 +20,7 @@ import {
   MAX_SITUATIONAL,
   MIN_KEPT_SHARE,
   MIN_PATH_SHARE,
+  MIN_SALES_MATCHES,
   SIMILAR_BUY_TIME_S,
   STAPLE_SHARE,
 } from "./config.ts";
@@ -247,49 +249,71 @@ export function arrange(data: HeroData, list: readonly BuildItem[], hyper: reado
   return { ...path, late: data.keep?.size ? interleave(data, late) : late };
 }
 
-/**
- * How often players sell each item of a tier 1 or 2, among the ones who did not turn it into an upgrade. The API counts
- * an item that became an upgrade as sold too, so those matches are taken out. An item that nearly always becomes an
- * upgrade says nothing by itself, and gets the rate of its tier.
- */
-function sellRates(data: HeroData): (itemId: number) => number {
+/** Sales and purchases of each item, without the matches where it became an upgrade: the API counts those as sold too. */
+function salesIn(items: HeroData["items"], stats: HeroData["stats"]): Map<number, { sold: number; matches: number }> {
   const upgrades = new Map<number, number>();
-  for (const { id, components } of data.items.values()) {
-    const matches = data.stats.get(id)?.matches ?? 0;
+  for (const { id, components } of items.values()) {
+    const matches = stats.get(id)?.matches ?? 0;
     for (const component of components) upgrades.set(component, (upgrades.get(component) ?? 0) + matches);
   }
-  const rates = new Map<number, number>();
-  const tiers = new Map<number, { sold: number; matches: number }>();
-  for (const { itemId, matches, sold } of data.stats.values()) {
+  const sales = new Map<number, { sold: number; matches: number }>();
+  for (const { itemId, matches, sold } of stats.values()) {
     const upgraded = upgrades.get(itemId) ?? 0;
     const own = matches - upgraded;
-    const tier = data.items.get(itemId)?.tier;
-    if (sold === undefined || tier === undefined || own < matches * MIN_KEPT_SHARE) continue;
-    const direct = Math.max(0, sold - upgraded);
-    rates.set(itemId, direct / own);
-    const total = tiers.get(tier) ?? { sold: 0, matches: 0 };
-    tiers.set(tier, { sold: total.sold + direct, matches: total.matches + own });
+    if (sold === undefined || !items.has(itemId) || own <= 0 || own < matches * MIN_KEPT_SHARE) continue;
+    sales.set(itemId, { sold: Math.max(0, sold - upgraded), matches: own });
   }
-  return (itemId) => {
-    const total = tiers.get(data.items.get(itemId)?.tier ?? 0);
-    return rates.get(itemId) ?? (total ? total.sold / total.matches : 0);
-  };
+  return sales;
 }
 
 /**
- * Items that give their place to a better one, first to sell first: the ones that players really sell most. What most
- * players buy and nobody sells is not one.
+ * How often players sell each item, among the ones who did not turn it into an upgrade. An item that nearly always
+ * becomes an upgrade says nothing by itself, and gets the rate of its tier. With MIN_SALES_MATCHES purchases, the
+ * players of the build decide alone: what is a cheap start in one style is the heart of another. Every walk asks for them, so they are kept.
  */
-function sellable(data: HeroData, list: readonly BuildItem[], used: ReadonlySet<number>): BuildItem[] {
+const knownRates = new WeakMap<HeroData, (itemId: number) => number>();
+function sellRates(data: HeroData): (itemId: number) => number {
+  const known = knownRates.get(data);
+  if (known) return known;
+  const everybody = salesIn(data.items, data.stats);
+  const own = data.path ? salesIn(data.items, data.path.stats) : null;
+  const tiers = new Map<number, { sold: number; matches: number }>();
+  for (const [itemId, { sold, matches }] of everybody) {
+    const tier = data.items.get(itemId)?.tier ?? 0;
+    const total = tiers.get(tier) ?? { sold: 0, matches: 0 };
+    tiers.set(tier, { sold: total.sold + sold, matches: total.matches + matches });
+  }
+  const rateOf = (itemId: number): number => {
+    const row = own?.get(itemId);
+    const found =
+      row && row.matches >= MIN_SALES_MATCHES
+        ? row
+        : (everybody.get(itemId) ?? tiers.get(data.items.get(itemId)?.tier ?? 0));
+    return found ? found.sold / found.matches : 0;
+  };
+  knownRates.set(data, rateOf);
+  return rateOf;
+}
+
+/** What many of these players buy and nobody sells is part of how the hero is played. */
+function coreOf(data: HeroData, list: readonly BuildItem[]): Set<number> {
   const rateOf = sellRates(data);
   const hasSales = [...data.stats.values()].some(({ sold }) => sold !== undefined);
+  const core = list.filter(({ itemId }) => {
+    const isCheap = (data.items.get(itemId)?.tier ?? 0) < KEEP_TIER;
+    const isCommon = topShare(data, itemId) >= (isCheap ? CORE_SHARE : CORE_KEEP_SHARE);
+    return isCommon && (hasSales ? rateOf(itemId) < CORE_SELL_RATE : !isCheap);
+  });
+  return new Set(core.map(({ itemId }) => itemId));
+}
+
+/** Items that give their place to a better one, first to sell first: the ones that players really sell most. */
+function sellable(data: HeroData, list: readonly BuildItem[], used: ReadonlySet<number>): BuildItem[] {
+  const rateOf = sellRates(data);
   return list
     .flatMap((entry, index) => {
       const tier = data.items.get(entry.itemId)?.tier ?? 0;
-      const rate = rateOf(entry.itemId);
-      const isCore =
-        topShare(data, entry.itemId) >= CORE_SHARE && (hasSales ? rate < CORE_SELL_RATE : tier >= KEEP_TIER);
-      return used.has(entry.itemId) || isCore ? [] : [{ entry, index, tier, rate }];
+      return used.has(entry.itemId) ? [] : [{ entry, index, tier, rate: rateOf(entry.itemId) }];
     })
     .sort((a, b) => b.rate - a.rate || a.tier - b.tier || a.index - b.index)
     .map(({ entry }) => entry);
@@ -320,6 +344,7 @@ export function walk(data: HeroData, path: Path): Walk {
   const { items } = data;
   const cheap = cheapOnes(data, path);
   const better = replaceable(data, path);
+  const core = coreOf(data, allItems(path));
   // What was bought in the same phase is the last thing to sell in it.
   const olderFirst = (step: Step): number[] => {
     const isNew = (id: number): boolean => path[step].some((entry) => entry.itemId === id);
@@ -355,7 +380,10 @@ export function walk(data: HeroData, path: Path): Walk {
         const pool = active.length > MAX_ACTIVE ? active : owned.length > SLOTS[step] ? owned : [];
         if (pool.length === 0) break;
         // Selling returns half of the price, so nothing is sold in the lane phase.
-        const out = candidatesFor(step, itemId).find((id) => id !== itemId && pool.includes(id));
+        const able = candidatesFor(step, itemId).filter((id) => id !== itemId && pool.includes(id));
+        // After all the others, a cheap core item leaves too, but only for one that more of these players buy.
+        const isBetter = (id: number): boolean => tierOf(id) < KEEP_TIER && topShare(data, itemId) > topShare(data, id);
+        const out = able.find((id) => !core.has(id)) ?? able.find(isBetter);
         if (out === undefined) return { works: false, trades };
         trades.push({ out, in: itemId });
         owned = owned.filter((id) => id !== out);
@@ -377,7 +405,8 @@ export function sellOrder(data: HeroData, path: Path): { sell: number[]; trades:
   const list = allItems(path);
   const { trades } = walk(data, path);
   const sold = trades.map(({ out }) => out);
-  const rest = cheapOnes(data, path).filter((id) => !sold.includes(id));
+  const core = coreOf(data, list);
+  const rest = cheapOnes(data, path).filter((id) => !sold.includes(id) && !core.has(id));
   const kept = list.length - list.filter(({ itemId }) => consumed(data.items, list).has(itemId)).length;
   const count = Math.max(sold.length, Math.min(kept - LANE_SLOTS, MAX_SELL_ITEMS));
   return { sell: [...sold, ...rest].slice(0, Math.max(0, count)), trades };

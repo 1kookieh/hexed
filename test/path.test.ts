@@ -371,6 +371,39 @@ test("players say what to sell: a cheap item that nearly everybody keeps stays, 
   expect(sellOrder(data, path).sell).toEqual([2, 3]);
 });
 
+test("the players of the build say what to sell, and not everybody with the hero", () => {
+  const rows: Row[] = [
+    [item(1, 2), 1, 500], // Everybody sells it, and the players of this build keep it.
+    [item(2, 2), 2, 500], // The other way round.
+    ...Array.from({ length: 11 }, (_, n): Row => [item(n + 10, 3), 26 + n, 700]),
+  ];
+  const data = withSales(world(rows), { 1: 300, 2: 5 });
+  const path = arrange(data, list(...rows.map(([{ id }]) => id)));
+  expect(sellOrder(data, path).sell).toEqual([1]);
+  const own = withSales(data, { 1: 10, 2: 300 }).stats;
+  const build = { ...data, path: { matches: 1000, stats: new Map([...own].filter(([id]) => id < 3)) } };
+  expect(sellOrder(build, path).sell).toEqual([2]);
+  // A handful of matches does not change what everybody does.
+  const few = new Map(
+    [1, 2].map((itemId) => [itemId, { itemId, matches: 5, wins: 2, buyTime: 60, sold: itemId === 2 ? 5 : 0 }]),
+  );
+  expect(sellOrder({ ...data, path: { matches: 10, stats: few } }, path).sell[0]).toBe(1);
+});
+
+test("a cheap item that players keep only leaves for one that more of them buy", () => {
+  const rows = (incoming: number): Row[] => [
+    [item(1, 2), 1, 500],
+    ...Array.from({ length: 11 }, (_, n): Row => [item(n + 10, 3), 26 + n, 700]),
+    [item(40, 4), 50, incoming],
+  ];
+  const run = (incoming: number) => {
+    const data = withSales(world(rows(incoming)), {});
+    return walk(data, arrange(data, list(...rows(incoming).map(([{ id }]) => id))));
+  };
+  expect(run(600)).toEqual({ works: true, trades: [{ out: 1, in: 40 }] });
+  expect(run(400).works).toBe(false);
+});
+
 test("an item that became an upgrade was not sold", () => {
   const rows: Row[] = [
     [item(1, 2), 1, 500], // 300 of the 310 sales are the upgrade.

@@ -39,11 +39,15 @@ export const MAX_ACTIVE = 4;
 export const KEEP_TIER = 3;
 
 /** From this share up, an item is part of how the hero is played, and it stays to the end when players do not sell it. */
-export const CORE_SHARE = 0.6;
+export const CORE_SHARE = 0.4;
+/** The same for one from KEEP_TIER up, which only a very long match replaces. Lower than this, too little is left to replace. */
+export const CORE_KEEP_SHARE = 0.55;
 /** Below this share of sales, players do not sell an item. */
 export const CORE_SELL_RATE = 0.05;
 /** Share of the purchases that must not become an upgrade before the sales of an item say something. */
 export const MIN_KEPT_SHARE = 0.2;
+/** Purchases by the players of a build at which they say alone how often it sells an item. */
+export const MIN_SALES_MATCHES = 200;
 /** Tier 3 items that a very long match replaces at most. Even after 50 minutes, players sell one in ten. */
 export const MAX_REPLACED = 2;
 /** Longest list of items to sell. */
@@ -90,6 +94,13 @@ export const MIN_RISING_SHARE = 0.015;
 export const MIN_RISING_GROWTH = 1.5;
 /** From here on a base is new: before those days, next to nobody played it. */
 export const NEW_BUILD_GROWTH = 5;
+/**
+ * Many players play a style without a published build. It is new too when the items that only this style buys are in
+ * this many times more matches than in the month before the last one, from a small share. It needs this many of them.
+ */
+export const NEW_WAY_GROWTH = 3;
+export const NEW_WAY_MAX_BEFORE = 0.05;
+export const MIN_WAY_ITEMS = 3;
 /** The bases with this many matches that win most, of all heroes, are the top of the meta. */
 export const TOP_META = 10;
 export const MIN_META_MATCHES = 1000;
