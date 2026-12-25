@@ -72,6 +72,9 @@
   position: absolute;
   inset: 0 28px auto 18px;
   z-index: 4;
+  /* Whole curves of the wire only, so no light is cut in half. */
+  width: round(down, 100% - 46px, 130px);
+  margin-inline: auto;
   height: 46px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='46'%3E%3Cpath d='M0 4Q65 34 130 4Q195 34 260 4' fill='none' stroke='%236b5a3a' stroke-width='2.5'/%3E%3Cpath d='M0 4Q65 34 130 4Q195 34 260 4' fill='none' stroke='%230a1f17' stroke-width='2.5' stroke-dasharray='3 5'/%3E%3C/svg%3E")
     repeat-x;
