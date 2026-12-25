@@ -10,9 +10,10 @@ export interface RankedItem {
   matches: number;
 }
 
-/** Items that all heroes buy more often against this team, by the same score that a match uses. */
+/** Counters that all heroes buy more often against this team, by the same score that a match uses. */
 export function rankItems({ items }: Insights, enemies: readonly number[]): RankedItem[] {
   return items
+    .filter(({ counter }) => counter)
     .map((row): RankedItem => {
       const team = row.against.filter(({ heroId }) => enemies.includes(heroId));
       return {

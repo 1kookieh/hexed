@@ -107,6 +107,7 @@ const item = (id: number, slot: Item["slot"], cost: number, melee = false): Item
   slot,
   active: false,
   melee,
+  counter: true,
   imbue: false,
   components: [],
   image: null,

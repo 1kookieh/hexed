@@ -300,6 +300,7 @@
   "Loading the items": "Загружаем предметы",
   "Try part of the name, or another category.": "Введите часть названия или другую категорию.",
   "In the builds of": "В сборках",
+  "No build uses it today.": "Сегодня ни одна сборка его не использует.",
   "No build uses it today, but it can still show up against some teams.": "Сегодня ни одна сборка его не использует, но он может появиться против некоторых команд.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "Против каждого врага",

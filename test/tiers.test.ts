@@ -4,7 +4,17 @@ import { gradesOf, tierList } from "../src/core/tiers.ts";
 import type { Assets, HeroNumbers, Item } from "../src/core/types.ts";
 
 const item = (id: number, cost: number): Item => ({
-  ...{ id, className: `item_${id}`, name: `Item ${id}`, tier: 1, cost, slot: "weapon", active: false, melee: false },
+  ...{
+    id,
+    className: `item_${id}`,
+    name: `Item ${id}`,
+    tier: 1,
+    cost,
+    slot: "weapon",
+    active: false,
+    melee: false,
+    counter: true,
+  },
   ...{ imbue: false, components: [], image: null },
 });
 const numbers = (wins: number, matches: number): HeroNumbers => ({

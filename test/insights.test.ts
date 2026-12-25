@@ -14,6 +14,7 @@ const item = (id: number, name: string): Item => ({
   slot: "weapon",
   active: false,
   melee: false,
+  counter: true,
   imbue: false,
   components: [],
   image: null,
@@ -53,6 +54,9 @@ test("an item that everybody buys more against an enemy ranks first against that
   const insights = insightsOf(assets, { meta: null, bases: [], pool: data });
   expect(ids(rankItems(insights, [2]))).toEqual([1, 2]);
   expect(ids(rankItems(insights, [3]))).toEqual([3]);
+  // The numbers of an item that answers nobody stay for its own page, and it is no advice against a team.
+  const farm = { ...insights, items: insights.items.map((row) => ({ ...row, counter: row.item.id !== 1 })) };
+  expect(ids(rankItems(farm, [2]))).toEqual([2]);
   expect(rankItems(insights, [2])[0]?.row.against.map(({ heroId }) => heroId)).toEqual([2]);
 });
 

@@ -300,6 +300,7 @@
   "Loading the items": "아이템 불러오는 중",
   "Try part of the name, or another category.": "이름의 일부나 다른 카테고리를 입력해 보세요.",
   "In the builds of": "다음 빌드에서 사용",
+  "No build uses it today.": "오늘은 어떤 빌드도 이것을 쓰지 않아요.",
   "No build uses it today, but it can still show up against some teams.": "오늘은 어떤 빌드도 이것을 쓰지 않지만, 일부 팀을 상대할 때 나올 수 있어요.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "적별로",

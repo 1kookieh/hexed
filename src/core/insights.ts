@@ -11,6 +11,8 @@ import { type ItemView, scopeText } from "./view.ts";
 
 export interface ItemRow {
   item: ItemView;
+  /** It can enter the build of a match, and the list of the Planner. */
+  counter: boolean;
   /** Bases with the item in the path. */
   usedBy: { heroId: number; style: string; step: Step }[];
   /** How the purchases of all heroes change against an enemy. "value" is the logarithm, already pulled towards zero. */
@@ -51,8 +53,9 @@ export function insightsOf(
   const own = meta?.heroes.values().next().value;
   return {
     items: assets.items
-      .map(({ id, name, tier, slot, image, cost }): ItemRow => ({
+      .map(({ id, name, tier, slot, image, cost, counter }): ItemRow => ({
         item: { id, name, tier, slot, image, price: cost, note: "" },
+        counter,
         usedBy: usedBy.get(id) ?? [],
         against: [...(pool ?? [])].flatMap(([heroId, items]) => {
           const lift = pooledLift(items.get(id));

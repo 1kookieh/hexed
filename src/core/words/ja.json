@@ -300,6 +300,7 @@
   "Loading the items": "アイテムを読み込み中",
   "Try part of the name, or another category.": "名前の一部、または別のカテゴリを入力してください。",
   "In the builds of": "次のビルドで使用",
+  "No build uses it today.": "今日はどのビルドでも使われていません。",
   "No build uses it today, but it can still show up against some teams.": "今日はどのビルドでも使われていませんが、一部のチームに対して表示されることがあります。",
   "{style}, {phase}": "{style}、{phase}",
   "Against each enemy": "各敵に対して",

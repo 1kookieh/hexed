@@ -300,6 +300,7 @@
   "Loading the items": "Cargando los objetos",
   "Try part of the name, or another category.": "Prueba parte del nombre, u otra categoría.",
   "In the builds of": "En las guías de",
+  "No build uses it today.": "Ninguna guía lo usa hoy.",
   "No build uses it today, but it can still show up against some teams.": "Ninguna guía lo usa hoy, pero puede aparecer contra algunos equipos.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "Contra cada enemigo",

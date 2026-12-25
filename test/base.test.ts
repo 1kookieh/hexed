@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
 import { buildBase, completeAbilityOrder, likeness, rankCandidates, rankMainsBuilds } from "../src/core/base.ts";
@@ -27,6 +28,7 @@ function item(id: number, tier: number, extra: Partial<Item> = {}): Item {
     cost: 800,
     active: false,
     melee: false,
+    counter: true,
     imbue: false,
     components: [],
     ...names,
@@ -349,6 +351,20 @@ test("seasonal, Street Brawl and disabled items are not purchasable; a new hero 
   const unnamed = raw(6, "seasonal/christmas", { class_name: "upgrade_snow_day", name: "upgrade_snow_day" });
   expect(toAssets([], [unnamed], []).offers?.[0]?.name).toBe("Snow Day");
   expect(toAssets([], [raw(1, "weapon")], [])).not.toHaveProperty("offers");
+});
+
+test("a counter does something to enemies or against them, and an item for farming or for the own hero does not", () => {
+  const raw = JSON.parse(readFileSync(new URL("fixtures/api-items-2026-12-25.json", import.meta.url), "utf8"));
+  const { items } = toAssets([], raw, []);
+  const names = (counter: boolean) => items.filter((entry) => entry.counter === counter).map(({ name }) => name);
+  expect(names(false)).toEqual([
+    ...["Trophy Collector", "Golden Goose Egg", "Monster Rounds", "Extra Spirit", "Refresher", "Glass Cannon"],
+    ...["Infuser", "Superior Duration", "Leech"],
+  ]);
+  expect(names(true)).toEqual([
+    ...["Counterspell", "Metal Skin", "Healbane", "Plated Armor", "Spellbreaker", "Silence Wave", "Knockdown"],
+    ...["Toxic Bullets", "Silencer", "Rebuttal", "Witchmail", "Spirit Shielding"],
+  ]);
 });
 
 test("an item of the other style needs the mains, however many players of the build buy it", () => {

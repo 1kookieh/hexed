@@ -44,6 +44,8 @@ export interface Item {
   active: boolean;
   /** Makes melee attacks stronger, whatever its slot. */
   melee: boolean;
+  /** Protects from enemies or hinders them. The others are bought for the own hero, whoever the enemies are. */
+  counter: boolean;
   /** Item that needs a target ability, and whether that can be the ultimate. */
   imbue: false | "any" | "non-ultimate";
   /** IDs of the components that the upgrade consumes. */

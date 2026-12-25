@@ -5,7 +5,7 @@ import type { Assets, Item, ItemStat } from "../src/core/types.ts";
 
 const offer = (id: number, tier: number): Item => ({
   ...{ id, className: `offer_${id}`, name: `Offer ${id}`, tier, cost: 800 * 2 ** (tier - 1), slot: "spirit" },
-  ...{ active: false, melee: false, imbue: false, components: [], image: null },
+  ...{ active: false, melee: false, counter: true, imbue: false, components: [], image: null },
 });
 const stat = (itemId: number, matches: number, wins: number): [number, ItemStat] => [
   itemId,

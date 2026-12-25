@@ -25,6 +25,7 @@ const item = (id: number, tier: number, extra: Partial<Item> = {}): Item => ({
   slot: "weapon",
   active: false,
   melee: false,
+  counter: true,
   imbue: false,
   components: [],
   image: null,
@@ -297,6 +298,9 @@ test("a note only says why the item is there, and always fits the limit of the g
   const note = itemNote({ itemId: 1, facts, against }, named);
   expect(Buffer.byteLength(note)).toBeLessThanOrEqual(MAX_ANNOTATION_BYTES);
   expect(note).toMatch(/\.$/);
+  // The bases that are already online name enemies on farming items too.
+  const farm = { ...named, items: named.items.map((entry) => ({ ...entry, counter: false })) };
+  expect(itemNote({ itemId: 1, facts, against }, farm)).toBe(itemNote({ itemId: 1, facts }, farm));
 });
 
 test("imbue targets come from the chosen build, then from one vote per author, never an invalid ability", () => {

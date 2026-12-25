@@ -300,6 +300,7 @@
   "Loading the items": "正在加载物品",
   "Try part of the name, or another category.": "试试名称的一部分，或其他类别。",
   "In the builds of": "出现在以下出装中",
+  "No build uses it today.": "目前没有出装使用它。",
   "No build uses it today, but it can still show up against some teams.": "目前没有出装使用它，但对部分队伍仍可能出现。",
   "{style}, {phase}": "{style}，{phase}",
   "Against each enemy": "针对每个敌人",

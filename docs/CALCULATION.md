@@ -76,7 +76,15 @@ score(i)    = sum of lift(i, e) - drift(tier of i, e) over the enemies present
 - Early items count `LANE_WEIGHT` times against the enemies in the lane, when the lane is known. This weight only ranks the items. It never shows up in a number.
 - The win rate of an item against one enemy is not used. Measured on 2026-12-23 with two separate fortnights, it correlated 0.02 to 0.24 with itself, so it is mostly noise. The purchase ratio correlated 0.59 to 0.77.
 
-**Answers.** An item whose score is at least `MIN_LIFT` answers this team, and it enters the path by itself, in its own phase. The strongest answer goes first, up to `MAX_SWAPS`. Each one takes the first of these ways that fits the souls and the slots:
+**What can be an answer.** People also buy farming items and general stats more against some heroes, because of how those matches go, and that answers nobody. So an item needs `counter` (`isCounter` in `src/data/api.ts`), read from the properties that the API gives to each item, without a list of names:
+
+- It protects: a barrier, a parry, reflected damage, or resistance from `MIN_RESIST` (10% in a vitality item without lifesteal, 20% in any other, where a small one is a side effect).
+- Or it hinders: less healing, damage, resistance, fire rate or movement for the enemy, a stun, a silence, or damage by the health of the enemy.
+- Never an item that gives souls or works on troopers, nor a weapon item with `BIG_WEAPON_DAMAGE` or more.
+
+The reasons "against" in the notes of a base (`itemNote` in `src/core/present.ts`) and the items of the Planner follow the same rule. The page of an item still shows how often it is bought against each hero, because that is a plain number. Measured on 2026-12-25 in 136 match builds: 12 kinds of item no longer enter, such as Trophy Collector, Golden Goose Egg and Refresher, and 18 builds have no answer, up from 16. Known limit: the API does not say that Armor Piercer goes through resistance, so it does not count.
+
+**Answers.** An item that can be an answer and whose score is at least `MIN_LIFT` answers this team, and it enters the path by itself, in its own phase. The strongest answer goes first, up to `MAX_SWAPS`. Each one takes the first of these ways that fits the souls and the slots:
 1. **Correction.** The wrong defense leaves for the right one (see Defenses).
 2. **Room.** It is one more item, and nothing leaves. If the mid game then costs more than its moment pays for, its least bought item waits for the late game.
 3. **Swap.** An item of the same phase and tier leaves, when it is expected no more often than the new one, scores at least `MIN_LIFT` less, and the new one is not clearly weaker. It goes to the options.
@@ -88,7 +96,7 @@ expected(i) = share(i) * exp(sum of lift(i, e) over the enemies, without LANE_WE
 
 Up to `MAX_HYPER_ANSWERS` answers of tier `KEEP_TIER` or higher that did not fit become the first items of Hyper Late. The last items there make room.
 
-**Counters.** An answer of the top tier that still has no slot, because players keep all the others, goes beside Hyper Late (`counters`, up to `MAX_OPTIONS`) and not to the options of the late game. Auto-buy skips it, and the player decides what leaves for it. Measured on 2026-12-25 with two drawn teams for each of the 68 bases of Oracle+: 44 of 136 match builds have counters, 66 in total. Builds with fewer than two items to look at after the late game fell from 82 to 54, and empty ones from 17 to 5. Before, 72 of 310 answers were sold in their own phase, and none is now. The cost: 275 answers enter, and 72 other cheap items, up from 43, are bought and sold in one phase to make room.
+**Counters.** An answer of the top tier that still has no slot, because players keep all the others, goes beside Hyper Late (`counters`, up to `MAX_OPTIONS`) and not to the options of the late game. Auto-buy skips it, and the player decides what leaves for it. Measured on 2026-12-25 with two drawn teams for each of the 68 bases of Oracle+: 39 of 136 match builds have counters, 56 in total. Builds with fewer than two items to look at after the late game fell from 82 to 56, and empty ones from 17 to 6. Before, 72 of 310 answers were sold in their own phase, and none is now. The cost: 264 answers enter, and 70 other cheap items, up from 43, are bought and sold in one phase to make room.
 
 **Phase of the base items.** Every item of the base stays in the phase that the base gave to it (`placed` in `src/core/path.ts`). The match does not ask for the income of the hero, so it cannot find out again which items wait for the late game. Before, they all went back to the mid game, nothing fitted any more, and no answer entered: the spirit build of Shiv had no swap in two real matches.
 
@@ -167,6 +175,8 @@ An answer that still found no place is the first option of its phase. If nothing
 | `PICK_WORTH` | 0.03 | what being in every match is worth, as win rate |
 | `MIN_GRADED_PICKS`, `MIN_GRADED_GROUP` | 300, 3 | sample and size of the group below which there is no grade |
 | `BROKER_STRENGTH`, `BROKER_MIN_PICKS` | 200, 50 | picks of every hero that count for one hero, and picks before a grade |
+| `MIN_RESIST` | 10 in vitality, 20 in the others | resistance, in percent, from which an item is a defense |
+| `BIG_WEAPON_DAMAGE` | 20 | weapon damage, in percent, from which a weapon item is bought for the damage only |
 | `MIN_DEFENSE_ADOPTION` | 0.01 | share of the players of the hero that a defense needs |
 | `STRONG_LIFT` | 0.4 | distance at which the right defense takes the place of the wrong one |
 | `MIN_CROSS_SHARE` | 0.25, 0.25, 0.1 | share of the players of the style for an item of another kind, by phase |

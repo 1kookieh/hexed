@@ -28,6 +28,7 @@ const item = (id: number, tier: number, extra: Partial<Item> = {}): Item => ({
   slot: "spirit",
   active: false,
   melee: false,
+  counter: true,
   imbue: false,
   components: [],
   image: null,
@@ -123,6 +124,14 @@ test("an answer planned for a long match comes forward, and only the enemies pre
   expect(build.path.hyper).toEqual([]);
   // Only enemy 2 is present, so the team number counts its 5,000 matches and no others.
   expect(build.path.mid[1]?.team?.matches).toBe(5000);
+});
+
+test("an item that does nothing to the enemies is no answer, however much more it is bought against them", () => {
+  const data = world([item(22, 3, { counter: false })]);
+  const build = run(data, { 2: matchup(data, { 22: 4 }), 3: matchup(data), 4: matchup(data) });
+  expect(build.swaps).toEqual([]);
+  expect(ids(build.path.mid)).toEqual([20, 21]);
+  expect([...build.options.mid, ...build.situational].filter(({ team }) => team)).toEqual([]);
 });
 
 test("an item that players buy more against an enemy replaces the weakest option, with the reason", () => {

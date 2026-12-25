@@ -114,9 +114,10 @@ export function buildMatch(input: MatchInput): MatchBuild {
 
   /** A defense answers the team and not the hero, so what counts is that some players of the hero do buy it. */
   const isAnswer = (item: Item): boolean =>
-    item.slot === "vitality"
+    item.counter &&
+    (item.slot === "vitality"
       ? Math.max(mainShare(data, item.id), adoption(data, item.id)) >= MIN_DEFENSE_ADOPTION
-      : mainShare(data, item.id) >= MIN_ADOPTION && suitsStyle(data, base.style.key, item);
+      : mainShare(data, item.id) >= MIN_ADOPTION && suitsStyle(data, base.style.key, item));
 
   /** Cuts Hyper Late to its size: the last items leave, each with the components that only it uses. */
   const shorten = (long: readonly BuildItem[], size = MAX_HYPER): BuildItem[] => {
@@ -252,7 +253,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
   const entered = new Set(swaps.map(({ inItemId }) => inItemId));
   /** The base names enemies that may not be here, so the reason is written again for this team. */
   const describe = ({ itemId, imbueAbilityId }: BuildItem): BuildItem => {
-    const team = teamLift(data, itemId, enemies);
+    const team = data.items.get(itemId)?.counter ? teamLift(data, itemId, enemies) : null;
     const facts = factsOf(data, itemId);
     return {
       itemId,

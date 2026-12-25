@@ -300,6 +300,7 @@
   "Loading the items": "Wczytywanie przedmiotów",
   "Try part of the name, or another category.": "Wpisz część nazwy albo inną kategorię.",
   "In the builds of": "W buildach",
+  "No build uses it today.": "Żaden build dziś go nie używa.",
   "No build uses it today, but it can still show up against some teams.": "Żaden build dziś go nie używa, ale może pojawić się przeciwko niektórym drużynom.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "Przeciwko każdemu wrogowi",

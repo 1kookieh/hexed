@@ -2,9 +2,10 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## 1.9.1 - 2026-12-25
+## 1.9.2 - 2026-12-25
 
-- Match builds: counters to the enemy team that cost 6,400 souls and find no slot, such as Witchmail, Plated Armor or Silencer, are now beside Hyper Late as "Counters". Auto-buy skips them, and you choose what to sell for one.
+- Match builds: only an item that protects you from the enemies, or hinders them, counts as a counter. Trophy Collector, Golden Goose Egg, Extra Health or Refresher do not enter for an enemy team any more, however often players buy them against it. The same goes for the reasons on the items and for the Planner.
+- Match builds: counters to the enemy team that cost 6,400 souls and find no slot, such as Witchmail, Plated Armor or Silencer, are now listed beside Hyper Late as "Counters". Auto-buy skips them, and you choose what to sell for one.
 - Match builds never tell you to sell a counter in the phase in which you bought it, and prefer to sell other items first.
 - Builds do not tell you to sell what the build is about. The players of that build decide it now, and not everybody with the hero: Split Shot and Point Blank stay on Calico Gun.
 - Builds sell an item of 3,200 souls only when players really sell it. Seven keeps Superior Duration, and sells Cultist Sacrifice, as half of the players do. Hyper Late is a little shorter in some builds.

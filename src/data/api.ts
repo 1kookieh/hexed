@@ -5,6 +5,7 @@ import type { Level } from "../core/abilities.ts";
 import { spoken } from "../core/text.ts";
 import {
   API_MIN_PURCHASES,
+  BIG_WEAPON_DAMAGE,
   DAY_S,
   MAJOR_PATCH_CHANGES,
   MAX_COPIED_NOTE_BYTES,
@@ -19,6 +20,7 @@ import {
   MIN_MAIN_MATCHES,
   MIN_MAINS_BUILD_MATCHES,
   MIN_MAINS_BUILD_PLAYERS,
+  MIN_RESIST,
   MIN_STYLE_PLAYERS,
   POPULAR_BUILDS,
   PLAYERS_FOUND,
@@ -355,6 +357,35 @@ const isMelee = (raw: RawItem): boolean =>
       /melee/i.test(name) && !/resist|armor/i.test(name) && Number.parseFloat(String(property?.value ?? 0)) > 0,
   );
 
+/** Farming items, which also pay with a weakness or work on troopers. */
+const FARMS = /Gold|Souls|^NonPlayer/;
+const PROTECTS = /Barrier$|Reflected|^Deflection|Parry|^DeathImmunity/;
+/** Weaker healing, damage, resistance or movement of the enemy, or damage by the health that the enemy has. */
+const HINDERS =
+  /^HealAmp\w*Penalty|Slow(Percent)?$|^GroundDashReduction|^Stun|^Freeze|^Silence|^OutgoingDamagePenalty|(Power|Damage|Resist|Armor)Reduction$|MaxHealth(Damage|PercentAs)|^CurrentHealthDamage|^DotHealth|^HealthSteal/;
+const RESISTS = /^(Bullet|Tech|Melee|Status|Slow)Resist(ance)?(Percent)?$/;
+const WEAPON_DAMAGE = /WeaponPower$|^BaseAttackDamagePercent$/;
+const SUSTAINS = /Lifesteal|^HealAmp(Cast|Regen)Percent$/;
+
+/** True when the item does something to enemies or against them. The API has no such mark, only what each item changes. */
+function isCounter(raw: RawItem, slot: Item["slot"]): boolean {
+  const effects = Object.entries(raw.properties ?? {}).flatMap(([name, property]) => {
+    const value = Number.parseFloat(String(property?.value ?? 0));
+    return value ? [{ name, value }] : [];
+  });
+  const has = (pattern: RegExp, minimum = -Infinity): boolean =>
+    effects.some(({ name, value }) => pattern.test(name) && value >= minimum);
+  if (has(FARMS) || (slot === "weapon" && has(WEAPON_DAMAGE, BIG_WEAPON_DAMAGE))) return false;
+  const isDefense = slot === "vitality" && !has(SUSTAINS);
+  return (
+    has(PROTECTS) ||
+    has(HINDERS) ||
+    has(RESISTS, isDefense ? MIN_RESIST.vitality : MIN_RESIST.other) ||
+    // The API gives no number for a silence that an active item causes.
+    /silence/.test(raw.class_name)
+  );
+}
+
 /** The API lists what each level adds. The table holds the totals. */
 function levelTable(info: NonNullable<RawHero["level_info"]>): Level[] {
   let [unlocks, points] = [0, 0];
@@ -387,6 +418,7 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       slot,
       active: entry.is_active_item === true,
       melee: isMelee(entry),
+      counter: isCounter(entry, slot),
       imbue: !entry.imbue ? false : entry.imbue.includes("non_ult") ? "non-ultimate" : "any",
       components: (entry.component_items ?? []).flatMap((name) => byClass.get(name)?.id ?? []),
       image: entry.shop_image_webp ?? entry.shop_image ?? null,

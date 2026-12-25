@@ -300,6 +300,7 @@
   "Loading the items": "Eşyalar yükleniyor",
   "Try part of the name, or another category.": "Adın bir parçasını ya da başka bir kategoriyi yazın.",
   "In the builds of": "Şunların planlarında",
+  "No build uses it today.": "Bugün hiçbir plan kullanmıyor.",
   "No build uses it today, but it can still show up against some teams.": "Bugün hiçbir plan kullanmıyor, ama bazı takımlara karşı yine de çıkabilir.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "Her düşmana karşı",

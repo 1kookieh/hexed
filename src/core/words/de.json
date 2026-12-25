@@ -300,6 +300,7 @@
   "Loading the items": "Gegenstände werden geladen",
   "Try part of the name, or another category.": "Versuch einen Teil des Namens oder eine andere Kategorie.",
   "In the builds of": "In den Builds von",
+  "No build uses it today.": "Heute nutzt ihn kein Build.",
   "No build uses it today, but it can still show up against some teams.": "Heute nutzt ihn kein Build, er kann aber gegen manche Teams trotzdem auftauchen.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "Gegen jeden Gegner",

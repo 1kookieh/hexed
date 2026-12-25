@@ -129,7 +129,7 @@ export function Items() {
 
 function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
   const { heroes } = useAppState();
-  const { item, usedBy, against } = row;
+  const { item, counter, usedBy, against } = row;
   const heroOf = (id: number) => heroes.find((hero) => hero.id === id);
   const sorted = against.toSorted((a, b) => b.value - a.value || a.heroId - b.heroId);
   const more = sorted.filter(({ value }) => value >= NOTABLE).slice(0, EXTREMES);
@@ -143,7 +143,11 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
       <section>
         <h3>{t("In the builds of")}</h3>
         {usedBy.length === 0 ? (
-          <p className="dim">{t("No build uses it today, but it can still show up against some teams.")}</p>
+          <p className="dim">
+            {counter
+              ? t("No build uses it today, but it can still show up against some teams.")
+              : t("No build uses it today.")}
+          </p>
         ) : (
           <ul className="detail-heroes">
             {usedBy.map(({ heroId, style, step }) => {

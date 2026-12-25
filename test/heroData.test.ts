@@ -14,6 +14,7 @@ const item: Item = {
   slot: "spirit",
   active: false,
   melee: false,
+  counter: true,
   imbue: false,
   components: [],
   image: null,

@@ -1,0 +1,872 @@
+[
+  {
+    "id": 3074274290,
+    "class_name": "upgrade_trophy_collector",
+    "name": "Trophy Collector",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/trophy_collector.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 2,
+    "cost": 1600,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BonusSprintSpeed": {
+        "value": "2.0m"
+      },
+      "OutOfCombatHealthRegen": {
+        "value": "2"
+      },
+      "StackingBonusSprintSpeed": {
+        "value": "0.15m"
+      },
+      "StackingTechRangeMultiplier": {
+        "value": "0.75"
+      },
+      "StackingTechRadiusMultiplier": {
+        "value": "0.75"
+      },
+      "StackingGoldPerMinute": {
+        "value": "16"
+      },
+      "ThinkRate": {
+        "value": "3"
+      },
+      "MaxStacks": {
+        "value": "16"
+      },
+      "NonPlayerBonusWeaponPower": {
+        "value": "-15"
+      }
+    }
+  },
+  {
+    "id": 2462046703,
+    "class_name": "upgrade_goose_egg",
+    "name": "Golden Goose Egg",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/goose_egg.webp",
+    "item_slot_type": "spirit",
+    "item_tier": 1,
+    "cost": 800,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityChannelTime": {
+        "value": "2"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BonusGoldPerMinute": {
+        "value": "80"
+      },
+      "OutgoingDamagePenaltyPercent": {
+        "value": "-12"
+      },
+      "ThinkRate": {
+        "value": "3"
+      },
+      "BonusSprintSpeed": {
+        "value": "1m"
+      },
+      "OutOfCombatHealthRegen": {
+        "value": "1"
+      },
+      "StartingGold": {
+        "value": "400"
+      },
+      "BonusBuffsPerGold": {
+        "value": "80"
+      }
+    }
+  },
+  {
+    "id": 1009965641,
+    "class_name": "upgrade_non_player_bonus",
+    "name": "Monster Rounds",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/weapon/monster_rounds.webp",
+    "item_slot_type": "weapon",
+    "item_tier": 1,
+    "cost": 800,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "NonPlayerBonusWeaponPower": {
+        "value": "25"
+      },
+      "OutOfCombatHealthRegen": {
+        "value": "1"
+      },
+      "NonPlayerBulletResist": {
+        "value": "25"
+      }
+    }
+  },
+  {
+    "id": 968099481,
+    "class_name": "upgrade_improved_spirit",
+    "name": "Extra Spirit",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/extra_spirit.webp",
+    "item_slot_type": "spirit",
+    "item_tier": 1,
+    "cost": 800,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechPower": {
+        "value": "10"
+      }
+    }
+  },
+  {
+    "id": 677738769,
+    "class_name": "upgrade_ability_refresher",
+    "name": "Refresher",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/refresher.webp",
+    "item_slot_type": "spirit",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": "300"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCastDelay": {
+        "value": "0.6"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechResist": {
+        "value": "14"
+      },
+      "BulletResist": {
+        "value": "15"
+      }
+    }
+  },
+  {
+    "id": 365620721,
+    "class_name": "upgrade_glass_cannon",
+    "name": "Glass Cannon",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/weapon/glass_cannon.webp",
+    "item_slot_type": "weapon",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BaseAttackDamagePercent": {
+        "value": "85"
+      },
+      "MaxHealthLossPercent": {
+        "value": "-13"
+      },
+      "BonusClipPerKill": {
+        "value": "2"
+      },
+      "FireRatePerKill": {
+        "value": "7"
+      },
+      "MaxStacks": {
+        "value": "8"
+      },
+      "SlowPercent": {
+        "value": "30"
+      },
+      "SlowDuration": {
+        "value": "3"
+      },
+      "BuildUpDuration": {
+        "value": "2"
+      },
+      "BuildUpPerShot": {
+        "value": "1.2"
+      }
+    }
+  },
+  {
+    "id": 1797283378,
+    "class_name": "upgrade_infuser",
+    "name": "Infuser",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/infuser.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": 30
+      },
+      "AbilityDuration": {
+        "value": "7"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechPower": {
+        "value": "8"
+      },
+      "BonusHealth": {
+        "value": "100"
+      },
+      "BonusSpirit": {
+        "value": "30"
+      },
+      "AbilityLifestealPercentHero": {
+        "value": "75"
+      },
+      "TechResist": {
+        "value": "10"
+      },
+      "AbilityLifestealPercentHeroPassive": {
+        "value": "15"
+      },
+      "NonHeroAbilityLifestealTooltipOnly": {
+        "value": "3"
+      }
+    }
+  },
+  {
+    "id": 2717651715,
+    "class_name": "upgrade_imbued_duration_extender",
+    "name": "Superior Duration",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/superior_duration.webp",
+    "item_slot_type": "spirit",
+    "item_tier": 3,
+    "cost": 3200,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BonusAbilityDurationPercent": {
+        "value": "28"
+      },
+      "BulletResist": {
+        "value": "8"
+      }
+    }
+  },
+  {
+    "id": 865846625,
+    "class_name": "upgrade_damage_recycler",
+    "name": "Leech",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/leech.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechPower": {
+        "value": "12"
+      },
+      "AbilityLifestealPercentHero": {
+        "value": "30"
+      },
+      "BulletLifestealPercent": {
+        "value": "30"
+      },
+      "BaseAttackDamagePercent": {
+        "value": "12"
+      },
+      "BonusHealth": {
+        "value": "180"
+      }
+    }
+  },
+  {
+    "id": 1414025773,
+    "class_name": "upgrade_counterspell",
+    "name": "Counterspell",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/counterspell.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 3,
+    "cost": 3200,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": 23
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "SpiritPower": {
+        "value": "20"
+      },
+      "BonusMoveSpeed": {
+        "value": "1.75m"
+      },
+      "BuffDuration": {
+        "value": "6"
+      },
+      "SpellParryDuration": {
+        "value": "0.8"
+      },
+      "BonusHealth": {
+        "value": "50"
+      },
+      "SpiritPowerInnate": {
+        "value": "5"
+      },
+      "HealOnSuccess": {
+        "value": "150"
+      }
+    }
+  },
+  {
+    "id": 1378931225,
+    "class_name": "upgrade_metal_skin",
+    "name": "Metal Skin",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/metal_skin.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 3,
+    "cost": 3200,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": 24
+      },
+      "AbilityDuration": {
+        "value": "5.0"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BulletResist": {
+        "value": "12"
+      },
+      "ActiveMoveSpeedPenalty": {
+        "value": "-1.5m"
+      },
+      "GroundDashReductionPercent": {
+        "value": "-20"
+      },
+      "GravityScale": {
+        "value": "20"
+      }
+    }
+  },
+  {
+    "id": 2603935618,
+    "class_name": "upgrade_healbane",
+    "name": "Healbane",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/healbane.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 2,
+    "cost": 1600,
+    "shopable": true,
+    "properties": {
+      "AbilityDuration": {
+        "value": "8"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechPower": {
+        "value": "7"
+      },
+      "HealAmpReceivePenaltyPercent": {
+        "value": "-35"
+      },
+      "HealAmpRegenPenaltyPercent": {
+        "value": "-35"
+      },
+      "StackingPenaltyAnchorPercent": {
+        "value": "80"
+      },
+      "HealOnKill": {
+        "value": "170"
+      }
+    }
+  },
+  {
+    "id": 3491236900,
+    "class_name": "upgrade_deflecting_armor",
+    "name": "Plated Armor",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/plated_armor.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": "1"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "DeflectionPercent": {
+        "value": "30"
+      },
+      "BulletProcDeflectionPercent": {
+        "value": "50"
+      },
+      "DeflectionRandomness": {
+        "value": "1"
+      },
+      "BonusHealth": {
+        "value": "130"
+      }
+    }
+  },
+  {
+    "id": 1955841979,
+    "class_name": "upgrade_spellbreaker",
+    "name": "Spellbreaker",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/spellbreaker.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": "9"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechResist": {
+        "value": "18"
+      },
+      "StatusResistancePercent": {
+        "value": "25"
+      },
+      "DamageThreshold": {
+        "value": "175"
+      },
+      "SpiritDamageReductionProc": {
+        "value": "65"
+      },
+      "BonusHealth": {
+        "value": "90"
+      }
+    }
+  },
+  {
+    "id": 619484391,
+    "class_name": "upgrade_targeted_silence",
+    "name": "Silence Wave",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/silence_glyph.webp",
+    "item_slot_type": "spirit",
+    "item_tier": 3,
+    "cost": 3200,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": 42
+      },
+      "AbilityDuration": {
+        "value": "3"
+      },
+      "AbilityCastRange": {
+        "value": "40m"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCastDelay": {
+        "value": "0.1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BonusHealth": {
+        "value": "90"
+      },
+      "CooldownOnMiss": {
+        "value": 30
+      },
+      "HeightOffGround": {
+        "value": "1m"
+      },
+      "GrowthPerMeter": {
+        "value": "0.15m"
+      },
+      "InitialWidth": {
+        "value": "5.0m"
+      },
+      "Damage": {
+        "value": "75"
+      }
+    }
+  },
+  {
+    "id": 1254091416,
+    "class_name": "upgrade_target_stun",
+    "name": "Knockdown",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/knockdown.webp",
+    "item_slot_type": "spirit",
+    "item_tier": 3,
+    "cost": 3200,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": 35
+      },
+      "AbilityCastRange": {
+        "value": "45m"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCastDelay": {
+        "value": "0.1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "StunDelay": {
+        "value": "2"
+      },
+      "StunDuration": {
+        "value": "0.5"
+      },
+      "VisualContractRadius": {
+        "value": "3m"
+      },
+      "BonusHealth": {
+        "value": "75"
+      },
+      "MaxBonusDuration": {
+        "value": "1.5"
+      },
+      "MaxHeightForBonus": {
+        "value": "30m"
+      },
+      "TechRangeMultiplier": {
+        "value": "5"
+      },
+      "TechRadiusMultiplier": {
+        "value": "5"
+      }
+    }
+  },
+  {
+    "id": 3696726732,
+    "class_name": "upgrade_toxic_bullets",
+    "name": "Toxic Bullets",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/weapon/toxic_bullets.webp",
+    "item_slot_type": "weapon",
+    "item_tier": 3,
+    "cost": 3200,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "DotHealthPercent": {
+        "value": "1.9"
+      },
+      "DotDuration": {
+        "value": "4"
+      },
+      "BuildUpPerShot": {
+        "value": "1.28"
+      },
+      "BuildUpDuration": {
+        "value": "5"
+      },
+      "TickRate": {
+        "value": "0.5"
+      },
+      "HealAmpReceivePenaltyPercent": {
+        "value": "-40"
+      },
+      "HealAmpRegenPenaltyPercent": {
+        "value": "-40"
+      },
+      "DotMultiplerTroopers": {
+        "value": "0.5"
+      }
+    }
+  },
+  {
+    "id": 1113837674,
+    "class_name": "upgrade_proc_silence",
+    "name": "Silencer",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/weapon/silencer.webp",
+    "item_slot_type": "weapon",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechResist": {
+        "value": "12"
+      },
+      "TechDamageReduction": {
+        "value": "-25"
+      },
+      "SilenceDuration": {
+        "value": "2.5"
+      },
+      "DebuffDuration": {
+        "value": "6"
+      },
+      "ImmunityDuration": {
+        "value": "10"
+      },
+      "BuildUpPerShot": {
+        "value": "1.04"
+      },
+      "BuildUpDuration": {
+        "value": "5"
+      }
+    }
+  },
+  {
+    "id": 4204808176,
+    "class_name": "upgrade_melee_rebuttal",
+    "name": "Rebuttal",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/rebuttal.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 1,
+    "cost": 800,
+    "shopable": true,
+    "properties": {
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "BonusHealth": {
+        "value": "75"
+      },
+      "ParryCooldownReduction": {
+        "value": "1.25"
+      },
+      "BuffDuration": {
+        "value": "6"
+      },
+      "BonusDamagePercent": {
+        "value": "30"
+      },
+      "ParrySuccessHealPercentage": {
+        "value": "100"
+      },
+      "MeleeResistPercent": {
+        "value": "18"
+      }
+    }
+  },
+  {
+    "id": 3028234315,
+    "class_name": "upgrade_absorbing_armor",
+    "name": "Witchmail",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/witchmail.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 4,
+    "cost": 6400,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": "1"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "TechPower": {
+        "value": "14"
+      },
+      "TechResist": {
+        "value": "22"
+      },
+      "CooldownReductionPerHit": {
+        "value": "4"
+      },
+      "CooldownReduction": {
+        "value": "7"
+      },
+      "DamageThreshold": {
+        "value": "75"
+      }
+    }
+  },
+  {
+    "id": 112198670,
+    "class_name": "upgrade_spirit_bubble",
+    "name": "Spirit Shielding",
+    "type": "upgrade",
+    "shop_image_webp": "https://assets-bucket.deadlock-api.com/assets-api-res/images/items/vitality/spirit_shielding.webp",
+    "item_slot_type": "vitality",
+    "item_tier": 2,
+    "cost": 1600,
+    "shopable": true,
+    "properties": {
+      "AbilityCooldown": {
+        "value": "45"
+      },
+      "AbilityUnitTargetLimit": {
+        "value": "1"
+      },
+      "AbilityCooldownBetweenCharge": {
+        "value": "-1.0"
+      },
+      "ChannelMoveSpeed": {
+        "value": "-1"
+      },
+      "DamageWindow": {
+        "value": "3.5"
+      },
+      "DamageThreshold": {
+        "value": "225"
+      },
+      "CombatBarrier": {
+        "value": "300"
+      },
+      "OutOfCombatHealthRegen": {
+        "value": "2.5"
+      },
+      "BarrierDuration": {
+        "value": "8"
+      },
+      "TechResist": {
+        "value": "15"
+      }
+    }
+  }
+]

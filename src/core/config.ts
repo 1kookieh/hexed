@@ -183,6 +183,10 @@ export const MIN_POOL_EXPECTED = 50;
 export const MIN_POOL_HEROES = 20;
 /** Share of the hero's players that must buy a vitality item for it to answer a team. Few people buy each defense in an average match. */
 export const MIN_DEFENSE_ADOPTION = 0.01;
+/** Resistance, in percent, from which an item counts as a defense. Outside vitality a small one is only a side effect. */
+export const MIN_RESIST = { vitality: 10, other: 20 } as const;
+/** Weapon damage, in percent, from which a weapon item is bought for the damage, whatever else it does. */
+export const BIG_WEAPON_DAMAGE = 20;
 /** Distance in score at which the right defense takes the place of one that this team does not call for. */
 export const STRONG_LIFT = 0.4;
 /** Minimum score, and minimum score difference, to swap an item. The score is a sum over the enemies. */

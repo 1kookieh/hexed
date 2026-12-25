@@ -184,8 +184,10 @@ type Content = BuildContent & Pick<BaseBuild, "abilityOrder">;
 /** Why an item is in the build: the enemies that call for it, how many matches have it, and how much it wins. */
 export function itemNote({ itemId, against, team, facts }: BuildItem, assets: Assets): string {
   const parts: string[] = [];
+  const item = assets.items.find(({ id }) => id === itemId);
   if (team) parts.push(...teamSentences(team, assets.heroes));
-  else if (against?.length) parts.push(liftText(against, assets.heroes));
+  // An item that does nothing to the enemies is no answer to them, however often players buy it there.
+  else if (against?.length && item?.counter) parts.push(liftText(against, assets.heroes));
   // An answer to an enemy is rare in the other matches, so its usual share would say the opposite.
   else if (facts) {
     const share = facts.share < 0.01 ? t("Under {percent}", { percent: percent(0.01, 0) }) : percent(facts.share, 0);
@@ -199,7 +201,7 @@ export function itemNote({ itemId, against, team, facts }: BuildItem, assets: As
             })
           : plural(facts.matches, "{share} of 1 match has it.", "{share} of {n} matches have it.", { share }),
       );
-    const tier = assets.items.find(({ id }) => id === itemId)?.tier;
+    const tier = item?.tier;
     const { power } = facts;
     if (tier && power && power.low > 0) {
       parts.push(
