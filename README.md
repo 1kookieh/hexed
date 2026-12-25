@@ -12,6 +12,7 @@
   <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.8.1"></a>
   <a href="#installation"><img src="docs/images/readme/windows.svg" alt="Windows 10 and 11"></a>
   <a href="https://github.com/1kookieh/hexed/actions/workflows/check.yml"><img src="https://github.com/1kookieh/hexed/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks" height="28"></a>
+  <a href="https://github.com/1kookieh/hexed/stargazers"><img src="https://img.shields.io/github/stars/1kookieh/hexed?style=for-the-badge&label=stars&labelColor=1d1b26&color=c8102e" alt="Stars on GitHub" height="28"></a>
   <a href="LICENSE"><img src="docs/images/readme/license.svg" alt="License GPL-3.0"></a>
   <a href="https://deadlock-api.com"><img src="docs/images/readme/data.svg" alt="Data from deadlock-api"></a>
 </p>
@@ -146,6 +147,10 @@ Player names in the pictures are invented.
   <tr>
     <td valign="top"><img src="docs/images/heroes.webp" alt="The heroes, sorted by matches"><br>Heroes. Each page has the builds, matchups and most played community builds.</td>
     <td valign="top"><img src="docs/images/items.webp" alt="An item and the heroes that use it"><br>Items, with the heroes that build them and the phase.</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/images/hero.webp" alt="The page of Lash, with a gun build in the top meta"><br>Hero page. The builds with the best win rates, and the ones that took off this week, have a mark.</td>
+    <td valign="top"><img src="docs/images/settings.webp" alt="The settings, in a panel over the screen"><br>Settings, in a panel over the screen.</td>
   </tr>
   <tr>
     <td valign="top"><img src="docs/images/profile.webp" alt="Rank, recent matches and statistics of a player"><br>Profile, with statistics by season, mode and hero.</td>
