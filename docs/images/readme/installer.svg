@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="275" height="56" viewBox="0 0 275 56" role="img" aria-label="Download for Windows, Hexed 1.9.0, installer">
+<svg xmlns="http://www.w3.org/2000/svg" width="275" height="56" viewBox="0 0 275 56" role="img" aria-label="Download for Windows, Hexed 1.9.4, installer">
   <rect width="275" height="56" rx="16" fill="#d3122b"/>
   <svg x="17" y="14" color="#ffffff" width="28" height="28" viewBox="32 10 448 492" fill="currentColor" aria-hidden="true"><clipPath id="mask"><path d="M256 100L310 130C365 133 414 80 442 24C470 122 452 198 397 246L376 344L320 435L256 488L192 435L136 344L115 246C60 198 42 122 70 24C98 80 147 133 202 130Z"></path></clipPath><g clip-path="url(#mask)"><path d="M70 24L20 60L20 220L115 250L158 214L108 160L86 90ZM238 180L256 256L256 372L228 360L222 292ZM115 246L144 252L163 318L192 435L136 344Z" opacity="1"></path><path d="M70 24L86 90L108 160L158 214L202 130L190 90L100 50ZM228 360L256 372L256 488L192 435Z" opacity="0.74"></path><path d="M158 214L202 130L256 100L256 138L238 180L222 292L144 252L115 246ZM163 318L228 360L192 435Z" opacity="0.62"></path><path d="M442 24L492 60L492 220L397 250L354 214L404 160L426 90ZM397 246L368 252L349 318L320 435L376 344Z" opacity="0.52"></path><path d="M284 360L256 372L256 488L320 435Z" opacity="0.4"></path><path d="M442 24L426 90L404 160L354 214L310 130L322 90L412 50ZM274 180L256 256L256 372L284 360L290 292Z" opacity="0.34"></path><path d="M349 318L284 360L320 435Z" opacity="0.3"></path><path d="M354 214L310 130L256 100L256 138L274 180L290 292L368 252L397 246Z" opacity="0.28"></path><path d="M256 138L238 180L256 256L274 180ZM144 252L163 318L228 360L222 292ZM368 252L290 292L284 360L349 318Z" fill="#fff"></path></g></svg>
   <g fill="#fff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
     <text x="58" y="26" font-size="17" font-weight="700">Download for Windows</text>
-    <text x="58" y="43" font-size="12" opacity=".78">Hexed 1.9.0, installer</text>
+    <text x="58" y="43" font-size="12" opacity=".78">Hexed 1.9.4, installer</text>
   </g>
 </svg>
