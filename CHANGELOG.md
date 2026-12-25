@@ -8,7 +8,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 - Hexed opens in a small window that looks for a new version. If there is one, it downloads, installs and opens by itself. "Open now" skips the wait, and "Automatic updates" in Settings turns this off.
 - In a match, if you had the Hexed base selected, the game goes to its version for the enemy team. A build that is not from Hexed always stays selected.
 - The game only has builds in the language of the app. After a change of language, the old ones leave when Deadlock is closed.
-- Broker in the game: a new label, with a color for each grade. The grade now weighs how much the item helps and how often it is picked, and every item has one.
+- Broker in the game: a new label, with a color for each grade. The grade now weighs how much the item helps and how often it is picked, and far more items have one.
 - The new label, the change of build and the change of language were not tested in a live match yet.
 
 ## 1.7.0 - 2026-12-24

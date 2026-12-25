@@ -132,6 +132,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   const swap = (): void => {
     if (!isReady || !isWanted) return;
     main.show();
+    main.focus();
     const small = opening;
     opening = null;
     small?.destroy();

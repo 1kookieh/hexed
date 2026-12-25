@@ -84,16 +84,16 @@ async function release(key: string): Promise<void> {
   // Before the first push: a tag that is out never moves.
   if (!existsSync(key)) throw new Error("There is no key in that place");
   if (!process.stdin.isTTY) throw new Error("Run this in a terminal: the passphrase is typed by hand");
+  if (run("git", "branch", "--show-current") !== "main") throw new Error("A release comes from main");
   const { version } = JSON.parse(readFileSync(join(PROJECT, "package.json"), "utf8")) as { version: string };
   const tag = `v${version}`;
   const notes = notesOf(version);
   const before = releaseOf(tag);
   // The last step can still be missing after an error.
-  if (before && !before.isDraft && point(version)) return;
+  if (before && !before.isDraft && point(version)) return console.log(`The README has the files of ${tag} now.`);
   if (before && !before.isDraft) throw new Error(`${tag} is already public. Give package.json a new version first`);
   if (!before) {
     if (run("git", "status", "--porcelain")) throw new Error("Commit the changes first");
-    if (run("git", "branch", "--show-current") !== "main") throw new Error("A release comes from main");
     const commit = run("git", "rev-parse", "HEAD");
     show("git", "push", "origin", "main");
     await finished("check.yml", commit, { branch: "main" });
