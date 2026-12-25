@@ -11,11 +11,12 @@ import {
   KEEP_TIER,
   LANE_SLOTS,
   LATE_EXTRA_S,
+  LATE_LEAD_S,
   MAX_ACTIVE,
   MAX_OPTIONS,
+  MAX_REPLACED,
   MAX_SELL_ITEMS,
   MAX_SITUATIONAL,
-  MID_SLOTS,
   MIN_KEPT_SHARE,
   MIN_PATH_SHARE,
   SIMILAR_BUY_TIME_S,
@@ -27,7 +28,8 @@ import { PHASES, STEPS } from "./types.ts";
 
 export type Path = Record<Step, BuildItem[]>;
 
-const SLOTS: Record<Step, number> = { early: LANE_SLOTS, mid: MID_SLOTS, late: FINAL_SLOTS, hyper: FINAL_SLOTS };
+/** The extra slots come from objectives, and half of the players hold nine items or fewer at the end of the mid game. */
+const SLOTS: Record<Step, number> = { early: LANE_SLOTS, mid: LANE_SLOTS, late: FINAL_SLOTS, hyper: FINAL_SLOTS };
 
 /** Every item consumed on the way to an upgrade, through all levels. */
 export function componentsOf(items: ReadonlyMap<number, Item>, itemId: number): Set<number> {
@@ -135,9 +137,13 @@ function interleave(data: HeroData, late: readonly BuildItem[]): BuildItem[] {
 /**
  * Puts the items in purchase order, each with its moment. Ties keep the order of the list. A component that few
  * people buy comes right before its upgrade, because alone it would take the place of a better item. With
- * "together", all of them do, for when there are souls for both.
+ * "together", all of them do, for when there are souls for both. With a "lead", what most players buy comes sooner.
  */
-function inOrder(data: HeroData, list: readonly BuildItem[], together = false): { entry: BuildItem; moment: number }[] {
+function inOrder(
+  data: HeroData,
+  list: readonly BuildItem[],
+  { together = false, lead = 0 } = {},
+): { entry: BuildItem; moment: number }[] {
   const moments = new Map<number, number>();
   let last = 0;
   for (const { itemId } of list) {
@@ -164,6 +170,10 @@ function inOrder(data: HeroData, list: readonly BuildItem[], together = false): 
   settle();
   if (data.keep) {
     advance(data, moments);
+    settle();
+  }
+  if (lead > 0) {
+    for (const [itemId, moment] of moments) moments.set(itemId, moment - lead * popularity(data, itemId));
     settle();
   }
   return list.map((entry) => ({ entry, moment: moments.get(entry.itemId) ?? 0 })).sort((a, b) => a.moment - b.moment);
@@ -205,12 +215,16 @@ function waiting(data: HeroData, ordered: readonly { entry: BuildItem; moment: n
   }
 }
 
-/** The order of Hyper Late: the answers to the enemy team first, with what they are made of. */
+/**
+ * The order of Hyper Late: the answers to the enemy team first. The slots are full by then, so an upgrade is bought
+ * whole: a component alone would take the place of a better item.
+ */
 function longMatch(data: HeroData, hyper: readonly BuildItem[]): BuildItem[] {
-  const ordered = inOrder(data, hyper, true).map(({ entry }) => entry);
-  const answers = [...(data.keep ?? [])];
-  const isFirst = ({ itemId }: BuildItem): boolean =>
-    answers.some((id) => id === itemId || componentsOf(data.items, id).has(itemId));
+  const parts = consumed(data.items, hyper);
+  const isFirst = ({ itemId }: BuildItem): boolean => data.keep?.has(itemId) === true;
+  const ordered = inOrder(data, hyper, { together: true })
+    .map(({ entry }) => entry)
+    .filter((entry) => isFirst(entry) || !parts.has(entry.itemId));
   return [...ordered.filter(isFirst), ...ordered.filter((entry) => !isFirst(entry))];
 }
 
@@ -229,7 +243,8 @@ export function arrange(data: HeroData, list: readonly BuildItem[], hyper: reado
     phases.set(itemId, index);
     path[PHASES[index] ?? "late"].push(entry);
   }
-  return data.keep?.size ? { ...path, late: interleave(data, path.late) } : path;
+  const late = inOrder(data, path.late, { lead: LATE_LEAD_S }).map(({ entry }) => entry);
+  return { ...path, late: data.keep?.size ? interleave(data, late) : late };
 }
 
 /**
@@ -261,20 +276,36 @@ function sellRates(data: HeroData): (itemId: number) => number {
   };
 }
 
-/** Items worth less than a slot at the end, first to sell first. What most players buy and nobody sells is not one. */
-function sellable(data: HeroData, list: readonly BuildItem[]): number[] {
+/**
+ * Items that give their place to a better one, first to sell first: the ones that players really sell most. What most
+ * players buy and nobody sells is not one.
+ */
+function sellable(data: HeroData, list: readonly BuildItem[], used: ReadonlySet<number>): BuildItem[] {
   const rateOf = sellRates(data);
   const hasSales = [...data.stats.values()].some(({ sold }) => sold !== undefined);
-  const used = consumed(data.items, list);
   return list
-    .flatMap(({ itemId }, index) => {
-      const tier = data.items.get(itemId)?.tier ?? 0;
-      const rate = rateOf(itemId);
-      const isCore = hasSales && rate < CORE_SELL_RATE && topShare(data, itemId) >= CORE_SHARE;
-      return tier >= KEEP_TIER || used.has(itemId) || isCore ? [] : [{ itemId, index, tier, rate }];
+    .flatMap((entry, index) => {
+      const tier = data.items.get(entry.itemId)?.tier ?? 0;
+      const rate = rateOf(entry.itemId);
+      const isCore =
+        topShare(data, entry.itemId) >= CORE_SHARE && (hasSales ? rate < CORE_SELL_RATE : tier >= KEEP_TIER);
+      return used.has(entry.itemId) || isCore ? [] : [{ entry, index, tier, rate }];
     })
     .sort((a, b) => b.rate - a.rate || a.tier - b.tier || a.index - b.index)
-    .map(({ itemId }) => itemId);
+    .map(({ entry }) => entry);
+}
+
+/** The cheap items, which leave as soon as the slots are full. */
+function cheapOnes(data: HeroData, path: Path): number[] {
+  const list = allItems(path);
+  const cheap = list.filter(({ itemId }) => (data.items.get(itemId)?.tier ?? 0) < KEEP_TIER);
+  return sellable(data, cheap, consumed(data.items, list)).map(({ itemId }) => itemId);
+}
+
+/** In Hyper Late every slot has a good item, so a tier 3 gives its place to a tier 4. One from the late game was just bought. */
+function replaceable(data: HeroData, path: Path): number[] {
+  const older = [...path.early, ...path.mid].filter(({ itemId }) => data.items.get(itemId)?.tier === KEEP_TIER);
+  return sellable(data, older, consumed(data.items, allItems(path))).map(({ itemId }) => itemId);
 }
 
 export interface Walk {
@@ -284,28 +315,23 @@ export interface Walk {
   trades: Trade[];
 }
 
-/** In Hyper Late every slot has a good item, so a tier 3 gives its place to a better one, the least bought first. */
-function replaceable(data: HeroData, path: Path): number[] {
-  const list = allItems(path);
-  const used = consumed(data.items, list);
-  return usualItems(path)
-    .map(({ itemId }) => ({ itemId, share: topShare(data, itemId) }))
-    .filter(({ itemId, share }) => {
-      return data.items.get(itemId)?.tier === KEEP_TIER && !used.has(itemId) && share < CORE_SHARE;
-    })
-    .sort((a, b) => a.share - b.share || a.itemId - b.itemId)
-    .map(({ itemId }) => itemId);
-}
-
 /** Buys the whole path in order: upgrades consume components, and full slots need something to sell. */
 export function walk(data: HeroData, path: Path): Walk {
   const { items } = data;
-  const cheap = sellable(data, allItems(path));
-  const candidates: Record<Step, number[]> = {
-    early: [],
-    mid: cheap,
-    late: cheap,
-    hyper: [...cheap, ...replaceable(data, path)],
+  const cheap = cheapOnes(data, path);
+  const better = replaceable(data, path);
+  // What was bought in the same phase is the last thing to sell in it.
+  const olderFirst = (step: Step): number[] => {
+    const isNew = (id: number): boolean => path[step].some((entry) => entry.itemId === id);
+    return cheap.toSorted((a, b) => Number(isNew(a)) - Number(isNew(b)));
+  };
+  const tierOf = (id: number): number => items.get(id)?.tier ?? 0;
+  const candidatesFor = (step: Step, itemId: number): number[] => {
+    if (step === "early") return [];
+    if (step !== "hyper") return olderFirst(step);
+    return tierOf(itemId) > KEEP_TIER && trades.filter(({ out }) => better.includes(out)).length < MAX_REPLACED
+      ? [...cheap, ...better]
+      : cheap;
   };
   const isActive = (id: number): boolean => items.get(id)?.active === true;
   const trades: Trade[] = [];
@@ -329,7 +355,7 @@ export function walk(data: HeroData, path: Path): Walk {
         const pool = active.length > MAX_ACTIVE ? active : owned.length > SLOTS[step] ? owned : [];
         if (pool.length === 0) break;
         // Selling returns half of the price, so nothing is sold in the lane phase.
-        const out = candidates[step].find((id) => id !== itemId && pool.includes(id));
+        const out = candidatesFor(step, itemId).find((id) => id !== itemId && pool.includes(id));
         if (out === undefined) return { works: false, trades };
         trades.push({ out, in: itemId });
         owned = owned.filter((id) => id !== out);
@@ -351,7 +377,7 @@ export function sellOrder(data: HeroData, path: Path): { sell: number[]; trades:
   const list = allItems(path);
   const { trades } = walk(data, path);
   const sold = trades.map(({ out }) => out);
-  const rest = sellable(data, list).filter((id) => !sold.includes(id));
+  const rest = cheapOnes(data, path).filter((id) => !sold.includes(id));
   const kept = list.length - list.filter(({ itemId }) => consumed(data.items, list).has(itemId)).length;
   const count = Math.max(sold.length, Math.min(kept - LANE_SLOTS, MAX_SELL_ITEMS));
   return { sell: [...sold, ...rest].slice(0, Math.max(0, count)), trades };

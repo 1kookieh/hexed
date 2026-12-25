@@ -42,7 +42,7 @@ The builds in the game are in the language of the app. After a change, the next 
 |---|---|---|
 | 1 | Early Game | Early options |
 | 2 | Mid Game | Mid options |
-| 3 | Late Game, with the sell order in the description. Hyper Late has its own | Late options |
+| 3 | Late Game, with the sell order in the description. Mid Game and Hyper Late have their own | Late options |
 | 4 | Hyper Late, for a match longer than the average | |
 | 5 | | Any time |
 

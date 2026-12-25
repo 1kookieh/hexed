@@ -315,6 +315,31 @@ test("one strong defense makes room by delaying a late item, and the next one go
   expect(ids(build.path.hyper)).toEqual([34, 30]);
 });
 
+test("a second answer for a long match never pushes out the first one", () => {
+  // Twelve slots, and only item 10 may be sold: Hyper Late has room for one answer.
+  const staples = Array.from({ length: 11 }, (_, n) => 50 + n);
+  const answers = [40, 41];
+  const data: HeroData = {
+    ...world(
+      [...staples.map((id) => item(id, 3)), ...answers.map((id) => item(id, 4))],
+      [...staples.map((id, n) => stat(id, 8000, n < 8 ? 400 : 1900)), ...answers.map((id) => stat(id, 1000, 2000))],
+    ),
+    matchLength: 2400,
+    income: [0, 300, 2400, 10_000].map((time, n) => ({ time, souls: [0, 9, 12, 12][n] ?? 0 })),
+  };
+  const [early, late] = [staples.slice(0, 8), staples.slice(8)].map((list) => list.map((itemId) => ({ itemId })));
+  const full: BaseBuild = {
+    ...base,
+    path: { early: [{ itemId: 10 }, ...(early ?? [])], mid: [], late: late ?? [], hyper: [] },
+  };
+  const strong = matchup(data, { 40: 3, 41: 2.5 });
+  const matchups = new Map([2, 3, 4].map((id) => [id, strong]));
+  const roster = { heroId: 1, enemies: [2, 3, 4], laneEnemies: [] };
+  const build = buildMatch({ matchId: "7", roster, partial: false, base: full, data: { ...data, matchups } });
+  expect(build.swaps).toMatchObject([{ inItemId: 40, phase: "hyper" }]);
+  expect(ids(build.path.hyper)).toEqual([40]);
+});
+
 test("a weapon item that the mains of an ability build do not buy is never an answer", () => {
   const data = world([item(24, 3, { slot: "weapon" })], [stat(24, 2000, 1000)]);
   const strong = matchup(data, { 24: 3 });

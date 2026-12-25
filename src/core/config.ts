@@ -35,9 +35,7 @@ export const MAX_OPTIONS = 4;
 export const LANE_SLOTS = 9;
 export const FINAL_SLOTS = 12;
 export const MAX_ACTIVE = 4;
-/** Slots counted on in the mid game, when only part of the extra ones is open. */
-export const MID_SLOTS = 10;
-/** From this tier up, an item stays to the end. Lower tiers are sold or become a component. */
+/** From this tier up, an item stays, and only Hyper Late replaces one of this tier. Lower tiers are sold or become a component. */
 export const KEEP_TIER = 3;
 
 /** From this share up, an item is part of how the hero is played, and it stays to the end when players do not sell it. */
@@ -46,6 +44,8 @@ export const CORE_SHARE = 0.6;
 export const CORE_SELL_RATE = 0.05;
 /** Share of the purchases that must not become an upgrade before the sales of an item say something. */
 export const MIN_KEPT_SHARE = 0.2;
+/** Tier 3 items that a very long match replaces at most. Even after 50 minutes, players sell one in ten. */
+export const MAX_REPLACED = 2;
 /** Longest list of items to sell. */
 export const MAX_SELL_ITEMS = 8;
 
@@ -74,6 +74,8 @@ export const BUDGET_SLACK_S = 90;
 export const PATH_K = 200;
 /** How much earlier an item that everybody buys is placed than one that nobody buys, with the same average time. */
 export const POPULAR_LEAD_S = 120;
+/** The same inside the late game, on top of it. Many matches end there, so what most players buy cannot wait for a rare item. */
+export const LATE_LEAD_S = 1200;
 /** Published builds of a hero that vote on the imbue targets. */
 export const POPULAR_BUILDS = 100;
 /** Matches against an enemy before the page of a hero shows the result. */

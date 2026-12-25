@@ -47,13 +47,13 @@ export const phaseText = (step: Step): string => {
   const [early, mid] = [minute(EARLY_END_S), minute(MID_END_S)];
   switch (step) {
     case "early":
-      return t("The first {early} minutes, in lane.", { early });
+      return t("First {early} min.", { early });
     case "mid":
-      return t("Minutes {early} to {mid}, after the lane.", { early, mid });
+      return t("{early} to {mid} min.", { early, mid });
     case "late":
-      return t("From minute {mid}, until your slots are full.", { mid });
+      return t("After {mid} min.", { mid });
     case "hyper":
-      return t("Long matches, after the late game items.");
+      return t("Long matches.");
   }
 };
 
@@ -222,27 +222,29 @@ export function itemNote({ itemId, against, team, facts }: BuildItem, assets: As
   return note;
 }
 
-/** What to sell in a phase, first to last. Late Game has the sales that finish it, and Hyper Late the ones after. */
+/**
+ * What to sell in a phase, first to last: the sales that make room for its items. The mid game counts on no extra slot.
+ * Who has some still holds those items later, so Late Game starts with them, and ends with the cheap items that nothing
+ * else replaces.
+ */
 export function sellIn(step: Step, { path, sell, trades = [] }: BuildContent): number[] {
   const isIn = (part: Step, id: number): boolean => path[part].some(({ itemId }) => itemId === id);
-  const forHyper = trades.filter((trade) => isIn("hyper", trade.in)).map(({ out }) => out);
-  if (step === "hyper") return forHyper;
-  if (step !== "late") return [];
-  const sold = trades.map(({ out }) => out).filter((id) => !forHyper.includes(id));
-  return [...sold, ...sell.filter((id) => !sold.includes(id) && !forHyper.includes(id) && !isIn("late", id))];
+  const own = trades
+    .filter((trade) => isIn(step, trade.in) || (step === "late" && isIn("mid", trade.in)))
+    .map(({ out }) => out);
+  if (step !== "late") return own;
+  const others = trades.map(({ out }) => out);
+  return [...own, ...sell.filter((id) => !others.includes(id) && !isIn("late", id))];
 }
 
 /** Text of a category. The game's own sell priority stays empty: players choose what to sell. */
 export function stepText(step: Step, content: BuildContent, assets: Pick<Assets, "items">): string {
   const names = sellIn(step, content).map((id) => nameOf(assets.items, id, "item"));
   if (names.length === 0) return phaseText(step);
-  const items = names.join(" > ");
-  const sales =
-    step === "late"
-      ? t("Sell priority to finish Late Game: {items}.", { items })
-      : t("Sell priority to finish the build: {items}.", { items });
-  return `${phaseText(step)} ${sales}`;
+  return `${phaseText(step)} ${t("Sell priority: {items}.", { items: names.join(" > ") })}`;
 }
+
+const optionalText = (): string => t("Auto-buy skips these.");
 
 /** Category with room for that many items per row. Without a size, the game hides the items. */
 function category(
@@ -275,7 +277,7 @@ function line(
   const rows = Math.ceil(mods.length / columns);
   const main = category(STEP_TITLES[step], mods, columns, { optional: false, rows, description });
   if (options.length === 0 || step === "hyper") return [main];
-  const text = t("Buy one if this match needs it. Auto-buy skips these.");
+  const text = optionalText();
   return [main, category(optionTitle(step), options, options.length, { optional: true, rows, description: text })];
 }
 
@@ -294,14 +296,14 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
     language: 0,
     categories: [
       ...line("early", mods(path.early), mods(options.early), phaseText("early")),
-      ...line("mid", mods(path.mid), mods(options.mid), phaseText("mid")),
+      ...line("mid", mods(path.mid), mods(options.mid), stepText("mid", content, assets)),
       ...line("late", mods(path.late), mods(options.late), stepText("late", content, assets)),
       ...line("hyper", mods(path.hyper), [], stepText("hyper", content, assets)),
       ...(situational.length > 0
         ? [
             category(t("Any time"), mods(situational), Math.min(situational.length, CATEGORY_ROW), {
               optional: true,
-              description: t("They fit any phase. Auto-buy skips these."),
+              description: optionalText(),
             }),
           ]
         : []),

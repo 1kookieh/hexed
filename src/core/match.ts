@@ -221,7 +221,9 @@ export function buildMatch(input: MatchInput): MatchBuild {
     let next = shorten([entry, ...rest]);
     answers.add(item.id);
     while (next.length > 1 && !fits(data, list, next)) next = shorten(next, next.length - 1);
-    if (!next.includes(entry) || !fits(data, list, next)) {
+    // One answer never pushes out another that came before it.
+    const isWhole = swaps.every(({ phase, inItemId }) => phase !== "hyper" || next.some((o) => o.itemId === inItemId));
+    if (!next.includes(entry) || !isWhole || !fits(data, list, next)) {
       answers.delete(item.id);
       continue;
     }

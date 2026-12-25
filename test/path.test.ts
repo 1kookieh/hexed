@@ -74,7 +74,7 @@ test("a component comes before its upgrade even when the averages say otherwise"
   expect(ids(allItems(arrange(data, list(3, 2, 1))))).toEqual([1, 2, 3]);
 });
 
-test("a component that two upgrades share comes before the first of them, also in a long match", () => {
+test("a component that two upgrades share comes before the first of them, and a long match buys the upgrades whole", () => {
   const data = world([
     [item(1, 2), 30],
     [item(2, 4, { components: [1] }), 10],
@@ -83,7 +83,7 @@ test("a component that two upgrades share comes before the first of them, also i
   ]);
   const all = list(4, 3, 2, 1);
   expect(ids(allItems(arrange(data, all)))).toEqual([1, 2, 3, 4]);
-  expect(ids(arrange(data, [], all).hyper)).toEqual([1, 2, 3, 4]);
+  expect(ids(arrange(data, [], all).hyper)).toEqual([2, 3, 4]);
 });
 
 test("the players who main the hero decide the order over everybody else", () => {
@@ -121,12 +121,29 @@ test("full slots need something to sell, and nothing is sold in the lane", () =>
   const rows: Row[] = [
     ...Array.from({ length: 9 }, (_, n): Row => [item(n + 1, n === 0 ? 1 : 3), 1 + n / 10]),
     [item(20, 3), 15],
-    [item(21, 3), 16],
   ];
   const data = world(rows);
   const path = arrange(data, list(...rows.map(([{ id }]) => id)));
-  expect(walk(data, path)).toEqual({ works: true, trades: [{ out: 1, in: 21 }] });
+  expect(path.mid).toHaveLength(1);
+  expect(walk(data, path)).toEqual({ works: true, trades: [{ out: 1, in: 20 }] });
   expect(sellOrder(data, path).sell[0]).toBe(1);
+});
+
+test("the mid game counts on no extra slot, and sells the older item before one from the same phase", () => {
+  const rows: Row[] = [
+    ...Array.from({ length: 8 }, (_, n): Row => [item(n + 1, n === 0 ? 2 : 3), 1 + n / 10]),
+    [item(20, 1), 12],
+    [item(21, 3), 15],
+    [item(22, 3), 16],
+  ];
+  const data = world(rows);
+  expect(walk(data, arrange(data, list(...rows.map(([{ id }]) => id))))).toEqual({
+    works: true,
+    trades: [
+      { out: 1, in: 21 },
+      { out: 20, in: 22 },
+    ],
+  });
 });
 
 test("a component of a later upgrade is never on the sell list", () => {
@@ -238,20 +255,21 @@ test("the build has each phase with its options beside it, Hyper Late, and the r
   }
 });
 
-test("late and hyper late say what to sell, and no item carries a sell priority", () => {
+test("every phase after the lane says what to sell, late game with what the mid game could not hold, and no item carries a sell priority", () => {
   const base = longBase();
   const [last] = base.path.hyper;
   if (!last) throw new Error("The test build has no hyper late");
   const trades = [
-    { out: 100, in: base.path.late[0]?.itemId ?? 0 },
+    { out: 100, in: 300 },
     { out: 102, in: last.itemId },
   ];
-  const content = { ...base, sell: [100, 102, 101], trades };
+  const content = { ...base, path: { ...base.path, mid: [{ itemId: 300 }] }, sell: [100, 102, 101], trades };
   const build = baseHeroBuild(content, assets);
-  const orders = build.categories.flatMap(({ description }) => /Sell priority .*/.exec(description ?? "")?.[0] ?? []);
+  const orders = build.categories.flatMap(({ description }) => /Sell priority: .*/.exec(description ?? "")?.[0] ?? []);
   expect(orders).toEqual([
-    "Sell priority to finish Late Game: Item 100 > Item 101.",
-    "Sell priority to finish the build: Item 102.",
+    "Sell priority: Item 100.",
+    "Sell priority: Item 100 > Item 101.",
+    "Sell priority: Item 102.",
   ]);
   for (const { mods } of build.categories) for (const mod of mods) expect(mod.sellPriority).toBeUndefined();
 });
@@ -364,10 +382,54 @@ test("an item that became an upgrade was not sold", () => {
   expect(sellOrder(data, path).sell[0]).toBe(2);
 });
 
-test("a long match does not take away a tier 3 item that the hero is played with", () => {
-  const rows: Row[] = Array.from({ length: 12 }, (_, n): Row => [item(n + 10, 3), 26 + n, n === 0 ? 300 : 800]);
-  const data = world([...rows, [item(40, 4), 40, 200], [item(41, 4), 41, 200]]);
+/** Twelve items that fill the slots: four tier 3 of the mid game and eight of the late game, all bought by most players. */
+const fullSlots = (older: number[]): Row[] => [
+  ...older.map((matches, n): Row => [item(n + 10, 3), 12 + n, matches]),
+  ...Array.from({ length: 12 - older.length }, (_, n): Row => [item(n + 20, 3), 28 + n, 300]),
+];
+
+test("a long match replaces the older tier 3 items, and never one that was just bought or that the hero is played with", () => {
+  const rows = fullSlots([300, 300, 800, 800]);
+  const data = world([...rows, [item(40, 4), 40, 200], [item(41, 4), 41, 200], [item(42, 4), 42, 200]]);
   const usual = list(...rows.map(([{ id }]) => id));
-  expect(walk(data, arrange(data, usual, list(40)))).toEqual({ works: true, trades: [{ out: 10, in: 40 }] });
-  expect(walk(data, arrange(data, usual, list(40, 41))).works).toBe(false);
+  const two = [
+    { out: 10, in: 40 },
+    { out: 11, in: 41 },
+  ];
+  expect(walk(data, arrange(data, usual, list(40, 41)))).toEqual({ works: true, trades: two });
+  expect(walk(data, arrange(data, usual, list(40, 41, 42))).works).toBe(false);
+});
+
+test("a long match replaces two tier 3 items at most, only for a tier 4, and the one that players sell most goes first", () => {
+  const rows = fullSlots([300, 300, 300, 300]);
+  const plain = world([...rows, ...[40, 41, 42].map((id): Row => [item(id, 4), id, 200]), [item(50, 3), 50, 200]]);
+  const stats = [...plain.stats.values()].map((stat) => ({ ...stat, sold: stat.itemId === 12 ? 60 : 3 }));
+  const data = { ...plain, stats: new Map(stats.map((stat) => [stat.itemId, stat])) };
+  const usual = list(...rows.map(([{ id }]) => id));
+  const { works, trades } = walk(data, arrange(data, usual, list(40, 41)));
+  expect(works).toBe(true);
+  expect(trades.map(({ out }) => out)).toEqual([12, 10]);
+  expect(walk(data, arrange(data, usual, list(40, 41, 42))).works).toBe(false);
+  expect(walk(data, arrange(data, usual, list(50))).works).toBe(false);
+});
+
+test("in the late game, a cheap item that was just bought is sold after the older ones", () => {
+  const rows: Row[] = [
+    ...Array.from({ length: 8 }, (_, n): Row => [item(n + 10, n === 0 ? 2 : 3), 1 + n / 10]),
+    ...Array.from({ length: 3 }, (_, n): Row => [item(n + 20, 3), 28 + n]),
+    [item(30, 1), 31],
+    [item(31, 4), 32],
+  ];
+  const data = world(rows);
+  const { trades } = walk(data, arrange(data, list(...rows.map(([{ id }]) => id))));
+  expect(trades).toEqual([{ out: 10, in: 31 }]);
+});
+
+test("in the late game, an item that most players buy comes before a rare one that is bought a little sooner", () => {
+  const data = world([
+    [item(1, 3), 28, 80],
+    [item(2, 4), 32, 700],
+    [item(3, 4), 50, 500],
+  ]);
+  expect(ids(arrange(data, list(1, 2, 3)).late)).toEqual([2, 1, 3]);
 });
