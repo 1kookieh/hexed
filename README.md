@@ -33,6 +33,7 @@ Hexed is a Windows app that installs a build for every Deadlock hero in the **My
 ## Features
 
 - A build for every hero, in buying order for auto-buy, with imbue targets, ability points and a sell order. Heroes that people play in different ways have up to three.
+- The builds that took off this week and the ones that win most, marked on the hero and ready to copy.
 - Item changes for the enemy team, made once at the start of the match.
 - A planner to prepare a hero against any team before you queue.
 - Tier lists of heroes and items, by patch and rank.
