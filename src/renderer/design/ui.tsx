@@ -279,8 +279,10 @@ function ItemTip({ item, note, at }: { item: ItemView; note: string; at: Element
 
 /** What an item does, or undefined while nobody knows. */
 export function useItemText(id: number): ItemText | undefined {
-  const { data } = useAppState();
-  return useLoaded(() => bridge.itemTexts(), String(data.at), { name: "item-texts", isFixed: true })?.[id];
+  const { data, folders, hasBroker } = useAppState();
+  // The words of the Broker items come from the folder of the game.
+  const key = `${data.at} ${folders.game} ${hasBroker}`;
+  return useLoaded(() => bridge.itemTexts(), key, { name: "item-texts", isFixed: true })?.[id];
 }
 
 /** The description of an item as in the shop of the game. Only spans, because a tip can be inside a button. */
