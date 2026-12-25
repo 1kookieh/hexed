@@ -2,6 +2,10 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- Tier lists: the name of the patch stays in one line in every language.
+
 ## 1.9.5 - 2026-12-25
 
 - Items: the tip and the panel of an item say what it does, with the texts and the numbers of the game: bonuses, passive and active effects, cooldown. Also for the items of the Broker, and in every place that shows an item.
