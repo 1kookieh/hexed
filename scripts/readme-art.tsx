@@ -1,5 +1,5 @@
 /**
- * Draws the buttons, badges and icons of the README, with the version of package.json: npm run readme-art
+ * Draws the buttons and badges of the README, with the version of package.json: npm run readme-art
  * They are files of the repository, so they need no other service and also show while it is private.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -8,12 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Icon, type IconName } from "../src/renderer/design/icons.tsx";
 
 const OUT = "docs/images/readme";
-interface Package {
-  version: string;
-  devDependencies: Record<string, string>;
-}
-const { version, devDependencies } = JSON.parse(await readFile("package.json", "utf8")) as Package;
-const major = (name: string): string => /\d+/.exec(devDependencies[name] ?? "")?.[0] ?? "";
+const { version } = JSON.parse(await readFile("package.json", "utf8")) as { version: string };
 
 const FONT = 'font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"';
 /** Close enough for Segoe UI and its stand-ins: the text also gets this exact length. */
@@ -28,7 +23,7 @@ const widthOf = (text: string, size: number): number => {
 const save = (name: string, svg: string): Promise<void> => writeFile(join(OUT, `${name}.svg`), `${svg}\n`);
 
 /** An icon of the app inside another drawing. The page of the app is not there, so the eyes get their color here. */
-const emblem = (name: IconName, color: string, size: number, x = 0, y = 0): string =>
+const emblem = (name: IconName, color: string, size: number, x: number, y: number): string =>
   renderToStaticMarkup(<Icon name={name} size={size} />)
     .replace("<svg ", `<svg x="${x}" y="${y}" color="${color}" `)
     .replaceAll('class="eye"', 'fill="#fff"');
@@ -66,12 +61,6 @@ function badge(name: string, label: string, value: string, color: string) {
   );
 }
 
-const icon = (name: IconName, color: string) =>
-  save(
-    `icon-${name}`,
-    emblem(name, color, 56).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(' x="0" y="0"', ""),
-  );
-
 await mkdir(OUT, { recursive: true });
 await Promise.all([
   button("installer", {
@@ -87,15 +76,6 @@ await Promise.all([
   badge("version", "version", version, "#c8102e"),
   badge("windows", "Windows", "10 and 11", "#0067b8"),
   badge("license", "license", "GPL-3.0", "#3a7d1d"),
-  badge("electron", "Electron", major("electron"), "#2b6777"),
-  badge("react", "React", major("react"), "#0b7285"),
-  badge("typescript", "TypeScript", major("typescript"), "#3178c6"),
   badge("data", "data", "deadlock-api", "#8a4fd0"),
-  icon("match", "#ff4b2e"),
-  icon("planner", "#17a9d0"),
-  icon("lobby", "#ff8a3d"),
-  icon("heroes", "#e5a50a"),
-  icon("items", "#a45cf0"),
-  icon("person", "#4fb51f"),
 ]);
 console.log(`README art for ${version}`);

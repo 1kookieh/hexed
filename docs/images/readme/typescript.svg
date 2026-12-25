@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="129" height="28" viewBox="0 0 129 28" role="img" aria-label="TypeScript: 6">
-  <clipPath id="round"><rect width="129" height="28" rx="9"/></clipPath>
-  <g clip-path="url(#round)"><rect width="129" height="28" fill="#1d1b26"/><rect x="98" width="31" height="28" fill="#3178c6"/></g>
-  <g font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
-    <text x="49" y="18.5" fill="#d9d5e3">TypeScript</text>
-    <text x="113.5" y="18.5" fill="#fff">6</text>
-  </g>
-</svg>
