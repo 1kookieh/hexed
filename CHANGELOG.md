@@ -4,7 +4,7 @@ One entry per completed phase or visible app change, the most recent at the top.
 
 ## 1.9.3 - 2026-12-25
 
-- Hyper Late has at least three items of the build itself, and the counters are extra. Only a build with very few matches, at Eternus, can have fewer. When players keep everything else, the last items have no sale of their own: buy them in a long match, and choose what leaves.
+- Hyper Late has items of the build itself, three or more in nearly every build, and the counters are extra. When players keep everything else, the last items have no sale of their own: buy them in a long match, and choose what leaves.
 - Match builds: only an item that protects you from the enemies, or hinders them, counts as a counter. Trophy Collector, Golden Goose Egg, Extra Health or Refresher do not enter for an enemy team any more, however often players buy them against it. The same goes for the reasons on the items and for the Planner.
 - Match builds: counters to the enemy team that cost 6,400 souls and find no slot, such as Witchmail, Plated Armor or Silencer, are now listed beside Hyper Late as "Counters". Auto-buy skips them, and you choose what to sell for one.
 - Match builds never tell you to sell a counter in the phase in which you bought it, and prefer to sell other items first.
