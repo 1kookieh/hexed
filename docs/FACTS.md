@@ -29,7 +29,7 @@ Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6 to 
 | D4 | `[U:1:<id>]` carries the local account | deadlock-stats | confirmed, but only in the Hideout, 2026-12-23 |
 | D5 | Hero model paths in the log do not prove who is in the match | deadlock-build-advisor | confirmed, 2026-12-23 |
 | D6 | The log is recreated when the game opens | deadlock-stats | not confirmed, 2026-12-23 |
-| D7 | Discord shows what a program sends to its local pipe: frames of opcode, length and JSON, `SET_ACTIVITY` with details, state, start, party, two pictures and up to two buttons. A picture may be any public https address. The program needs an application ID, which is public | `discord/discord-api-docs`, `developers/topics/rpc.mdx` and `developers/events/gateway-events.mdx` | confirmed in the documentation, tested with a fake pipe; not tested with the real Discord, 2026-12-25 |
+| D7 | Discord shows what a program sends to its local pipe: frames of opcode, length and JSON, `SET_ACTIVITY` with details, state, start, party, two pictures and up to two buttons. A picture may be any public https address. The program needs an application ID, which is public | `discord/discord-api-docs`, `developers/topics/rpc.mdx` and `developers/events/gateway-events.mdx` | confirmed in the documentation, and by the real Discord with three examples, 2026-12-25: it takes the start in seconds, loads both pictures from their address, and answers with the party and the button |
 
 Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, prefix `MM/DD HH:MM:SS `. Panorama lines carry `[PanoramaScript] ` before the text. The local hero and the game mode do not appear. The lobby opens 55 to 91 s before `GameInProgress`.
 
