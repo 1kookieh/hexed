@@ -2,6 +2,16 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- Items: the tip and the panel of an item say what it does, with the texts and the numbers of the game: bonuses, passive and active effects, cooldown. Also for the items of the Broker, and in every place that shows an item.
+- Discord: your profile shows Deadlock with the icon of Hexed, as the game does on Steam: your hero, the text of the Hideout for that hero, finding a match, the kind of match, your party of 6 and the time. On by default, off in Settings, "Show my game on Discord". Nothing is sent while Discord is closed, and never a name, an account or a match number. It waits for the Discord application of the project, so it was only tested with an imitation of Discord.
+- Tier lists: a patch has its name, such as "City Never Sleeps", when Valve gave it one. The others keep their date.
+- Tier lists and Profile: the list of heroes shows their pictures and has a thin scrollbar in the color of the hero.
+- Planner: the strips of the heroes no longer cover the title and the search of the picker.
+- Match: the page that waits for a match fits the window and does not scroll.
+- Checked with the Deadlock update 6965, which closes the stall of the Broker: heroes, items and the shop page are the same.
+
 ## 1.9.4 - 2026-12-25
 
 Builds:

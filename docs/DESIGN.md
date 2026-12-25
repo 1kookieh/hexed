@@ -70,5 +70,7 @@ Elements with the same name travel to their new place when the screen changes. O
 In `src/renderer/design/ui.tsx`: item icon, hero face, button, switch, notice, answer of an action, empty state. The rail is fixed at 92 px, with an icon and a label on each screen. It does not fold. See `INTERFACE.md`, "Navigation".
 
 - **Search.** A field with an icon and rounded corners (`--r`), not a pill. Its border takes the hero's color when the field has focus (`.seek` in `ui.css`). Used in Heroes, Items, Planner and the header search (Ctrl+K). Not tested in the game.
+- **Hero list.** A native select with its own drawing (`appearance: base-select`): the picture of each hero, and a thin scrollbar in the color of the hero (`HeroSelect` in `ui.tsx`). Used in the tier list of items and in Profile.
+- **Description of an item.** Plates over the raised ground of the tip, or under the ground of the panel. Words of a kind take its color: weapon, vitality, spirit. Main numbers in the display font. (`.words` in `ui.css`)
 - **Scrollbar.** A thin line in the color of the hero, a little thicker under the pointer, and in the color of the hero on hover (`src/renderer/design/tokens.css`). Not tested in the game.
 

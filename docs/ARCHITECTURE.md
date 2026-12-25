@@ -68,6 +68,15 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
   - After a match, the allies of that match who are Steam friends of somebody in the party count as part of it, and their friends too (`wholeParty` in `src/core/lobby.ts`). They are forgotten when the local account joins or leaves a party, and one who leaves is taken out. Friends lists that are private do not count, and a friend who was in the team by chance would show up.
 - **Privacy.** Account IDs and names of other players are not written to logs, to history or to fixtures. The answers of the API about them stay in memory (a client without a cache folder). The screen holds the lobby in memory only, and it is rebuilt when the window reads it.
 
+## Discord
+`src/main/discord.ts` speaks to the Discord of this computer through its local pipe (`\\?\pipe\discord-ipc-0` to `9`), without a package. `src/core/presence.ts` reads the place (menu, Hideout, queue, match, sandbox, tutorial, watching), the hero of the Hideout and the size of the party from the same lines of `console.log`, beside the state of the match and without changing it. `src/main/presence.ts` joins both.
+
+- Shown only while `deadlock.exe` runs, Hexed is not paused and the setting is on. Otherwise the activity is cleared and the pipe is closed.
+- The times come from the lines of the log, so the clock is right when Hexed starts in the middle of a game.
+- The hero of a match is the one of the match state. The kind of match is asked once, after the live roster answered and only while Discord is open, and a failure only leaves "Deadlock" in its place.
+- Without a Discord application ID (`DISCORD_ID` in `src/main/index.ts`), or outside the installed app, nothing is opened.
+- Discord gets texts, a time, the size of the party, the address of the hero picture, the icon and a link to the page of Hexed. Never a name, an account or a match number.
+
 ## Finding Steam and the game
 `src/game/steam.ts`. Read only, on the player's computer. The app looks for Steam in this order: the registry key `HKCU\Software\Valve\Steam` (`SteamPath`), then `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` (`InstallPath`), then `Program Files (x86)\Steam`. The first of these folders that holds `steamapps` is used. If none does, the first one found is used.
 

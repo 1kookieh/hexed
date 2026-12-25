@@ -4,10 +4,10 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 
 | Endpoint | Use | Local cache |
 |---|---|---|
-| `/v1/assets/heroes?only_active=true` | playable heroes | 24 h |
-| `/v1/assets/items` | items, cost, category, components | 24 h |
+| `/v1/assets/heroes?only_active=true` | playable heroes. `hideout_rich_presence` is the text of the Hideout for Discord; one of the 44 heroes has none | 24 h |
+| `/v1/assets/items` | items, cost, category, components. `tooltip_sections` and `properties` make the description (`src/core/itemText.ts`), asked in a second call that is kept apart (`words`) | 24 h |
 | `/v1/assets/ranks` | names and badges | 24 h |
-| `/v2/patches` | patch notes; the last balance patch starts the period | 1 h |
+| `/v2/patches` | patch notes; the last balance patch starts the period. The name of a patch is the title of one of its notes without the date (`patchName`). Most have none | 1 h |
 | `/v1/analytics/hero-build-stats` | wins and matches per published build | 6 h |
 | `/v1/builds` | build content: categories, items, notes, ability order. Filters `build_id`, `hero_id`, `search_name`, `only_latest` | 6 h |
 | `/v1/analytics/item-stats` | result per item. `bucket=hero` returns all heroes in one call. Filters `hero_id`, `enemy_hero_ids`, `same_lane_filter`, `min_bought_at_s`, `max_bought_at_s`. `include_item_ids` keeps the matches of the players who also bought that item | 6 h |
@@ -17,7 +17,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/game-stats` | average match length | 6 h |
 | `/v1/analytics/ability-order-tree` | ability order, with `hero_build_id`, or `include_item_ids` for the players who bought that item | 6 h |
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
-| `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too | session, not on disk |
+| `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too. A second query, once for each match and only for Discord, reads its mode from `CCitadelGameRulesProxy`: `m_eMatchMode` 1 unranked and 4 ranked, `m_eGameMode` 1 normal and 4 Street Brawl, as the bytes of the number in hexadecimal | session, not on disk |
 | `/v1/players/steam-search` | players by name or account, for the search at the top. 100 at most, only with 5 matches or more in 30 days when it is a name | 5 min |
 | `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 5 min |
 | `/v1/matches/{match_id}/metadata` | scoreboard of one match, for the history. 1.2 MB, 5 KB of the read budget. Healing is `player_healing` plus `player_barriering`, and the items at the end are the ones with `sold_time_s` 0 | 24 h, only in memory |
