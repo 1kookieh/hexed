@@ -81,8 +81,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 20px;
-  justify-content: space-between;
+  gap: clamp(20px, 5cqh, 44px);
   min-height: 0;
 }
 .past h3 {
@@ -111,8 +110,8 @@
 }
 .past-swaps img {
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: clamp(52px, 7.5cqh, 66px);
+  height: clamp(52px, 7.5cqh, 66px);
   border-radius: var(--r-s);
 }
 .past-swaps strong {
@@ -137,7 +136,7 @@
   display: none;
 }
 .past-steps .items.small .item {
-  --size: clamp(44px, 4.6vw, 64px);
+  --size: clamp(44px, min(5vw, 8cqh), 72px);
   height: var(--size);
 }
 /* Large text in a small window. The pop-up is the container (board.css). */
