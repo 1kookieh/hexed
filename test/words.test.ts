@@ -85,6 +85,18 @@ describe("text", () => {
     expect(plural(2, "1 match", "{n} matches")).toBe("2 partidas");
   });
 
+  it("calls a build what the game calls it", async () => {
+    const all = async (code: "es" | "es-419" | "tr"): Promise<Words> => (await LANGUAGES[code].words()).default;
+    const text = "The builds are in My Builds.";
+    expect((await all("es-419"))[text]).toBe("Las guías están en Mis guías.");
+    expect((await all("es"))[text]).toBe("Las referencias están en Mis referencias.");
+    // The Turkish word for a version is not the one for a build.
+    const mixed = Object.entries(await all("tr")).filter(
+      ([key, own]) => !/version/i.test(key) && /sürüm/i.test(JSON.stringify(own)),
+    );
+    expect(mixed).toEqual([]);
+  });
+
   it("follows Windows, and falls back to English", () => {
     expect(languageFor("auto", ["pt-PT"])).toBe("pt-BR");
     expect(languageFor("auto", ["es-MX", "en-US"])).toBe("es-419");

@@ -17,6 +17,13 @@ interface Language {
   words: (() => Promise<{ default: Words }>) | null;
 }
 
+/** The game calls a build "guía" in Latin America, and "referencia" in Spain. */
+const inSpain = ({ default: words }: { default: Words }): { default: Words } => ({
+  default: JSON.parse(
+    JSON.stringify(words).replace(/([Gg])uía/g, (_, first: string) => (first === "G" ? "Referencia" : "referencia")),
+  ) as Words,
+});
+
 export const LANGUAGES = {
   en: { name: "English", locale: "en-US", game: "english", words: null },
   "pt-BR": {
@@ -35,7 +42,7 @@ export const LANGUAGES = {
     name: "Español (España)",
     locale: "es-ES",
     game: "spanish",
-    words: () => import("./words/es.json", { with: { type: "json" } }),
+    words: async () => inSpain(await import("./words/es.json", { with: { type: "json" } })),
   },
   fr: {
     name: "Français",

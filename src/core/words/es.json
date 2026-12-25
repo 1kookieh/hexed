@@ -482,7 +482,7 @@
   "Version {version} is downloading.": "La versión {version} se está descargando.",
   "Version {version} is ready.": "La versión {version} está lista.",
   "Version": "Versión",
-  "You have {version}.": "Tienes {version}.",
+  "You have {version}.": "Tienes la versión {version}.",
   "Restart and update": "Reiniciar y actualizar",
   "Get the new version": "Obtener la nueva versión",
   "Check for updates": "Buscar actualizaciones",
@@ -560,14 +560,14 @@
     "other": "{hero} ({times}, {n} partidas)"
   },
   "Bought {times} as often against this team ({n} matches, some of other heroes).": {
-    "one": "Se compra {times} más a menudo contra este equipo ({n} partida, algunos de otros héroes).",
-    "many": "Se compra {times} más a menudo contra este equipo ({n} partidas, algunos de otros héroes).",
-    "other": "Se compra {times} más a menudo contra este equipo ({n} partidas, algunos de otros héroes)."
+    "one": "Se compra {times} lo normal contra este equipo ({n} partida, algunos de otros héroes).",
+    "many": "Se compra {times} lo normal contra este equipo ({n} partidas, algunos de otros héroes).",
+    "other": "Se compra {times} lo normal contra este equipo ({n} partidas, algunos de otros héroes)."
   },
   "Bought {times} as often against this team ({n} matches).": {
-    "one": "Se compra {times} más a menudo contra este equipo ({n} partida).",
-    "many": "Se compra {times} más a menudo contra este equipo ({n} partidas).",
-    "other": "Se compra {times} más a menudo contra este equipo ({n} partidas)."
+    "one": "Se compra {times} lo normal contra este equipo ({n} partida).",
+    "many": "Se compra {times} lo normal contra este equipo ({n} partidas).",
+    "other": "Se compra {times} lo normal contra este equipo ({n} partidas)."
   },
   "{share} of {n} matches of mains have it.": {
     "one": "{share} de {n} partida de los principales la tiene.",
