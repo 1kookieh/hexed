@@ -163,6 +163,8 @@ export interface Rise {
   before: number;
   /** How many last days. */
   days: number;
+  /** The shares are of the items that only this style buys, and "before" is the month before the last one. */
+  byItems?: true;
 }
 
 /** Published build with its result. */

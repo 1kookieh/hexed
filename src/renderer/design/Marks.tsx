@@ -94,19 +94,28 @@ export function Drawing({ of }: { of: keyof typeof DRAWINGS }) {
 }
 
 /** How much more it is played than before. */
-export const share = ({ now, before, days }: Rise): string =>
-  t("{now} of matches in {days} days, {before} before", { now: percent(now), before: percent(before), days });
+export const share = ({ now, before, days, byItems }: Rise): string => {
+  const values = { now: percent(now), before: percent(before), days };
+  return byItems
+    ? t("Items of this style: {now} of matches in {days} days, {before} a month earlier", values)
+    : t("{now} of matches in {days} days, {before} before", values);
+};
 
-/** What a build stands out for. "of" is the build, where the tag is not next to its name. */
-export function Tag({ mark, of }: { mark: Mark; of?: string }) {
-  const [reason, why] =
-    mark.kind === "meta"
-      ? [t("Top meta"), t("Number {place} in win rate among the builds of all heroes", mark)]
-      : [mark.kind === "new" ? t("New build") : t("On fire"), share(mark.rise)];
-  const hint = of ? `${of}. ${why}` : why;
+/** Names of the marks. The button of a build has the place in the meta next to the name. */
+export const NAMES = { new: () => t("New build"), fire: () => t("Trending"), meta: () => t("Top win rate") };
+
+/** Why a build stands out. */
+export const why = (mark: Mark): string =>
+  mark.kind === "meta" ? t("Number {place} in win rate among the builds of all heroes", mark) : share(mark.rise);
+
+/** What a build stands out for. "of" is the build. */
+export function Tag({ mark, of }: { mark: Mark; of: string }) {
+  const name = mark.kind === "meta" ? t("#{place} win rate", mark) : NAMES[mark.kind]();
+  const hint = `${of}. ${why(mark)}`;
   return (
-    <em role="note" className={`mark-tag mark-${mark.kind}`} title={hint} aria-label={`${reason}. ${hint}`}>
-      {reason}
+    <em role="note" className={`mark-tag mark-${mark.kind}`} title={hint} aria-label={`${name}. ${hint}`}>
+      {mark.kind === "fire" && <Flame size={26} />}
+      {name}
     </em>
   );
 }

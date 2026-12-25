@@ -6,7 +6,7 @@ import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/vi
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
-import { Drawing, Flame, share, Tag } from "../design/Marks.tsx";
+import { Drawing, Flame, NAMES, share, why } from "../design/Marks.tsx";
 import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
 import { Broker } from "./Broker.tsx";
 import "./hero.css";
@@ -328,9 +328,10 @@ const Sign = ({ mark, name }: { mark: Mark; name: string }) => (
   <>
     <Drawing of={mark.kind} />
     {mark.kind === "meta" && <i aria-hidden>{mark.place}</i>}
-    <div className="mark-name">
+    <div className="mark-name" title={why(mark)}>
       <strong>{name}</strong>
-      <Tag mark={mark} />
+      <em className="mark-tag">{NAMES[mark.kind]()}</em>
+      <span className="hidden">{why(mark)}</span>
     </div>
   </>
 );

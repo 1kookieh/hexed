@@ -128,6 +128,18 @@
   background: #000;
   color: var(--ink);
 }
+/* In the lists, where no drawing is behind it, a flame burns over the start of the plate. */
+.mark-tag:has(> .mark-fire) {
+  clip-path: polygon(-20px -20px, 100% -20px, 100% 0, calc(100% - 6px) 100%, -20px 100%);
+  position: relative;
+  margin-left: 13px;
+  padding-left: 16px;
+}
+.mark-tag > .mark-fire {
+  position: absolute;
+  left: -12px;
+  bottom: 0;
+}
 /* Next to a game, a window without the focus does not draw. */
 [data-away] .drawing g {
   animation-play-state: paused;

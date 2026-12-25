@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { MAX_RISING, MIN_META_MATCHES, TOP_META } from "../src/core/config.ts";
-import { markOf, risingBuilds, type Span } from "../src/core/rising.ts";
+import { type Bought, markOf, risingBuilds, type Span } from "../src/core/rising.ts";
 import type { BaseBuild, BaseResult } from "../src/core/types.ts";
 
 type Row = {
@@ -88,4 +88,33 @@ test("the bases that win most are the top of the meta, and a small sample is not
   expect(marks[TOP_META]).toBeNull();
   const lucky = base(published, MIN_META_MATCHES - 1, 0.9);
   expect(markOf(1, lucky, [result(1, lucky), ...results], null)).toBeNull();
+});
+
+test("a style is new when the items that only it buys took off, also without a published build that grew", () => {
+  const withItems = (ids: number[]): BaseBuild =>
+    ({
+      ...base({ kind: "computed" }, 500, 0.4),
+      path: { early: ids.map((itemId) => ({ itemId, facts: { share: 0.5 } })), mid: [], late: [], hyper: [] },
+    }) as unknown as BaseBuild;
+  // Item 1 is in both bases. The gun build has items 11 to 13 for itself.
+  const [spirit, gun] = [withItems([1, 2, 3, 4]), withItems([1, 11, 12, 13])];
+  const all: BaseResult[] = [{ heroId: 1, build: spirit, others: [gun] }];
+  const bought = (total: number, items: Record<number, number>): Bought => ({
+    heroes: new Map([[1, { matches: total }]]),
+    items: new Map([[1, new Map(Object.entries(items).map(([id, matches]) => [Number(id), { matches }]))]]),
+  });
+  const mark = (now: Bought, before: Bought, of = gun, results = all) =>
+    markOf(1, of, results, { month: span(10_000, {}), recent: [], bought: { days: 7, now, before } });
+  const usual = { 1: 9000, 2: 5000, 3: 5000, 4: 5000 };
+  const before = bought(10_000, { ...usual, 11: 280, 12: 200, 13: 400 });
+  const now = bought(1000, { 1: 900, 2: 500, 3: 500, 4: 500, 11: 90, 12: 80, 13: 100 });
+  expect(mark(now, before)).toEqual({ kind: "new", rise: { now: 0.09, before: 0.028, days: 7, byItems: true } });
+  expect(mark(now, before, spirit)).toBeNull();
+  // One item that grew by itself says nothing, and neither does a style that many already played.
+  expect(mark(bought(1000, { 11: 28, 12: 300, 13: 28 }), before)).toBeNull();
+  expect(mark(bought(1000, { 11: 400, 12: 400, 13: 400 }), bought(10_000, { 11: 800, 12: 800, 13: 800 }))).toBeNull();
+  // An answer without items is not a style that nobody played.
+  expect(mark(now, { ...before, items: new Map() })).toBeNull();
+  // Without another base of the hero, nothing is its own.
+  expect(mark(now, before, gun, [{ heroId: 1, build: gun }])).toBeNull();
 });

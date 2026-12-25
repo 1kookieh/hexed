@@ -1,12 +1,18 @@
 /** What players do now: published builds that took off in the last days, and what stands out among the bases. */
 import {
+  CORE_SHARE,
   MAX_RISING,
   MIN_META_MATCHES,
   MIN_RISING_GROWTH,
+  MIN_RISING_MATCHES,
   MIN_RISING_SHARE,
+  MIN_WAY_ITEMS,
   NEW_BUILD_GROWTH,
+  NEW_WAY_GROWTH,
+  NEW_WAY_MAX_BEFORE,
   TOP_META,
 } from "./config.ts";
+import { allItems, usualItems } from "./path.ts";
 import { basesOf } from "./style.ts";
 import type { BaseBuild, BaseResult, Rise, Sample } from "./types.ts";
 
@@ -17,10 +23,17 @@ export interface Span<T extends Played> {
   builds: readonly T[];
   heroes: ReadonlyMap<number, { matches: number }>;
 }
+/** What the players of each hero bought in some days. */
+export interface Bought {
+  heroes: ReadonlyMap<number, { matches: number }>;
+  items: ReadonlyMap<number, ReadonlyMap<number, { matches: number }>>;
+}
 export interface Spans<T extends Played> {
   month: Span<T>;
   /** The last days of that month. */
   recent: readonly Span<T>[];
+  /** The last days, and the month before the last one. */
+  bought?: { days: number; now: Bought; before: Bought } | null;
 }
 
 /**
@@ -44,6 +57,34 @@ function riseOf<T extends Played>(heroId: number, ids: ReadonlySet<number>, { mo
       best = { rise: { now, before, days: span.days }, span };
   }
   return best;
+}
+
+/**
+ * How much a style grew, by the items that no other base of the hero has. The middle one speaks for all: one item can
+ * grow by itself. Null when it is not new, or when the style has too few items of its own to tell.
+ */
+function newWay(
+  heroId: number,
+  base: BaseBuild,
+  others: readonly BaseBuild[],
+  bought: Spans<Played>["bought"],
+): Rise | null {
+  // Without the items of the month before, everything would look new.
+  if (!bought?.before.items.has(heroId) || others.length === 0) return null;
+  const shared = new Set(others.flatMap(({ path }) => allItems(path).map(({ itemId }) => itemId)));
+  const own = usualItems(base.path).filter(
+    ({ itemId, facts }) => !shared.has(itemId) && (facts?.share ?? 0) >= CORE_SHARE,
+  );
+  if (own.length < MIN_WAY_ITEMS) return null;
+  const middle = ({ items }: Bought): number =>
+    own.map(({ itemId }) => items.get(heroId)?.get(itemId)?.matches ?? 0).sort((a, b) => a - b)[
+      Math.floor(own.length / 2)
+    ] ?? 0;
+  const [total, earlier] = [bought.now, bought.before].map(({ heroes }) => heroes.get(heroId)?.matches ?? 0);
+  if (!total || !earlier || middle(bought.now) < MIN_RISING_MATCHES) return null;
+  const [now, before] = [middle(bought.now) / total, middle(bought.before) / earlier];
+  const isNew = now >= MIN_RISING_SHARE && before <= NEW_WAY_MAX_BEFORE && now >= before * NEW_WAY_GROWTH;
+  return isNew ? { now, before, days: bought.days, byItems: true } : null;
 }
 
 /** The builds of a hero that grew the most, each with its result in those days. "known" are the ones to leave out. */
@@ -80,7 +121,11 @@ export function markOf<T extends Played>(
 ): Mark | null {
   const { buildId, also = [] } = base.source;
   const found = spans && riseOf(heroId, new Set([...(buildId === undefined ? [] : [buildId]), ...also]), spans);
-  if (found) return { kind: found.rise.now >= found.rise.before * NEW_BUILD_GROWTH ? "new" : "fire", rise: found.rise };
+  if (found && found.rise.now >= found.rise.before * NEW_BUILD_GROWTH) return { kind: "new", rise: found.rise };
+  const others = basesOf(all.find((result) => result.heroId === heroId)).filter((each) => each !== base);
+  const way = newWay(heroId, base, others, spans?.bought);
+  if (way) return { kind: "new", rise: way };
+  if (found) return { kind: "fire", rise: found.rise };
   const rate = ({ sample }: BaseBuild): number => sample.wins / sample.matches;
   if (base.sample.matches < MIN_META_MATCHES) return null;
   const better = all

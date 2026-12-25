@@ -10,11 +10,11 @@ import {
   MIN_RISING_MATCHES,
   RISING_DAYS,
 } from "../core/config.ts";
-import { risingBuilds, type Span, type Spans } from "../core/rising.ts";
+import { type Bought, risingBuilds, type Span, type Spans } from "../core/rising.ts";
 import { type BrokerMarks, brokerMarks, type BrokerView, brokerView, sumStats } from "../core/broker.ts";
 import { type TierList, tierList } from "../core/tiers.ts";
 import type { Assets, CommunityBuild, Meta, Rise } from "../core/types.ts";
-import { type Api, type BuildCandidate, lastDays, type Period, periods } from "./api.ts";
+import { type Api, type BuildCandidate, daysBefore, lastDays, type Period, periods } from "./api.ts";
 import { optional, orShorter } from "./heroes.ts";
 
 /** The same period as the bases: since the last patch, or 30 days. */
@@ -93,9 +93,9 @@ export async function loadBroker(
 /**
  * What all heroes play in the month and in its last days, to find what took off. Always from Oracle up: in two days,
  * the ranks above have too few matches to show anything. The month does not start at a patch, because the first days
- * of one are when players try new builds.
+ * of one are when players try new builds. "withItems" adds what the players bought, for the marks on the bases.
  */
-export async function loadSpans(api: Api, now: number): Promise<Spans<BuildCandidate>> {
+export async function loadSpans(api: Api, now: number, withItems = true): Promise<Spans<BuildCandidate>> {
   const [month] = periods(BADGE_ORACLE, null, now, []);
   if (!month) throw new Error("No period to ask for");
   const load = async (days: number, period: Period): Promise<Span<BuildCandidate>> => {
@@ -105,11 +105,21 @@ export async function loadSpans(api: Api, now: number): Promise<Spans<BuildCandi
     ]);
     return { days, builds, heroes };
   };
-  const [all, ...recent] = await Promise.all([
+  const buy = async (period: Period): Promise<Bought> => {
+    const [heroes, items] = await Promise.all([api.heroStats(period), api.itemStats(period)]);
+    return { heroes, items };
+  };
+  const [days] = RISING_DAYS;
+  const [bought, all, ...recent] = await Promise.all([
+    withItems ? optional(Promise.all([buy(lastDays(month, days)), buy(daysBefore(month))])) : null,
     load(MAX_PERIOD_DAYS, month),
     ...RISING_DAYS.map((days) => optional(load(days, lastDays(month, days)))),
   ]);
-  return { month: all, recent: recent.filter((span) => span !== null) };
+  return {
+    month: all,
+    recent: recent.filter((span) => span !== null),
+    bought: bought && { days, now: bought[0], before: bought[1] },
+  };
 }
 
 /**
@@ -124,7 +134,7 @@ export async function loadCommunity(
   const period = await currentPeriod(api, minBadge, now);
   const [results, spans, popular] = await Promise.all([
     api.buildStats(period),
-    optional(loadSpans(api, now)),
+    optional(loadSpans(api, now, false)),
     optional(api.popularBuilds(heroId, true)),
   ]);
   const rising = spans ? risingBuilds(heroId, spans, new Set(bases)) : [];

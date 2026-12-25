@@ -691,7 +691,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           log(`community: ${String(error)}`);
           return [];
         });
-        // The list above already asked for them.
+        // The list above already asked for the builds.
         spans ??= await loadSpans(api, request.now).catch(() => null);
         const now = marksNow();
         const marks = builds.map((build) => now.get(build) ?? null);

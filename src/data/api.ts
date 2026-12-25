@@ -320,6 +320,8 @@ export interface Period extends Scope {
   variant: string;
   /** It ended with a later patch, so its numbers do not change any more. */
   isOver?: boolean;
+  /** It ended too, and the next day asks for another one. */
+  isPast?: boolean;
 }
 
 export interface BuildCandidate extends Sample {
@@ -551,6 +553,13 @@ export function lastDays(period: Period, days: number): Period {
     : period;
 }
 
+/** The days before a period, as many as it has. */
+export const daysBefore = (period: Period): Period => ({
+  ...period,
+  ...{ since: 2 * period.since - Math.floor(period.until / DAY_S) * DAY_S, until: period.since },
+  ...{ variant: `${period.variant}-before`, isPast: true },
+});
+
 /** Period of an answer: a cached one can start on an earlier day, and it ends when the response arrived. */
 function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
   return {
@@ -593,7 +602,7 @@ export function createApi(client: Client) {
       game_mode: "normal",
       min_average_badge: period.minBadge,
       min_unix_timestamp: period.since,
-      ...(period.isOver ? { max_unix_timestamp: period.until } : {}),
+      ...(period.isOver || period.isPast ? { max_unix_timestamp: period.until } : {}),
       ...extra,
     };
     return client.get({

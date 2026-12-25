@@ -13,7 +13,7 @@ import { computeBases } from "../src/data/bases.ts";
 import { createClient } from "../src/data/client.ts";
 import { loadMains, loadMatchups, loadPeriod, orShorter, sameRun, withBuild } from "../src/data/heroes.ts";
 import { computeMatch } from "../src/data/matchups.ts";
-import { loadCommunity, loadMeta } from "../src/data/meta.ts";
+import { loadCommunity, loadMeta, loadSpans } from "../src/data/meta.ts";
 import { NO_ART } from "./helpers.ts";
 
 /** A small server: every answer follows from the query, so that the totals and the parts always agree. */
@@ -286,6 +286,22 @@ test("a match after the daily run asks the API for nothing, and the first hero p
   // The next run reads everything again.
   await computeBases(open(), assets, { ...request, now });
   expect(paid.length).toBeGreaterThan(5);
+});
+
+test("the marks compare the items of the last week with the month before the last one", async () => {
+  const asked: number[][] = [];
+  fail = ({ path, url }) => {
+    const [since, until] = ["min", "max"].map((name) => Number(url.searchParams.get(`${name}_unix_timestamp`)));
+    const today = Math.floor(NOW_S / DAY_S);
+    if (path.endsWith("item-stats")) asked.push([since, until].map((at) => (at ? today - (at ?? 0) / DAY_S : 0)));
+    return null;
+  };
+  const { bought } = await loadSpans(open(), NOW_S);
+  expect(asked.toSorted((a, b) => (a[0] ?? 0) - (b[0] ?? 0))).toEqual([
+    [7, 0],
+    [60, 30],
+  ]);
+  expect(bought).toMatchObject({ days: 7 });
 });
 
 test("a query that runs out of time shortens the whole period, not only itself", async () => {

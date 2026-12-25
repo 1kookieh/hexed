@@ -90,10 +90,18 @@
 .hero-table .mark-tag {
   font-size: 14px;
 }
-.hero-table .mark-tag {
-  display: inline-block;
-  margin-left: 12px;
+.hero-table :is(.face, .mark-tag) {
+  display: inline-flex;
   vertical-align: middle;
+}
+/* Above the link of the row, so that the reason shows. */
+.hero-table .mark-tag {
+  position: relative;
+  z-index: 1;
+  margin-left: 12px;
+}
+.hero-table .mark-tag:has(> .mark-fire) {
+  margin-left: 26px;
 }
 .cast-text b {
   margin-right: 8px;
@@ -132,7 +140,8 @@
   border-radius: 0 var(--r) var(--r) 0;
 }
 .hero-table tbody th {
-  padding: 0;
+  padding: 0 18px 0 0;
+  white-space: nowrap;
 }
 .hero-table a {
   text-decoration: none;
