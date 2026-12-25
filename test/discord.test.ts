@@ -176,6 +176,8 @@ describe("discord presence", () => {
   it("gives the last of two fast changes, after the gap", async () => {
     const server = await fake();
     const discord = client({ pipe: server.pipe });
+    // From before the first one is sent: a slow computer may take long to deliver it.
+    const start = performance.now();
     discord.show(activity);
     await until(() => expect(server.activities()).toHaveLength(1));
     discord.show({ ...activity, state: "second" });
@@ -184,9 +186,7 @@ describe("discord presence", () => {
     await until(() => expect(server.activities()).toHaveLength(2));
     await sleep(GAP * 3);
     expect(server.activities().map((shown) => shown.state)).toEqual(["Playing Haze", "third"]);
-    const [first = 0, last = 0] = server.messages.filter((m) => m.opcode === 1).map((m) => m.at);
-    // A little less than the gap: the two times are of the arrival.
-    expect(last - first).toBeGreaterThan(GAP * 0.7);
+    expect((server.messages.filter((m) => m.opcode === 1).at(-1)?.at ?? 0) - start).toBeGreaterThanOrEqual(GAP);
   });
 
   it("does not wait longer when the clock of Windows is set back", async () => {
@@ -207,12 +207,12 @@ describe("discord presence", () => {
     discord.show(activity);
     await until(() => expect(server.activities()).toHaveLength(1));
     await sleep(GAP * 1.5);
+    const start = performance.now();
     discord.show(null);
     discord.show(activity);
     await until(() => expect(server.activities()).toHaveLength(3));
     expect(server.activities()[1]).toBeNull();
-    const [, clear = 0, next = 0] = server.messages.filter((m) => m.opcode === 1).map((m) => m.at);
-    expect(next - clear).toBeGreaterThan(GAP * 0.7);
+    expect((server.messages.filter((m) => m.opcode === 1).at(-1)?.at ?? 0) - start).toBeGreaterThanOrEqual(GAP);
   });
 
   it("clears and closes on null, and connects again for the next one", async () => {
