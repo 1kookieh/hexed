@@ -117,13 +117,13 @@
 .tier-item > a:hover > :first-child {
   translate: 0 -4px;
 }
-.tier-item strong {
+.tier-item > * > strong {
   font-weight: 600;
 }
-.tier-item span {
+.tier-item > * > span:not(.tip) {
   color: var(--dim);
 }
-.tier-item b {
+.tier-item > * > span > b {
   color: var(--bone);
 }
 .page > .rank-picker {

@@ -792,5 +792,8 @@
   "Game": "Jogo",
   "Before {name}": "Antes de {name}",
   "Instead of {name}": "No lugar de {name}",
-  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "Pela época mostra o Natal de 1º de dezembro a 6 de janeiro, e o Clássico nos outros dias."
+  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "Pela época mostra o Natal de 1º de dezembro a 6 de janeiro, e o Clássico nos outros dias.",
+  "Active": "Ativa",
+  "Passive": "Passiva",
+  "{time} cooldown": "Recarga: {time}"
 }

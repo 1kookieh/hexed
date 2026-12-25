@@ -728,5 +728,8 @@
   "Game": "게임",
   "Before {name}": "{name} 이전",
   "Instead of {name}": "{name} 대신",
-  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "시즌별은 12월 1일부터 1월 6일까지 크리스마스를, 나머지 날은 클래식을 보여줘요."
+  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "시즌별은 12월 1일부터 1월 6일까지 크리스마스를, 나머지 날은 클래식을 보여줘요.",
+  "Active": "활성",
+  "Passive": "지속",
+  "{time} cooldown": "쿨다운 {time}"
 }

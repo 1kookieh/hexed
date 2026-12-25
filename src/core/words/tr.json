@@ -760,5 +760,8 @@
   "Game": "Oyun",
   "Before {name}": "{name} öncesinde",
   "Instead of {name}": "{name} yerine",
-  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "Sezona göre: 1 Aralık - 6 Ocak arası Noel, diğer günler Klasik."
+  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "Sezona göre: 1 Aralık - 6 Ocak arası Noel, diğer günler Klasik.",
+  "Active": "Aktif",
+  "Passive": "Pasif",
+  "{time} cooldown": "Dolum süresi: {time}"
 }

@@ -1,0 +1,679 @@
+[
+  {
+    "class_name": "upgrade_medic_bullets",
+    "name": "Restorative Shot",
+    "activation": "passive",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["BaseAttackDamagePercent"],
+            "elevated_properties": []
+          }
+        ]
+      },
+      {
+        "section_attributes": [
+          {
+            "loc_string": "Your next bullet will <span class=\"highlight\">heal</span> you based on what target you hit.",
+            "properties": ["AbilityCooldown"],
+            "important_properties": ["HealFromHero", "HealFromNPC"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BaseAttackDamagePercent": {
+        "value": "6",
+        "label": "Weapon Damage",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "AbilityCooldown": {
+        "value": "6",
+        "label": "Cooldown",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "HealFromHero": {
+        "value": "50",
+        "label": "Healing From Heroes"
+      },
+      "HealFromNPC": {
+        "value": "20",
+        "label": "Healing From NPCs / Orbs"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_ability_power_shard",
+    "name": "Echo Shard",
+    "activation": "instant_cast",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["BonusFireRate", "TechResist", "BulletResist"],
+            "elevated_properties": []
+          }
+        ]
+      },
+      {
+        "section_type": "active",
+        "section_attributes": [
+          {
+            "loc_string": "<span class=\"highlight\">Reset the cooldown</span> of the imbued non-ultimate ability.<br><br>This item's cooldown is increased by <span class=\"highlight\">the cooldown of the imbued ability</span>.",
+            "properties": ["ImbuedCooldownMultiplier"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BonusFireRate": {
+        "value": "0",
+        "label": "Fire Rate",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "TechResist": {
+        "value": "5",
+        "label": "Spirit Resist",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "BulletResist": {
+        "value": "5",
+        "label": "Bullet Resist",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "ImbuedCooldownMultiplier": {
+        "value": "100",
+        "label": "Imbued Ability Cooldown",
+        "postfix": "%"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_metal_skin",
+    "name": "Metal Skin",
+    "activation": "instant_cast",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["BulletResist"],
+            "elevated_properties": []
+          }
+        ]
+      },
+      {
+        "section_type": "active",
+        "section_attributes": [
+          {
+            "loc_string": "Become <span class=\"highlight\">immune to bullets</span>.",
+            "properties": [
+              "ActiveMoveSpeedPenalty",
+              "GravityScale",
+              "GroundDashReductionPercent",
+              "AbilityDuration",
+              "AbilityCooldown"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BulletResist": {
+        "value": "12",
+        "label": "Bullet Resist",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "ActiveMoveSpeedPenalty": {
+        "value": "-1.5m",
+        "label": "Active Movespeed Penalty",
+        "postfix": "m"
+      },
+      "GravityScale": {
+        "value": "20",
+        "label": "Gravity Scale",
+        "prefix": "+",
+        "postfix": "%"
+      },
+      "GroundDashReductionPercent": {
+        "value": "-20",
+        "label": "Dash Distance",
+        "postfix": "%"
+      },
+      "AbilityDuration": {
+        "value": "5.0",
+        "label": "Duration",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "AbilityCooldown": {
+        "value": 24,
+        "label": "Cooldown",
+        "postfix": "s",
+        "disable_value": "0"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_health",
+    "name": "Extra Health",
+    "activation": "passive",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "elevated_properties": ["BonusHealth"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BonusHealth": {
+        "value": "210",
+        "label": "Bonus Health",
+        "prefix": "{s:sign}"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_capacitor",
+    "name": "Capacitor",
+    "activation": "instant_cast",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "elevated_properties": ["BonusFireRate"]
+          }
+        ]
+      },
+      {
+        "section_type": "passive",
+        "section_attributes": [
+          {
+            "loc_string": "Your bullets have a chance to <span class=\"highlight\">shock</span> your target. The <span class=\"highlight\">shock</span> will jump to a nearby enemy.",
+            "properties": ["ProcCooldown", "ChainCount", "ChainRadius"],
+            "important_properties": ["DamagePerChain", "ProcChance"]
+          }
+        ]
+      },
+      {
+        "section_type": "active",
+        "section_attributes": [
+          {
+            "loc_string": "Launch a projectile that deals <span class=\"highlight\"><svg width=\"128\" height=\"128\" viewBox=\"0 0 128 128\" fill=\"white\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M53.7875 20.0238C48.6533 13.3022 40.8042 9 32.0027 9C16.5345 9 4 22.2789 4 38.6558C4 38.7707 4.00052 38.8854 4.00155 39H91.8416L94.7229 33.1618C97.2906 27.9591 104.71 27.9591 107.277 33.1618L110.159 39H115.998C115.999 38.8854 116 38.7707 116 38.6558C116 22.2789 103.466 9 87.9973 9C79.1958 9 71.3467 13.3022 66.2125 20.0238C65.7565 20.6214 65.336 21.1783 64.9462 21.6946C62.4734 24.9699 61.2367 26.6078 59.9993 26.6084C58.7614 26.609 57.5227 24.9711 55.0449 21.6946C54.6545 21.1783 54.2333 20.6214 53.7766 20.0238H53.7875Z\" fill=\"white\"/>\n<path d=\"M79.7015 79L79.5588 79.8323C78.7516 84.5386 82.6742 88.3253 86.9508 88.0132C86.8571 88.1111 86.7634 88.209 86.6696 88.3069C78.1991 97.1552 69.4174 106.328 62.6218 116.742C61.1111 119.051 58.8889 119.051 57.3782 116.742C50.5788 106.325 41.7966 97.1509 33.3264 88.303C30.3317 85.1748 27.3761 82.0873 24.5608 79H79.7015Z\" fill=\"white\"/>\n<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M101.901 35.5496C101.512 34.8168 100.488 34.8168 100.099 35.5497L93.0406 48.845C92.8929 49.123 92.6315 49.3183 92.3283 49.3766L77.8385 52.1641C77.0398 52.3178 76.7233 53.3185 77.2815 53.9252L87.4091 64.9295C87.6209 65.1597 87.7208 65.4756 87.6812 65.7898L85.7842 80.8078C85.6796 81.6357 86.5083 82.2542 87.2424 81.8963L100.56 75.402C100.838 75.2662 101.162 75.2662 101.44 75.402L114.758 81.8963C115.492 82.2542 116.32 81.6357 116.216 80.8078L114.319 65.7898C114.279 65.4756 114.379 65.1597 114.591 64.9295L124.718 53.9252C125.277 53.3185 124.96 52.3178 124.161 52.1641L109.672 49.3766C109.369 49.3183 109.107 49.123 108.959 48.845L101.901 35.5496ZM100.036 43.0789C100.366 42.1579 101.634 42.1579 101.964 43.0789L105.019 51.6179C105.01 51.6983 105.017 51.7822 105.041 51.8662L107.687 61.1634C107.817 61.6217 108.371 61.7807 108.714 61.4584L111.336 58.9947C111.498 58.8428 111.571 58.6153 111.528 58.3944L110.687 53.9877H117.422C118.389 53.9877 118.82 55.2373 118.067 55.8622L110.702 61.9792C110.601 61.9949 110.502 62.0365 110.413 62.1066L102.948 68.0247C102.581 68.3164 102.638 68.9036 103.055 69.1143L106.244 70.7259C106.44 70.8252 106.673 70.8121 106.858 70.6913L110.254 68.4723L112.085 75.0776C112.35 76.0329 111.299 76.8003 110.508 76.2296L101.591 69.8003C101.471 69.7136 101.337 69.6563 101.199 69.6285L95.0376 65.3393C94.6474 65.0677 94.116 65.3179 94.0614 65.7987L93.6534 69.3978C93.6281 69.6213 93.718 69.8423 93.8907 69.9808L96.868 72.3692L91.5448 76.2279C90.7554 76.8001 89.7037 76.0372 89.9645 75.0816L92.6557 65.2197C92.6717 65.1902 92.6845 65.1581 92.6935 65.1237L95.058 56.0862C95.1347 55.7934 94.8946 55.5156 94.6024 55.5592L90.6768 56.1448C90.5236 56.1678 90.3959 56.2773 90.3466 56.428L89.0988 60.2424L83.9931 56.1163C83.2355 55.5041 83.6428 54.2537 84.6065 54.2331L94.8405 54.0152C94.8711 54.0191 94.9023 54.0206 94.934 54.0198L103.141 53.8011C103.588 53.7892 103.88 53.3157 103.7 52.8958L102.212 49.4285C102.111 49.1944 101.886 49.0435 101.637 49.0435H97.9024L100.036 43.0789Z\" fill=\"white\"/>\n<path d=\"M67 57C68.1046 57 69 57.8954 69 59C69 60.1046 68.1046 61 67 61H7C5.89543 61 5 60.1046 5 59C5 57.8954 5.89543 57 7 57H67Z\" fill=\"white\"/>\n</svg>\ndamage</span>, applies a strong slow that recovers over time, <span class=\"highlight\">prevents Stamina usage</span> and <span class=\"highlight\">Silences</span> their <span class=\"highlight\">movement-based items and abilities</span>.",
+            "properties": ["AbilityCooldown", "SlowDuration"],
+            "important_properties": ["Damage", "MaxSlowPercent"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BonusFireRate": {
+        "value": "5",
+        "label": "Fire Rate",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "ProcCooldown": {
+        "value": "0.2",
+        "label": "Max Frequency",
+        "postfix": "s"
+      },
+      "ChainCount": {
+        "value": "6",
+        "label": "Max Jumps"
+      },
+      "ChainRadius": {
+        "value": "10m",
+        "label": "Jump Radius",
+        "postfix": "m"
+      },
+      "DamagePerChain": {
+        "value": "37",
+        "label": "Shock Damage"
+      },
+      "ProcChance": {
+        "value": "20",
+        "label": "Proc Chance",
+        "postfix": "%"
+      },
+      "AbilityCooldown": {
+        "value": "40",
+        "label": "Cooldown",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "SlowDuration": {
+        "value": "3",
+        "label": "Slow Duration",
+        "postfix": "s"
+      },
+      "Damage": {
+        "value": "100",
+        "label": "Damage"
+      },
+      "MaxSlowPercent": {
+        "value": "60",
+        "label": "Max Move Speed",
+        "prefix": "-",
+        "postfix": "%"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_cloaking_device_active",
+    "name": "Shadow Weave",
+    "activation": "instant_cast",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["OutOfCombatHealthRegen", "BonusSprintSpeed"],
+            "elevated_properties": []
+          }
+        ]
+      },
+      {
+        "section_type": "active",
+        "section_attributes": [
+          {
+            "loc_string": "Become <span class=\"highlight\">Stealthed</span>. Whenever you take damage while Stealthed you get briefly revealed.",
+            "properties": ["SpottedRadius", "InvisMoveSpeedMod"],
+            "important_properties": ["StatusEffectInvisible", "AbilityDuration"],
+            "important_properties_with_icon": [
+              {
+                "name": "StatusEffectInvisible",
+                "icon": "https://assets-bucket.deadlock-api.com/assets-api-res/icons/hud/modifiers/icon_invisible.svg",
+                "localized_name": "Invisible"
+              }
+            ]
+          },
+          {
+            "loc_string": "<br>Attacking or using an ability will end your stealth and start an <span class=\"highlight\">ambush</span>, temporarily granting you bonus <span class=\"highlight\">Weapon Damage</span> and <span class=\"highlight\">Spirit Power</span>.",
+            "properties": ["AmbushDuration", "AmbushBuildUpDuration"],
+            "important_properties": ["AmbushBonusWeaponDamage", "AmbushBonusTechPower"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "OutOfCombatHealthRegen": {
+        "value": "5",
+        "label": "Out of Combat Regen",
+        "prefix": "{s:sign}",
+        "postfix": ""
+      },
+      "BonusSprintSpeed": {
+        "value": "2m",
+        "label": "Sprint Speed",
+        "prefix": "{s:sign}",
+        "postfix": "m"
+      },
+      "SpottedRadius": {
+        "value": "20m",
+        "label": "Spot Radius",
+        "postfix": "m"
+      },
+      "InvisMoveSpeedMod": {
+        "value": "5m",
+        "label": "Invis Sprint Speed",
+        "prefix": "{s:sign}",
+        "postfix": "m"
+      },
+      "AbilityDuration": {
+        "value": "13",
+        "label": "Stealth Duration",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "AmbushDuration": {
+        "value": "5",
+        "label": "Ambush Duration",
+        "postfix": "s"
+      },
+      "AmbushBuildUpDuration": {
+        "value": "6",
+        "label": "Time to Full Ambush",
+        "postfix": "s"
+      },
+      "AmbushBonusWeaponDamage": {
+        "value": "50",
+        "label": "Ambush Weapon Damage",
+        "prefix": "+",
+        "postfix": "%"
+      },
+      "AmbushBonusTechPower": {
+        "value": "25",
+        "label": "Ambush Spirit Power",
+        "prefix": "+"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_self_bubble",
+    "name": "Ethereal Shift",
+    "activation": "instant_cast",
+    "tooltip_sections": [
+      {
+        "section_type": "active",
+        "section_attributes": [
+          {
+            "loc_string": "Instantly enter a void state and become Invulnerable for a short duration.",
+            "important_properties": ["AbilityDuration"]
+          },
+          {
+            "loc_string": "Afterwards, gain a variety of temporary buffs:",
+            "properties": ["AbilityCooldown", "BuffDuration"],
+            "important_properties": ["BonusSpirit", "TechResist", "BonusMoveSpeed"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "AbilityDuration": {
+        "value": "4.0",
+        "label": "Duration",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "AbilityCooldown": {
+        "value": 37,
+        "label": "Cooldown",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "BuffDuration": {
+        "value": "5",
+        "label": "Buff Duration",
+        "postfix": "s"
+      },
+      "BonusSpirit": {
+        "value": "20",
+        "label": "Spirit Power",
+        "prefix": "{s:sign}"
+      },
+      "TechResist": {
+        "value": "30",
+        "label": "Spirit Resist",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "BonusMoveSpeed": {
+        "value": "3m",
+        "label": "Move Speed",
+        "prefix": "{s:sign}",
+        "postfix": " m"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_proc_silence",
+    "name": "Silencer",
+    "activation": "passive",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["TechResist"],
+            "elevated_properties": []
+          }
+        ]
+      },
+      {
+        "section_type": "passive",
+        "section_attributes": [
+          {
+            "loc_string": "Your bullets reduce the target's <span class=\"highlight\">outgoing spirit damage</span>.",
+            "properties": ["DebuffDuration"],
+            "important_properties": ["TechDamageReduction"]
+          }
+        ]
+      },
+      {
+        "section_type": "passive",
+        "section_attributes": [
+          {
+            "loc_string": "Your bullets build up to a <span class=\"highlight\">Silence</span>. Victims are immune to the build up for <span class=\"highlight\">10s</span> after silence expires.",
+            "properties": ["ImmunityDuration", "BuildUpPerShot"],
+            "important_properties": ["StatusEffectEMP"],
+            "important_properties_with_icon": [
+              {
+                "name": "StatusEffectEMP",
+                "icon": "https://assets-bucket.deadlock-api.com/assets-api-res/icons/icons/properties/condition_silence.svg",
+                "localized_name": "Silenced"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "TechResist": {
+        "value": "12",
+        "label": "Spirit Resist",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "DebuffDuration": {
+        "value": "6",
+        "label": "Debuff Duration",
+        "postfix": "s"
+      },
+      "TechDamageReduction": {
+        "value": "-25",
+        "label": "Spirit Damage Reduction",
+        "postfix": "%"
+      },
+      "ImmunityDuration": {
+        "value": "10",
+        "label": "Immunity Duration",
+        "postfix": "s"
+      },
+      "BuildUpPerShot": {
+        "value": "1.04",
+        "label": "Buildup Per Shot",
+        "postfix": "%"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_chonky",
+    "name": "Fortitude",
+    "activation": "passive",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "elevated_properties": ["BonusHealth"]
+          }
+        ]
+      },
+      {
+        "section_type": "passive",
+        "section_attributes": [
+          {
+            "loc_string": "After not taking damage for a period, gain health regen.",
+            "important_properties": ["RestoreDelay", "HealLifePercentOutOfCombat"]
+          }
+        ]
+      },
+      {
+        "section_type": "passive",
+        "section_attributes": [
+          {
+            "loc_string": "When you are <span class=\"highlight\">above 75% health</span>, you have bonus <span class=\"highlight\">Move Speed</span>.",
+            "important_properties": ["BonusMoveSpeed"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BonusHealth": {
+        "value": "375",
+        "label": "Bonus Health",
+        "prefix": "{s:sign}"
+      },
+      "RestoreDelay": {
+        "value": "10",
+        "label": "Restore Delay",
+        "prefix": "{s:sign}",
+        "postfix": " s"
+      },
+      "HealLifePercentOutOfCombat": {
+        "value": "2.25",
+        "label": "Max Health Regen",
+        "prefix": "{s:sign}",
+        "postfix": " %"
+      },
+      "BonusMoveSpeed": {
+        "value": "1.5m",
+        "label": "Move Speed",
+        "prefix": "{s:sign}",
+        "postfix": " m"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_rescue_beam",
+    "name": "Rescue Beam",
+    "activation": "press",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["BonusSprintSpeed", "TechRangeMultiplier"],
+            "elevated_properties": []
+          }
+        ]
+      },
+      {
+        "section_type": "active",
+        "section_attributes": [
+          {
+            "loc_string": "<span class=\"highlight\">Heals</span> a target allied hero and yourself for a percentage of <span class=\"highlight\">Max Health</span>. Once while healing, you can <span class=\"highlight\">Pull</span> the target towards you. Can be self-cast.",
+            "properties": ["AbilityChannelTime", "AbilityCastRange", "AbilityCooldown"],
+            "important_properties": ["HealPercentAmount", "BonusMoveSpeed"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BonusSprintSpeed": {
+        "value": "0.75m",
+        "label": "Sprint Speed",
+        "prefix": "{s:sign}",
+        "postfix": "m"
+      },
+      "TechRangeMultiplier": {
+        "value": "6",
+        "label": "Ability Range",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "AbilityChannelTime": {
+        "value": "2.5",
+        "label": "Channel Duration",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "AbilityCastRange": {
+        "value": "35m",
+        "label": "Cast Range",
+        "postfix": "m"
+      },
+      "AbilityCooldown": {
+        "value": 60,
+        "label": "Cooldown",
+        "postfix": "s",
+        "disable_value": "0"
+      },
+      "HealPercentAmount": {
+        "value": "20",
+        "label": "Heal Amount",
+        "postfix": "%"
+      },
+      "BonusMoveSpeed": {
+        "value": "0m",
+        "label": "Move Speed",
+        "prefix": "{s:sign}",
+        "postfix": " m"
+      }
+    }
+  },
+  {
+    "class_name": "upgrade_snow_shovel",
+    "name": "upgrade_snow_shovel",
+    "activation": "passive",
+    "tooltip_sections": [
+      {
+        "section_type": "innate",
+        "section_attributes": [
+          {
+            "properties": ["BonusMeleeDamagePercent", "MeleeResistPercent"]
+          }
+        ]
+      },
+      {
+        "section_type": "passive",
+        "section_attributes": [
+          {
+            "properties": ["GroundDashReductionPercent", "SnowRange", "SlowDuration"],
+            "important_properties": ["SnowDamagePercent", "SlowPercent"]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "BonusMeleeDamagePercent": {
+        "value": "10",
+        "label": "Melee Damage",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "MeleeResistPercent": {
+        "value": "25",
+        "label": "Melee Resist",
+        "prefix": "{s:sign}",
+        "postfix": "%"
+      },
+      "GroundDashReductionPercent": {
+        "value": "-20",
+        "label": "Dash Distance",
+        "postfix": "%"
+      },
+      "SnowRange": {
+        "value": "14m"
+      },
+      "SlowDuration": {
+        "value": "2.5",
+        "label": "Slow Duration",
+        "postfix": "s"
+      },
+      "SnowDamagePercent": {
+        "value": "70"
+      },
+      "SlowPercent": {
+        "value": "30",
+        "label": "Move Speed",
+        "prefix": "-",
+        "postfix": "%"
+      }
+    }
+  }
+]

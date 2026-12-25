@@ -5,6 +5,7 @@ import { BADGE_ORACLE } from "./config.ts";
 import { LANGUAGE_CODES, type LanguageCode } from "./text.ts";
 import type { Delivery, MatchStatus } from "./matchState.ts";
 import { type HeroArt, STYLE_KEYS, type StyleKey } from "./types.ts";
+import type { ItemText } from "./itemText.ts";
 import type { Insights } from "./insights.ts";
 import type { Lobby } from "./lobby.ts";
 import type { PlayerView } from "./players.ts";
@@ -291,6 +292,8 @@ export interface Bridge {
   tiers(request: TierRequest): Promise<TierList | null>;
   /** The patches that the tier lists know, newest first. */
   patches(): Promise<Patch[]>;
+  /** Descriptions of the items, by ID, as in the shop of the game. */
+  itemTexts(): Promise<Record<number, ItemText>>;
   /** What players take from the Broker during an event. Null without one. */
   broker(request: BrokerRequest): Promise<BrokerView | null>;
   history(): Promise<HistoryRow[]>;
@@ -323,6 +326,7 @@ export const CALLS = [
   "broker",
   "tiers",
   "patches",
+  "itemTexts",
   "diagnosis",
   "history",
   "past",

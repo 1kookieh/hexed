@@ -1,4 +1,5 @@
 /** The app without the app: real answers of the API saved by scripts/sample.ts, and actions that only change memory. */
+import type { ItemText } from "../../core/itemText.ts";
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
 import type { Board } from "../../core/board.ts";
 import type { BrokerView } from "../../core/broker.ts";
@@ -139,6 +140,7 @@ export function openSample(): Bridge {
         { start: 1_790_704_800, name: "City Never Sleeps" },
         { start: 1_789_581_600, name: null },
       ]),
+    itemTexts: async () => (await import("./item-texts.json")).default as unknown as Record<number, ItemText>,
     async tiers({ heroId }) {
       const views = (await import("./tiers.json")).default as unknown as Record<string, TierList>;
       return views[String(heroId)] ?? null;

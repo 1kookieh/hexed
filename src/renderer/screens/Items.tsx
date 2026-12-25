@@ -3,7 +3,7 @@ import type { ItemRow } from "../../core/insights.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Choice, Empty, Face, Picture } from "../design/ui.tsx";
+import { Choice, Empty, Face, ItemWords, Picture, useItemText } from "../design/ui.tsx";
 import { plural, t, times } from "../../core/text.ts";
 import { count } from "../format.ts";
 import { ItemTiers } from "./Tiers.tsx";
@@ -130,6 +130,7 @@ export function Items() {
 function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
   const { heroes } = useAppState();
   const { item, counter, usedBy, against } = row;
+  const text = useItemText(item.id);
   const heroOf = (id: number) => heroes.find((hero) => hero.id === id);
   const sorted = against.toSorted((a, b) => b.value - a.value || a.heroId - b.heroId);
   const more = sorted.filter(({ value }) => value >= NOTABLE).slice(0, EXTREMES);
@@ -140,6 +141,11 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
   return (
     <article className={`detail ${item.slot}`} aria-label={item.name}>
       <Title item={item} />
+      {text && text.length > 0 && (
+        <section>
+          <ItemWords text={text} />
+        </section>
+      )}
       <section>
         <h3>{t("In the builds of")}</h3>
         {usedBy.length === 0 ? (

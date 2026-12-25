@@ -5,7 +5,7 @@ import type { Grade } from "../../core/tiers.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
-import { Choice, Empty, HeroSelect, Picture, tint } from "../design/ui.tsx";
+import { Choice, Empty, HeroSelect, Picture, tint, useItemTip } from "../design/ui.tsx";
 import { compact, count, day, percent, points } from "../format.ts";
 import { plural, t } from "../../core/text.ts";
 import { RankPicker } from "./Broker.tsx";
@@ -141,6 +141,34 @@ interface ItemGroup {
   rows: { item: ItemView; grade: Grade | null; pick: number; matches: number; result: string }[];
 }
 
+function TierItem({ item, pick, matches, result, broker }: ItemGroup["rows"][number] & { broker: boolean }) {
+  const { on, tip } = useItemTip(item, plural(matches, "1 match", "{n} matches"));
+  const inside = (
+    <>
+      <Picture src={item.image} />
+      <strong>{item.name}</strong>
+      <span>
+        <b>{percent(pick)}</b> {broker ? t("picked") : t("buy it")}
+      </span>
+      <span>{result}</span>
+      {tip}
+    </>
+  );
+  return (
+    <li className={`tier-item ${item.slot}`}>
+      {broker ? (
+        <div tabIndex={0} role="group" aria-label={item.name} {...on}>
+          {inside}
+        </div>
+      ) : (
+        <a href={`#items-${item.id}`} {...on}>
+          {inside}
+        </a>
+      )}
+    </li>
+  );
+}
+
 /** Items of the shop, or the ones of the Broker. "accepts" is the search and the kind of the screen. */
 export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: ItemView): boolean }) {
   const { settings, data, heroes } = useAppState();
@@ -204,29 +232,7 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
               : t("By what one purchase adds to the chance to win, against items of the same price.")}{" "}
             {list.scope}
           </p>
-          <Rows rows={rows}>
-            {({ item, pick, matches, result }) => {
-              const inside = (
-                <>
-                  <Picture src={item.image} />
-                  <strong>{item.name}</strong>
-                  <span>
-                    <b>{percent(pick)}</b> {broker ? t("picked") : t("buy it")}
-                  </span>
-                  <span>{result}</span>
-                </>
-              );
-              return (
-                <li
-                  key={item.id}
-                  className={`tier-item ${item.slot}`}
-                  title={plural(matches, "1 match", "{n} matches")}
-                >
-                  {broker ? <div>{inside}</div> : <a href={`#items-${item.id}`}>{inside}</a>}
-                </li>
-              );
-            }}
-          </Rows>
+          <Rows rows={rows}>{(row) => <TierItem key={row.item.id} {...row} broker={broker} />}</Rows>
           {ungraded > 0 && (
             <p className="dim">
               {plural(ungraded, "1 item has too few picks for a grade.", "{n} items have too few picks for a grade.")}

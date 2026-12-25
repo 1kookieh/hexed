@@ -24,6 +24,7 @@ import {
   type ProfileRequest,
   profileSchema,
 } from "../core/contract.ts";
+import type { ItemText } from "../core/itemText.ts";
 import { SEARCH_LENGTH } from "../core/config.ts";
 import type { Board } from "../core/board.ts";
 import type { BrokerView } from "../core/broker.ts";
@@ -41,6 +42,7 @@ export interface Handlers {
   broker(request: BrokerRequest): Promise<BrokerView | null>;
   tiers(request: TierRequest): Promise<TierList | null>;
   patches(): Promise<Patch[]>;
+  itemTexts(): Promise<Record<number, ItemText>>;
   history(): HistoryRow[];
   past(matchId: string): BuildView | null;
   backups(): Promise<BackupRow[]>;
@@ -78,6 +80,7 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   answer("diagnosis", () => handlers.diagnosis());
   answer("tiers", (request) => handlers.tiers(tierSchema.parse(request)));
   answer("patches", () => handlers.patches());
+  answer("itemTexts", () => handlers.itemTexts());
   answer("insights", () => handlers.insights());
   answer("profile", (request) => handlers.profile(profileSchema.parse(request ?? {})));
   answer("board", (request) => handlers.board(boardSchema.parse(request)));

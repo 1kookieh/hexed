@@ -1,10 +1,21 @@
 /** The pieces that every screen uses. */
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type FocusEvent,
+  Fragment,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ActionResult } from "../../core/contract.ts";
 import { UPGRADE_COSTS } from "../../core/abilities.ts";
 import type { SlotType } from "../../core/types.ts";
 import type { AbilityView, BuildView, HeroView, ItemView } from "../../core/view.ts";
 import { plural, t } from "../../core/text.ts";
+import type { ItemStat, ItemText } from "../../core/itemText.ts";
+import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { count, picture } from "../format.ts";
 import { Icon, type IconName } from "./icons.tsx";
 
@@ -183,56 +194,134 @@ export function HeroSelect({
 
 /** An item as a small poster: its picture from edge to edge, and its price in the color of its slot. */
 export function ItemCard({ item, index, travel = false }: { item: ItemView; index?: number; travel?: boolean }) {
-  const [at, setAt] = useState<DOMRect | null>(null);
-  const show = (target: Element): void => setAt(target.getBoundingClientRect());
+  const { on, tip } = useItemTip(item);
   const style = {
     "--deal": index,
     ...(travel ? { viewTransitionName: `item-${item.id}` } : {}),
   } as CSSProperties;
   return (
-    <button
-      type="button"
-      className={`item ${item.slot} ${item.isAnswer ? "answer" : ""}`}
-      style={style}
-      onPointerEnter={(event) => show(event.currentTarget)}
-      onPointerLeave={() => setAt(null)}
-      onFocus={(event) => event.currentTarget.matches(":focus-visible") && show(event.currentTarget)}
-      onBlur={() => setAt(null)}
-    >
+    <button type="button" className={`item ${item.slot} ${item.isAnswer ? "answer" : ""}`} style={style} {...on}>
       <Picture src={item.image} className="item-picture" />
       {item.imbue && <span className="item-imbue">{t("On {imbue}", { imbue: item.imbue })}</span>}
       <span className="item-name">
         {item.name}
         <span>{count(item.price)}</span>
       </span>
-      {at && <ItemTip item={item} at={at} />}
+      {tip}
     </button>
   );
 }
 
-function ItemTip({ item, at }: { item: ItemView; at: DOMRect }) {
+/** Shows what an item does while the pointer or the keyboard is on it: "on" goes on the element, "tip" inside it. */
+export function useItemTip(item: ItemView, note = item.note) {
+  const [at, setAt] = useState<Element | null>(null);
+  return {
+    on: {
+      onPointerEnter: (event: PointerEvent) => setAt(event.currentTarget),
+      onPointerLeave: () => setAt(null),
+      onFocus: (event: FocusEvent) => {
+        if (event.currentTarget.matches(":focus-visible")) setAt(event.currentTarget);
+      },
+      onBlur: () => setAt(null),
+    },
+    tip: at && <ItemTip item={item} note={note} at={at} />,
+  };
+}
+
+/** Room between the tip, its item and the edges of the window. */
+const TIP_GAP = 8;
+
+function ItemTip({ item, note, at }: { item: ItemView; note: string; at: Element }) {
   const box = useRef<HTMLSpanElement>(null);
+  const text = useItemText(item.id);
   useEffect(() => {
     const element = box.current;
     if (!element) return;
     // The top layer: no scroll area or neighbour can cut it.
-    element.showPopover();
-    const { width, height } = element.getBoundingClientRect();
-    const above = at.top - height - 8;
-    // The text size of Settings scales these lengths once more.
-    const scale = Number(getComputedStyle(document.documentElement).zoom) || 1;
-    element.style.left = `${Math.max(8, Math.min(at.left, innerWidth - width - 8)) / scale}px`;
-    element.style.top = `${(above > 8 ? above : at.bottom + 8) / scale}px`;
-  }, [at]);
+    if (!element.matches(":popover-open")) element.showPopover();
+    element.classList.remove("wide");
+    // In a small window the longest texts need more room to the side.
+    element.classList.toggle("wide", element.getBoundingClientRect().height > innerHeight - 2 * TIP_GAP);
+    const place = (): void => {
+      const [{ width, height }, item] = [element.getBoundingClientRect(), at.getBoundingClientRect()];
+      const [right, bottom] = [innerWidth - width - TIP_GAP, innerHeight - height - TIP_GAP];
+      let [left, top] = [Math.min(item.left, right), item.top - height - TIP_GAP];
+      if (top < TIP_GAP) top = item.bottom + TIP_GAP;
+      if (top > bottom) {
+        // Too tall for above and below: beside the item. Only a tip in two columns has to cover it.
+        const after = item.right + TIP_GAP;
+        left = after <= right ? after : item.left - width - TIP_GAP;
+        top = Math.min(item.top, bottom);
+      }
+      // The text size of Settings scales these lengths once more.
+      const scale = Number(getComputedStyle(document.documentElement).zoom) || 1;
+      element.style.left = `${Math.max(TIP_GAP, left) / scale}px`;
+      element.style.top = `${Math.max(TIP_GAP, top) / scale}px`;
+    };
+    place();
+    // With the keyboard, the item can move away from its tip.
+    addEventListener("scroll", place, true);
+    return () => removeEventListener("scroll", place, true);
+  }, [at, text]);
   return (
     <span ref={box} popover="manual" role="tooltip" className={`tip ${item.slot}`}>
-      <strong>{item.name}</strong>
+      <strong className="tip-name">{item.name}</strong>
       <span className="tip-price">
         {t("{price} souls, tier {tier} {slot}", { price: item.price, tier: item.tier, slot: SLOT[item.slot] })}
       </span>
       {item.isAnswer && <span className="tip-tag">{t("For this enemy team")}</span>}
       {item.imbue && <span>{t("Imbue {imbue}.", { imbue: item.imbue })}</span>}
-      <span>{item.note}</span>
+      {text && <ItemWords text={text} />}
+      {note && <span className="tip-note">{note}</span>}
+    </span>
+  );
+}
+
+/** What an item does, or undefined while nobody knows. */
+export function useItemText(id: number): ItemText | undefined {
+  const { data } = useAppState();
+  return useLoaded(() => bridge.itemTexts(), String(data.at), { name: "item-texts", isFixed: true })?.[id];
+}
+
+/** The description of an item as in the shop of the game. Only spans, because a tip can be inside a button. */
+export function ItemWords({ text }: { text: ItemText }) {
+  const lines = (stats: ItemStat[], className: string): ReactNode =>
+    stats.length > 0 && (
+      <span className={className}>
+        {stats.map(({ value, label }) => (
+          <span key={label}>
+            <b>{value}</b> {label}
+          </span>
+        ))}
+      </span>
+    );
+  return (
+    <span className="words">
+      {text.map(({ kind, cooldown, blocks }, place) => (
+        <span key={place} className={`words-${kind}`}>
+          {kind !== "innate" && (
+            <span className="words-kind">
+              {kind === "active" ? t("Active") : t("Passive")}
+              {cooldown && <span>{t("{time} cooldown", { time: cooldown })}</span>}
+            </span>
+          )}
+          {blocks.map((block, row) => (
+            <Fragment key={row}>
+              {block.text.length > 0 && (
+                <span className="words-text">
+                  {block.text.map((part, index) => (
+                    <span key={index} className={part.tone && `tone-${part.tone}`}>
+                      {part.text}
+                    </span>
+                  ))}
+                </span>
+              )}
+              {lines(block.main, "words-main")}
+              {lines(block.stats, "words-stats")}
+            </Fragment>
+          ))}
+        </span>
+      ))}
     </span>
   );
 }

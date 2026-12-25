@@ -92,6 +92,10 @@
   gap: 10px;
   padding: 0 22px;
 }
+.detail .words {
+  --plate: var(--raised);
+  margin: 0;
+}
 .detail h3 {
   font-size: 25px;
 }

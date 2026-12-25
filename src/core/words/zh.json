@@ -728,5 +728,8 @@
   "Game": "游戏",
   "Before {name}": "在{name}之前",
   "Instead of {name}": "替换{name}",
-  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "按赛季模式下，12 月 1 日至 1 月 6 日显示圣诞主题，其他日子显示经典主题。"
+  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "按赛季模式下，12 月 1 日至 1 月 6 日显示圣诞主题，其他日子显示经典主题。",
+  "Active": "主动",
+  "Passive": "被动",
+  "{time} cooldown": "冷却 {time}"
 }

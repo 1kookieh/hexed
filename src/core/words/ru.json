@@ -824,5 +824,8 @@
   "Game": "Игра",
   "Before {name}": "Перед {name}",
   "Instead of {name}": "Вместо {name}",
-  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "По сезону: Рождество с 1 декабря по 6 января, в остальные дни — Классика."
+  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "По сезону: Рождество с 1 декабря по 6 января, в остальные дни — Классика.",
+  "Active": "Активное",
+  "Passive": "Пассивное",
+  "{time} cooldown": "Перезарядка: {time}"
 }

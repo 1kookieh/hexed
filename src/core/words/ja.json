@@ -728,5 +728,8 @@
   "Game": "ゲーム",
   "Before {name}": "{name}の前",
   "Instead of {name}": "{name}の代わり",
-  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "シーズンごとの設定では、12月1日から1月6日までクリスマス、それ以外の日はクラシックを表示します。"
+  "By season shows Christmas from December 1 to January 6, and Classic on the other days.": "シーズンごとの設定では、12月1日から1月6日までクリスマス、それ以外の日はクラシックを表示します。",
+  "Active": "アクティブ",
+  "Passive": "パッシブ",
+  "{time} cooldown": "クールダウン {time}"
 }

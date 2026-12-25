@@ -115,6 +115,51 @@ const itemSchema = z.array(
     component_items: z.array(z.string()).nullish(),
   }),
 );
+/** What the description of an item is made of. Big, so only the screens that show it ask for it. */
+const words = z.array(z.string()).nullish();
+const itemTextSchema = z.array(
+  z.object({
+    id,
+    class_name: z.string(),
+    type: z.string(),
+    shop_image: text,
+    shop_image_webp: text,
+    shopable: flag,
+    disabled: flag,
+    activation: text,
+    tooltip_sections: z
+      .array(
+        z.object({
+          section_type: text,
+          section_attributes: z
+            .array(
+              z.object({
+                loc_string: text,
+                properties: words,
+                elevated_properties: words,
+                important_properties: words,
+                important_properties_with_icon: z.array(z.object({ name: z.string(), localized_name: text })).nullish(),
+              }),
+            )
+            .nullish(),
+        }),
+      )
+      .nullish(),
+    properties: z
+      .record(
+        z.string(),
+        z
+          .object({
+            value: z.union([z.string(), z.number()]).nullish(),
+            disable_value: z.union([z.string(), z.number()]).nullish(),
+            ...{ label: text, prefix: text, postfix: text, loc_token_override: text },
+          })
+          .nullish(),
+      )
+      .nullish(),
+  }),
+);
+export type RawItemWords = z.infer<typeof itemTextSchema>[number];
 const rankSchema = z.array(
   z.object({ tier: z.number().int(), name: z.string(), images: z.object({ large_webp: z.string() }).optional() }),
 );
@@ -337,7 +382,9 @@ export interface BuildCandidate extends Sample {
  * Items that souls can buy in the normal mode. The API also marks seasonal items (given by the
  * Broker) and Street Brawl legendaries as shopable: only the image path tells them apart.
  */
-function originOf(raw: RawItem): "shop" | "broker" | null {
+function originOf(
+  raw: Pick<RawItem, "type" | "shop_image" | "shop_image_webp" | "shopable" | "disabled">,
+): "shop" | "broker" | null {
   const image = raw.shop_image_webp ?? raw.shop_image ?? "";
   if (raw.type !== "upgrade" || raw.shopable !== true || raw.disabled) return null;
   return /\/items\/seasonal\//.test(image) ? "broker" : /\/items\/brawl\//.test(image) ? null : "shop";
@@ -726,6 +773,18 @@ export function createApi(client: Client) {
         at: Math.min(heroes.at, items.at, ranks.at),
         stale: heroes.stale || items.stale || ranks.stale,
       };
+    },
+
+    /** Descriptions of the items that the shop and the Broker sell, as the API writes them. */
+    async itemWords(): Promise<RawItemWords[]> {
+      const { data } = await client.get({
+        path: "/v1/assets/items",
+        params: { language: spoken().game },
+        schema: itemTextSchema,
+        variant: "words",
+        ttlMs: ASSETS_TTL,
+      });
+      return data.filter((entry) => originOf(entry) !== null);
     },
 
     /** Start of the last balance patch in seconds, or null when none is recognized. */

@@ -48,6 +48,29 @@ export async function loadOfferNames(
   return { names, classes };
 }
 
+/** A text with its quotes, as in `"SnowRange_label" "Snow Range"`. Some lines have no space between the two. */
+const TOKEN = /^\s*"(\w+)"\s*"(?:#\|\w*\|#)?((?:[^"\\]|\\.)*)"/gm;
+
+/** The words of an event and of the attributes, in the language of the app or in English: for the descriptions. */
+export async function loadGameWords(
+  citadel: string,
+  offers: NonNullable<Assets["offers"]>,
+  mine: string,
+): Promise<ReadonlyMap<string, string>> {
+  const root = join(citadel, "resource", "localization");
+  const words = new Map<string, string>();
+  for (const folder of await readdir(root).catch(() => [] as string[])) {
+    const read = async (language: string): Promise<[string, string][]> => {
+      const text = await readFile(join(root, folder, `${folder}_${language}.txt`), "utf8").catch(() => "");
+      return [...text.matchAll(TOKEN)].map(([, token = "", word = ""]) => [token, word.replace(/\\(.)/g, "$1")]);
+    };
+    const english = new Map(await read("english"));
+    if (folder !== "citadel_attributes" && !offers.some(({ className }) => english.has(className))) continue;
+    for (const [token, word] of [...english, ...(mine === "english" ? [] : await read(mine))]) words.set(token, word);
+  }
+  return words;
+}
+
 export const withNames = (assets: Assets, { names }: OfferNames): Assets => ({
   ...assets,
   ...(assets.offers

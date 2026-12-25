@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import type { Assets, Item } from "../src/core/types.ts";
 import { readLabels, writeLabels } from "../src/data/brokerLabels.ts";
-import { labelsOf, loadOfferNames, withNames } from "../src/game/offerNames.ts";
+import { labelsOf, loadGameWords, loadOfferNames, withNames } from "../src/game/offerNames.ts";
 
 const offers = [{ id: 501, className: "upgrade_snow_day", name: "Snow Day?" }] as Item[];
 const assets: Assets = {
@@ -51,4 +51,31 @@ test("event names come from the folder of the game that has them, in every langu
   expect(await readLabels(file)).toBeNull();
   // Without the files of the game, the names of the API stay.
   expect(withNames(assets, await loadOfferNames(join(citadel, "nowhere"), offers))).toEqual(assets);
+});
+
+test("the words of the event come in the own language, and in English where it has none", async () => {
+  const citadel = await mkdtemp(join(tmpdir(), "hexed-words-"));
+  for (const [folder, language, text] of [
+    ["citadel_other", "english", '"upgrade_x" "X"\n"Secret_label" "Other"'],
+    [
+      "citadel_event",
+      "english",
+      '"upgrade_snow_day" "Snow Day"\n"SnowRange_label""Snow \\"Range\\""\n"OnlyEnglish" "Yes"',
+    ],
+    ["citadel_event", "brazilian", '"SnowRange_label" "#|m|#Alcance"'],
+    ["citadel_attributes", "english", '"InlineAttribute_Slow" "Slow"'],
+  ] as const) {
+    const path = join(citadel, "resource", "localization", folder);
+    await mkdir(path, { recursive: true });
+    await writeFile(join(path, `${folder}_${language}.txt`), text);
+  }
+  const words = await loadGameWords(citadel, offers, "brazilian");
+  expect(Object.fromEntries(words)).toEqual({
+    upgrade_snow_day: "Snow Day",
+    SnowRange_label: "Alcance",
+    OnlyEnglish: "Yes",
+    InlineAttribute_Slow: "Slow",
+  });
+  expect((await loadGameWords(citadel, offers, "english")).get("SnowRange_label")).toBe('Snow "Range"');
+  expect((await loadGameWords(join(citadel, "nowhere"), offers, "english")).size).toBe(0);
 });

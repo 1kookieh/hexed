@@ -14,6 +14,7 @@ import { lobbyOf } from "../core/lobby.ts";
 import { namedLike, playersOf } from "../core/players.ts";
 import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
+import { itemText, withGameWords } from "../core/itemText.ts";
 import { matchHeroBuild } from "../core/present.ts";
 import { type Mark, markOf } from "../core/rising.ts";
 import { basesOf } from "../core/style.ts";
@@ -37,7 +38,7 @@ import { loadBroker, loadCommunity, loadMarks, loadMeta, loadSpans, loadTiers } 
 import { createBackups } from "../game/files.ts";
 import { restoreSettings, type SettingsContext, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames, readHeroNames } from "../game/heroNames.ts";
-import { labelsOf, labelWords, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
+import { labelsOf, labelWords, loadGameWords, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
 import { installMod, listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
 import {
   APP_ID,
@@ -708,6 +709,22 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       },
       async patches() {
         return api.patches().catch(() => []);
+      },
+      async itemTexts() {
+        const raw = await api.itemWords();
+        const { assets } = orchestrator.state;
+        const citadel = orchestrator.installation?.citadel;
+        const offers = new Set(assets?.offers?.map(({ id }) => id));
+        const words =
+          assets?.offers && citadel
+            ? await loadGameWords(citadel, assets.offers, spoken().game)
+            : new Map<string, string>();
+        return Object.fromEntries(
+          raw.map((entry) => [
+            entry.id,
+            itemText(offers.has(entry.id) ? withGameWords(entry, entry.class_name, words) : entry),
+          ]),
+        );
       },
       async tiers({ heroId, patch }) {
         const { assets, bases } = orchestrator.state;
