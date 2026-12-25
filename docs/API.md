@@ -71,7 +71,7 @@ Measured on 2026-12-23 with real calls, badge 81 and up, 27 days, unless noted.
 | `hero-stats` | 26 | |
 | `item-stats`, `bucket=hero` | 850 | all heroes in one call |
 | `hero-build-stats`, all heroes | 88 to 114 | |
-| the builds that took off: `hero-build-stats` and `hero-stats` for 30, 7 and 2 days | 139 | once a day for everybody, in the run of Oracle |
+| the builds that took off: `hero-build-stats` and `hero-stats` for 30, 7 and 2 days | 139 | once a day for everybody, in the run of Oracle. The marks also ask for `item-stats` with `bucket=hero` for 7 days and for the month before the last one, below the 850 of the first line each |
 | `item-wpa-stats` | 398 | |
 | `hero-counter-stats` | 133 to 156 | all heroes in one call |
 | `item-stats`, `hero_id` and `bucket=enemy_hero` | 23 to 47 | one hero against the enemies. The app uses this |

@@ -16,7 +16,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 |---|---|
 | Theme | flat black background, with no glow behind the page, neutral surfaces with a trace of violet, one level lighter each. Christmas theme below |
 | Accent | the color that the game gives to the hero on screen. Red is for the brand and for what needs attention |
-| Builds that stand out | the button of a style keeps its size and place, and gets a drawing inside (`Marks.tsx`, `marks.css`): fire for "On fire", bolts for "New build", rays and the place for "Top meta". Flat colors in facets, no glow, no outline, nothing outside of the button. Only for these builds: anywhere else, the drawings would mean nothing |
+| Builds that stand out | the button of a style keeps its size and place, and gets a drawing inside (`Marks.tsx`, `marks.css`): fire for "Trending", bolts for "New build", rays and the place for "Top win rate". In the lists, the plate of "Trending" has a flame over its start. Flat colors in facets, no glow, no outline, nothing outside of the button. Only for these builds: anywhere else, the drawings would mean nothing |
 | Tags and choices | a tag (`.mark-tag`) is a slanted plate in capitals of the display font, black on a flat color (`--ink`): the mark of a build, the phase of a changed item, "Your lane", the place in the profile. The chosen one of a `Choice` is the same plate in bone |
 | Categories | weapon, vitality and spirit in the colors players already know, always with a text or label |
 | Headings and numbers | Big Shoulders Display |
