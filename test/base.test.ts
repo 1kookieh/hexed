@@ -299,6 +299,8 @@ test("periods go from the patch to a rank below, and only then to 30 days", () =
 });
 
 test("patch notes count lines with changed numbers", () => {
+  expect(countChanges("Damage increased <a title='from 1 to 2")).toBe(1);
+  expect(countChanges("Haze <a title='from 1 to 2")).toBe(0);
   expect(countChanges("<p>Haze</p><p>Damage increased from 10 to 12</p><br>Thanks for playing<br>Range reduced")).toBe(
     2,
   );

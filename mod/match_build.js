@@ -167,10 +167,15 @@
   }
   const fire = (event, id) => $.DispatchEvent(event, inStore(id) || store());
 
-  const plain = (label) =>
-    String((label && label.text) || "")
-      .replace(/<[^>]*>/g, "")
-      .trim();
+  function plain(label) {
+    let text = String((label && label.text) || "");
+    // Again until nothing changes: a tag can appear when the one inside it leaves.
+    for (let last = ""; last !== text;) {
+      last = text;
+      text = text.replace(/<[^>]*>/g, "");
+    }
+    return text.trim();
+  }
   function textOf(panel, className) {
     const labels = panel ? panel.FindChildrenWithClassTraverse(className) : [];
     return plain(labels.find(({ text }) => text));

@@ -448,7 +448,7 @@ export function patchStarts(newest: number, feed: readonly { title: string; pub_
 export function countChanges(html: string): number {
   return html
     .replace(/<br\s*\/?>|<\/(p|li|div)>/g, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^>]*>?/g, "")
     .split("\n")
     .filter((line) => /\bfrom\b.+\bto\b|\b(increased|reduced|decreased)\b/i.test(line)).length;
 }
