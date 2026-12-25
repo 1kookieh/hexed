@@ -88,8 +88,8 @@ const LINKS = {
   privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
   "api-privacy": "https://deadlock-api.com/data-privacy",
 } as const;
-/** The "Hexed" application of Discord. It is public, as in every app with Rich Presence. Empty, nothing is sent. */
-const DISCORD_ID = "";
+/** The "Hexed" application of Discord. The ID is public, as in every app with Rich Presence. */
+const DISCORD_ID = "1586149864956366951";
 /** The name of the entry in the Run key of Windows, since the first version. The uninstaller deletes it too. */
 const STARTUP_NAME = "electron.app.Hexed";
 
