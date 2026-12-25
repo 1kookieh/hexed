@@ -3,13 +3,13 @@
 <p align="center"><img src="docs/images/cover.webp" alt="Hexed. High-rank Deadlock builds, adjusted to every match"></p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.9.4/Hexed-1.9.4-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
-  <a href="https://github.com/1kookieh/hexed/releases/download/v1.9.4/Hexed-1.9.4-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.9.5/Hexed-1.9.5-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+  <a href="https://github.com/1kookieh/hexed/releases/download/v1.9.5/Hexed-1.9.5-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
   <a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new" height="56"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.9.4"></a>
+  <a href="https://github.com/1kookieh/hexed/releases"><img src="docs/images/readme/version.svg" alt="Version 1.9.5"></a>
   <a href="#installation"><img src="docs/images/readme/windows.svg" alt="Windows 10 and 11"></a>
   <a href="https://github.com/1kookieh/hexed/actions/workflows/check.yml"><img src="https://github.com/1kookieh/hexed/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks" height="28"></a>
   <a href="https://github.com/1kookieh/hexed/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2F1kookieh.github.io%2Fhexed%2Fdata%2Fdownloads.json&style=for-the-badge&labelColor=1d1b26&color=c8102e" alt="Downloads of the releases" height="28"></a>
@@ -57,8 +57,8 @@ Get one of these two files from the [latest release](https://github.com/1kookieh
 
 | File                       | Description                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------- |
-| `Hexed-1.9.4-setup.exe`    | Installer, recommended. Installs new versions by itself while Deadlock is closed.     |
-| `Hexed-1.9.4-portable.exe` | Single file, no installation. Tells you when a new version is out and can install it. |
+| `Hexed-1.9.5-setup.exe`    | Installer, recommended. Installs new versions by itself while Deadlock is closed.     |
+| `Hexed-1.9.5-portable.exe` | Single file, no installation. Tells you when a new version is out and can install it. |
 
 > [!NOTE]
 > The installer has no Windows code-signing certificate, so SmartScreen may stop the first launch. Choose **More info**, then **Run anyway**. [SECURITY.md](SECURITY.md#how-to-check-a-download) explains how to verify a download.
@@ -80,7 +80,7 @@ Hexed keeps a backup of each game file that it changes. **Settings, Backups and 
 | Broker statistics   | In the app and under each item     | In the app                                                     |
 
 > [!IMPORTANT]
-> Five parts of version 1.9.4 have not been verified in a live match yet: the shop mod on the Deadlock update of December 24, the new Broker labels, the change from the base to the match build, the change of language, and your game on Discord. The [changelog](CHANGELOG.md) lists what was not tested in each version.
+> Five parts of version 1.9.5 have not been verified in a live match yet: the shop mod on the Deadlock update of December 24, the new Broker labels, the change from the base to the match build, the change of language, and your game on Discord. The [changelog](CHANGELOG.md) lists what was not tested in each version.
 
 ## How it works
 
