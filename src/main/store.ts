@@ -31,7 +31,8 @@ async function writeJson(file: string, value: unknown): Promise<void> {
   const temp = `${file}.${randomUUID()}.tmp`;
   await mkdir(dirname(file), { recursive: true });
   try {
-    await writeFile(temp, JSON.stringify(value, null, 1));
+    // On the disk before the rename: after a power cut the file would be empty, and the settings lost.
+    await writeFile(temp, JSON.stringify(value, null, 1), { flush: true });
     await replace(temp, file);
   } catch (error) {
     await rm(temp, { force: true });
