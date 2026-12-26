@@ -44,7 +44,7 @@ The parts also work alone: `gh release download`, `npm run release:sign -- "<pri
 
 ## Small versions
 
-Fixes do not need a large release. The app looks for a new version when it opens and every 6 hours, and installs it while Deadlock is closed. It downloads only the blocks that changed: from the block lists of the published installers, 1.5.1 to 1.6.0 was 2.2 of 122.6 MB, and 1.6.0 to 1.7.0 was 1.4 MB. A patch version is as small as that.
+Fixes do not need a large release. The app looks for a new version when it opens and every 2 minutes, and installs it while Deadlock is closed. It downloads only the blocks that changed: from the block lists of the published installers, 1.5.1 to 1.6.0 was 2.2 of 122.6 MB, and 1.6.0 to 1.7.0 was 1.4 MB. A patch version is as small as that.
 
 Every change of code needs the signature of the owner, also a small one. There is no way around it on purpose: a second channel for code would let anyone who gets into the repository run a program on every computer with Hexed. The builds and numbers of each day are data, not code, and arrive without a release (`builds.yml`).
 

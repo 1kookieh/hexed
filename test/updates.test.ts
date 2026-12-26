@@ -53,6 +53,7 @@ function open(release: {
   isOn?: () => boolean;
   isFree?: () => boolean;
   canClaim?: () => boolean;
+  newest?: () => Promise<string | null>;
 }) {
   const { version = "1.7.0", proof = proofOf(version), served = INSTALLER } = release;
   const file = join(fake.folder, `Hexed-${version}-setup.exe`);
@@ -81,6 +82,7 @@ function open(release: {
     log: () => undefined,
     keys: release.keys ?? keys,
     proof: () => (proof instanceof Error ? Promise.reject(proof) : Promise.resolve(proof)),
+    newest: release.newest ?? (() => Promise.resolve(null)),
   });
   // The app stops its work first, and "finish" is the last step.
   fake.quit.mockReset().mockImplementation(() => void updates.finish());
@@ -175,6 +177,59 @@ describe("the installed app", () => {
     await later();
     expect(updates.view.status).toBe("ready");
     expect(updater.quitAndInstall).toHaveBeenCalledOnce();
+  });
+
+  it("finds a version that comes out while the app is open within minutes, and checks it once", async () => {
+    let version: string | null = null;
+    let isOn = true;
+    const newest = vi.fn(() => (version ? Promise.resolve(version) : Promise.reject(new Error("offline"))));
+    const { updates, updater } = open({ newest, isOn: () => isOn, isFree: () => false });
+    updater.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: false } as never);
+    await updates.check();
+    expect(updater.checkForUpdates).toHaveBeenCalledOnce();
+    const twoMinutes = async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+      await new Promise((done) => setImmediate(done));
+    };
+    await twoMinutes();
+    version = "1.6.0"; // The one that runs.
+    await twoMinutes();
+    version = "1.7.0";
+    isOn = false; // As in a match.
+    await twoMinutes();
+    expect(newest).toHaveBeenCalledTimes(2);
+    expect(updater.checkForUpdates).toHaveBeenCalledOnce();
+    isOn = true;
+    await twoMinutes();
+    await settled(updates);
+    expect(updates.view).toMatchObject({ status: "ready", next: "1.7.0" });
+    await twoMinutes();
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits half an hour before it tries a download that failed again", async () => {
+    const { updates, updater } = open({ newest: () => Promise.resolve("1.7.0"), isFree: () => false });
+    updater.downloadUpdate.mockRejectedValue(new Error("ECONNRESET"));
+    const looks = async (count: number) => {
+      for (let i = 0; i < count; i++) {
+        await vi.advanceTimersByTimeAsync(120_000);
+        await new Promise((done) => setImmediate(done));
+      }
+    };
+    await looks(14);
+    // The one of the start, and the one of the first look.
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(2);
+    expect(updates.view.status).toBe("none");
+    await looks(4);
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not ask again every two minutes about a version that it refused", async () => {
+    const { updates, updater } = open({ proof: Buffer.alloc(0), newest: () => Promise.resolve("1.7.0") });
+    await updates.check();
+    expect(updates.view.status).toBe("refused");
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(updater.checkForUpdates).toHaveBeenCalledOnce();
   });
 
   it("installs while the app opens, and lets the player in when the version was already tried", async () => {

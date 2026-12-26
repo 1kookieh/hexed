@@ -113,7 +113,7 @@ async function release(key: string): Promise<void> {
   gh("release", "upload", tag, `${join(folder, PROOF_FILE)}#Used by automatic updates: signature`, "--clobber");
   gh("release", "edit", tag, "--draft=false", "--latest", "--title", `Release ${version}`, "--notes", notes);
   pointReadme(version);
-  console.log(`${tag} is public. Hexed installs it when it opens, and within 6 hours when it is already open.`);
+  console.log(`${tag} is public. Hexed installs it when it opens, and within minutes when it is already open.`);
 }
 
 const [key] = process.argv.slice(2);

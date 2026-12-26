@@ -27,6 +27,11 @@ const FIRST_CHECK_MS = 8000; // After the window and the first reading of the lo
 const START_LIMIT_MS = 6000;
 /** How often the opening looks if Deadlock was opened during the download. */
 const LOOK_AGAIN_MS = 3000;
+/** How often the app asks only for the number of the newest version: one request without a body. */
+const LOOK_EVERY_MS = 2 * 60_000;
+/** A version whose check or download failed gets another try after this many looks: half an hour. */
+const LOOKS_BEFORE_RETRY = 15;
+/** The whole check, also without a new number. */
 const CHECK_EVERY_MS = 6 * 3_600_000;
 const FORCE_EVERY_MS = 30_000;
 const REPOSITORY = "https://github.com/1kookieh/hexed";
@@ -35,6 +40,7 @@ const PAGE = `${REPOSITORY}/releases/latest`;
 const HOSTS = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
 const MAX_REDIRECTS = 4;
 const PROOF_TIMEOUT_MS = 30_000;
+const LOOK_TIMEOUT_MS = 10_000;
 
 export interface Updates {
   readonly view: UpdateView;
@@ -68,6 +74,13 @@ async function downloadProof(version: string): Promise<Buffer> {
   throw new Error("The signature has too many redirects");
 }
 
+/** The number of the newest release, from the address that its page redirects to. It proves nothing. */
+async function newestVersion(): Promise<string | null> {
+  const signal = AbortSignal.timeout(LOOK_TIMEOUT_MS);
+  const { headers } = await fetch(PAGE, { method: "HEAD", redirect: "manual", signal });
+  return /\/releases\/tag\/v([\d.]+)$/.exec(headers.get("location") ?? "")?.[1] ?? null;
+}
+
 /** The uninstaller sits next to the program only when the installer put it there. */
 export const uninstaller = (): string => join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`);
 export const isInstalled = (): boolean => existsSync(uninstaller());
@@ -90,9 +103,10 @@ export function createUpdates(deps: {
   /** Tests bring their own. */
   keys?: readonly string[];
   proof?(version: string): Promise<Buffer>;
+  newest?(): Promise<string | null>;
 }): Updates {
   const { autoUpdater } = electronUpdater;
-  const { keys = RELEASE_KEYS, proof = downloadProof } = deps;
+  const { keys = RELEASE_KEYS, proof = downloadProof, newest = newestVersion } = deps;
   const installed = isInstalled();
   let view: UpdateView = {
     version: app.getVersion(),
@@ -212,6 +226,15 @@ export function createUpdates(deps: {
   const quietly = (): void => {
     if (deps.isOn()) void check().catch(() => undefined);
   };
+  let tried = { version: "", looks: 0 };
+  /** A version that the last check already dealt with is not checked again. */
+  const lookForNew = async (): Promise<void> => {
+    if (!deps.isOn() || view.isChecking || view.status === "downloading" || view.status === "ready") return;
+    const version = await newest().catch(() => null);
+    if (!version || version === view.next || !isNewer(version, app.getVersion())) return;
+    tried = { version, looks: version === tried.version ? tried.looks + 1 : 0 };
+    if (tried.looks % LOOKS_BEFORE_RETRY === 0) quietly();
+  };
   let isForcing = false;
   const force = async (): Promise<void> => {
     const canForce = (): boolean => view.automatic && view.status === "ready" && deps.isOn() && deps.isFree();
@@ -227,6 +250,7 @@ export function createUpdates(deps: {
   };
   if (app.isPackaged) {
     setTimeout(() => hasAnswer || quietly(), FIRST_CHECK_MS);
+    setInterval(() => void lookForNew(), LOOK_EVERY_MS);
     setInterval(quietly, CHECK_EVERY_MS);
     setInterval(() => void force(), FORCE_EVERY_MS);
   }
