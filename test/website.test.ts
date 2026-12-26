@@ -8,8 +8,12 @@ const files = readdirSync(SITE, { recursive: true, withFileTypes: true }).filter
 
 describe("website", () => {
   it("only has what a page is made of", () => {
+    // How Vercel puts it online.
+    const settings = "vercel.json";
     const kinds = [".html", ".css", ".js", ".svg", ".webp", ".png", ".jpg", ".mp4", ".woff2", ".txt"];
-    expect(files.map((file) => file.name).filter((name) => !kinds.includes(extname(name)))).toEqual([]);
+    expect(
+      files.map((file) => file.name).filter((name) => name !== settings && !kinds.includes(extname(name))),
+    ).toEqual([]);
   });
 
   it("has every file that the page and its styles ask for", () => {

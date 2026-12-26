@@ -14,8 +14,6 @@ import { fileURLToPath } from "node:url";
 import { PROOF_FILE } from "../src/main/updateProof.ts";
 
 const REPO = "1kookieh/hexed";
-/** Puts the folder `website` online. */
-const SITE_REPO = "1kookieh/1kookieh.github.io";
 const PROJECT = fileURLToPath(new URL("..", import.meta.url));
 const RUN_TRIES = 30;
 const RUN_WAIT_MS = 4000;
@@ -81,12 +79,8 @@ function pointDownloads(version: string): boolean {
   const isChanged = run("git", "status", "--porcelain", "--", ...files) !== "";
   if (isChanged) show("git", "commit", "--quiet", "-m", `Point the downloads to ${version}`, "--", ...files);
   else if (run("git", "rev-list", "--count", "origin/main..HEAD", "--", ...files) === "0") return false;
+  // The push also puts the page online: Vercel follows the folder `website`.
   show("git", "push", "origin", "main");
-  try {
-    show("gh", "workflow", "run", "site.yml", "--repo", SITE_REPO);
-  } catch {
-    console.warn(`The page still downloads the old version: run site.yml in ${SITE_REPO}`);
-  }
   return true;
 }
 
