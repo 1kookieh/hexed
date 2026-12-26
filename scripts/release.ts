@@ -7,7 +7,7 @@
  * from the draft that is already there.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,8 +15,6 @@ import { PROOF_FILE } from "../src/main/updateProof.ts";
 
 const REPO = "1kookieh/hexed";
 const PROJECT = fileURLToPath(new URL("..", import.meta.url));
-/** They name the files of the newest version. */
-const NAMED = ["README.md", ".github/ISSUE_TEMPLATE/bug.yml"];
 const RUN_TRIES = 30;
 const RUN_WAIT_MS = 4000;
 
@@ -65,21 +63,6 @@ async function finished(workflow: string, commit: string, event: { branch: strin
   throw new Error(`${workflow} did not start for ${commit}`);
 }
 
-/** The links of the README go to the files of the new version, once they exist. */
-function point(version: string): boolean {
-  const old = /releases\/download\/v([\d.]+)\//.exec(readFileSync(join(PROJECT, "README.md"), "utf8"))?.[1];
-  if (!old || old === version) return false;
-  for (const name of NAMED) {
-    const file = join(PROJECT, name);
-    writeFileSync(file, readFileSync(file, "utf8").replaceAll(old, version));
-  }
-  show(process.execPath, "--import", "tsx", "scripts/readme-art.tsx");
-  show("git", "add", ...NAMED, "docs/images/readme");
-  show("git", "commit", "--quiet", "-m", `Point the README to ${version}`);
-  show("git", "push", "origin", "main");
-  return true;
-}
-
 async function release(key: string): Promise<void> {
   // Before the first push: a tag that is out never moves.
   if (!existsSync(key)) throw new Error("There is no key in that place");
@@ -89,8 +72,6 @@ async function release(key: string): Promise<void> {
   const tag = `v${version}`;
   const notes = notesOf(version);
   const before = releaseOf(tag);
-  // The last step can still be missing after an error.
-  if (before && !before.isDraft && point(version)) return console.log(`The README has the files of ${tag} now.`);
   if (before && !before.isDraft) throw new Error(`${tag} is already public. Give package.json a new version first`);
   if (!before) {
     if (run("git", "status", "--porcelain")) throw new Error("Commit the changes first");
@@ -112,8 +93,7 @@ async function release(key: string): Promise<void> {
   // It checks who built the files before it asks for the passphrase.
   show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
   gh("release", "upload", tag, join(folder, PROOF_FILE), "--clobber");
-  gh("release", "edit", tag, "--draft=false", "--latest", "--notes", notes);
-  point(version);
+  gh("release", "edit", tag, "--draft=false", "--latest", "--title", `Release ${version}`, "--notes", notes);
   console.log(`${tag} is public. Hexed installs it when it opens, and within 6 hours when it is already open.`);
 }
 

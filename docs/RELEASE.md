@@ -1,5 +1,21 @@
 # Release
 
+## When to make one
+
+Not every change needs a version. Changes gather on `main`, under "Next version" in `CHANGELOG.md`, and go out together.
+
+| Change | How it reaches the players |
+|---|---|
+| Builds, win rates, tier lists, new heroes and items | By itself (`builds.yml` and the API) |
+| README, guide, pictures, docs | With the push to `main` |
+| Code of the app: screens, texts, fixes | Only with a signed release |
+
+Make a release when Hexed breaks, for example after an update of Deadlock, or when "Next version" has enough to be worth an update. A draft that was not signed is replaced by the next version.
+
+To use the newest code on your own computer without a release, close Hexed in the tray, run `npm run dist` and open the `setup.exe` in `release/`. It installs over the copy that is there. Not tested yet over an installed copy.
+
+## How it works
+
 Steps for the owner. The workflow `.github/workflows/release.yml` builds the files. The owner signs them on the owner's computer. `builds.yml` is a different job: it calculates the daily builds and does not make releases.
 
 `release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Do step 4 on the same day as the check of the packages.
@@ -13,13 +29,13 @@ Steps for the owner. The workflow `.github/workflows/release.yml` builds the fil
 ## Each release
 
 1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`. A fix is a patch version, such as 1.8.1. See "Small versions" below.
-2. **Changelog.** Add the entry in `CHANGELOG.md`. It becomes the text of the release.
+2. **Changelog.** "Next version" in `CHANGELOG.md` becomes `<x.y.z> - <date>`, with Major, Minor and Patch Changes. It becomes the text of the release. Each line starts with a verb and says what the player notices. The number follows the highest list that is there: 3.0.0, 2.1.0 or 2.0.1.
 3. **Commit** on `main`, with `npm run check` passing. Look at the changes of `package-lock.json` since the last release: the signature says who built the files, and not that every package is good.
 4. **Publish.** Run `npm run release -- "<private key file>"`. It needs `git` and `gh` with a login. It does the rest:
    - pushes `main` and waits for `check.yml`
    - makes the tag `v<version>`, pushes it and waits for `release.yml`, which makes a **draft** with the files and attests who built them
    - downloads the draft and runs `release:sign`, which checks the hash of the installer and the attestation of each file, and then asks for the passphrase. Before you type it, open the portable version from the folder that the command names: after the signature the update installs itself on every computer
-   - uploads `hexed-release.txt`, publishes the draft and points the README to the new files.
+   - uploads `hexed-release.txt` and publishes the draft as "Release <version>". The README names no version, so it does not change.
 
    Started again after an error, it runs a failed build again, or goes on from the draft that is already there. The whole command has not run on a real release yet: only its first checks did.
 5. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.

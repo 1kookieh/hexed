@@ -22,8 +22,7 @@
     "cli": "tsx src/cli/index.ts",
     "release": "tsx scripts/release.ts",
     "release:key": "tsx scripts/release-key.ts new",
-    "release:sign": "tsx scripts/release-key.ts sign",
-    "readme-art": "tsx scripts/readme-art.tsx"
+    "release:sign": "tsx scripts/release-key.ts sign"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="187" height="56" viewBox="0 0 187 56" role="img" aria-label="Portable, One file, no setup">
-  <rect width="187" height="56" rx="16" fill="#26232f"/>
-  <svg x="17" y="14" color="#ff8a3d" width="28" height="28" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M4 6L44 6L36 15L4 15Z" opacity="1"></path><path d="M4 18L36 18L4 42Z" opacity="0.74"></path><path d="M44 6L44 42L4 42L36 18L36 15Z" opacity="0.52"></path></svg>
-  <g fill="#fff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
-    <text x="58" y="26" font-size="17" font-weight="700">Portable</text>
-    <text x="58" y="43" font-size="12" opacity=".78">One file, no setup</text>
-  </g>
-</svg>

@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/1kookieh/hexed/security/advisories/new
     about: Please report it here, in private, and not in an issue.
   - name: Common problems
-    url: https://github.com/1kookieh/hexed#when-something-goes-wrong
+    url: https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#troubleshooting
     about: Deadlock not found, builds that do not show up, a black window.
