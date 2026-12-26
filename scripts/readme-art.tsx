@@ -62,7 +62,7 @@ await Promise.all([
   button("mod-manager", {
     icon: "cards",
     title: "Deadlock Mod Manager",
-    detail: "For your other mods",
+    detail: "Required by the shop mod",
     ink: "#3ddc97",
   }),
   button("guide", { icon: "builds", title: "Player guide", ink: "#ffb52e" }),

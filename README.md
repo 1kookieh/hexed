@@ -125,7 +125,7 @@ The mod is optional and off by default. Hexed installs it: choose it in the firs
 > [!WARNING]
 > Valve has no published rules about mods, so using one is at the risk of your account. Hexed works without it.
 
-For your other mods there is Deadlock Mod Manager, a separate project that installs and manages them. Hexed does not need it.
+The shop mod requires Deadlock Mod Manager, a separate project that installs and manages mods.
 
 <a href="https://deadlockmods.app"><img src="docs/images/readme/mod-manager.svg" alt="Open the site of Deadlock Mod Manager" height="56"></a>
 
