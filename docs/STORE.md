@@ -2,7 +2,7 @@
 
 The copy of the Store is a package (MSIX) that Microsoft signs, so SmartScreen shows no warning. It is the same app as the one on GitHub, except for the differences below. Checked on 2026-12-26 against the documentation of Microsoft: [policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies), [account](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account), [visibility](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/visibility-options).
 
-**Status:** the package builds and passes its test on a computer of GitHub. It was not sent to the Store, and nobody has tried it with the real Steam and Deadlock.
+**Status:** the account and the name **Hexed Companion** exist (Store ID 9PNDDV7C6XH5), because "Hexed" was taken. Inside the app the name stays Hexed. The package builds and passes its test on a computer of GitHub. It was not sent to the Store, and nobody has tried it with the real Steam and Deadlock.
 
 ## Differences
 
@@ -27,17 +27,12 @@ The code asks `editionOf()` in `src/main/edition.ts`, or `isPackage()` in `src/g
 
 Only the owner can do these steps. They need an identity document and the agreement of the Store.
 
-1. Open https://storedeveloper.microsoft.com and choose **Individual developer**. Use a personal Microsoft account. It has no fee, and asks for a government ID and a selfie. The country cannot be changed later, and neither can the type of account.
-2. In Partner Center, open **Apps and games**, **New product**, **MSIX or PWA app**, and reserve the name **Hexed**. If the name is taken, choose another one.
-3. Open **Product identity** and copy the three values into `electron-builder.store.yml`. They are not secret:
-   - `Package/Identity/Name` goes into `identityName`
-   - `Package/Identity/Publisher` goes into `publisher`
-   - `Package/Properties/PublisherDisplayName` goes into `publisherDisplayName`. It is the name on the page of the Store: choose `1kookieh`, not a legal name
-4. Commit and push that file, because the workflow builds what is on GitHub. Run the workflow `store`, download the artifact `store-package`, and send the `.appx` in the page **Packages**. Only Windows Desktop.
-5. In **Visibility**, choose **Private audience** with a group that has only your own account. After a public submission, this choice is gone.
-6. Fill in the listing with the texts below, answer the age questions, and submit.
-7. Install it from the Store, and try it with the real Steam and Deadlock: builds, mod, Play, start with Windows, undo, uninstall. Uninstall the copy of GitHub first.
-8. Make a second submission with **Public audience**. Then put the link in the README.
+1. Done on 2026-12-26: the individual account, the reserved name, and the three values of **Product identity** in `electron-builder.store.yml`. The package has to have the same values and the same name.
+2. Run the workflow `store`, download the artifact `store-package`, and send the `.appx` in the page **Packages**. Only Windows Desktop.
+3. In **Visibility**, choose **Private audience** with a group that has only your own account. After a public submission, this choice is gone.
+4. Fill in the listing with the texts below, answer the age questions, and submit.
+5. Install it from the Store, and try it with the real Steam and Deadlock: builds, mod, Play, start with Windows, undo, uninstall. Uninstall the copy of GitHub first.
+6. Make a second submission with **Public audience**. Then put the link in the README.
 
 For each version after that: a higher version in `package.json`, the workflow, the new `.appx` in a new submission, and the notes of `CHANGELOG.md`.
 

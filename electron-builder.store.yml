@@ -6,12 +6,13 @@ directories:
 toolsets:
   winCodeSign: 1.1.0
 appx:
-  # PLACEHOLDERS. Partner Center gives the three values after the name is reserved: Product identity.
-  identityName: Hexed.Placeholder
-  publisher: CN=00000000-0000-0000-0000-000000000000
+  # From Product identity in Partner Center. They are public, and the Store refuses a package with other values.
+  identityName: 1kookieh.HexedCompanion
+  publisher: CN=33568D6B-5681-44D6-8C8D-375FE980CC71
   publisherDisplayName: 1kookieh
   applicationId: Hexed
-  displayName: Hexed
+  # The name that is reserved in the Store, where "Hexed" was taken.
+  displayName: Hexed Companion
   backgroundColor: transparent
   languages: [en-US, pt-BR, es-ES, fr-FR, de-DE, pl-PL, tr-TR, ru-RU, zh-CN, ko-KR, ja-JP]
   # Windows 10 2004, the first one that gives the startup task its "--hidden".
