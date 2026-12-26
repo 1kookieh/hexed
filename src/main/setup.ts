@@ -98,8 +98,8 @@ export async function runSetup(deps: SetupDeps, chosen: readonly SetupStepId[]):
     });
   } finally {
     await settings.update({
-      // The name of the player stays on the screen only.
-      setupSteps: steps.map((step) => (step.id === "account" ? { ...step, text: "" } : step)),
+      // The name of the player is in the text of a success, and stays on the screen only.
+      setupSteps: steps.map((step) => (step.id === "account" && step.state === "done" ? { ...step, text: "" } : step)),
     });
     show(false);
   }

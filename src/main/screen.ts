@@ -114,10 +114,16 @@ function notices(core: CoreState, settings: Settings): Notice[] {
   return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...core.notices];
 }
 
-function setupSteps(core: CoreState, settings: Settings): SetupStep[] {
+export function setupSteps(core: Pick<CoreState, "setup" | "install" | "updating">, settings: Settings): SetupStep[] {
   return SETUP_STEPS.map((id): SetupStep => {
     const step = core.setup.steps.find((entry) => entry.id === id) ?? { id, state: "pending", text: "" };
-    if (id !== "builds" || step.state !== "done" || !settings.autoInstall) return step;
+    // The player can take it out later, in Settings.
+    const isOff =
+      (id === "mod" && !settings.modWanted) ||
+      (id === "startup" && !settings.startWithWindows) ||
+      (id === "builds" && !settings.autoInstall);
+    if (step.state === "done" && isOff) return { id, state: "pending", text: "" };
+    if (id !== "builds" || step.state !== "done") return step;
     if (core.install === "installed") return { ...step, text: t("The builds are in My Builds.") };
     if (core.install === "waiting-game") {
       return { ...step, state: "waiting", text: t("The builds install when Deadlock closes.") };

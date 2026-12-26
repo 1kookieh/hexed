@@ -159,7 +159,9 @@ export function parseSettings(raw: unknown, language: LanguageCode = defaultSett
   });
   const settings = Object.fromEntries(entries) as Settings;
   // Versions up to 1.5.0 kept the Steam name in the text of this step.
-  const setupSteps = settings.setupSteps.map((step) => (step.id === "account" ? { ...step, text: "" } : step));
+  const setupSteps = settings.setupSteps.map((step) =>
+    step.id === "account" && step.state === "done" ? { ...step, text: "" } : step,
+  );
   return { ...settings, setupSteps };
 }
 

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { LANGUAGES } from "../src/core/text.ts";
-import { rankRows } from "../src/main/screen.ts";
+import { rankRows, setupSteps } from "../src/main/screen.ts";
 import { openSettings, parseSettings } from "../src/main/store.ts";
 
 const held = vi.hoisted(() => ({ failures: 0 }));
@@ -107,6 +107,22 @@ test("the name of the player does not stay in the result of the setup", () => {
     { id: "log", state: "failed", text: "Steam did not close." },
   ];
   expect(parseSettings({ setupSteps: steps }).setupSteps.map(({ text }) => text)).toEqual(["", "Steam did not close."]);
+});
+
+test("the reason of a failed first step is still there after a restart", () => {
+  const steps = [{ id: "account", state: "failed", text: "Choose the one that plays Deadlock." }];
+  expect(parseSettings({ setupSteps: steps }).setupSteps).toEqual(steps);
+});
+
+test("a step of the setup is open again when the player takes it out in Settings", () => {
+  const steps = (["log", "mod", "builds", "startup"] as const).map((id) => ({ id, state: "done" as const, text: "" }));
+  const core = { setup: { running: false, steps }, install: "installed" as const, updating: null };
+  const stateOf = (chosen: object): string[] =>
+    setupSteps(core, parseSettings({ modWanted: true, startWithWindows: true, autoInstall: true, ...chosen }))
+      .filter(({ state }) => state === "done")
+      .map(({ id }) => id);
+  expect(stateOf({})).toEqual(["log", "mod", "builds", "startup"]);
+  expect(stateOf({ modWanted: false, startWithWindows: false, autoInstall: false })).toEqual(["log"]);
 });
 
 test("the builds start from Oracle or higher, and a lower rank of an older version becomes Oracle", () => {

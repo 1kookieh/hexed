@@ -5,7 +5,7 @@ import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
-import type { Action, BackupRow } from "../core/contract.ts";
+import type { Action, BackupRow, SetupStep } from "../core/contract.ts";
 import { isActive } from "../core/matchState.ts";
 import { insightsOf } from "../core/insights.ts";
 import { itemText, withGameWords } from "../core/itemText.ts";
@@ -427,6 +427,17 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         ? t("Steam launch options")
         : t("Game search paths");
 
+  /** Another account or folder: what went wrong with the one before says nothing about it. */
+  const forgetFailure = async (): Promise<void> => {
+    const again = (steps: SetupStep[]): SetupStep[] =>
+      steps.map((step) =>
+        step.id === "account" && step.state === "failed" ? { ...step, state: "pending", text: "" } : step,
+      );
+    await settings.update({ setupSteps: again(settings.value.setupSteps) });
+    const { setup } = orchestrator.state;
+    orchestrator.setSetup({ ...setup, steps: again(setup.steps) });
+  };
+
   async function act(action: Action): Promise<string> {
     switch (action.type) {
       case "setup": {
@@ -453,6 +464,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return "";
       case "account":
         await settings.update({ accountId: action.accountId });
+        await forgetFailure();
         orchestrator.settingsChanged();
         return t("Account selected.");
       case "settings":
@@ -564,7 +576,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           });
           if (canceled || !filePaths[0]) return "";
           gameDir = findCitadel(filePaths[0]);
-          if (!gameDir) return t("Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock.");
+          if (!gameDir)
+            throw new Error(t("Deadlock is not in that folder, so nothing changed. Choose the one named Deadlock."));
           if (!env.real) assertSandboxed(gameDir);
         }
         const answer = gameDir ? t("Game folder updated.") : t("Detecting the folder through Steam.");
@@ -578,6 +591,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
             removeMod({ installation: before, backups, processes }, { undoLine: addonsLineAdded }),
           );
         await settings.update({ gameDir, addonsLineAdded: isSame && addonsLineAdded });
+        await forgetFailure();
         orchestrator.settingsChanged();
         return answer;
       }
