@@ -6,8 +6,8 @@
 
 **Hexed is a Windows app that puts a high-rank build for every Deadlock hero in the game, and adjusts it to the enemy team of each match.**
 
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.2/Hexed-2.0.2-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.2/Hexed-2.0.2-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
 
 <a href="docs/GUIDE.md"><img src="docs/images/readme/guide.svg" alt="Player guide" height="40"></a>
 <a href="docs/GUIDE.md#troubleshooting"><img src="docs/images/readme/troubleshooting.svg" alt="Troubleshooting" height="40"></a>
@@ -98,8 +98,8 @@ Player names in the pictures are invented.
 
 You need Windows 10 or 11, and Deadlock on Steam.
 
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.2/Hexed-2.0.2-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.2/Hexed-2.0.2-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
 
 - **Installer** - Installs new versions by itself while Deadlock is closed.
 - **Portable** - Tells you when a new version is out and can install it.
