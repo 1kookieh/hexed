@@ -1,6 +1,11 @@
+/* The portraits of the heroes, and their place while the page loads. */
+.profile > * {
+  --portrait: clamp(205px, 23cqw, 290px);
+}
 .mine {
   /* The portraits are 280 by 350. One hero alone does not take the whole row. */
   grid-auto-columns: minmax(0, 290px);
+  justify-content: center;
   margin-top: 14px;
 }
 .mine > li:only-child {
@@ -9,7 +14,7 @@
 .mine a {
   position: relative;
   display: block;
-  height: clamp(205px, 23cqw, 290px);
+  height: var(--portrait);
   text-decoration: none;
 }
 .mine a > :first-child {
@@ -129,7 +134,7 @@
   border-radius: var(--r-l);
 }
 .profile-loading .played {
-  margin-top: 142px;
+  margin-top: calc(224px + var(--portrait));
 }
 .profile-loading .played li {
   height: 64px;
@@ -192,7 +197,7 @@
     grid-row: auto;
   }
   .profile-loading .played {
-    margin-top: 201px;
+    margin-top: calc(283px + var(--portrait));
   }
   .others:has(> :nth-child(7)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -148,11 +148,6 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
         <HeroSelect heroes={heroes} value={heroId || null} onChange={(id) => setHeroId(id ?? 0)} />
       </div>
       {stats && <Numbers stats={stats} crowd={heroId === 0 ? profile.crowd : null} />}
-      {chosen.length + rows.length === 0 ? (
-        <Empty title={t("No matches here")} />
-      ) : (
-        <Matches key={`${season} ${mode} ${heroId}`} list={chosen} accountId={accountId} builds={rows} />
-      )}
       {stats && heroId === 0 && (
         <section>
           <h2>{builds ? t("Your heroes") : t("Heroes")}</h2>
@@ -162,6 +157,11 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
             ))}
           </ol>
         </section>
+      )}
+      {chosen.length + rows.length === 0 ? (
+        <Empty title={t("No matches here")} />
+      ) : (
+        <Matches key={`${season} ${mode} ${heroId}`} list={chosen} accountId={accountId} builds={rows} />
       )}
     </>
   );
