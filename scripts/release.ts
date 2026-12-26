@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 import { PROOF_FILE } from "../src/main/updateProof.ts";
 
 const REPO = "1kookieh/hexed";
+/** Puts the folder `website` online. */
+const SITE_REPO = "1kookieh/1kookieh.github.io";
 const PROJECT = fileURLToPath(new URL("..", import.meta.url));
 const RUN_TRIES = 30;
 const RUN_WAIT_MS = 4000;
@@ -64,18 +66,27 @@ async function finished(workflow: string, commit: string, event: { branch: strin
   throw new Error(`${workflow} did not start for ${commit}`);
 }
 
-/** The buttons of the README download the files of the new version, once they exist. */
-function pointReadme(version: string): boolean {
-  const file = join(PROJECT, "README.md");
-  const text = readFileSync(file, "utf8");
-  const links = text.replace(
-    /releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g,
-    `releases/download/v${version}/Hexed-${version}-`,
-  );
-  if (links === text) return false;
-  writeFileSync(file, links);
-  show("git", "commit", "--quiet", "-m", `Point the README to ${version}`, "--", "README.md");
+/** The buttons of the README and of the site download the files of the new version, once they exist. False: nothing to do. */
+function pointDownloads(version: string): boolean {
+  const files = ["README.md", "website/index.html", "website/404.html"];
+  for (const name of files) {
+    const text = readFileSync(join(PROJECT, name), "utf8");
+    const links = text.replace(
+      /releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g,
+      `releases/download/v${version}/Hexed-${version}-`,
+    );
+    if (links !== text) writeFileSync(join(PROJECT, name), links);
+  }
+  // Asks Git, not the loop: an earlier try may have stopped after it wrote the files, or before the push.
+  const isChanged = run("git", "status", "--porcelain", "--", ...files) !== "";
+  if (isChanged) show("git", "commit", "--quiet", "-m", `Point the downloads to ${version}`, "--", ...files);
+  else if (run("git", "rev-list", "--count", "origin/main..HEAD", "--", ...files) === "0") return false;
   show("git", "push", "origin", "main");
+  try {
+    show("gh", "workflow", "run", "site.yml", "--repo", SITE_REPO);
+  } catch {
+    console.warn(`The page still downloads the old version: run site.yml in ${SITE_REPO}`);
+  }
   return true;
 }
 
@@ -89,7 +100,7 @@ async function release(key: string): Promise<void> {
   const notes = notesOf(version);
   const before = releaseOf(tag);
   // The last step can still be missing after an error.
-  if (before && !before.isDraft && pointReadme(version)) return console.log(`The README has the files of ${tag} now.`);
+  if (before && !before.isDraft && pointDownloads(version)) return console.log(`The downloads point to ${tag} now.`);
   if (before && !before.isDraft) throw new Error(`${tag} is already public. Give package.json a new version first`);
   if (!before) {
     if (run("git", "status", "--porcelain")) throw new Error("Commit the changes first");
@@ -112,8 +123,12 @@ async function release(key: string): Promise<void> {
   show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
   gh("release", "upload", tag, `${join(folder, PROOF_FILE)}#Used by automatic updates: signature`, "--clobber");
   gh("release", "edit", tag, "--draft=false", "--latest", "--title", `Release ${version}`, "--notes", notes);
-  pointReadme(version);
   console.log(`${tag} is public. Hexed installs it when it opens, and within minutes when it is already open.`);
+  try {
+    pointDownloads(version);
+  } catch (error) {
+    console.warn(`${(error as Error).message}\nThe downloads still point to the old version: run this command again.`);
+  }
 }
 
 const [key] = process.argv.slice(2);
