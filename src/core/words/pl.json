@@ -837,5 +837,10 @@
   "Uninstall": "Odinstaluj",
   "Yes, uninstall": "Tak, odinstaluj",
   "The game log is off for this Steam account. Turning it on restarts Steam.": "Log gry jest wyłączony na tym koncie Steam. Włączenie go uruchomi Steam ponownie.",
-  "Turn on": "Włącz"
+  "Turn on": "Włącz",
+  "Hexed is installed twice: from GitHub and from the Microsoft Store. Both change the same game files, so uninstall one of them.": "Hexed jest zainstalowany dwa razy: z GitHuba i z Microsoft Store. Obie kopie zmieniają te same pliki gry, więc odinstaluj jedną z nich.",
+  "Undo the game changes in Backups and data first, then uninstall Hexed in Windows. Windows also deletes the backups.": "Najpierw cofnij zmiany w grze w sekcji Kopie i dane, a potem odinstaluj Hexed w Windows. Windows usunie też kopie zapasowe.",
+  "Turn on Hexed in the startup apps of Windows. It starts in the system tray, without opening a window.": "Włącz Hexed w aplikacjach autostartu Windows. Uruchamia się w zasobniku systemowym, bez otwierania okna.",
+  "Open Windows settings": "Otwórz ustawienia Windows",
+  "Removes the Hexed builds, the mod and the launch option. Changes made by you or other mods are kept. Steam restarts if it is open.": "Usuwa buildy Hexed, mod i opcję startową. Zmiany wprowadzone przez ciebie lub inne mody zostają. Steam uruchomi się ponownie, jeśli jest otwarty."
 }

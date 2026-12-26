@@ -430,18 +430,24 @@ const SCREENS: Record<Values["startScreen"], string> = {
 
 /** The uninstaller asks about the changes in the game and about the data. */
 function Uninstall() {
-  const { isInstalled } = useAppState();
+  const { edition } = useAppState();
   return (
     <Line
       name={t("Uninstall Hexed")}
       text={
-        isInstalled
-          ? t("Closes Hexed and opens the uninstaller. It can also undo the game changes and delete your data.")
-          : t("This is the portable version. Undo the game changes in Backups and data, then delete the file of Hexed.")
+        {
+          setup: t("Closes Hexed and opens the uninstaller. It can also undo the game changes and delete your data."),
+          portable: t(
+            "This is the portable version. Undo the game changes in Backups and data, then delete the file of Hexed.",
+          ),
+          store: t(
+            "Undo the game changes in Backups and data first, then uninstall Hexed in Windows. Windows also deletes the backups.",
+          ),
+        }[edition]
       }
     >
       {(run, busy) =>
-        isInstalled ? (
+        edition === "setup" ? (
           <Sure
             busy={busy}
             label={t("Uninstall")}
@@ -457,7 +463,7 @@ function Uninstall() {
 }
 
 function App() {
-  const { settings, update } = useAppState();
+  const { settings, update, edition } = useAppState();
   const first = useChoice(settings.startScreen, (startScreen) => change({ startScreen }));
   return (
     <>
@@ -486,12 +492,23 @@ function App() {
           set={(autoUpdate) => change({ autoUpdate })}
         />
       )}
-      <Toggle
-        name={t("Start with Windows")}
-        text={t("Hexed starts in the system tray, without opening a window.")}
-        on={settings.startWithWindows}
-        set={(startWithWindows) => change({ startWithWindows })}
-      />
+      {edition === "store" ? (
+        <Line
+          name={t("Start with Windows")}
+          text={t(
+            "Turn on Hexed in the startup apps of Windows. It starts in the system tray, without opening a window.",
+          )}
+        >
+          {(run) => <Button onClick={() => run({ type: "startup-apps" })}>{t("Open Windows settings")}</Button>}
+        </Line>
+      ) : (
+        <Toggle
+          name={t("Start with Windows")}
+          text={t("Hexed starts in the system tray, without opening a window.")}
+          on={settings.startWithWindows}
+          set={(startWithWindows) => change({ startWithWindows })}
+        />
+      )}
       <Toggle
         name={t("Close to the system tray")}
         text={t("Hexed keeps running after you close the window.")}
@@ -532,7 +549,7 @@ function Graphics() {
 }
 
 function Leave() {
-  const { gameOpen, folders, hasChanges } = useAppState();
+  const { gameOpen, folders, hasChanges, edition } = useAppState();
   const why = !folders.game ? t("Deadlock was not found yet.") : gameOpen ? t("Close Deadlock first.") : null;
   return (
     <>
@@ -559,9 +576,15 @@ function Leave() {
         name={t("Undo all game changes")}
         text={
           hasChanges
-            ? `${t(
-                "Removes the Hexed builds, the mod and the launch option, and turns off Start with Windows. Changes made by you or other mods are kept. Steam restarts if it is open.",
-              )}${why ? ` ${why}` : ""}`
+            ? `${
+                edition === "store"
+                  ? t(
+                      "Removes the Hexed builds, the mod and the launch option. Changes made by you or other mods are kept. Steam restarts if it is open.",
+                    )
+                  : t(
+                      "Removes the Hexed builds, the mod and the launch option, and turns off Start with Windows. Changes made by you or other mods are kept. Steam restarts if it is open.",
+                    )
+              }${why ? ` ${why}` : ""}`
             : t("Hexed has no changes in the game.")
         }
       >

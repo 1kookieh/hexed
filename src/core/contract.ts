@@ -148,6 +148,9 @@ export interface UpdateView {
   percent: number;
 }
 
+/** The installer brings an uninstaller. The Store updates and removes its copy by itself. */
+export type Edition = "setup" | "portable" | "store";
+
 export interface AppState {
   /** The one of the texts and names since the app started. Another one in the settings waits for the next start. */
   language: LanguageCode;
@@ -185,8 +188,7 @@ export interface AppState {
   hasApiKey: boolean;
   /** Something of Hexed is in Steam or in the game. */
   hasChanges: boolean;
-  /** This copy came from the installer, so Windows can take it out. */
-  isInstalled: boolean;
+  edition: Edition;
   /** "chosen" tells that the player picked the game folder by hand. */
   folders: { game: string | null; chosen: boolean; data: string };
 }
@@ -226,6 +228,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("uninstall") }),
   /** Writes the report that "diagnosis" showed last to a file that the player chooses. */
   z.object({ type: z.literal("save-diagnosis") }),
+  /** The list of Windows with the apps that start with it. */
+  z.object({ type: z.literal("startup-apps") }),
   /** The address never comes from the screen. */
   z.object({ type: z.literal("open-link"), to: z.enum(["privacy", "api-privacy", "bug", "idea", "mod-manager"]) }),
   z.object({ type: z.literal("pause"), paused: z.boolean() }),

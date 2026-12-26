@@ -18,7 +18,7 @@ import {
 } from "../core/gameConfig.ts";
 import { z } from "zod";
 import { type Backups, replaceFile, restoreBackup } from "./files.ts";
-import { APP_ID, type Installation, launchOptionsFile, type Processes } from "./steam.ts";
+import { APP_ID, type Installation, isPackage, launchOptionsFile, openFromDesktop, type Processes } from "./steam.ts";
 
 export interface SettingsContext {
   installation: Installation;
@@ -164,7 +164,9 @@ export async function closeSteam({ installation, processes }: SettingsContext, t
 }
 
 export function openSteam({ installation }: SettingsContext): void {
-  const child = spawn(join(installation.steam, "steam.exe"), [], { detached: true, stdio: "ignore" });
+  const program = join(installation.steam, "steam.exe");
+  if (isPackage()) return openFromDesktop(program);
+  const child = spawn(program, [], { detached: true, stdio: "ignore" });
   child.on("error", () => undefined); // The user can open Steam by hand; the setup screen says so.
   child.unref();
 }

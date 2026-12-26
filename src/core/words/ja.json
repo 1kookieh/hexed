@@ -741,5 +741,10 @@
   "Uninstall": "アンインストール",
   "Yes, uninstall": "はい、アンインストール",
   "The game log is off for this Steam account. Turning it on restarts Steam.": "このSteamアカウントではゲームログがオフです。オンにするとSteamが再起動します。",
-  "Turn on": "オンにする"
+  "Turn on": "オンにする",
+  "Hexed is installed twice: from GitHub and from the Microsoft Store. Both change the same game files, so uninstall one of them.": "HexedがGitHub版とMicrosoft Store版の2つインストールされています。どちらも同じゲームファイルを変更するため、片方をアンインストールしてください。",
+  "Undo the game changes in Backups and data first, then uninstall Hexed in Windows. Windows also deletes the backups.": "先に「バックアップとデータ」でゲームへの変更を元に戻してから、WindowsでHexedをアンインストールしてください。バックアップもWindowsによって削除されます。",
+  "Turn on Hexed in the startup apps of Windows. It starts in the system tray, without opening a window.": "WindowsのスタートアップアプリでHexedをオンにしてください。ウィンドウを開かずにシステムトレイで起動します。",
+  "Open Windows settings": "Windowsの設定を開く",
+  "Removes the Hexed builds, the mod and the launch option. Changes made by you or other mods are kept. Steam restarts if it is open.": "Hexedのビルド、Mod、起動オプションを削除します。あなたや他のModによる変更は保持されます。Steamが起動中の場合は再起動します。"
 }

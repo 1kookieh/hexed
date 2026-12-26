@@ -1,0 +1,44 @@
+name: store
+
+# Builds the package for the Microsoft Store and installs it on a computer of GitHub. It publishes nothing: the owner
+# sends the file to the Store by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [store-package]
+
+permissions: {}
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run dist:store
+      # Before the test, which signs a copy of its own with a certificate that nobody else trusts.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-package
+          path: release/store/*.appx
+          if-no-files-found: error
+          retention-days: 14
+      - shell: powershell
+        run: |
+          Copy-Item (Get-Item release\store\*.appx) "$env:RUNNER_TEMP\test.appx"
+          scripts\store-test.ps1 -Package "$env:RUNNER_TEMP\test.appx"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-test
+          path: store-test
+          retention-days: 7

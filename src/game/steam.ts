@@ -1,5 +1,5 @@
 /** Finds Steam, the game and the local account, and tells which programs are running. */
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -13,6 +13,20 @@ const STEAM_ID_BASE = 76561197960265728n;
 export const windowsTool = (name: "reg.exe" | "tasklist.exe"): string =>
   join(process.env.SystemRoot ?? "C:\\Windows", "System32", name);
 const run = promisify(execFile);
+
+/** The copy of the Microsoft Store. Windows keeps a private copy of what it writes to AppData and to the registry. */
+export const isPackage = (): boolean => "windowsStore" in process && process.windowsStore === true;
+
+/**
+ * Opens a program or an address from the desktop, and not from this app. What a package starts would share its private
+ * registry and AppData, and Steam would write its accounts there.
+ */
+export function openFromDesktop(target: string): void {
+  const explorer = join(process.env.SystemRoot ?? "C:\\Windows", "explorer.exe");
+  const child = spawn(explorer, [target], { detached: true, stdio: "ignore" });
+  child.on("error", () => undefined);
+  child.unref();
+}
 
 export interface Installation {
   /** Folder of Steam. */
@@ -32,7 +46,7 @@ export const launchOptionsFile = ({ steam, accountId }: Installation): string =>
   join(steam, "userdata", String(accountId), "config", "localconfig.vdf");
 export const consoleLogFile = ({ citadel }: Installation): string => join(citadel, "console.log");
 
-async function registry(key: string, name: string): Promise<string | null> {
+export async function registry(key: string, name: string): Promise<string | null> {
   try {
     const { stdout } = await run(windowsTool("reg.exe"), ["query", key, "/v", name], { windowsHide: true });
     return /REG_\w+\s+(.+?)\s*$/m.exec(stdout)?.[1] ?? null;

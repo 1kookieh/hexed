@@ -32,6 +32,7 @@ vi.mock("electron-updater", () => ({
   },
 }));
 const { createUpdates } = await import("../src/main/updates.ts");
+const { packageData } = await import("../src/main/edition.ts");
 
 const pair = () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -361,4 +362,25 @@ it("reads versions as numbers", () => {
 it("reads nothing before the signature", () => {
   const body = Buffer.from(`${Buffer.alloc(64).toString("base64")}\nnot json`);
   expect(() => readProof(body, keys)).toThrow("not signed");
+});
+
+it("leaves a copy of the Microsoft Store to the Store", async () => {
+  Object.assign(process, { windowsStore: true });
+  try {
+    const { updates, updater } = open({ newest: () => Promise.resolve("1.7.0") });
+    expect(updates.view).toMatchObject({ reachable: false, automatic: false });
+    expect(await updates.start()).toBe(false);
+    await updates.check();
+    await vi.advanceTimersByTimeAsync(7 * 3_600_000);
+    expect(updater.checkForUpdates).not.toHaveBeenCalled();
+    expect(updates.view.status).toBe("none");
+  } finally {
+    Reflect.deleteProperty(process, "windowsStore");
+  }
+});
+
+it("finds the folder that Windows keeps for a package", () => {
+  const program = "C:\\Program Files\\WindowsApps\\1kookieh.Hexed_2.0.3.0_x64__abc123\\app\\Hexed.exe";
+  expect(packageData(program, "C:\\Local")).toBe("C:\\Local\\Packages\\1kookieh.Hexed_abc123\\LocalCache\\Roaming");
+  expect(() => packageData("C:\\Hexed\\Hexed.exe", "C:\\Local")).toThrow("Microsoft Store");
 });

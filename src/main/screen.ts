@@ -1,5 +1,14 @@
 /** Turns the state of the orchestrator into what the screens show. Pure. */
-import type { AppState, HeroRow, HistoryRow, MatchView, Notice, SetupStep, UpdateView } from "../core/contract.ts";
+import type {
+  AppState,
+  Edition,
+  HeroRow,
+  HistoryRow,
+  MatchView,
+  Notice,
+  SetupStep,
+  UpdateView,
+} from "../core/contract.ts";
 import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
 import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
@@ -71,8 +80,16 @@ function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): s
   return hasMod ? t("Build ready. Open the shop to install it.") : t("Build ready to copy.");
 }
 
-function notices(core: CoreState, settings: Settings): Notice[] {
+function notices(core: CoreState, settings: Settings, hasOtherCopy: boolean): Notice[] {
   const list: Notice[] = [];
+  if (hasOtherCopy)
+    list.push({
+      id: "other-copy",
+      tone: "warning",
+      text: t(
+        "Hexed is installed twice: from GitHub and from the Microsoft Store. Both change the same game files, so uninstall one of them.",
+      ),
+    });
   if (core.locateError)
     list.push({
       id: "locate",
@@ -192,7 +209,9 @@ export interface ScreenContext {
   dataDir: string;
   update: UpdateView;
   needsRestart: boolean;
-  isInstalled: boolean;
+  edition: Edition;
+  /** Another copy of Hexed writes the same files of the game. */
+  hasOtherCopy: boolean;
   /** Missing until the numbers of the last days are here. */
   marks?: ReadonlyMap<BaseBuild, Mark>;
 }
@@ -217,7 +236,8 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     setup: {
       done: settings.setupClosed,
       running: core.setup.running,
-      steps: setupSteps(core, settings),
+      // Only Windows can turn this on for a copy of the Store.
+      steps: setupSteps(core, settings).filter(({ id }) => id !== "startup" || context.edition !== "store"),
     },
     status: statusText(core, match, core.modVersion !== null),
     match,
@@ -239,12 +259,12 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     updating: core.updating,
     heroes: heroRows(core, assets, context),
     hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,
-    notices: notices(core, settings),
+    notices: notices(core, settings, context.hasOtherCopy),
     settings: chosenSchema.parse(settings),
     ranks: rankRows(assets),
     hasApiKey: settings.apiKey !== null,
     hasChanges: hasChanges(settings),
-    isInstalled: context.isInstalled,
+    edition: context.edition,
     folders: {
       game: core.installation?.citadel ?? settings.gameDir,
       chosen: settings.gameDir !== null,

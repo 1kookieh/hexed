@@ -741,5 +741,10 @@
   "Uninstall": "卸载",
   "Yes, uninstall": "是，卸载",
   "The game log is off for this Steam account. Turning it on restarts Steam.": "此 Steam 账号的游戏日志已关闭。开启时会重新启动 Steam。",
-  "Turn on": "开启"
+  "Turn on": "开启",
+  "Hexed is installed twice: from GitHub and from the Microsoft Store. Both change the same game files, so uninstall one of them.": "Hexed 安装了两次：一份来自 GitHub，一份来自 Microsoft Store。两者会更改相同的游戏文件，请卸载其中一个。",
+  "Undo the game changes in Backups and data first, then uninstall Hexed in Windows. Windows also deletes the backups.": "请先在“备份与数据”中撤销对游戏的更改，然后在 Windows 中卸载 Hexed。Windows 也会删除备份。",
+  "Turn on Hexed in the startup apps of Windows. It starts in the system tray, without opening a window.": "在 Windows 的启动应用中打开 Hexed。它会在系统托盘中启动，不打开窗口。",
+  "Open Windows settings": "打开 Windows 设置",
+  "Removes the Hexed builds, the mod and the launch option. Changes made by you or other mods are kept. Steam restarts if it is open.": "移除 Hexed 的出装、Mod 和启动选项。你或其他 Mod 所做的更改会保留。如果 Steam 正在运行，它会重启。"
 }

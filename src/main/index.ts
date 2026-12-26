@@ -36,15 +36,18 @@ import {
   buildCacheFile,
   findCitadel,
   type Installation,
+  isPackage,
   launchOptionsFile,
   locate,
   loginStamp,
+  openFromDesktop,
   type Processes,
   windowsProcesses,
 } from "../game/steam.ts";
 import modScript from "../../mod/match_build.js?raw";
 import { createLease } from "./clipboard.ts";
 import { type AppEnv, assertSandboxed, resolveEnv } from "./env.ts";
+import { editionOf, hasOtherCopy, packageData, uninstaller } from "./edition.ts";
 import { DIAGNOSIS_LINES, diagnosisOf } from "./diagnosis.ts";
 import { registerIpc } from "./ipc.ts";
 import { openLog } from "./log.ts";
@@ -55,7 +58,7 @@ import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, withoutTexts, writeBases } from "./store.ts";
 import { hasChanges, undoAll } from "./undo.ts";
 import { uninstall } from "./uninstall.ts";
-import { createUpdates, isInstalled, uninstaller } from "./updates.ts";
+import { createUpdates } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
 import { createAnnouncer } from "./announce.ts";
 import { createDiscord } from "./discord.ts";
@@ -120,6 +123,12 @@ async function findIn(env: AppEnv, chosenDir: string | null, { withoutGame = fal
   return installation;
 }
 
+const envNow = (): AppEnv =>
+  resolveEnv(process.env, {
+    packaged: app.isPackaged,
+    appData: isPackage() ? packageData(process.execPath, process.env.LOCALAPPDATA ?? "") : app.getPath("appData"),
+  });
+
 // The portable copy unpacks itself into a folder that goes away when it closes.
 const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
 /** It never stops the app from opening or from closing. */
@@ -130,7 +139,9 @@ const forgetPictures = (): Promise<void> =>
 
 function startupOf(env: AppEnv): (on: boolean) => void {
   return (on) => {
-    if (env.real) app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
+    // For a package, Windows keeps the Run key private and reads another list.
+    if (env.real && !isPackage())
+      app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
   };
 }
 
@@ -172,7 +183,7 @@ async function runUninstall(env: AppEnv): Promise<void> {
 }
 
 async function run(hardwareAcceleration: boolean): Promise<void> {
-  const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  const env = envNow();
   /** What only this computer knows and no text may show. It grows as the app starts. */
   let known = (): readonly string[] => [];
   const words = (): string[] => [userInfo().username, ...known()];
@@ -209,7 +220,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   /** The data goes away after the last write. */
   let isWiping = false;
   let isLeaving = false;
-  const canUninstall = env.real && isInstalled();
+  const edition = editionOf();
+  const canUninstall = env.real && edition === "setup";
+  const isTwice = await hasOtherCopy();
   const budget = openBudget(join(cacheDir, "budget.json"), env.now, () => isWiping);
   const memory: Memory = new Map();
   const published = openPublished({ version: PUBLISHED_VERSION, now: env.now });
@@ -237,7 +250,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   // A zip or portable copy that became this installed one is still what Windows would open. An entry that is right
   // stays as it is, because writing it again would turn it on for who turned it off in the Task Manager.
   const opensThis = (): boolean => app.getLoginItemSettings({ path: program }).launchItems.length > 0;
-  if (settings.value.startWithWindows && isInstalled() && !opensThis()) setStartup(true);
+  if (settings.value.startWithWindows && edition === "setup" && !opensThis()) setStartup(true);
   /** What versions up to 1.5.0 left, one time, and then each day what is over its time. */
   async function cleanUp(): Promise<void> {
     const isFirst = !settings.value.cleaned;
@@ -420,7 +433,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       dataDir: env.dataDir,
       update: updates.view,
       needsRestart: settings.value.hardwareAcceleration !== hardwareAcceleration,
-      isInstalled: canUninstall,
+      edition: canUninstall || edition === "store" ? edition : "portable",
+      hasOtherCopy: isTwice,
       marks: marksNow(),
     });
 
@@ -523,7 +537,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           return install === "pending" && installation !== null && bases !== null && !updating;
         };
         while (isWriting() && Date.now() < limit) await new Promise((done) => setTimeout(done, TICK_MS));
-        await shell.openExternal(`steam://rungameid/${APP_ID}`);
+        const address = `steam://rungameid/${APP_ID}`;
+        if (isPackage()) openFromDesktop(address);
+        else await shell.openExternal(address);
         return t("Deadlock is opening.");
       }
       case "update":
@@ -647,6 +663,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         await writeFile(filePath, report);
         return t("Report saved.");
       }
+      case "startup-apps":
+        await shell.openExternal("ms-settings:startupapps");
+        return "";
       case "open-link":
         await shell.openExternal(action.to === "bug" ? bugLink() : LINKS[action.to]);
         return t("The page is open in your browser.");
@@ -874,7 +893,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: PAGES_SCHEME, privileges: { stan
 if (!app.isPackaged && process.argv.includes("--fixtures")) start(openSample);
 else {
   // Before the lock and before "ready". Chromium has a "Cache" folder of its own, and Windows ignores case.
-  const env = resolveEnv(process.env, { packaged: app.isPackaged, appData: app.getPath("appData") });
+  const env = envNow();
   // With it, any program of this computer could drive the window. The copies for tests keep it.
   if (env.real) app.commandLine.removeSwitch("remote-debugging-port");
   if (env.real) app.commandLine.removeSwitch("remote-debugging-pipe");
@@ -884,8 +903,9 @@ else {
   mkdirSync(join(dataDir, "browser"), { recursive: true });
   app.setPath("userData", dataDir);
   app.setPath("sessionData", join(dataDir, "browser"));
+  // A package has an ID of its own, and another one here would cost its icon and its notifications.
   // The same as the "appId" of the installer: with it, the taskbar shows the icon of this program, and not a saved one.
-  app.setAppUserModelId("io.github.1kookieh.hexed");
+  if (!isPackage()) app.setAppUserModelId("io.github.1kookieh.hexed");
   if (isUninstall) start(() => runUninstall(env));
   else if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.

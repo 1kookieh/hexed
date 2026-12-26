@@ -1,0 +1,22 @@
+# The package for the Microsoft Store: npm run dist:store. The Store signs it, so it leaves here without a signature.
+extends: electron-builder.yml
+directories:
+  output: release/store
+# The older tools do not unpack without a right that a normal account of Windows does not have.
+toolsets:
+  winCodeSign: 1.1.0
+appx:
+  # PLACEHOLDERS. Partner Center gives the three values after the name is reserved: Product identity.
+  identityName: Hexed.Placeholder
+  publisher: CN=00000000-0000-0000-0000-000000000000
+  publisherDisplayName: 1kookieh
+  applicationId: Hexed
+  displayName: Hexed
+  backgroundColor: transparent
+  languages: [en-US, pt-BR, es-ES, fr-FR, de-DE, pl-PL, tr-TR, ru-RU, zh-CN, ko-KR, ja-JP]
+  # Windows 10 2004, the first one that gives the startup task its "--hidden".
+  minVersion: 10.0.19041.0
+  maxVersionTested: 10.0.26100.0
+  customExtensionsPath: resources/store-startup.xml
+  artifactName: Hexed-${version}-store.${ext}
+publish: null

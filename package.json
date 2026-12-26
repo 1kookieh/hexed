@@ -20,6 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "readme-art": "tsx scripts/readme-art.tsx",
     "dist": "tsx scripts/licenses.ts && electron-vite build && electron-builder --win --publish never",
+    "dist:store": "tsx scripts/licenses.ts && electron-vite build && electron-builder --win appx --config electron-builder.store.yml --publish never",
     "cli": "tsx src/cli/index.ts",
     "release": "tsx scripts/release.ts",
     "release:key": "tsx scripts/release-key.ts new",
