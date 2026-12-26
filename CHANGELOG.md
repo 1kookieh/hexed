@@ -2,10 +2,12 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.9.6 - 2026-12-25
 
 - Settings: the names and descriptions are clearer and use the usual terms, such as "Discord Rich Presence", "Minimum rank", "High contrast" and "Up to date". The first setup, the uninstaller and the answers of the buttons use the same words. In all 12 languages.
 - Tier lists: the name of the patch stays in one line in every language.
+- Items: in French and Spanish, the grade of a Broker item has its own word, "Note" and "Nota", as in Settings.
+- Only texts and layout changed. What 1.9.5 lists as not tested in a live match is still not tested there.
 
 ## 1.9.5 - 2026-12-25
 
