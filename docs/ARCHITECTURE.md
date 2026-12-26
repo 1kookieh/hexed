@@ -114,6 +114,7 @@ In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the playe
 - `.github/workflows/release.yml` runs on a `v*` tag. It stops when the tag is not `v` plus the version in `package.json`. Then it runs the checks and `npm run dist`. A second job, which runs no code of the project, creates a **draft** release with the installer, its blockmap, the portable version and `latest.yml`. The owner signs it (`docs/RELEASE.md`). Publishing the draft is what sends it to users.
 - Before an update is installed, the app checks the Ed25519 signature in `hexed-release.txt` against `RELEASE_KEYS`, the version and the hash of the installer.
 - Not tested against a real release.
+- The copy of the Microsoft Store does none of this: the Store updates it (`STORE.md`).
 
 ## Speed of the screens
 Measured on 2026-12-24 with sample data, a window of 1280 x 720, in offscreen Electron.

@@ -1,0 +1,10 @@
+
+<!-- Off until the player turns it on in the settings of Windows. A package cannot write the Run key. -->
+<desktop:Extension
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  Category="windows.startupTask"
+  Executable="app\Hexed.exe"
+  EntryPoint="Windows.FullTrustApplication"
+  uap10:Parameters="--hidden">
+  <desktop:StartupTask TaskId="Hexed" Enabled="false" DisplayName="Hexed" />
+</desktop:Extension>

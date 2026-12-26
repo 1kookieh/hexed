@@ -3,7 +3,7 @@ import { readdir, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 
 const OURS =
-  /^(settings|bases|broker|pool)\.json(\.[\w-]+\.tmp)?$|^(cache|history|logs|backups|browser)$|^(lockfile|DevToolsActivePort|\.updaterId)$/;
+  /^(settings|bases|broker|pool)\.json(\.[\w-]+\.tmp)?$|^(cache|history|logs|backups|browser)$|^(lockfile|DevToolsActivePort|close-steam\.lnk|\.updaterId)$/;
 
 /** "browser" is open while the app runs, so only the uninstaller can take it. Returns what stayed. */
 export async function wipeData(dataDir: string, { browser }: { browser: boolean }): Promise<string[]> {

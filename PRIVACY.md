@@ -15,13 +15,13 @@ Hexed has no server, no accounts, no ads and no telemetry. The author receives n
 
 Hexed sends data only to the services below. Each service also sees your IP address, as any website does.
 
-| Service                                 | What is sent                                                                                                                             | Why                                                                               |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| deadlock-api.com                        | Your Steam account number. The match you are in, with its players. What you search for. Your API key, only if you typed one in Settings. | To get statistics, builds, your profile, the Lobby and the teams of a match.      |
-| deadlock-api.com (images)               | The address of each picture of a hero, item or rank.                                                                                     | To show them.                                                                     |
-| GitHub                                  | A request for the newest version of Hexed. The daily builds are read from GitHub Pages.                                                  | To check for updates and to get the builds of the day. Nothing about you is sent. |
-| Steam (avatar host)                     | The address of each picture that Hexed shows.                                                                                            | To show the pictures of the players.                                              |
-| Discord, if it is open on this computer | What you do in Deadlock while it runs: your hero, the kind of match, how many are in your party and since when.                          | To show it on your Discord profile, with the icon of Hexed.                       |
+| Service                                 | What is sent                                                                                                                             | Why                                                                                                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| deadlock-api.com                        | Your Steam account number. The match you are in, with its players. What you search for. Your API key, only if you typed one in Settings. | To get statistics, builds, your profile, the Lobby and the teams of a match.                                                                              |
+| deadlock-api.com (images)               | The address of each picture of a hero, item or rank.                                                                                     | To show them.                                                                                                                                             |
+| GitHub                                  | A request for the newest version of Hexed. The daily builds are read from GitHub Pages.                                                  | To check for updates and to get the builds of the day. Nothing about you is sent. The copy from the Microsoft Store does not check: the Store updates it. |
+| Steam (avatar host)                     | The address of each picture that Hexed shows.                                                                                            | To show the pictures of the players.                                                                                                                      |
+| Discord, if it is open on this computer | What you do in Deadlock while it runs: your hero, the kind of match, how many are in your party and since when.                          | To show it on your Discord profile, with the icon of Hexed.                                                                                               |
 
 Notes:
 
@@ -33,7 +33,7 @@ Notes:
 
 ## 3. What stays on your computer
 
-Hexed keeps its files in this folder: `%APPDATA%\Hexed`.
+Hexed keeps its files in this folder: `%APPDATA%\Hexed`. The copy from the Microsoft Store uses `%LOCALAPPDATA%\Packages`, in the folder of Hexed there.
 
 | What                                                               | Kept for                                                                                                                   |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -67,7 +67,7 @@ In Settings, open "Backups and data":
 - Undo everything that Hexed changed in the game.
 - Delete my data. This deletes what Hexed keeps on this computer, including the backups of game files, and closes the app. Undo the game changes first.
 
-The uninstaller, also from Settings, App, asks the same two questions: undo the changes in the game, and delete the data.
+The uninstaller, also from Settings, App, asks the same two questions: undo the changes in the game, and delete the data. The copy from the Microsoft Store is different: Windows removes it with its data and its backups, and does not undo the changes in the game. Undo them in Settings first.
 
 ## 6. Your rights (LGPD)
 

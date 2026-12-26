@@ -6,8 +6,14 @@ import { decodeHeroBuild, encodeHeroBuild } from "../src/core/heroBuild.ts";
 import { mask } from "../src/core/mask.ts";
 import { parseVdf } from "../src/core/vdf.ts";
 import { cleanCache } from "../src/data/cleanup.ts";
-import { createBackups } from "../src/game/files.ts";
-import { disableCondebug, enableCondebug, restoreSettings, shrinkLaunchCopies } from "../src/game/gameSettings.ts";
+import { type Backups, createBackups } from "../src/game/files.ts";
+import {
+  closeSteam,
+  disableCondebug,
+  enableCondebug,
+  restoreSettings,
+  shrinkLaunchCopies,
+} from "../src/game/gameSettings.ts";
 import { type Installation, launchOptionsFile, windowsTool } from "../src/game/steam.ts";
 import { openLog } from "../src/main/log.ts";
 
@@ -161,4 +167,15 @@ test("a list of numbers without an end is refused at once", () => {
   // Field 11, 200,000 bytes that all say that the number goes on.
   const endless = Buffer.concat([Buffer.from([0x5a, 0xc0, 0x9a, 0x0c]), Buffer.alloc(200_000, 0x80)]);
   expect(() => decodeHeroBuild(Buffer.concat([encodeHeroBuild(base), endless]))).toThrow("too long");
+});
+
+test("a copy that may not start Steam closes it in its own way", async () => {
+  const asked: string[] = [];
+  const processes = {
+    isRunning: () => Promise.resolve(asked.length === 0),
+    shutSteam: (program: string) => void asked.push(program),
+  };
+  const installation = { steam: "C:\\Steam" } as Installation;
+  expect(await closeSteam({ installation, processes, backups: {} as Backups })).toBe(true);
+  expect(asked).toEqual(["C:\\Steam\\steam.exe"]);
 });

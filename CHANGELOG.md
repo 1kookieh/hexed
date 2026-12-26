@@ -2,6 +2,12 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## Next version
+
+### Minor Changes
+
+- Prepare a copy for the Microsoft Store. It is not available yet. Nothing changes in the installer or in the portable version.
+
 ## 2.0.3 - 2026-12-26
 
 ### Patch Changes

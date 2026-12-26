@@ -36,7 +36,7 @@ const STATE: Record<Exclude<SetupStep["state"], "pending">, string> = {
 };
 
 export function Setup() {
-  const { setup, heroes, gameOpen, settings, folders } = useAppState();
+  const { setup, heroes, gameOpen, settings, folders, edition } = useAppState();
   const { run, busy, result } = useAction();
   const { steps, running } = setup;
   const [chosen, setChosen] = useState<SetupStepId[]>(["log", "mod", "builds", "startup"]);
@@ -161,9 +161,13 @@ export function Setup() {
           </ol>
           <p className="setup-note">
             {t("Hexed backs up each file before changing it, and Settings can undo everything.")}{" "}
-            {t(
-              "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
-            )}{" "}
+            {edition === "store"
+              ? t(
+                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for the builds of the day. Its author receives nothing.",
+                )
+              : t(
+                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
+                )}{" "}
             <button className="link" onClick={() => act({ type: "open-link", to: "privacy" })}>
               {t("Privacy policy")}
             </button>

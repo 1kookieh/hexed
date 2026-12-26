@@ -3,13 +3,12 @@
  * Deadlock is closed and opens again. A copy that came as a zip or as one file waits for a click, and then runs the same
  * installer: from there on it is installed.
  */
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { app, shell } from "electron";
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 import type { UpdateView } from "../core/contract.ts";
 import { t } from "../core/text.ts";
 import { readBody } from "../data/body.ts";
+import { editionOf } from "./edition.ts";
 import { RELEASE_KEYS } from "./updateKeys.ts";
 import {
   assertSigned,
@@ -81,10 +80,6 @@ async function newestVersion(): Promise<string | null> {
   return /\/releases\/tag\/v([\d.]+)$/.exec(headers.get("location") ?? "")?.[1] ?? null;
 }
 
-/** The uninstaller sits next to the program only when the installer put it there. */
-export const uninstaller = (): string => join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`);
-export const isInstalled = (): boolean => existsSync(uninstaller());
-
 export function createUpdates(deps: {
   isOn(): boolean;
   /** Nothing is running that a restart would cut. */
@@ -107,12 +102,15 @@ export function createUpdates(deps: {
 }): Updates {
   const { autoUpdater } = electronUpdater;
   const { keys = RELEASE_KEYS, proof = downloadProof, newest = newestVersion } = deps;
-  const installed = isInstalled();
+  const edition = editionOf();
+  const installed = edition === "setup";
+  /** The Store brings its own new versions, and does not allow others. */
+  const looks = app.isPackaged && edition !== "store";
   let view: UpdateView = {
     version: app.getVersion(),
     status: "none",
     next: null,
-    reachable: app.isPackaged,
+    reachable: looks,
     automatic: installed && keys.length > 0,
     isChecking: false,
     percent: 0,
@@ -173,7 +171,7 @@ export function createUpdates(deps: {
   }
 
   async function check(): Promise<string> {
-    if (!app.isPackaged) return t("Only the installed app looks for new versions.");
+    if (!looks) return t("Only the installed app looks for new versions.");
     if (view.status === "ready" || view.status === "downloading") return t("An update is already in progress.");
     set({ isChecking: true });
     try {
@@ -248,7 +246,7 @@ export function createUpdates(deps: {
       isForcing = false;
     }
   };
-  if (app.isPackaged) {
+  if (looks) {
     setTimeout(() => hasAnswer || quietly(), FIRST_CHECK_MS);
     setInterval(() => void lookForNew(), LOOK_EVERY_MS);
     setInterval(quietly, CHECK_EVERY_MS);
@@ -261,7 +259,7 @@ export function createUpdates(deps: {
     },
     check,
     async start() {
-      if (!app.isPackaged || !deps.isOn()) return false;
+      if (!looks || !deps.isOn()) return false;
       const limit = new Promise((done) => setTimeout(done, START_LIMIT_MS));
       await Promise.race([check().catch(() => undefined), limit]);
       const version = view.next;

@@ -77,8 +77,4 @@ Hexed has no Windows signature, so SmartScreen stops the first launch of a file 
 
 Reputation takes "several weeks and hundreds of clean installs", says [Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). Without a signature it starts from zero with each version. There is no form to ask for it for the computers of consumers.
 
-Recommendation (a decision of the owner): the Store, beside the downloads of GitHub. The Store build needs three changes, none of them made or tested yet:
-
-1. No updater of our own. The Store updates the app.
-2. "Start with Windows" through a startup task of the package, not through the registry, which is private to a package.
-3. Windows removes a package without running our uninstaller, so the app has to say to use "Undo all game changes" first.
+The owner chose the Store on 2026-12-26, beside the downloads of GitHub. The package, its differences and the steps are in [STORE.md](STORE.md). The downloads of GitHub keep the warning.

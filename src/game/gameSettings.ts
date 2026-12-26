@@ -18,7 +18,7 @@ import {
 } from "../core/gameConfig.ts";
 import { z } from "zod";
 import { type Backups, replaceFile, restoreBackup } from "./files.ts";
-import { APP_ID, type Installation, launchOptionsFile, type Processes } from "./steam.ts";
+import { APP_ID, type Installation, isPackage, launchOptionsFile, openFromDesktop, type Processes } from "./steam.ts";
 
 export interface SettingsContext {
   installation: Installation;
@@ -152,7 +152,9 @@ export async function restoreSettings(context: SettingsContext, kind: string, id
 /** Asks Steam to close with its own command and waits for it. */
 export async function closeSteam({ installation, processes }: SettingsContext, timeoutMs = 60_000): Promise<boolean> {
   if (!(await processes.isRunning("steam.exe"))) return true;
-  await promisify(execFile)(join(installation.steam, "steam.exe"), ["-shutdown"], { windowsHide: true });
+  const program = join(installation.steam, "steam.exe");
+  if (processes.shutSteam) processes.shutSteam(program);
+  else await promisify(execFile)(program, ["-shutdown"], { windowsHide: true });
   for (let waited = 0; waited < timeoutMs; waited += 1000) {
     if (!(await processes.isRunning("steam.exe"))) {
       await wait(2000); // Steam still writes its settings right after the process leaves the list.
@@ -164,7 +166,9 @@ export async function closeSteam({ installation, processes }: SettingsContext, t
 }
 
 export function openSteam({ installation }: SettingsContext): void {
-  const child = spawn(join(installation.steam, "steam.exe"), [], { detached: true, stdio: "ignore" });
+  const program = join(installation.steam, "steam.exe");
+  if (isPackage()) return openFromDesktop(program);
+  const child = spawn(program, [], { detached: true, stdio: "ignore" });
   child.on("error", () => undefined); // The user can open Steam by hand; the setup screen says so.
   child.unref();
 }
