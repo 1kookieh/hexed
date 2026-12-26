@@ -132,7 +132,8 @@ const numberOf = (file: string): number => Number(/pak(\d+)(?:_dir)?\.vpk/i.exec
 
 /**
  * The number after the last mod that the game loads, or the first free one when that was pak99. A mod that is turned
- * off keeps its number: its manager can turn it on again. Ours only moves down, so more mods after it change nothing.
+ * off keeps its number: its manager can turn it on again. Ours stays while its number
+ * is not higher than that and nobody else has it, so more mods after it change nothing.
  */
 function placeFor({ mods, ours, copies }: Addons): string {
   const mine = new Set(copies.map((file) => file.replaceAll("\\", "/")));
