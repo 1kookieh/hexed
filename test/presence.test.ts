@@ -9,7 +9,8 @@ const OTHER = 1003;
 const MAP = (name: string): string => `[Client] Map: "${name}"`;
 const SERVER_MAP = "[Server] Created physics for dl_hideout";
 const CLIENT_MAP = "[Client] Created physics for dl_hideout";
-const HERO = (name: string): string => `[Server] Loaded hero 359/${name}`;
+/** The number is the one of the player in that Hideout. The bots have their own. */
+const HERO = (name: string, slot = 359): string => `[Server] Loaded hero ${slot}/${name}`;
 const PLAYERS = (n: number, bots = 0): string => `[Client] Players: ${n} (${bots} bots) / 31 humans`;
 const START = "[GCClient] Send msg 9010 (k_EMsgClientToGCStartMatchmaking), 30 bytes";
 const STOP = "[GCClient] Send msg 9012 (k_EMsgClientToGCStopMatchmaking), 10 bytes";
@@ -38,7 +39,7 @@ describe("presenceAfter", () => {
     step(12, CLIENT_MAP);
     step(13, CLOCK);
     step(14, HERO("hero_viper"));
-    step(15, HERO("hero_inferno"));
+    step(15, HERO("hero_inferno", 352));
     expect(presence).toMatchObject({ since: 10, hideoutAt: 10, heroClass: "hero_viper", party: 1 });
 
     expect(step(20, JOIN(FRIEND)).party).toBe(2);
@@ -77,8 +78,25 @@ describe("presenceAfter", () => {
   });
 
   it("still learns the hero when the queue starts before it loads", () => {
-    const lines = [MAP("dl_hideout"), SERVER_MAP, CLIENT_MAP, START, HERO("hero_viper"), HERO("hero_atlas")];
+    const lines = [MAP("dl_hideout"), SERVER_MAP, CLIENT_MAP, START, HERO("hero_viper"), HERO("hero_atlas", 354)];
     expect(run(lines)).toMatchObject({ place: "queue", since: 4, heroClass: "hero_viper" });
+  });
+
+  it("follows each change of hero in the Hideout, and not the bots", () => {
+    const hideout = run([...HIDEOUT, HERO("hero_inferno", 352), HERO("hero_atlas", 354)]);
+    expect(hideout.heroClass).toBe("hero_viper");
+    const ghost = run([HERO("hero_ghost")], hideout, 20);
+    expect(ghost).toMatchObject({ place: "hideout", since: 1, heroClass: "hero_ghost" });
+    // A bot that comes back and a friend who changes are not the player.
+    expect(run([HERO("hero_atlas", 354), HERO("hero_nano", 361)], ghost, 30)).toBe(ghost);
+    expect(run([START, HERO("hero_haze")], ghost, 40)).toMatchObject({ place: "queue", heroClass: "hero_haze" });
+  });
+
+  it("learns the number of the player again when the Hideout loads again", () => {
+    const again = run([MAP("<empty>"), MAP("dl_hideout"), SERVER_MAP, HERO("hero_orion", 401)], run(HIDEOUT), 20);
+    expect(again.heroClass).toBe("hero_orion");
+    expect(run([HERO("hero_atlas", 359)], again, 30).heroClass).toBe("hero_orion");
+    expect(run([HERO("hero_nano", 401)], again, 30).heroClass).toBe("hero_nano");
   });
 
   it("takes the hero only from the Hideout", () => {
@@ -183,7 +201,7 @@ describe("presenceAfter", () => {
 
   it("gives the same object for lines that change nothing", () => {
     const base = run(HIDEOUT);
-    const lines = ["", "whatever", CLOCK, HERO("hero_atlas"), CLIENT_MAP, NO_LOBBY, PLAYERS(1), LEFT(ME), STOP];
+    const lines = ["", "whatever", CLOCK, HERO("hero_atlas", 354), CLIENT_MAP, NO_LOBBY, PLAYERS(1), LEFT(ME), STOP];
     for (const line of lines) expect(presenceAfter(base, line, 99, ME)).toBe(base);
   });
 

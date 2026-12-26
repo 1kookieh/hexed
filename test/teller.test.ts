@@ -8,6 +8,7 @@ const ME = 7;
 const heroes = [
   { id: 1, className: "hero_viper", name: "Vyper", image: "https://x/viper.webp", hideout: "Coiled Up" },
   { id: 2, className: "hero_atlas", name: "Abrams", image: null },
+  { id: 13, className: "hero_haze", name: "Haze", image: "https://x/haze.webp", hideout: "Asleep" },
 ];
 const HIDEOUT = [
   '[Client] Map: "dl_hideout"',
@@ -66,6 +67,14 @@ it("begins in the middle of a game with what the log says", () => {
   read(["Build 1"], 900);
   read(HIDEOUT, 100);
   expect(update()).toMatchObject({ details: "Coiled Up", since: 100 });
+});
+
+it("shows the new hero right after a change in the Hideout", () => {
+  const { update, read } = start();
+  read(HIDEOUT);
+  expect(update()).toMatchObject({ details: "Coiled Up", picture: { name: "Vyper" } });
+  read(["[Server] Loaded hero 2/hero_viper", "[Server] Loaded hero 1/hero_haze"], 200);
+  expect(update()).toMatchObject({ details: "Asleep", since: 100, picture: { name: "Haze" } });
 });
 
 it("starts again with a new log", () => {

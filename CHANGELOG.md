@@ -2,6 +2,10 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+- Discord: when you change your hero in the Hideout, your profile shows the new one right away. Before, it kept the hero that you had when the Hideout loaded. Tested with the log of a real session, and not yet in the game.
+
 ## 1.9.6 - 2026-12-25
 
 - Settings: the names and descriptions are clearer and use the usual terms, such as "Discord Rich Presence", "Minimum rank", "High contrast" and "Up to date". The first setup, the uninstaller and the answers of the buttons use the same words. In all 12 languages.

@@ -73,6 +73,8 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
 
 - Shown only while `deadlock.exe` runs, Hexed is not paused and the setting is on. Otherwise the activity is cleared and the pipe is closed.
 - The times come from the lines of the log, so the clock is right when Hexed starts in the middle of a game.
+- In the Hideout, the first `[Server] Loaded hero <number>/<hero>` after the map loads is the player. A change of hero writes the line again with the same number, while bots and friends have their own. At the Hideout of a friend the log has no such line, so the hero of before stays.
+- A change is sent at once. Discord takes 5 updates in 20 seconds: from the sixth on, the last one waits until it is allowed.
 - The hero of a match is the one of the match state. The kind of match is asked once, after the live roster answered and only while Discord is open, and a failure only leaves "Deadlock" in its place.
 - The application of Discord is `DISCORD_ID` in `src/main/index.ts`, a public number. Outside the installed app, nothing is opened.
 - Discord gets texts, a time, the size of the party, the address of the hero picture, the icon and a link to the page of Hexed. Never a name, an account or a match number.

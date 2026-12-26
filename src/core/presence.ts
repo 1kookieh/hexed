@@ -20,6 +20,8 @@ export interface Presence {
   map: string | null;
   /** The Hideout loaded on this computer and its first hero, the player's own, has not come yet. */
   awaitsHero: boolean;
+  /** The number of the player in that Hideout. It stays when they change their hero, and each bot has its own. */
+  heroSlot: string | null;
   /** The clock of this match already started. */
   clocked: boolean;
   /** Who was seen coming into the party, so that nobody is counted twice. */
@@ -50,7 +52,7 @@ const BRAWL_MAX = 4;
 /** Every pattern starts where the message starts, so that chat text cannot imitate the game. */
 const TIME = /^\uFEFF?(?:\d\d\/\d\d \d\d:\d\d:\d\d )?/;
 const MAP = /^(?:\[Client\] Map: "([^"]*)"|\[(?:Client|Server)\] Created physics for (\S+))/;
-const HERO = /^\[Server\] Loaded hero \d+\/(hero_\w+)/;
+const HERO = /^\[Server\] Loaded hero (\d+)\/(hero_\w+)/;
 const PLAYERS = /^\[Client\] Players: (\d+) \(\d+ bots\) \/ \d+ humans/;
 const QUEUE = /^\[GCClient\] Send msg \d+ \(k_EMsgClientToGC(Start|Stop)Matchmaking\)/;
 const BROADCAST = /^(?:\[\w+\] )*Playing Broadcast/;
@@ -67,6 +69,7 @@ export const openPresence = (at: number): Presence => ({
   openedAt: at,
   map: null,
   awaitsHero: false,
+  heroSlot: null,
   clocked: false,
   joined: [],
 });
@@ -121,11 +124,13 @@ export function presenceAfter(presence: Presence, line: string, at: number, me: 
     return text.startsWith("[Server]") && map[2] === "dl_hideout" ? change(next, { awaitsHero: true }) : next;
   }
 
-  const hero = HERO.exec(text)?.[1];
+  const hero = HERO.exec(text);
   if (hero) {
-    // Those after the first are bots of the Hideout, and other maps load heroes too.
-    if (!presence.awaitsHero || presence.map !== "dl_hideout") return presence;
-    return { ...presence, heroClass: hero, awaitsHero: false };
+    const [, heroSlot = "", heroClass = ""] = hero;
+    // The first one is the player, the others are bots and friends. Other maps load heroes too.
+    const isMine = presence.awaitsHero || heroSlot === presence.heroSlot;
+    if (!isMine || presence.map !== "dl_hideout") return presence;
+    return change(presence, { heroClass, heroSlot, awaitsHero: false });
   }
 
   const players = PLAYERS.exec(text)?.[1];

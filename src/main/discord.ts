@@ -19,8 +19,9 @@ const CLOSE_MS = 300;
 /** stop() keeps its promise even if Windows is late to report a close. */
 const STOP_MS = 400;
 const RETRY_MS = 20_000;
-/** Discord drops updates that come faster than a few in 20 seconds. */
-const GAP_MS = 4_000;
+/** Discord takes 5 updates in 20 seconds and drops the others. A little more, as they do not all arrive as fast. */
+const UPDATES = 5;
+const WINDOW_MS = 20_500;
 
 export interface DiscordOptions {
   clientId: string;
@@ -30,7 +31,9 @@ export interface DiscordOptions {
   /** Path of pipe n. Tests give their own. */
   pipe?: (n: number) => string;
   retryMs?: number;
-  gapMs?: number;
+  /** How many updates may leave within windowMs. */
+  updates?: number;
+  windowMs?: number;
   log(message: string): void;
 }
 
@@ -65,7 +68,7 @@ const isWeb = (url: string): boolean => url.startsWith("https://");
 
 export function createDiscord(options: DiscordOptions): DiscordPresence {
   const { clientId, icon, button, log } = options;
-  const { pid = process.pid, retryMs = RETRY_MS, gapMs = GAP_MS } = options;
+  const { pid = process.pid, retryMs = RETRY_MS, updates = UPDATES, windowMs = WINDOW_MS } = options;
   const pipe = options.pipe ?? ((n: number) => `\\\\?\\pipe\\discord-ipc-${n}`);
   const party = randomUUID();
   const logged = new Set<string>();
@@ -74,8 +77,8 @@ export function createDiscord(options: DiscordOptions): DiscordPresence {
 
   let wanted: string | null = null;
   let sent: string | null = null;
-  /** Not Date.now(): a clock set back would hold the next update for as long. */
-  let sentAt = -Infinity;
+  /** When the last updates left. Not Date.now(): a clock set back would hold the next one for as long. */
+  let sentAt: number[] = [];
   let socket: Socket | null = null;
   let ready = false;
   let stopped = false;
@@ -117,10 +120,16 @@ export function createDiscord(options: DiscordOptions): DiscordPresence {
       nonce: randomUUID(),
     });
 
-  /** Sends what is wanted, if Discord does not have it yet and the gap has passed. */
+  const write = (to: Socket, json: string | null, done?: () => void): void => {
+    to.write(activityFrame(json), done);
+    sentAt = [...sentAt, performance.now()].slice(-updates);
+  };
+
+  /** Sends what is wanted at once, if Discord does not have it yet and still takes an update. */
   const flush = (): void => {
     if (!socket || !ready || gap || wanted === null || wanted === sent) return;
-    const wait = sentAt + gapMs - performance.now();
+    const oldest = sentAt.length < updates ? -Infinity : (sentAt[0] ?? -Infinity);
+    const wait = oldest + windowMs - performance.now();
     if (wait > 0) {
       gap = setTimeout(() => {
         gap = undefined;
@@ -128,9 +137,8 @@ export function createDiscord(options: DiscordOptions): DiscordPresence {
       }, wait).unref();
       return;
     }
-    socket.write(activityFrame(wanted));
+    write(socket, wanted);
     sent = wanted;
-    sentAt = performance.now();
   };
 
   const forget = (): void => {
@@ -166,9 +174,8 @@ export function createDiscord(options: DiscordOptions): DiscordPresence {
     forget();
     if (!old) return;
     if (!clear) return void old.destroy();
-    sentAt = performance.now();
     // Not end(): on Windows it waits for Discord to read, and a hung one keeps the process alive.
-    old.write(activityFrame(null), () => old.destroy());
+    write(old, null, () => old.destroy());
     const deadline = setTimeout(() => old.destroy(), CLOSE_MS).unref();
     old.once("close", () => clearTimeout(deadline));
   };

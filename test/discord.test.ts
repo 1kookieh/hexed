@@ -71,7 +71,9 @@ const options: Omit<DiscordOptions, "log"> = {
   button: { label: "Get Hexed", url: "https://example.com" },
   pid: 7,
   retryMs: RETRY,
-  gapMs: GAP,
+  // One update for each gap, so that the tests of the wait need no more than two.
+  updates: 1,
+  windowMs: GAP,
 };
 
 function client(extra: Partial<DiscordOptions>): DiscordPresence & { log: ReturnType<typeof vi.fn> } {
@@ -189,6 +191,38 @@ describe("discord presence", () => {
     expect((server.messages.filter((m) => m.opcode === 1).at(-1)?.at ?? 0) - start).toBeGreaterThanOrEqual(GAP);
   });
 
+  it("sends the changes at once until the limit, and then the last one when the window allows it", async () => {
+    const server = await fake();
+    const windowMs = 400;
+    const discord = client({ pipe: server.pipe, updates: 3, windowMs });
+    const states = () => server.activities().map((shown) => shown.state);
+    const start = performance.now();
+    for (const [i, state] of ["one", "two", "three"].entries()) {
+      discord.show({ ...activity, state });
+      // Well inside the window: these three do not wait for it.
+      await until(() => expect(states()).toHaveLength(i + 1));
+    }
+    discord.show({ ...activity, state: "four" });
+    discord.show({ ...activity, state: "five" });
+    await until(() => expect(states()).toHaveLength(4));
+    expect(states()).toEqual(["one", "two", "three", "five"]);
+    const [first = 0, , third = Infinity, fifth = 0] = server.messages.filter((m) => m.opcode === 1).map((m) => m.at);
+    expect(third - first).toBeLessThan(windowMs);
+    expect(fifth - start).toBeGreaterThanOrEqual(windowMs);
+  });
+
+  it("sends five changes at once and holds the sixth, as Discord asks", async () => {
+    const server = await fake();
+    const discord = client({ pipe: server.pipe, updates: undefined, windowMs: undefined });
+    for (let i = 1; i <= 5; i++) {
+      discord.show({ ...activity, state: `change ${i}` });
+      await until(() => expect(server.activities()).toHaveLength(i));
+    }
+    discord.show({ ...activity, state: "change 6" });
+    await sleep(GAP * 3);
+    expect(server.activities()).toHaveLength(5);
+  });
+
   it("does not wait longer when the clock of Windows is set back", async () => {
     const server = await fake();
     const discord = client({ pipe: server.pipe });
@@ -240,7 +274,7 @@ describe("discord presence", () => {
 
   it("stays silent when it writes to a Discord that has just closed", async () => {
     const server = await fake();
-    const discord = client({ pipe: server.pipe, gapMs: 0 });
+    const discord = client({ pipe: server.pipe, windowMs: 0 });
     discord.show(activity);
     await until(() => expect(server.activities()).toHaveLength(1));
     server.sockets[0]?.destroy();
@@ -378,7 +412,7 @@ describe("discord presence", () => {
     const server = await fake();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     cleanups.push(() => vi.useRealTimers());
-    const discord = client({ pipe: server.pipe, gapMs: 60_000 });
+    const discord = client({ pipe: server.pipe, windowMs: 60_000 });
     discord.show(activity);
     await vi.waitFor(() => expect(server.activities()).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(6_000);
@@ -396,7 +430,7 @@ describe("discord presence", () => {
     const script = `
       import { createDiscord } from "./src/main/discord.ts";
       const { name, options, activity } = JSON.parse(process.env.HEXED_TEST);
-      const make = (pipe) => createDiscord({ ...options, retryMs: 60_000, gapMs: 60_000, log() {}, pipe });
+      const make = (pipe) => createDiscord({ ...options, retryMs: 60_000, windowMs: 60_000, log() {}, pipe });
       make((n) => name + "none-" + n).show(activity);
       const discord = make((n) => name + n);
       discord.show(activity);
