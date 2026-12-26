@@ -3,7 +3,7 @@ import sample from "../src/core/crowd.json";
 import { type CrowdRow, crowdOf, crowdSchema } from "../src/core/crowd.ts";
 import { rankText } from "../src/core/present.ts";
 import { standingOf } from "../src/core/record.ts";
-import { patchList } from "../src/data/api.ts";
+import { patchList } from "../src/data/patches.ts";
 
 /** Player n wins n of 200 matches, in two heroes. */
 const rows = Array.from({ length: 201 }, (_, n): CrowdRow[] => {

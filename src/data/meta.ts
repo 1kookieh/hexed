@@ -14,7 +14,8 @@ import { type Bought, risingBuilds, type Span, type Spans } from "../core/rising
 import { type BrokerMarks, brokerMarks, type BrokerView, brokerView, sumStats } from "../core/broker.ts";
 import { type TierList, tierList } from "../core/tiers.ts";
 import type { Assets, CommunityBuild, Meta, Rise } from "../core/types.ts";
-import { type Api, type BuildCandidate, daysBefore, lastDays, type Period, periods } from "./api.ts";
+import type { Api, BuildCandidate } from "./api.ts";
+import { daysBefore, lastDays, type Period, periods } from "./periods.ts";
 import { optional, orShorter } from "./heroes.ts";
 
 /** The same period as the bases: since the last patch, or 30 days. */

@@ -211,7 +211,7 @@ Inventory slots, the active item limit, components consumed by upgrades, and ite
 
 ## Insufficient sample
 
-When a hero has few matches, the periods are tried in this order (`periods` in `src/data/api.ts`):
+When a hero has few matches, the periods are tried in this order (`periods` in `src/data/periods.ts`):
 1. since the last balance patch, at the requested rank;
 2. since the last balance patch, at the next rank below;
 3. the last 30 days, at the requested rank;

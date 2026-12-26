@@ -1,41 +1,29 @@
-import type { EndedMatch } from "../core/board.ts";
 import { z } from "zod";
-import type { CrowdRow } from "../core/crowd.ts";
-import type { Level } from "../core/abilities.ts";
-import { spoken } from "../core/text.ts";
+import type { EndedMatch } from "../core/board.ts";
 import {
   API_MIN_PURCHASES,
-  BIG_WEAPON_DAMAGE,
-  DAY_S,
-  MAJOR_PATCH_CHANGES,
-  MAX_COPIED_NOTE_BYTES,
-  MAX_DESCRIPTION_BYTES,
-  MAX_NAME_CHARS,
-  MAX_PERIOD_DAYS,
-  MIN_BUILD_MATCHES,
-  MAX_MAINS,
   CROWD_PLAYERS,
-  PATCH_GROUP_DAYS,
-  PATCHES_SHOWN,
+  MAJOR_PATCH_CHANGES,
+  MAX_MAINS,
+  MIN_BUILD_MATCHES,
   MIN_MAIN_MATCHES,
   MIN_MAINS_BUILD_MATCHES,
   MIN_MAINS_BUILD_PLAYERS,
-  MIN_RESIST,
   MIN_STYLE_PLAYERS,
-  POPULAR_BUILDS,
   PLAYERS_FOUND,
+  POPULAR_BUILDS,
 } from "../core/config.ts";
+import type { Patch } from "../core/contract.ts";
+import type { CrowdRow } from "../core/crowd.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import type { SteamPerson } from "../core/lobby.ts";
 import { accountIn, type FoundPlayer } from "../core/players.ts";
-import { cut } from "../core/present.ts";
 import type { LastRank, PlayedMatch, Season } from "../core/profile.ts";
+import { spoken } from "../core/text.ts";
 import type {
   AbilityNode,
   Assets,
-  Hero,
   HeroNumbers,
-  Item,
   ItemPower,
   ItemStat,
   PublishedBuild,
@@ -43,8 +31,44 @@ import type {
   Scope,
   WinCount,
 } from "../core/types.ts";
-import type { Patch } from "../core/contract.ts";
-import { ApiError, type Client, type Fetched, type Params } from "./client.ts";
+import { originOf, toAssets } from "./assets.ts";
+import { toHeroBuild, toPublished } from "./builds.ts";
+import { ApiError, type Client, type Params } from "./client.ts";
+import { countChanges, patchList } from "./patches.ts";
+import { type Period, sentScope } from "./periods.ts";
+import {
+  authoredSchema,
+  badgesSchema,
+  bigDaySchema,
+  buildSchema,
+  buildStatSchema,
+  count,
+  counterSchema,
+  crowdRowSchema,
+  curveSchema,
+  endedSchema,
+  foundSchema,
+  gameSchema,
+  heroSchema,
+  heroStatSchema,
+  id,
+  itemSchema,
+  itemStatSchema,
+  itemTextSchema,
+  lastRankSchema,
+  patchSchema,
+  playedSchema,
+  playerMatchesSchema,
+  playerSchema,
+  powerSchema,
+  profileSchema,
+  rankSchema,
+  seasonSchema,
+  treeSchema,
+  wholeBuildSchema,
+  type RawItemWords,
+  type RawPlayed,
+} from "./schemas.ts";
 
 const HOUR_MS = 3_600_000;
 /**
@@ -62,299 +86,14 @@ const SLOW_TTL = 72 * HOUR_MS;
 /** Statistics of an older patch. */
 const OVER_TTL = 30 * 24 * HOUR_MS;
 
-const id = z.number().int().nonnegative();
-const count = z.number().int().nonnegative();
-const text = z.string().nullish();
-const flag = z.boolean().nullish();
-
-const heroSchema = z.array(
-  z.object({
-    id,
-    class_name: z.string(),
-    name: z.string(),
-    player_selectable: flag,
-    disabled: flag,
-    images: z
-      .object({
-        icon_image_small_webp: text,
-        icon_image_small: text,
-        icon_hero_card_webp: text,
-        background_image_webp: text,
-        name_image: text,
-      })
-      .nullish(),
-    colors: z.object({ style_hex: text }).nullish(),
-    items: z.record(z.string(), z.string().nullable()).nullish(),
-    level_info: z
-      .record(z.string(), z.object({ required_gold: z.number(), bonus_currencies: z.array(z.string()).nullish() }))
-      .nullish(),
-    hideout_rich_presence: text,
-  }),
-);
-
-const itemSchema = z.array(
-  z.object({
-    id,
-    class_name: z.string(),
-    name: z.string(),
-    type: z.string(),
-    image: text,
-    image_webp: text,
-    shop_image: text,
-    shop_image_webp: text,
-    item_slot_type: text,
-    item_tier: z.number().nullish(),
-    cost: z.number().nullish(),
-    is_active_item: flag,
-    properties: z
-      .record(z.string(), z.object({ value: z.union([z.string(), z.number()]).nullish() }).nullish())
-      .nullish(),
-    shopable: flag,
-    disabled: flag,
-    imbue: text,
-    component_items: z.array(z.string()).nullish(),
-  }),
-);
-/** What the description of an item is made of. Big, so only the screens that show it ask for it. */
-const words = z.array(z.string()).nullish();
-const itemTextSchema = z.array(
-  z.object({
-    id,
-    class_name: z.string(),
-    type: z.string(),
-    shop_image: text,
-    shop_image_webp: text,
-    shopable: flag,
-    disabled: flag,
-    activation: text,
-    tooltip_sections: z
-      .array(
-        z.object({
-          section_type: text,
-          section_attributes: z
-            .array(
-              z.object({
-                loc_string: text,
-                properties: words,
-                elevated_properties: words,
-                important_properties: words,
-                important_properties_with_icon: z.array(z.object({ name: z.string(), localized_name: text })).nullish(),
-              }),
-            )
-            .nullish(),
-        }),
-      )
-      .nullish(),
-    properties: z
-      .record(
-        z.string(),
-        z
-          .object({
-            value: z.union([z.string(), z.number()]).nullish(),
-            disable_value: z.union([z.string(), z.number()]).nullish(),
-            ...{ label: text, prefix: text, postfix: text, loc_token_override: text },
-          })
-          .nullish(),
-      )
-      .nullish(),
-  }),
-);
-export type RawItemWords = z.infer<typeof itemTextSchema>[number];
-const rankSchema = z.array(
-  z.object({ tier: z.number().int(), name: z.string(), images: z.object({ large_webp: z.string() }).optional() }),
-);
-type RawHero = z.infer<typeof heroSchema>[number];
-type RawItem = z.infer<typeof itemSchema>[number];
-
-const patchSchema = z.array(z.object({ title: z.string(), pub_date: z.string(), content: text }));
 /** Accounts in one call, as in the queries about mains. */
 const CROWD_BATCH = 500;
 /** Longest list of players that the API gives. */
 const MAX_SCOREBOARD = 10_000;
-const crowdRowSchema = z.array(
-  z.object({
-    ...{ account_id: id, matches_played: count, wins: count, time_played: count },
-    ...{ kills: count, deaths: count, assists: count, networth_per_min: z.number() },
-  }),
-);
-const bigDaySchema = z.array(z.string());
-const buildStatSchema = z.array(
-  z.object({ hero_id: id, hero_build_id: id, wins: count, matches: count, players: count }),
-);
-const itemStatSchema = z.array(
-  z.object({ item_id: id, bucket: id, wins: count, matches: count, avg_buy_time_s: z.number(), sold: count.nullish() }),
-);
-const curveSchema = z.array(z.object({ game_time: z.number(), net_worth_avg: z.number() }));
-const gameSchema = z.array(z.object({ avg_duration_s: z.number().positive() })).min(1);
-const playerSchema = z.array(z.object({ account_id: id, matches: count }));
-/** The same answer without who they are. */
-const playerMatchesSchema = z.array(z.object({ matches: count }));
-const powerSchema = z.array(
-  z.object({
-    item_id: id,
-    bucket: id,
-    wpa: z.number(),
-    wpa_low: z.number(),
-    wpa_high: z.number(),
-    purchases: count,
-  }),
-);
-const heroStatSchema = z.array(
-  z.object({
-    hero_id: id,
-    wins: count,
-    matches: count,
-    total_kills: count.nullish(),
-    total_deaths: count.nullish(),
-    total_assists: count.nullish(),
-    total_net_worth: count.nullish(),
-    total_player_damage: count.nullish(),
-    total_boss_damage: count.nullish(),
-    total_last_hits: count.nullish(),
-  }),
-);
-const counterSchema = z.array(z.object({ hero_id: id, enemy_hero_id: id, wins: count, matches_played: count }));
-const treeSchema = z.array(z.object({ abilities: z.array(id), wins: count, matches: count }));
-
-const buildMod = z.object({ ability_id: id, imbue_target_ability_id: id.nullish() });
-const buildCategory = z.object({ name: text, optional: flag, mods: z.array(buildMod).nullish() });
-const abilityChange = z.object({ ability_id: id, delta: z.number().nullish() });
-/** Who the author is only stays in memory, so the usual answer comes without it. */
-const buildOf = <T extends z.ZodRawShape>(author: T) =>
-  z.array(
-    z.object({
-      hero_build: z.object({
-        hero_id: id,
-        hero_build_id: id,
-        ...author,
-        name: z.string(),
-        details: z.object({
-          mod_categories: z.array(buildCategory).nullish(),
-          ability_order: z.object({ currency_changes: z.array(abilityChange).nullish() }).nullish(),
-        }),
-      }),
-    }),
-  );
-const [buildSchema, authoredSchema] = [buildOf({}), buildOf({ author_account_id: id.nullish() })];
-type PublishedAnswer = z.infer<typeof buildSchema>[number]["hero_build"] & { author_account_id?: number | null };
-
-const maybe = <T extends z.ZodType>(type: T) => type.nullish().transform((value) => value ?? undefined);
-/** The same answer with all that the author wrote, to copy the build as it is. */
-export const wholeBuildSchema = z.array(
-  z.object({
-    hero_build: z.object({
-      hero_id: id,
-      hero_build_id: id,
-      author_account_id: maybe(id),
-      name: z.string(),
-      description: maybe(z.string()),
-      language: maybe(count),
-      version: maybe(count),
-      tags: maybe(z.array(id)),
-      details: z.object({
-        mod_categories: maybe(
-          z.array(
-            z.object({
-              name: text,
-              description: maybe(z.string()),
-              width: maybe(z.number()),
-              height: maybe(z.number()),
-              optional: maybe(z.boolean()),
-              mods: maybe(
-                z.array(
-                  z.object({
-                    ability_id: id,
-                    annotation: maybe(z.string()),
-                    required_flex_slots: maybe(count),
-                    sell_priority: maybe(count),
-                    imbue_target_ability_id: maybe(id),
-                  }),
-                ),
-              ),
-            }),
-          ),
-        ),
-        ability_order: maybe(
-          z.object({
-            currency_changes: maybe(
-              z.array(
-                z.object({
-                  ability_id: id,
-                  currency_type: z.number().int(),
-                  delta: z.number().int(),
-                  annotation: maybe(z.string()),
-                }),
-              ),
-            ),
-          }),
-        ),
-      }),
-    }),
-  }),
-);
-/** Only what the page shows: the answer also has the real name, the country and the friends. */
-const profileSchema = z.array(
-  z.object({ account_id: id, personaname: z.string(), avatarfull: z.string().nullish() }).extend({
-    friends: z.array(z.object({ account_id: id })).nullish(),
-  }),
-);
-const foundSchema = z.array(
-  z.object({
-    ...{ account_id: id, personaname: z.string(), avatarfull: z.string().nullish(), matches_played_last_30d: count },
-  }),
-);
 /** Only the normal mode, unranked and ranked: no bots, private lobbies or Street Brawl. */
 const NORMAL_MODE = 1;
 const [UNRANKED, RANKED] = [1, 4];
-const playedSchema = z.array(
-  z.object({
-    ...{ match_id: id, hero_id: id, start_time: count, match_duration_s: count, player_team: id, match_result: id },
-    ...{ player_kills: count, player_deaths: count, player_assists: count, net_worth: count },
-    ...{ game_mode: id, match_mode: id, player_match_outcome: id.nullish(), ranked_delta: z.number().nullish() },
-  }),
-);
-const lastRankSchema = z.object({
-  badge: count,
-  last_match: z.object({ start_time: count, player_rank_final_flat_progress: count.nullish() }).nullish(),
-});
-const seasonSchema = z.array(
-  z.object({
-    class_name: z.string(),
-    name: z.string(),
-    intervals: z.array(
-      z.object({
-        start_timestamp: count,
-        end_timestamp: count,
-      }),
-    ),
-    rank_info: z.array(z.object({ sub_rank_xp: z.array(count).nullish() })).nullish(),
-  }),
-);
-/** Only what the scoreboard shows, of an answer of more than 1 MB. */
-const endedSchema = z.object({
-  match_info: z.object({
-    // Without a length the match has no result yet, and the answer must not stay in the cache.
-    ...{ match_id: id, start_time: count, duration_s: count.positive(), winning_team: id },
-    players: z.array(
-      z.object({
-        ...{ account_id: id.nullish(), hero_id: id, team: id, net_worth: count },
-        ...{ kills: count, deaths: count, assists: count },
-        items: z.array(z.object({ item_id: id, game_time_s: count, sold_time_s: count.nullish() })).nullish(),
-        stats: z
-          .array(
-            z.object({
-              ...{ time_stamp_s: count, net_worth: count },
-              ...{ player_damage: count.nullish(), boss_damage: count.nullish() },
-              ...{ player_healing: count.nullish(), player_barriering: count.nullish() },
-            }),
-          )
-          .nullish(),
-      }),
-    ),
-  }),
-});
-const badgesSchema = z.array(z.object({ account_id: id, badge: count }));
-type RawPlayed = z.infer<typeof playedSchema>[number];
+
 /** 0 is a match from before the API knew the outcome. From 3 on, the match did not count for the player. */
 function wonOf({ player_match_outcome: outcome, match_result: winner, player_team: team }: RawPlayed): boolean | null {
   if (!outcome) return winner === team;
@@ -363,262 +102,10 @@ function wonOf({ player_match_outcome: outcome, match_result: winner, player_tea
 
 const AVATAR = /^https:\/\/avatars\.(?:[a-z]+\.)*steamstatic\.com\/[\w./-]+$/;
 
-/** Rank and period of a query, with the label that goes into the cache key. */
-export interface Period extends Scope {
-  variant: string;
-  /** It ended with a later patch, so its numbers do not change any more. */
-  isOver?: boolean;
-  /** It ended too, and the next day asks for another one. */
-  isPast?: boolean;
-}
-
 export interface BuildCandidate extends Sample {
   heroId: number;
   buildId: number;
   players: number;
-}
-
-/**
- * Items that souls can buy in the normal mode. The API also marks seasonal items (given by the
- * Broker) and Street Brawl legendaries as shopable: only the image path tells them apart.
- */
-function originOf(
-  raw: Pick<RawItem, "type" | "shop_image" | "shop_image_webp" | "shopable" | "disabled">,
-): "shop" | "broker" | null {
-  const image = raw.shop_image_webp ?? raw.shop_image ?? "";
-  if (raw.type !== "upgrade" || raw.shopable !== true || raw.disabled) return null;
-  return /\/items\/seasonal\//.test(image) ? "broker" : /\/items\/brawl\//.test(image) ? null : "shop";
-}
-
-/** New items arrive before their texts, with the class name in place of the name: "upgrade_snow_shovel". */
-const nameOf = ({ name, class_name }: RawItem): string =>
-  name === class_name
-    ? name
-        .replace(/^upgrade_/, "")
-        .replace(/(^|_)([a-z])/g, (_, gap: string, letter: string) => (gap && " ") + letter.toUpperCase())
-    : name;
-
-/** True when the item raises melee damage in any way. "Melee resist" is a defense. */
-const isMelee = (raw: RawItem): boolean =>
-  Object.entries(raw.properties ?? {}).some(
-    ([name, property]) =>
-      /melee/i.test(name) && !/resist|armor/i.test(name) && Number.parseFloat(String(property?.value ?? 0)) > 0,
-  );
-
-/** Farming items, which also pay with a weakness or work on troopers. */
-const FARMS = /Gold|Souls|^NonPlayer/;
-const PROTECTS = /Barrier$|Reflected|^Deflection|Parry|^DeathImmunity/;
-/** Weaker healing, damage, resistance or movement of the enemy, or damage by the health that the enemy has. */
-const HINDERS =
-  /^HealAmp\w*Penalty|Slow(Percent)?$|^GroundDashReduction|^Stun|^Freeze|^Silence|^OutgoingDamagePenalty|(Power|Damage|Resist|Armor)Reduction$|MaxHealth(Damage|PercentAs)|^CurrentHealthDamage|^DotHealth|^HealthSteal/;
-const RESISTS = /^(Bullet|Tech|Melee|Status|Slow)Resist(ance)?(Percent)?$/;
-const WEAPON_DAMAGE = /WeaponPower$|^BaseAttackDamagePercent$/;
-const SUSTAINS = /Lifesteal|^HealAmp(Cast|Regen)Percent$/;
-
-/** True when the item does something to enemies or against them. The API has no such mark, only what each item changes. */
-function isCounter(raw: RawItem, slot: Item["slot"]): boolean {
-  const effects = Object.entries(raw.properties ?? {}).flatMap(([name, property]) => {
-    const value = Number.parseFloat(String(property?.value ?? 0));
-    return value ? [{ name, value }] : [];
-  });
-  const has = (pattern: RegExp, minimum = -Infinity): boolean =>
-    effects.some(({ name, value }) => pattern.test(name) && value >= minimum);
-  if (has(FARMS) || (slot === "weapon" && has(WEAPON_DAMAGE, BIG_WEAPON_DAMAGE))) return false;
-  const isDefense = slot === "vitality" && !has(SUSTAINS);
-  return (
-    has(PROTECTS) ||
-    has(HINDERS) ||
-    has(RESISTS, isDefense ? MIN_RESIST.vitality : MIN_RESIST.other) ||
-    // The API gives no number for a silence that an active item causes.
-    /silence/.test(raw.class_name)
-  );
-}
-
-/** The API lists what each level adds. The table holds the totals. */
-function levelTable(info: NonNullable<RawHero["level_info"]>): Level[] {
-  let [unlocks, points] = [0, 0];
-  return Object.entries(info)
-    .map(([level, row]) => ({ level: Number(level), row }))
-    .sort((a, b) => a.level - b.level)
-    .map(({ level, row }) => {
-      for (const kind of row.bonus_currencies ?? []) {
-        if (kind === "EAbilityUnlocks") unlocks++;
-        if (kind === "EAbilityPoints") points++;
-      }
-      return { level, souls: row.required_gold, unlocks, points };
-    });
-}
-
-export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks"]): Assets {
-  const byClass = new Map(raw.map((entry) => [entry.class_name, entry]));
-  const items: Item[] = [];
-  const offers: Item[] = [];
-  for (const entry of raw) {
-    const slot = entry.item_slot_type;
-    const origin = originOf(entry);
-    if (!origin || (slot !== "weapon" && slot !== "vitality" && slot !== "spirit")) continue;
-    (origin === "shop" ? items : offers).push({
-      id: entry.id,
-      className: entry.class_name,
-      name: nameOf(entry),
-      tier: entry.item_tier ?? 0,
-      cost: entry.cost ?? 0,
-      slot,
-      active: entry.is_active_item === true,
-      melee: isMelee(entry),
-      counter: isCounter(entry, slot),
-      imbue: !entry.imbue ? false : entry.imbue.includes("non_ult") ? "non-ultimate" : "any",
-      components: (entry.component_items ?? []).flatMap((name) => byClass.get(name)?.id ?? []),
-      image: entry.shop_image_webp ?? entry.shop_image ?? null,
-    });
-  }
-  const playable = heroes
-    .filter((hero) => hero.player_selectable !== false && !hero.disabled)
-    .map((hero): Hero => ({
-      id: hero.id,
-      className: hero.class_name,
-      name: hero.name,
-      image: hero.images?.icon_image_small_webp ?? hero.images?.icon_image_small ?? null,
-      art: {
-        card: hero.images?.icon_hero_card_webp ?? null,
-        background: hero.images?.background_image_webp ?? null,
-        logo: hero.images?.name_image ?? null,
-        // It ends up in a style, so nothing but a color goes through.
-        color: /^#[0-9a-f]{6}$/i.exec(hero.colors?.style_hex ?? "")?.[0] ?? null,
-      },
-      abilities: [1, 2, 3, 4].flatMap((slot) => byClass.get(hero.items?.[`signature${slot}`] ?? "")?.id ?? []),
-      levels: levelTable(hero.level_info ?? {}),
-      ...(hero.hideout_rich_presence ? { hideout: hero.hideout_rich_presence } : {}),
-    }));
-  const used = new Set(playable.flatMap((hero) => hero.abilities));
-  const abilities = raw
-    .filter((entry) => used.has(entry.id))
-    .map((entry) => ({
-      id: entry.id,
-      className: entry.class_name,
-      name: entry.name,
-      image: entry.image_webp ?? entry.image ?? null,
-    }));
-  return { ranks, heroes: playable, items, abilities, ...(offers.length > 0 ? { offers } : {}) };
-}
-
-/** The day in a title like "Minor Update - 11-26-2026", in seconds. Old notes were posted again much later. */
-function dayIn(title: string): number | null {
-  const [, month, day, year] = /\b(\d{2})-(\d{2})-(\d{4})\b/.exec(title) ?? [];
-  return year ? Date.UTC(Number(year), Number(month) - 1, Number(day), 18) / 1000 : null;
-}
-
-interface PatchNote {
-  title: string;
-  pub_date: string;
-  content?: string | null | undefined;
-}
-
-/** The name that Valve gave to a patch: "Halloween 2026", or null when the title only has a date. */
-function patchName({ title, content }: PatchNote): string | null {
-  const plain = (html: string): string =>
-    html
-      .replace(/<[^>]*>/g, " ")
-      .replace(/&#0?39;|&rsquo;/g, "'")
-      .replace(/&amp;/g, "&");
-  // Old notes have only the day in the title, and the real one in the header of the page of Steam.
-  const header = /^\s*Deadlock - (.{1,80}?) - Steam News/.exec(plain((content ?? "").slice(0, 2000)))?.[1] ?? "";
-  for (const text of [plain(title), header]) {
-    const name = text
-      .replace(/\b\d{2}-\d{2}-\d{4}\b/g, "")
-      .replace(/\b(minor|gameplay) update\b/gi, "")
-      .replace(/^[\s+:.-]+|[\s+:.-]+$/g, "");
-    if (name && !/^update$/i.test(name)) return name;
-  }
-  return null;
-}
-
-/** The patches of the game, newest first. Small updates count with the one some days before them. */
-export function patchList(newest: number, feed: readonly PatchNote[]): Patch[] {
-  const notes = feed
-    .filter(({ title }) => !/street brawl/i.test(title))
-    .flatMap((note) => {
-      const [posted, day] = [Math.floor(Date.parse(note.pub_date) / 1000), dayIn(note.title)];
-      const isPatch = day !== null || /update/i.test(note.title);
-      const start = day === null ? posted : Math.min(posted, day);
-      return isPatch && Number.isFinite(posted) ? [{ start, name: patchName(note) }] : [];
-    })
-    .sort((a, b) => a.start - b.start);
-  // From the oldest on, so that a hotfix never takes the place of its patch.
-  const apart: number[] = [];
-  for (const { start } of notes) {
-    if (start < newest && start - (apart.at(-1) ?? -Infinity) >= PATCH_GROUP_DAYS * DAY_S) apart.push(start);
-  }
-  const older = apart.filter((start) => newest - start >= PATCH_GROUP_DAYS * DAY_S);
-  return [newest, ...older.reverse()].slice(0, PATCHES_SHOWN).map((start) => ({
-    start,
-    name:
-      notes.find((note) => note.name && note.start >= start && note.start < start + PATCH_GROUP_DAYS * DAY_S)?.name ??
-      null,
-  }));
-}
-
-/** How many lines of the patch notes describe a changed number. */
-export function countChanges(html: string): number {
-  return html
-    .replace(/<br\s*\/?>|<\/(p|li|div)>/g, "\n")
-    .replace(/<[^>]*>?/g, "")
-    .split("\n")
-    .filter((line) => /\bfrom\b.+\bto\b|\b(increased|reduced|decreased)\b/i.test(line)).length;
-}
-
-function toPublished({ hero_build: build }: { hero_build: PublishedAnswer }): PublishedBuild {
-  return {
-    heroId: build.hero_id,
-    buildId: build.hero_build_id,
-    ...(build.author_account_id ? { authorId: build.author_account_id } : {}),
-    name: build.name,
-    categories: (build.details.mod_categories ?? []).map((category) => ({
-      name: category.name ?? "",
-      optional: category.optional === true,
-      mods: (category.mods ?? []).map((mod) => ({
-        itemId: mod.ability_id,
-        ...(mod.imbue_target_ability_id ? { imbueAbilityId: mod.imbue_target_ability_id } : {}),
-      })),
-    })),
-    abilityOrder: (build.details.ability_order?.currency_changes ?? [])
-      .filter((change) => (change.delta ?? 0) < 0)
-      .map((change) => change.ability_id),
-  };
-}
-
-/** The build of another player, ready to paste. The game makes the new copy ours, so the IDs stay out. */
-export function toHeroBuild({ hero_build: build }: z.infer<typeof wholeBuildSchema>[number]): HeroBuild {
-  const { description, language, version, tags, details } = build;
-  return {
-    heroId: build.hero_id,
-    name: build.name.slice(0, MAX_NAME_CHARS),
-    ...(description ? { description: cut(description, MAX_DESCRIPTION_BYTES) } : {}),
-    language: language ?? 0,
-    version: version ?? 1,
-    originId: build.hero_build_id,
-    categories: (details.mod_categories ?? []).map((category) => ({
-      name: category.name ?? "",
-      ...(category.description ? { description: category.description } : {}),
-      ...(category.width === undefined ? {} : { width: category.width }),
-      ...(category.height === undefined ? {} : { height: category.height }),
-      optional: category.optional === true,
-      mods: (category.mods ?? []).map((mod) => ({
-        itemId: mod.ability_id,
-        ...(mod.annotation ? { note: cut(mod.annotation, MAX_COPIED_NOTE_BYTES) } : {}),
-        ...(mod.required_flex_slots === undefined ? {} : { requiredFlexSlots: mod.required_flex_slots }),
-        ...(mod.sell_priority === undefined ? {} : { sellPriority: mod.sell_priority }),
-        ...(mod.imbue_target_ability_id === undefined ? {} : { imbueAbilityId: mod.imbue_target_ability_id }),
-      })),
-    })),
-    abilitySteps: (details.ability_order?.currency_changes ?? []).map((change) => ({
-      abilityId: change.ability_id,
-      currency: change.currency_type,
-      delta: change.delta,
-      ...(change.annotation ? { note: change.annotation } : {}),
-    })),
-    ...(tags?.length ? { tags } : {}),
-  };
 }
 
 /** Rows with a hero in "bucket", split by hero and then by item. */
@@ -632,51 +119,6 @@ function byHero<R extends { bucket: number; item_id: number }, T>(
     heroes.set(row.bucket, hero.set(row.item_id, convert(row)));
   }
   return heroes;
-}
-
-/**
- * From the best period to the wider ones: since the last balance patch, the next rank below since the patch, and only
- * then 30 days, which bring matches from before the patch, down to lower ranks.
- */
-export function periods(
-  minBadge: number,
-  patchStart: number | null,
-  nowS: number,
-  fallback: readonly number[],
-): Period[] {
-  const monthAgo = Math.floor(nowS / DAY_S - MAX_PERIOD_DAYS) * DAY_S;
-  const lower = fallback.filter((badge) => badge < minBadge);
-  const month = (badge: number): Period => ({ minBadge: badge, since: monthAgo, until: nowS, variant: "30d" });
-  const months = [minBadge, ...lower].map(month);
-  if (patchStart === null || patchStart <= monthAgo || patchStart >= nowS) return months;
-  const patch = (badge: number): Period => ({
-    ...{ minBadge: badge, since: patchStart, until: nowS, variant: `patch-${patchStart}` },
-  });
-  return [...[minBadge, ...lower.slice(0, 1)].map(patch), ...months];
-}
-
-/** The last days of a period, for what is new. The cache tells a period that is over from the current one by its name. */
-export function lastDays(period: Period, days: number): Period {
-  const since = Math.floor(period.until / DAY_S - days) * DAY_S;
-  return since > period.since
-    ? { ...period, since, variant: period.isOver ? `${period.variant}-${days}d` : `${days}d` }
-    : period;
-}
-
-/** The days before a period, as many as it has. */
-export const daysBefore = (period: Period): Period => ({
-  ...period,
-  ...{ since: 2 * period.since - Math.floor(period.until / DAY_S) * DAY_S, until: period.since },
-  ...{ variant: `${period.variant}-before`, isPast: true },
-});
-
-/** Period of an answer: a cached one can start on an earlier day, and it ends when the response arrived. */
-function sentScope(fetched: Fetched<unknown>, period: Period): Scope {
-  return {
-    minBadge: period.minBadge,
-    since: Number(fetched.sent.min_unix_timestamp ?? period.since),
-    until: period.isOver ? period.until : Math.floor(fetched.at / 1000),
-  };
 }
 
 /** Players that a query is limited to. The label goes into the cache key: the list itself changes every day. */

@@ -3,7 +3,8 @@ import { MIN_MAINS_TOTAL, NEW_STYLE_DAYS, SHORT_PERIOD_DAYS } from "../core/conf
 import { type HeroData, joinPurchases, type Matchup, type Purchases } from "../core/heroData.ts";
 import { imbueTargets } from "../core/imbue.ts";
 import type { Assets, Mains, MissingData, PublishedBuild } from "../core/types.ts";
-import { type Api, type BuildCandidate, createApi, DAILY_TTL, lastDays, type Period, type Players } from "./api.ts";
+import { type Api, type BuildCandidate, createApi, DAILY_TTL, type Players } from "./api.ts";
+import { lastDays, type Period } from "./periods.ts";
 import { isFree } from "./budget.ts";
 import { ApiError } from "./client.ts";
 

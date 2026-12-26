@@ -7,7 +7,9 @@ import { adoption, type HeroData, popularity, wantedShare } from "../src/core/he
 import { allItems, finalItems, walk } from "../src/core/path.ts";
 import { rate, wilson } from "../src/core/stats.ts";
 import type { BaseBuild, Hero, Item, ItemStat, PublishedBuild, Sample } from "../src/core/types.ts";
-import { countChanges, periods, toAssets } from "../src/data/api.ts";
+import { toAssets } from "../src/data/assets.ts";
+import { countChanges } from "../src/data/patches.ts";
+import { periods } from "../src/data/periods.ts";
 
 const hero: Hero = {
   id: 1,

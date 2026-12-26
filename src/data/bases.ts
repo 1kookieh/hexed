@@ -34,7 +34,8 @@ import {
   STYLE_KEYS,
   type StyleKey,
 } from "../core/types.ts";
-import { type Api, type BuildCandidate, lastDays, type Period, periods } from "./api.ts";
+import type { Api, BuildCandidate } from "./api.ts";
+import { lastDays, type Period, periods } from "./periods.ts";
 import { ApiError } from "./client.ts";
 import { isTemporary, loadMains, loadPeriod, type MainsData, orShorter, patient, withBuild } from "./heroes.ts";
 

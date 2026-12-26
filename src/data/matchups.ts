@@ -3,7 +3,8 @@ import type { HeroData } from "../core/heroData.ts";
 import { buildMatch } from "../core/match.ts";
 import type { Pool } from "../core/pool.ts";
 import type { Assets, BaseBuild, ItemStat, MatchBuild, Roster } from "../core/types.ts";
-import { type Api, type Period, periods } from "./api.ts";
+import type { Api } from "./api.ts";
+import { type Period, periods } from "./periods.ts";
 import { ApiError } from "./client.ts";
 import { loadMains, loadMatchups, optional, orShorter, sameRun, withBuild } from "./heroes.ts";
 
