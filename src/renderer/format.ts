@@ -4,7 +4,7 @@ import type { HeroMeasure } from "../core/types.ts";
 
 export { compact, count, percent, points } from "../core/text.ts";
 
-export const clock = (at: number): string =>
+const clock = (at: number): string =>
   new Date(at).toLocaleTimeString(spoken().locale, { hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** "Nov 26" */

@@ -1,7 +1,7 @@
 import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { lineTime, parseLogLine } from "../src/core/logParser.ts";
 import { decodeBuildCode } from "../src/core/buildCode.ts";
 import { decodeHeroBuild, unwrapBuild } from "../src/core/heroBuild.ts";
@@ -1060,16 +1060,16 @@ test("a theme change starts no installation, and keeping the selected builds doe
   await rounds(40);
   expect(await names()).toHaveLength(18);
   expect(settings.value.installedLanguage).toBe("en");
-  const installedAt = settings.value.installedAt;
-  expect(installedAt).toBeTypeOf("number");
+  const update = vi.spyOn(settings, "update");
+  const installations = (): number => update.mock.calls.filter(([change]) => "installedCount" in change).length;
   await settings.update({ theme: "classic" });
   orchestrator.settingsChanged();
   await rounds(40);
-  expect(settings.value.installedAt).toBe(installedAt);
+  expect(installations()).toBe(0);
   await settings.update({ keepSelected: true });
   orchestrator.settingsChanged();
   await rounds(40);
-  expect(settings.value.installedAt).not.toBe(installedAt);
+  expect(installations()).toBe(1);
   await settings.settled();
 });
 

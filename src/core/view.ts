@@ -123,7 +123,7 @@ export interface HeroPage {
   scope: string | null;
 }
 
-export const stepTitle = (step: Step): string =>
+const stepTitle = (step: Step): string =>
   ({ early: t("Early game"), mid: t("Mid game"), late: t("Late game"), hyper: "Hyper Late" })[step];
 
 const missingText = (data: MissingData): string =>

@@ -72,7 +72,7 @@ const areFriends = (people: People, a: number, b: number): boolean =>
  * The game does not write who was in a party before the player came in. The teammates of the last match who are friends
  * of somebody in the party are those people.
  */
-export function wholeParty(party: readonly number[], allies: readonly number[], people: People): number[] {
+function wholeParty(party: readonly number[], allies: readonly number[], people: People): number[] {
   const all = [...party];
   for (const one of all)
     for (const ally of allies) if (!all.includes(ally) && areFriends(people, one, ally)) all.push(ally);

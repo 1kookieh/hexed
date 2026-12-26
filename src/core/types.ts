@@ -13,8 +13,6 @@ export const STEPS: readonly Step[] = [...PHASES, "hyper"];
 export interface HeroArt {
   /** Half-length portrait without a background. */
   card: string | null;
-  /** Narrow portrait with a background. */
-  tall: string | null;
   background: string | null;
   /** Name drawn as a logo, in SVG. */
   logo: string | null;

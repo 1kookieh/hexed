@@ -32,8 +32,6 @@ export interface RankedHero {
   change: number;
   /** Matches of the enemy with the most data: a sum would count one match several times. */
   matches: number;
-  /** Enemies with enough matches. */
-  known: number;
 }
 
 /** Heroes that win more than they usually do against this team. */
@@ -49,7 +47,6 @@ export function rankHeroes({ duels }: Insights, enemies: readonly number[]): Ran
           heroId,
           change: sum / team.length,
           matches: Math.max(...team.map(({ matches }) => matches)),
-          known: team.length,
         },
       ];
     })

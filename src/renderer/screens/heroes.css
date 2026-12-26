@@ -19,12 +19,6 @@
   background: var(--panel);
   border: 0;
 }
-.looks button {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  padding: 0;
-}
 
 .cast {
   display: grid;

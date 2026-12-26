@@ -79,7 +79,6 @@ const heroSchema = z.array(
         icon_image_small_webp: text,
         icon_image_small: text,
         icon_hero_card_webp: text,
-        top_bar_vertical_image_webp: text,
         background_image_webp: text,
         name_image: text,
       })
@@ -482,7 +481,6 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       image: hero.images?.icon_image_small_webp ?? hero.images?.icon_image_small ?? null,
       art: {
         card: hero.images?.icon_hero_card_webp ?? null,
-        tall: hero.images?.top_bar_vertical_image_webp ?? null,
         background: hero.images?.background_image_webp ?? null,
         logo: hero.images?.name_image ?? null,
         // It ends up in a style, so nothing but a color goes through.

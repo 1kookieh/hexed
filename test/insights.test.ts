@@ -92,9 +92,9 @@ test("a hero wins more than usual against the team, and a small sample counts le
   };
   const insights = insightsOf(assets, { meta, bases: [], pool: undefined });
   const ranked = rankHeroes(insights, [2]);
-  expect(ranked.map(({ heroId, known, matches }) => [heroId, known, matches])).toEqual([
-    [5, 1, 2000],
-    [6, 1, 200],
+  expect(ranked.map(({ heroId, matches }) => [heroId, matches])).toEqual([
+    [5, 2000],
+    [6, 200],
   ]);
   expect(ranked[0]?.change).toBeCloseTo(0.16);
   expect(ranked[1]?.change).toBeCloseTo(0.2 * (200 / 700));

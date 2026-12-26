@@ -127,8 +127,6 @@ export interface Orchestrator {
   stop(): Promise<void>;
   /** Runs one write to Steam or game files at a time. Setup and mod removal go through here too. */
   exclusive<T>(work: () => Promise<T>): Promise<T>;
-  /** Base of one style. Without a style, the one that the match build starts from. */
-  baseOf(heroId: number, style?: StyleKey): BaseBuild | null;
   /** Without a style, the build that the match starts from. */
   copyMatch(style?: StyleKey): Promise<void>;
   copyBase(heroId: number, style: StyleKey): Promise<void>;
@@ -154,7 +152,7 @@ export interface Orchestrator {
 }
 
 /** The day whose bases should be in use, as "2026-12-23". It changes at DAILY_HOUR, local time. */
-export function basesDay(at: number): string {
+function basesDay(at: number): string {
   const date = new Date(at);
   date.setHours(date.getHours() - DAILY_HOUR);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -556,7 +554,6 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     playedSinceInstall = false;
     await settings.update({
       installedCount: Object.keys(result.ids).length,
-      installedAt: now(),
       installedLanguage: language,
       cloudStrikes: strikes,
     });
@@ -765,7 +762,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       await settings.update({ autoInstall: before }); // Nothing was undone, so nothing changes.
       throw error;
     }
-    await settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
+    await settings.update({ installedCount: 0, cloudStrikes: 0 });
     setInstall("off", true);
   }
 
@@ -792,7 +789,6 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       await Promise.all([lastWrite, lastSave]);
     },
     exclusive,
-    baseOf,
     async copyMatch(style) {
       const { build } = match;
       const all = build ? [build, ...(build.others ?? [])] : [];
@@ -874,7 +870,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         waitUntil.delete("locate");
         installDue = true;
       }
-      if (isOtherAccount) void settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
+      if (isOtherAccount) void settings.update({ installedCount: 0, cloudStrikes: 0 });
       if (keepSelected !== usedKeep) installDue = true;
       usedKeep = keepSelected;
       dirty = true;

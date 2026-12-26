@@ -1,6 +1,7 @@
 /** The file that the game loads: a VPK with the shop layout of the game plus our script, both as compiled resources. */
 import { crc32 } from "node:zlib";
 import type { BrokerMarks } from "./broker.ts";
+import { u16, u32 } from "./bytes.ts";
 import { t } from "./text.ts";
 
 const SIGNATURE = 0x55aa1234;
@@ -29,17 +30,6 @@ export const fitsScript = (layout: string): boolean =>
   NEEDED.ids.every((id) => layout.includes(` id="${id}"`)) &&
   NEEDED.classes.every((name) => new RegExp(` class="(?:[^"]* )?${name}[ "]`).test(layout)) &&
   NEEDED.events.every((name) => layout.includes(`${name}(`));
-
-const u16 = (value: number): Buffer => {
-  const bytes = Buffer.alloc(2);
-  bytes.writeUInt16LE(value);
-  return bytes;
-};
-const u32 = (value: number): Buffer => {
-  const bytes = Buffer.alloc(4);
-  bytes.writeUInt32LE(value);
-  return bytes;
-};
 
 /** A Source 2 resource with one DATA block. */
 function resource(version: number, data: Buffer): Buffer {

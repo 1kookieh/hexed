@@ -92,7 +92,6 @@ const settingsSchema = z.strictObject({
   dailyDelay: z.number().int().min(0).max(DAILY_SPREAD_MIN).nullable(),
   /** Bases that the last installation left in the file. */
   installedCount: z.number().int().nonnegative(),
-  installedAt: z.number().nullable(),
   /** Language of the builds in the game. Null in versions up to 1.7, which left match builds in the old one. */
   installedLanguage: z.enum(LANGUAGE_CODES).nullable(),
   /** When the installer asked for the language that is in use. A later installation asks again. */
@@ -139,7 +138,6 @@ const defaultSettings: Settings = {
   forced: null,
   dailyDelay: null,
   installedCount: 0,
-  installedAt: null,
   installedLanguage: null,
   languageAsked: null,
   cloudStrikes: 0,

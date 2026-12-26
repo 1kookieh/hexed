@@ -29,7 +29,7 @@ import type {
   StyleKey,
 } from "./types.ts";
 import { STYLE_KEYS } from "./types.ts";
-import { count, list, number, percent, plural, spoken, t, times } from "./text.ts";
+import { list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout changes, so installed bases are written again. */
 const FORMAT_VERSION = 7;
@@ -135,7 +135,6 @@ export function sampleText(assets: Pick<Assets, "ranks">, sample: Sample): strin
 
 const nameOf = (list: readonly { id: number; name: string }[], id: number, kind: string): string =>
   list.find((entry) => entry.id === id)?.name ?? `${kind} ${id}`;
-export { count };
 
 /**
  * "Buy it against Mirage (2.3x as often, 5,157 matches) and Infernus (1.8x, 16,814 matches)."

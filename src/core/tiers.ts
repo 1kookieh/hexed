@@ -39,7 +39,7 @@ const median = (values: readonly number[]): number => {
  * comes off first, so a result that could be luck stays in the middle. One extreme result moves neither the middle
  * nor the unit, because both are medians.
  */
-export function gradeScores(rows: readonly Graded[]): number[] {
+function gradeScores(rows: readonly Graded[]): number[] {
   const center = median(rows.map(({ effect }) => effect));
   const spread = NORMAL_MAD * median(rows.map(({ effect }) => Math.abs(effect - center)));
   return rows.map(({ effect, error }) => {

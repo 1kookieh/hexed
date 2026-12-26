@@ -1,7 +1,7 @@
 import type { BaseBuild } from "../src/core/types.ts";
 import type { HeroArt } from "../src/core/types.ts";
 
-export const NO_ART: HeroArt = { card: null, tall: null, background: null, logo: null, color: null };
+export const NO_ART: HeroArt = { card: null, background: null, logo: null, color: null };
 
 export const baseOf = (heroId: number, itemId = 100): BaseBuild => ({
   heroId,

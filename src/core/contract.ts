@@ -341,7 +341,6 @@ export const CALLS = [
   "lobby",
   "plan",
   "act",
-  "scenario",
 ] as const;
 export type CallName = (typeof CALLS)[number];
 export const channelOf = (name: CallName): string => `hexed:${name}`;

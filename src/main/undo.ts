@@ -52,8 +52,7 @@ export async function undoAll(deps: UndoDeps): Promise<Undone> {
       const file = buildCacheFile({ ...installation, accountId });
       const { status }: InstallResult = await removeBuilds({ file, accountId, backups, processes });
       if (status === "deferred") throw new Error(t("Close Deadlock first"));
-      if (accountId === installation.accountId)
-        await settings.update({ installedCount: 0, installedAt: null, cloudStrikes: 0 });
+      if (accountId === installation.accountId) await settings.update({ installedCount: 0, cloudStrikes: 0 });
     });
   await step(t("Shop mod"), async () => {
     const { modWanted, addonsLineAdded } = settings.value;
