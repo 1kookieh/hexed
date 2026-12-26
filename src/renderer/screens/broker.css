@@ -38,15 +38,38 @@
 .rank-picker button:hover img {
   scale: 1.1;
 }
+.broker-held {
+  visibility: hidden;
+}
+/* As high as the lists, so the ranks stay under the pointer while another one loads, and when it has no data. */
+.broker-wait {
+  min-height: 440px;
+}
+/* The rows of the four tiers stay side by side, also when a name needs three lines. */
 .broker-tiers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 28px 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+@container window (width < 1180px) {
+  .broker-wait {
+    min-height: 880px;
+  }
+  .broker-tiers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.broker-tiers > div {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  padding-bottom: 20px;
 }
 .broker-tiers h3 {
   display: flex;
   gap: 8px;
   align-items: baseline;
+  margin-bottom: 4px;
 }
 .broker-tiers h3 span {
   color: var(--dim);
@@ -55,15 +78,16 @@
 }
 .broker-tiers ol.items {
   display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
   gap: 8px;
-  margin-top: 12px;
 }
 .broker-tiers li {
   display: flex;
   gap: 12px;
   align-items: center;
 }
-.broker-tiers li .item {
+.broker-tiers .items li .item {
   --size: 58px;
   flex: none;
   height: 58px;

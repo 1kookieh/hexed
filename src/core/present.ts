@@ -150,7 +150,7 @@ export function liftText(against: readonly EnemyLift[], heroes: Assets["heroes"]
   return t("Bought more often against {heroes}.", { heroes: list(parts) });
 }
 
-/** "Mostly for Haze and Mirage.", "Bought 2.1x as often against this team (98,120 matches)." The whole team counts. */
+/** "Mostly against Haze and Mirage.", "Bought 2.1x as often against this team (98,120 matches)." The whole team counts. */
 function teamSentences({ ratio, matches, everyone, top = [] }: TeamLift, heroes: Assets["heroes"]): string[] {
   const names = list(top.map((id) => nameOf(heroes, id, "hero")));
   const values = { times: times(ratio) };
@@ -167,7 +167,7 @@ function teamSentences({ ratio, matches, everyone, top = [] }: TeamLift, heroes:
         "Bought {times} as often against this team ({n} matches).",
         values,
       );
-  return names ? [t("Mostly for {heroes}.", { heroes: names }), fact] : [fact];
+  return names ? [t("Mostly against {heroes}.", { heroes: names }), fact] : [fact];
 }
 export const teamText = (team: TeamLift, heroes: Assets["heroes"]): string => teamSentences(team, heroes).join(" ");
 

@@ -93,16 +93,25 @@ export function App() {
           <Wordmark height={27} />
         </a>
         <Finder heroes={heroes} me={state.settings.accountId} />
-        <p className={`status ${match ? "live" : ""}`} role="status">
-          {state.status}
-        </p>
+        {/* During a match, the Match screen says it beside the hero. */}
+        {!(match && current === "match") && (
+          <p className={`status ${match ? "live" : ""}`} role="status">
+            {state.status}
+          </p>
+        )}
         {state.update.status === "ready" && !match && <Restart next={state.update.next} />}
         {!state.gameOpen && <Play />}
         <Gear isOpen={part !== null} back={screen} />
       </header>
       <Rail inert={part !== null} current={heroId ? `hero-${heroId}` : current} heroes={heroes} live={match !== null} />
       {updating && (
-        <div className="progress" role="progressbar" aria-valuemax={updating.total} aria-valuenow={updating.done}>
+        <div
+          className="progress"
+          role="progressbar"
+          aria-labelledby="progress"
+          aria-valuemax={updating.total}
+          aria-valuenow={updating.done}
+        >
           <span style={{ scale: `${updating.done / Math.max(1, updating.total)} 1` }} />
         </div>
       )}
@@ -110,17 +119,12 @@ export function App() {
         {isSnowing && <div className="lights" aria-hidden />}
         <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
-      {state.notices.length > 0 && (
-        <aside className="notices" aria-label={t("Notices")}>
-          {state.notices.map((notice) => (
-            <Notified key={notice.id} notice={notice} />
-          ))}
-        </aside>
-      )}
+      <Notices className="standing" notices={state.notices.filter(({ sticky }) => sticky)} />
+      <Notices className="notices" notices={state.notices.filter(({ sticky }) => !sticky)} />
       {isSnowing && <Snow />}
       <Settings part={part} onClose={() => (location.hash = screen)} />
       <footer>
-        <p>
+        <p id="progress">
           {updating
             ? plural(
                 updating.total,
@@ -166,6 +170,17 @@ function Restart({ next }: { next: string | null }) {
       </Button>
       {result && !result.ok && <Answer result={result} />}
     </>
+  );
+}
+
+function Notices({ className, notices }: { className: string; notices: Notice[] }) {
+  if (notices.length === 0) return null;
+  return (
+    <aside className={className} aria-label={t("Notices")}>
+      {notices.map((notice) => (
+        <Notified key={notice.id} notice={notice} />
+      ))}
+    </aside>
   );
 }
 
@@ -221,7 +236,9 @@ function Rail(props: { current: string; heroes: HeroRow[]; live: boolean; inert:
                   <Icon name={screen.icon} size={30} />
                 )}
                 <span data-long={screen.name.length > 10 || undefined}>{screen.name}</span>
-                {key === "match" && live && <i title={t("A match is running")} />}
+                {key === "match" && live && (
+                  <i role="img" aria-label={t("A match is running")} title={t("A match is running")} />
+                )}
               </a>
             )
           );
@@ -387,7 +404,7 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
           if (event.key === "Escape" || (event.key === "Enter" && chosen)) close();
         }}
       />
-      <kbd>Ctrl K</kbd>
+      <kbd>Ctrl+K</kbd>
       {wanted && (
         <div className="found">
           <div id="found" role="listbox" aria-label={t("Heroes, items and players")}>
@@ -446,7 +463,7 @@ function FoundPerson({ player: { name, image, rank, matches } }: { player: Playe
             <Picture src={rank.image} lazy />
           </>
         ) : (
-          <span className="dim">{t("No rank")}</span>
+          <span className="dim">{t("Unranked")}</span>
         )}
         <span className="hidden">
           {plural(matches, "1 match in the last 30 days", "{n} matches in the last 30 days")}
@@ -467,6 +484,7 @@ export function Scenarios() {
     setup: "First launch",
     problems: "Problems",
     update: "New version",
+    fresh: "No data yet",
   };
   return (
     <label className="scenarios">

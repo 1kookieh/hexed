@@ -33,6 +33,9 @@ export interface BoardItem {
   name: string;
   slot: SlotType;
   image: string | null;
+  tier: number;
+  /** The price in the shop. */
+  price: number;
   at: number;
   /** When the player sold it. One that became a part of a larger item is not sold. */
   soldAt: number | null;
@@ -102,6 +105,8 @@ export function boardOf(
               name: item.name,
               slot: item.slot,
               image: item.image,
+              tier: item.tier,
+              price: item.cost,
               at,
               soldAt: isPart ? null : soldAt,
               isPart,

@@ -38,10 +38,10 @@ export function Tray() {
   return (
     <div className="tray" style={tint(heroes.find(({ id }) => id === match?.hero?.id)?.art.color)}>
       <header>
-        <Icon name="logo" size={34} />
+        <Icon name="logo" size={28} />
         <div>
           <Wordmark height={18} />
-          <p role="status" className={error ? "bad" : ""}>
+          <p role="status" className={error ? "bad" : ""} title={error ?? status}>
             {error ?? status}
           </p>
         </div>

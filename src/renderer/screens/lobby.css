@@ -1,62 +1,77 @@
+/* The page is as high as the window leaves, and the strips share it: it never scrolls. */
+.duel,
+.together {
+  height: 100%;
+  overflow: clip;
+}
 .duel {
+  --head: 38px;
+  /* A strip much higher than its picture cuts the shoulders and then the face. */
+  grid-template-rows: repeat(2, minmax(0, calc(var(--head) + 428px)));
   gap: 18px;
+  align-content: center;
+  padding-top: 26px;
+  padding-bottom: 28px;
+}
+.duel > section {
+  display: grid;
+  grid-template-rows: var(--head) minmax(0, 1fr);
+  gap: 8px;
+}
+/* Free places without a title keep the room of one, so that the strips never move. */
+.duel .team {
+  grid-row: 2;
 }
 .duel header {
   display: flex;
-  gap: 16px;
+  gap: 24px;
   align-items: center;
   justify-content: space-between;
-  min-height: 38px;
-  margin-bottom: 8px;
+}
+.duel h2 {
+  white-space: nowrap;
+}
+.duel header > :not(h2) {
+  color: var(--dim);
 }
 .duel header p {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: var(--dim);
 }
 .duel header img {
+  flex: none;
   width: 34px;
   height: 34px;
   object-fit: contain;
 }
-/* Both teams fit in the window, from the smallest one up. */
-.team {
-  height: clamp(188px, calc((100vh - 262px) / 2), 330px);
+/* What the players are waited for. */
+.duel header > div {
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: right;
+  text-wrap: balance;
+}
+.duel header strong {
+  display: block;
+  color: var(--bone);
+  font-weight: 600;
+}
+.team,
+.party {
+  container: strips / size;
+  grid-template-rows: minmax(0, 1fr);
 }
 .team > li,
 .party > li {
   animation: strip 420ms var(--out) backwards;
   animation-delay: calc(var(--deal, 0) * 35ms);
 }
-/* Without players: the title, what is missing, and the seats of both teams. */
-.nobody {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 40px;
-  align-items: center;
-  min-height: 84px;
-}
-.nobody .empty {
-  gap: 2px;
-  min-height: 0;
-  color: var(--dim);
-}
-.nobody h2 {
-  color: var(--bone);
-}
-.seats {
-  display: grid;
-  gap: 18px;
-}
-.seats .team {
-  height: clamp(130px, calc((100vh - 330px) / 2), 330px);
-}
-.seats .art svg {
-  margin: 0;
+.free .art svg {
   opacity: 0.12;
 }
-.seats[data-busy] .free {
+[data-busy] > .strips > .free,
+[data-busy] > section .free {
   animation: breathe 700ms ease-in-out calc(var(--deal) * 70ms) infinite alternate;
 }
 .art {
@@ -68,11 +83,15 @@
   object-position: 50% 6%;
 }
 .art svg {
-  margin-bottom: 70px;
   opacity: 0.35;
+}
+/* In the middle of what the name leaves, like the photo. */
+.party .art svg {
+  margin-bottom: 84px;
 }
 /* What is written stands at the foot of the strip, inside its lean. */
 .plate {
+  --emblem: 26px;
   position: absolute;
   inset: auto 0 0;
   display: grid;
@@ -80,22 +99,45 @@
   padding: 54px calc(var(--cut) + 6px) 11px 13px;
   background: linear-gradient(transparent, #000c 46%, #000e);
 }
-.plate strong {
-  overflow: hidden;
-  font: 600 16px/1.3 var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* At the top, where a low strip has no face. */
+.team .mark-tag {
+  --ink: var(--bone);
+  position: absolute;
+  top: 8px;
+  left: calc(var(--cut) + 6px);
+  font-size: 14px;
 }
-.plate-hero {
-  font: 800 21px/1 var(--display);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
+.plate-hero,
 .plate-name,
 .plate-rank {
   display: flex;
   gap: 7px;
   align-items: center;
+}
+.plate strong,
+.plate-hero > span,
+.plate-rank > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plate strong {
+  font: 600 16px/1.3 var(--text);
+}
+.plate-hero {
+  gap: 8px;
+  align-items: baseline;
+  font: 800 21px/1.05 var(--display);
+  text-transform: uppercase;
+}
+.plate-hero small {
+  color: #fff;
+  font: 600 13.5px/1 var(--text);
+  text-transform: none;
+}
+/* The names can come after the heroes, and the lines above them stay in place. */
+.plate-name {
+  min-height: 22px;
 }
 .plate-name img {
   flex: none;
@@ -103,15 +145,32 @@
   height: 22px;
   border-radius: 50%;
 }
+/* The friends mark stands beside the rank, so that the name has the whole strip. */
+.plate-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* In a narrow strip the name of the rank stays, and its emblem leaves. */
+@container window (width < 900px) {
+  .plate-foot:has(em) .plate-rank img {
+    display: none;
+  }
+}
+.plate em {
+  display: flex;
+  flex: none;
+  color: var(--group);
+}
 .plate-rank {
-  min-height: 26px;
+  min-height: var(--emblem);
   color: var(--dim);
   font-size: 13.5px;
-  white-space: nowrap;
 }
 .plate-rank img {
-  width: 26px;
-  height: 26px;
+  flex: none;
+  width: var(--emblem);
+  height: var(--emblem);
   object-fit: contain;
 }
 /* The color of the hero rises from the foot of the player's own strip, and the name takes it. */
@@ -127,19 +186,8 @@
 .me .plate-rank {
   color: #fff;
 }
-.me .plate-hero {
+.me .plate-hero > span {
   color: var(--hero);
-}
-.plate-hero small {
-  margin-left: 8px;
-  color: #fff;
-  font: 600 13.5px/1 var(--text);
-  text-transform: none;
-}
-.friends em {
-  margin-left: 7px;
-  color: var(--group);
-  vertical-align: -2px;
 }
 .g1 {
   --group: #2fd6ff;
@@ -153,14 +201,17 @@
 .g4 {
   --group: #6be82f;
 }
-.party {
-  height: clamp(260px, 43vh, 420px);
+.together {
+  grid-template-rows: auto minmax(0, min(46cqw, 700px)) auto;
+  gap: 22px;
+  padding-bottom: 28px;
 }
 .party .plate {
   gap: 6px;
   padding-bottom: 16px;
 }
-.party strong {
+.party .plate strong {
+  min-height: 1.1em;
   font: 800 25px/1.1 var(--display);
 }
 .party img.art {
@@ -170,11 +221,108 @@
 }
 .photo {
   position: absolute;
-  inset: 11% calc(var(--cut) / 2) auto 0;
+  inset: 0 calc(var(--cut) / 2) 84px 0;
   width: min(184px, 78%);
   aspect-ratio: 1;
-  margin-inline: auto;
-  border-radius: 6px;
+  margin: auto;
+  border-radius: var(--r-s);
+}
+/* Narrow strips. The color of the plate already tells which one is of the player. */
+@container strips (width < 900px) {
+  .plate {
+    --emblem: 20px;
+    padding-inline: 10px calc(var(--cut) + 1px);
+  }
+  .plate-hero {
+    font-size: 19px;
+  }
+  .plate-hero small,
+  .plate-name img {
+    display: none;
+  }
+  .plate-name {
+    gap: 5px;
+  }
+  .plate strong {
+    font-size: 14.5px;
+  }
+  .party .plate strong {
+    font-size: 21px;
+  }
+  .plate-rank {
+    gap: 4px;
+    font-size: 12.5px;
+  }
+}
+/* The number of the longest rank has to fit. */
+@container strips (width < 700px) {
+  .team .plate {
+    padding-inline: 8px calc(var(--cut) - 1px);
+  }
+  .team .plate-hero {
+    font-size: 18px;
+  }
+  .plate-rank {
+    gap: 3px;
+    font-size: 12px;
+  }
+}
+/* A low strip gives its height to the face: less air on the plate. */
+@container strips (height < 220px) {
+  .team .plate {
+    gap: 1px;
+    padding-top: 30px;
+    padding-bottom: 7px;
+  }
+  .team .plate-name {
+    min-height: 19px;
+  }
+  .free svg {
+    width: 64px;
+  }
+}
+@container strips (height < 140px) {
+  .team .plate {
+    padding-top: 10px;
+    background: linear-gradient(transparent, #000b 60%);
+  }
+}
+@container window (width < 1180px) {
+  .team {
+    --cut: 15px;
+  }
+}
+/* A small window, or a large text. */
+@container window (width < 900px) {
+  .duel {
+    --head: 28px;
+    gap: 12px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .duel h2 {
+    font-size: 30px;
+  }
+  .duel header img {
+    width: 26px;
+    height: 26px;
+  }
+  .duel header > div {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  /* Two lines of the longest languages. The places that breathe say the same. */
+  .duel header strong {
+    display: none;
+  }
+  .together {
+    gap: 16px;
+    padding-top: 24px;
+    padding-bottom: 20px;
+  }
+  .together h1 {
+    font-size: 50px;
+  }
 }
 @keyframes strip {
   from {

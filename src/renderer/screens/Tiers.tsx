@@ -19,6 +19,23 @@ const kept = remembered("tiers", {
   patch: null as number | null,
 });
 
+/** The second row of a screen: its filters, and the rank and the period of the numbers when there are any. */
+export const Filters = ({
+  scope,
+  isOld = false,
+  children,
+}: {
+  scope?: string | null | undefined;
+  /** The scope of other numbers, which only keeps its place while the new ones load. */
+  isOld?: boolean;
+  children?: ReactNode;
+}) => (
+  <div className="filters">
+    {children}
+    {scope && <p className={isOld ? "old" : "dim"}>{scope}</p>}
+  </div>
+);
+
 /** Valve names the large patches. The others only have the day they came out. */
 function PatchSelect({ value, onChange }: { value: number | null; onChange(patch: number | null): void }) {
   const patches = useLoaded(() => bridge.patches(), "patches", { name: "patches" }) ?? [];
@@ -33,7 +50,7 @@ function PatchSelect({ value, onChange }: { value: number | null; onChange(patch
       value={value ?? ""}
       onChange={({ target }) => onChange(Number(target.value) || null)}
     >
-      <option value="">{t("{patch}, now", { patch: name(current) })}</option>
+      <option value="">{name(current)}</option>
       {older.map((patch) => (
         <option key={patch.start} value={patch.start}>
           {name(patch)}
@@ -74,39 +91,37 @@ function Rows<Row extends { grade: Grade | null }>({
 
 const Nothing = ({ view }: { view: null | undefined }) =>
   view === undefined ? (
-    <p className="dim">{t("Loading the grades.")}</p>
+    <p className="dim tier-wait">{t("Loading the grades.")}</p>
   ) : (
     <Empty title={t("No grades yet")}>
       <p className="dim">{t("There are too few matches, or Hexed is offline. Try again later.")}</p>
     </Empty>
   );
 
-/** "wanted" is what the search of the screen left. */
-export function HeroTiers({ wanted }: { wanted: ReadonlySet<number> }) {
+/** "wanted" is what the search of the screen left, and "nothing" shows when it left nobody. */
+export function HeroTiers({ wanted, nothing }: { wanted: ReadonlySet<number>; nothing: ReactNode }) {
   const { heroes, data } = useAppState();
   const [patch, setPatch] = useState(kept.patch);
   const view = useLoaded(() => bridge.tiers({ heroId: null, patch }), `all ${patch} ${data.key}`, {
     name: "hero-tiers",
+    about: String(patch),
   });
   const byId = new Map(heroes.map((hero) => [hero.id, hero]));
   const filters = (
-    <div className="tier-filters">
+    <Filters scope={view?.scope}>
       <PatchSelect value={patch} onChange={(next) => morph(() => setPatch((kept.patch = next)))} />
-    </div>
+    </Filters>
   );
-  if (!view)
+  if (!view || wanted.size === 0)
     return (
       <>
         {filters}
-        <Nothing view={view} />
+        {wanted.size === 0 ? nothing : <Nothing view={view === null ? null : undefined} />}
       </>
     );
   return (
     <>
       {filters}
-      <p className="dim">
-        {t("By win rate, with a little more for heroes that many people play. {scope}", { scope: view.scope })}
-      </p>
       <Rows strips rows={view.heroes.filter(({ heroId }) => wanted.has(heroId))}>
         {({ heroId, winRate, pick, matches }) => {
           const hero = byId.get(heroId);
@@ -114,10 +129,15 @@ export function HeroTiers({ wanted }: { wanted: ReadonlySet<number> }) {
             <li key={heroId} style={tint(hero?.art.color)}>
               <a
                 href={`#hero-${heroId}`}
-                title={plural(matches, "{amount} match, in {share} of all", "{amount} matches, in {share} of all", {
-                  amount: compact(matches),
-                  share: percent(pick),
-                })}
+                title={plural(
+                  Math.min(matches, 1000),
+                  "{amount} match, in {share} of all",
+                  "{amount} matches, in {share} of all",
+                  {
+                    amount: compact(matches),
+                    share: percent(pick),
+                  },
+                )}
               >
                 <Picture src={hero?.art.card ?? hero?.image ?? null} />
                 <span>
@@ -131,6 +151,7 @@ export function HeroTiers({ wanted }: { wanted: ReadonlySet<number> }) {
           );
         }}
       </Rows>
+      <p className="tier-how">{t("By win rate, with a little more for heroes that many people play.")}</p>
     </>
   );
 }
@@ -141,12 +162,21 @@ interface ItemGroup {
   rows: { item: ItemView; grade: Grade | null; pick: number; matches: number; result: string }[];
 }
 
-function TierItem({ item, pick, matches, result, broker }: ItemGroup["rows"][number] & { broker: boolean }) {
+/** "from" is the price or the tier, when the list has all of them. */
+function TierItem({
+  item,
+  pick,
+  matches,
+  result,
+  broker,
+  from,
+}: ItemGroup["rows"][number] & { broker: boolean; from: string | null }) {
   const { on, tip } = useItemTip(item, plural(matches, "1 match", "{n} matches"));
   const inside = (
     <>
       <Picture src={item.image} />
       <strong>{item.name}</strong>
+      {from && <span className="tier-from">{from}</span>}
       <span>
         <b>{percent(pick)}</b> {broker ? t("picked") : t("buy it")}
       </span>
@@ -157,9 +187,9 @@ function TierItem({ item, pick, matches, result, broker }: ItemGroup["rows"][num
   return (
     <li className={`tier-item ${item.slot}`}>
       {broker ? (
-        <div tabIndex={0} role="group" aria-label={item.name} {...on}>
+        <button type="button" {...on}>
           {inside}
-        </div>
+        </button>
       ) : (
         <a href={`#items-${item.id}`} {...on}>
           {inside}
@@ -169,13 +199,27 @@ function TierItem({ item, pick, matches, result, broker }: ItemGroup["rows"][num
   );
 }
 
-/** Items of the shop, or the ones of the Broker. "accepts" is the search and the kind of the screen. */
-export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: ItemView): boolean }) {
+/**
+ * Items of the shop, or the ones of the Broker. "accepts" is the search and the kind of the screen, "kinds" the filter
+ * that chooses the kind, and "nothing" shows when no item is left.
+ */
+export function ItemTiers({
+  broker,
+  accepts,
+  kinds,
+  nothing,
+}: {
+  broker: boolean;
+  accepts(item: ItemView): boolean;
+  kinds: ReactNode;
+  nothing: ReactNode;
+}) {
   const { settings, data, heroes } = useAppState();
   const [chosen, setChosen] = useState({ ...kept });
   const change = (next: Partial<typeof kept>): void => morph(() => setChosen({ ...Object.assign(kept, next) }));
   const { heroId, group, patch } = chosen;
   const rank = chosen.rank ?? settings.minBadge;
+  const subject = `${heroId} ${broker ? rank : patch}`;
   const list = useLoaded(
     async () => {
       if (!broker) {
@@ -197,47 +241,52 @@ export function ItemTiers({ broker, accepts }: { broker: boolean; accepts(item: 
       }));
       return view && groups ? { scope: view.scope, groups } : null;
     },
-    `${broker} ${heroId} ${broker ? rank : patch} ${data.key}`,
-    { name: broker ? "broker-tiers" : "item-tiers" },
+    `${broker} ${subject} ${data.key}`,
+    { name: broker ? "broker-tiers" : "item-tiers", about: subject },
   );
   const groups = list?.groups ?? [];
-  const isOne = groups.some(({ key }) => key === group);
+  // The prices to choose from and the line of the scope stay while another hero loads, so that nothing moves.
+  const [last, setLast] = useState(list);
+  if (list && list !== last) setLast(list);
+  const prices = last?.groups ?? [];
+  const isOne = prices.some(({ key }) => key === group);
   const rows = groups
     .filter(({ key }) => !isOne || key === group)
-    .flatMap((entry) => entry.rows.filter(({ item }) => accepts(item)));
+    .flatMap((entry) =>
+      entry.rows.filter(({ item }) => accepts(item)).map((row) => ({ ...row, from: isOne ? null : entry.name })),
+    );
   const ungraded = rows.filter(({ grade }) => !grade).length;
   return (
     <>
-      <div className="tier-filters">
+      <Filters scope={(list ?? last ?? data).scope} isOld={!list}>
+        {kinds}
         <HeroSelect heroes={heroes} value={heroId} onChange={(next) => change({ heroId: next })} />
         {!broker && <PatchSelect value={patch} onChange={(next) => change({ patch: next })} />}
         {/* Numbers as keys would jump in front of "all", so the keys here are words. */}
-        <Choice
-          label={broker ? t("Tier") : t("Price")}
-          options={Object.fromEntries([["all", t("All")], ...groups.map(({ key, name }) => [`g${key}`, name])])}
-          value={isOne ? `g${group}` : "all"}
-          onChange={(key) => change({ group: key.replace(/^g/, "") })}
-        />
-      </div>
-      {broker && <RankPicker value={rank} onChange={(badge) => change({ rank: badge })} />}
+        {prices.length > 0 && (
+          <Choice
+            label={broker ? t("Tier") : t("Price")}
+            options={Object.fromEntries([["all", t("All")], ...prices.map(({ key, name }) => [`g${key}`, name])])}
+            value={isOne ? `g${group}` : "all"}
+            onChange={(key) => change({ group: key.replace(/^g/, "") })}
+          />
+        )}
+        {broker && <RankPicker value={rank} onChange={(badge) => change({ rank: badge })} />}
+      </Filters>
       {!list ? (
         <Nothing view={list} />
+      ) : rows.length === 0 ? (
+        nothing
       ) : (
         <>
-          <p className="dim">
-            {broker
-              ? t(
-                  "By win rate and picks against the other items of the same tier. The share is part of what was picked, not of what was offered.",
-                )
-              : t("By what one purchase adds to the chance to win, against items of the same price.")}{" "}
-            {list.scope}
-          </p>
           <Rows rows={rows}>{(row) => <TierItem key={row.item.id} {...row} broker={broker} />}</Rows>
-          {ungraded > 0 && (
-            <p className="dim">
-              {plural(ungraded, "1 item has too few picks for a grade.", "{n} items have too few picks for a grade.")}
-            </p>
-          )}
+          <p className="tier-how">
+            {broker
+              ? t("By win rate and picks, against items of the same tier.")
+              : t("By the points that one purchase adds to the chance to win, against items of the same price.")}{" "}
+            {ungraded > 0 &&
+              plural(ungraded, "1 item has too few picks for a grade.", "{n} items have too few picks for a grade.")}
+          </p>
         </>
       )}
     </>

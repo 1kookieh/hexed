@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template: var(--bar) auto minmax(0, 1fr) auto / 92px minmax(0, 1fr);
+  grid-template: var(--bar) minmax(0, 1fr) auto auto / 92px minmax(0, 1fr);
   height: 100%;
   background: var(--rail);
 }
@@ -20,7 +20,7 @@
   flex: none;
 }
 .bar .finder {
-  margin-left: 14px;
+  margin: 0 auto 0 14px;
 }
 .brand {
   display: flex;
@@ -52,7 +52,6 @@
 }
 .status {
   position: relative;
-  margin-left: auto;
   padding-left: 19px;
   color: var(--dim);
   line-height: 1.25;
@@ -108,7 +107,9 @@
 
 .finder {
   position: relative;
-  flex: 0 1 380px;
+  /* The search gives way before the state of the app does. */
+  flex: 0 9999 408px;
+  min-width: 176px;
   -webkit-app-region: no-drag;
 }
 .finder input {
@@ -130,14 +131,14 @@
   width: max(100%, 340px);
   padding: 6px;
   background: var(--panel);
-  border-radius: 18px;
+  border-radius: calc(var(--r) + 6px);
   box-shadow: 0 18px 44px #000;
   animation: drop 180ms var(--out);
 }
 .found > div {
-  max-height: min(520px, 68vh);
+  max-height: min(520px, 68cqh);
   overflow: hidden auto;
-  border-radius: 12px;
+  border-radius: var(--r);
 }
 .found > p {
   padding: 9px 10px;
@@ -150,7 +151,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px 6px 6px;
-  border-radius: 12px;
+  border-radius: var(--r);
   text-decoration: none;
 }
 .finder a > :last-child {
@@ -226,8 +227,6 @@
 }
 .rail > a > svg {
   color: var(--tone);
-  /* The emblem lights the glass around it. */
-  filter: drop-shadow(0 0 7px color-mix(in oklch, var(--tone), transparent 58%));
   transition: scale 260ms var(--out);
 }
 .rail > a:hover {
@@ -245,7 +244,6 @@
 }
 .rail > a[aria-current] > svg {
   color: #000;
-  filter: none;
 }
 /* "Gegenstände" and "Планировщик" are wider than the button. */
 .rail [data-long] {
@@ -281,7 +279,7 @@
 .recent:hover {
   scale: 1.1;
 }
-.recent[aria-current] {
+.recent[aria-current]:not(:focus-visible) {
   outline: 3px solid var(--hero);
   outline-offset: 2px;
 }
@@ -290,10 +288,13 @@
   height: 100%;
   object-fit: cover;
 }
+/* On the top edge of the page, so that nothing moves when the update starts. */
 .progress {
+  z-index: 5;
   grid-area: 2 / 2;
-  height: 4px;
-  margin: 0 22px 6px 12px;
+  align-self: start;
+  height: 3px;
+  margin: 0 34px 0 24px;
   overflow: hidden;
   background: var(--raised);
   border-radius: 99px;
@@ -311,9 +312,11 @@ main:focus-visible {
 }
 main {
   position: relative;
-  grid-area: 3 / 2;
+  grid-area: 2 / 2;
   margin-right: 10px;
   overflow: hidden auto;
+  /* Nothing moves to the side when a page gets longer than the window. */
+  scrollbar-gutter: stable;
   background: var(--wall);
   border-radius: var(--r-l);
   outline: 0;
@@ -322,9 +325,9 @@ main {
   display: grid;
   gap: 30px;
   align-content: start;
-  max-width: 1500px;
+  max-width: var(--page);
   margin: 0 auto;
-  padding: 34px 40px 64px;
+  padding: 34px var(--side) 64px;
 }
 .shell > footer {
   display: flex;
@@ -332,7 +335,7 @@ main {
   align-items: center;
   justify-content: space-between;
   min-height: 34px;
-  padding: 0 20px 0 40px;
+  padding: 0 20px 0 var(--side);
   background: var(--rail);
   color: var(--dim);
   font-size: 13px;
@@ -345,7 +348,29 @@ main {
   background: var(--raised);
   border: 0;
 }
-/* In the corner, over the page: a notice never pushes what the player is reading. */
+/* A problem that waits for the player has a place of its own under the page, so it never covers it. */
+.standing {
+  display: grid;
+  grid-area: 3 / 2;
+  gap: 4px;
+  margin: 6px 10px 0 0;
+}
+.standing .notice {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 7px 8px 7px 20px;
+  border-radius: var(--r);
+  box-shadow: none;
+}
+.standing .notice > div {
+  flex: 1;
+}
+.standing .button {
+  flex: none;
+  min-height: 36px;
+}
+/* The rest goes to the corner, over the page, until the player has read it. */
 .notices {
   position: fixed;
   right: 22px;
@@ -353,7 +378,7 @@ main {
   z-index: 5;
   display: grid;
   gap: 10px;
-  width: min(400px, calc(100vw - 44px));
+  width: min(400px, calc(100cqw - 44px));
 }
 .notice {
   display: flex;
@@ -388,55 +413,52 @@ main {
     translate: 0 -8px;
   }
 }
-@media (max-width: 900px) {
+@container window (width > 2200px) {
   .shell {
-    grid-template: var(--bar) auto minmax(0, 1fr) auto 64px / minmax(0, 1fr);
+    --page: 1860px;
   }
-  .brand {
-    width: auto;
-    padding-left: 16px;
-  }
-  .bar .status {
+}
+@container window (width < 1040px) {
+  .finder kbd {
     display: none;
   }
-  .finder {
-    flex: 1;
+  .finder input {
+    padding-right: 14px;
   }
-  .rail {
-    grid-area: 5 / 1;
-    flex-direction: row;
-  }
-  .rail > a {
-    flex: 1;
-    height: 54px;
-  }
-  .rail > div {
+}
+/* The new version has the room that the state had. */
+@container window (width < 1100px) {
+  .bar:has(> .button.main) .status {
     display: none;
   }
-  .progress,
-  main,
-  .shell > footer {
-    grid-column: 1;
+}
+/* A small window, or a large text: the name of the app gives its place to the search and to the state. */
+@container window (width < 900px) {
+  .shell {
+    --side: 24px;
   }
-  .page {
-    padding: 22px 16px 40px;
+  .brand .wordmark,
+  .bar .status,
+  .finder kbd {
+    display: none;
   }
-  .shell > footer {
-    flex-wrap: wrap;
-    padding: 6px 16px;
-  }
-  .notices {
-    bottom: 112px;
+  .finder input {
+    padding-right: 14px;
   }
 }
 /* A low window keeps the heroes that fit whole. */
-@media (max-height: 740px) {
+@container window (height < 740px) {
   .rail .recent:nth-child(n + 4) {
     display: none;
   }
 }
-@media (max-height: 680px) {
+@container window (height < 680px) {
   .rail .recent:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container window (height < 600px) {
+  .rail > div {
     display: none;
   }
 }

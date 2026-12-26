@@ -4,7 +4,7 @@ import type { Board as Ended, BoardItem, BoardPlayer, BoardTeam } from "../../co
 import { t } from "../../core/text.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { AbilityOrder, Choice, Empty, Picture, tint } from "../design/ui.tsx";
+import { AbilityOrder, Choice, Empty, Picture, tint, useItemTip } from "../design/ui.tsx";
 import { compact, count, when } from "../format.ts";
 import "./lobby.css";
 import "./board.css";
@@ -89,11 +89,15 @@ export function Board({ matchId, accountId, onClose, build }: Props) {
           build
         ) : board === undefined ? (
           [0, 1].map((side) => (
-            <ol key={side} className="team strips">
-              {Array.from({ length: TEAM }, (_, index) => (
-                <li key={index} className="free empty" style={{ animationDelay: `${index * 70}ms` }} />
-              ))}
-            </ol>
+            <section key={side} className="scoreboard-team">
+              {/* The room of the name, so that nothing moves when the match arrives. */}
+              <h3>&nbsp;</h3>
+              <ol className="team strips">
+                {Array.from({ length: TEAM }, (_, index) => (
+                  <li key={index} className="free empty" style={{ animationDelay: `${index * 70}ms` }} />
+                ))}
+              </ol>
+            </section>
           ))
         ) : board === null || !player ? (
           <Empty title={t("These matches did not load")}>
@@ -108,6 +112,10 @@ export function Board({ matchId, accountId, onClose, build }: Props) {
               onPick={(heroId) => {
                 setPicked(heroId);
                 setPart("builds");
+                // The strip that had the focus is gone, so the face of the same player takes it.
+                requestAnimationFrame(() =>
+                  dialog.current?.querySelector<HTMLElement>('.bought-who [aria-pressed="true"]')?.focus(),
+                );
               }}
             />
           ))
@@ -178,11 +186,15 @@ function Team(props: { team: BoardTeam; best: Record<Key, number>; onPick(heroId
   );
 }
 
+/** More items than two rows of the first number hold get smaller. */
+const COLUMNS = { few: 14, many: 18 };
 /** What one player bought and learned, in the order of the match. */
 function Bought(props: { board: Ended; player: BoardPlayer; onPick(heroId: number): void }) {
   const { board, player, onPick } = props;
   const { accountId, hero, items, abilities } = player;
   const artOf = useArt();
+  const columns = items.length > 2 * COLUMNS.few ? COLUMNS.many : COLUMNS.few;
+  const rows = Math.max(2, Math.ceil(items.length / columns));
   return (
     <div className="bought" style={tint(artOf(hero.id)?.color)}>
       <div className="bought-who">
@@ -214,15 +226,9 @@ function Bought(props: { board: Ended; player: BoardPlayer; onPick(heroId: numbe
           </span>
         ))}
       </header>
-      <ol className={`bought-items ${items.length > 30 ? "many" : ""}`}>
+      <ol className="bought-items" style={{ "--columns": columns, "--rows": rows } as CSSProperties}>
         {items.map((item) => (
-          <li key={`${item.id} ${item.at}`} className={`${item.slot} ${item.isPart || item.soldAt ? "gone" : ""}`}>
-            <span title={fate(item)}>
-              <Picture src={item.image} />
-            </span>
-            <span className="hidden">{fate(item)}</span>
-            <time aria-hidden>{length(item.at)}</time>
-          </li>
+          <BoughtItem key={`${item.id} ${item.at}`} item={item} />
         ))}
       </ol>
       {abilities.length > 0 && <AbilityOrder abilities={abilities} />}
@@ -230,92 +236,135 @@ function Bought(props: { board: Ended; player: BoardPlayer; onPick(heroId: numbe
   );
 }
 
-function fate({ name, at, soldAt, isPart }: BoardItem): string {
-  if (soldAt) return t("{name}, bought at {at}, sold at {sold}", { name, at: length(at), sold: length(soldAt) });
-  if (isPart) return t("{name}, bought at {at}, part of a larger item later", { name, at: length(at) });
-  return t("{name}, bought at {at}", { name, at: length(at) });
+function BoughtItem({ item }: { item: BoardItem }) {
+  const note = fate(item);
+  const { on, tip } = useItemTip({ ...item, note });
+  return (
+    <li className={`${item.slot} ${item.isPart || item.soldAt ? "gone" : ""}`}>
+      <button type="button" aria-label={`${item.name}. ${note}`} {...on}>
+        <Picture src={item.image} />
+        {tip}
+      </button>
+      <time aria-hidden>{length(item.at)}</time>
+    </li>
+  );
 }
 
+function fate({ at, soldAt, isPart }: BoardItem): string {
+  if (soldAt) return t("Bought at {at}, sold at {sold}.", { at: length(at), sold: length(soldAt) });
+  if (isPart) return t("Bought at {at}, part of a larger item later.", { at: length(at) });
+  return t("Bought at {at}.", { at: length(at) });
+}
+
+/** Seconds between the times under the chart. */
 const TICK = 600;
+/** The largest lead takes up to three steps of a round size. */
+function scaleOf(most: number): { step: number; steps: number } {
+  const unit = 10 ** Math.floor(Math.log10(most / 3));
+  const step = unit * ([1, 2, 2.5, 5].find((size) => size * unit * 3 >= most) ?? 10);
+  return { step, steps: Math.ceil(most / step) };
+}
+
 /** How many souls the first team is ahead. Under the line, the other one leads. */
 function Souls({ board: { teams, worth, duration } }: { board: Ended }) {
   const [at, setAt] = useState<number | null>(null);
   const leads = worth.map(({ at: time, souls: [own = 0, other = 0] }) => ({ time, own, other, lead: own - other }));
-  const top = Math.max(1000, ...leads.map(({ lead }) => Math.abs(lead)));
-  const end = Math.max(duration, leads.at(-1)?.time ?? 1);
+  type Lead = (typeof leads)[number];
+  const start: Lead = { time: 0, own: 0, other: 0, lead: 0 };
+  const largest = leads.reduce((most, one) => (Math.abs(one.lead) > Math.abs(most.lead) ? one : most), start);
+  const last = leads.at(-1) ?? start;
+  const { step, steps } = scaleOf(Math.max(1000, Math.abs(largest.lead)));
+  const end = Math.max(duration, last.time, 1);
   const x = (time: number): number => (time / end) * 100;
-  const y = (lead: number): number => 50 - (lead / top) * 46;
+  const y = (lead: number): number => 50 - (lead / (step * steps)) * 50;
   const line = leads.map(({ time, lead }, index) => `${index ? "L" : "M"}${x(time)} ${y(lead)}`).join("");
-  const largest = leads.reduce((most, one) => (Math.abs(one.lead) > Math.abs(most.lead) ? one : most), {
-    ...{ time: 0, own: 0, other: 0, lead: 0 },
-  });
-  const nameAt = (lead: number): string => teams[lead < 0 ? 1 : 0]?.name ?? "";
-  const shown = at === null ? null : leads[at];
+  const grid = Array.from({ length: 2 * steps + 1 }, (_, index) => (steps - index) * step);
+  // The end of the match has its own label, so the last time before it keeps away.
+  const times = Array.from({ length: Math.ceil(end / TICK) }, (_, index) => index * TICK).filter(
+    (time) => x(time) < 92,
+  );
+  const sideOf = ({ lead }: Lead): string => (lead < 0 ? "behind" : "ahead");
+  const spot = (one: Lead): CSSProperties => ({ left: `${x(one.time)}%`, top: `${y(one.lead)}%` });
+  const shown = at === null ? undefined : leads[at];
   return (
     <div className="lead">
       <header>
         <h3>{t("Soul lead")}</h3>
-        <p className="dim">
-          {t("Largest: {team}, {souls} at {time}", {
-            ...{ team: nameAt(largest.lead), souls: count(Math.abs(largest.lead)), time: length(largest.time) },
-          })}
-        </p>
-      </header>
-      <figure
-        onPointerMove={({ clientX, currentTarget }) => {
-          const { left, width } = currentTarget.getBoundingClientRect();
-          const time = ((clientX - left) / width) * end;
-          const near = leads.map((one) => Math.abs(one.time - time));
-          setAt(near.indexOf(Math.min(...near)));
-        }}
-        onPointerLeave={() => setAt(null)}
-      >
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <clipPath id="ahead">
-            <rect width="100" height="50" />
-          </clipPath>
-          <clipPath id="behind">
-            <rect y="50" width="100" height="50" />
-          </clipPath>
-          {[1, 0.5, 0, -0.5, -1].map((share) => (
-            <path key={share} className={share ? "" : "even"} d={`M0 ${y(top * share)}H100`} />
-          ))}
-          {(["ahead", "behind"] as const).map((side) => (
-            <g key={side} className={side} clipPath={`url(#${side})`}>
-              <path className="area" d={`${line}V50H0Z`} />
-              <path className="edge" d={line} />
-            </g>
-          ))}
-          {shown && <path className="now" d={`M${x(shown.time)} 0V100`} />}
-        </svg>
-        {[1, 0.5, -0.5, -1].map((share) => (
-          <span key={share} className="lead-souls" style={{ top: `${y(top * share)}%` }}>
-            {compact(top * Math.abs(share))}
-          </span>
-        ))}
-        {[0, 1].map((side) => (
-          <b key={side} className="lead-team" style={side ? { bottom: 8 } : { top: 8 }}>
-            {teams[side]?.name}
-          </b>
-        ))}
-        {Array.from({ length: Math.floor((end - 60) / TICK) }, (_, index) => (index + 1) * TICK).map((time) => (
-          <span key={time} className="lead-time" style={{ left: `${x(time)}%` }}>
-            {length(time)}
-          </span>
-        ))}
-        {shown && (
-          <div
-            className="lead-tip"
-            style={x(shown.time) > 50 ? { right: `${102 - x(shown.time)}%` } : { left: `${x(shown.time) + 2}%` }}
-          >
-            <time>{length(shown.time)}</time>
-            {[shown.own, shown.other].map((souls, side) => (
-              <span key={side}>
-                {teams[side]?.name} <b>{count(souls)}</b>
-              </span>
-            ))}
-          </div>
+        {largest.lead !== 0 && (
+          <p className="dim">
+            {t("Largest: {team}, {souls} at {time}", {
+              team: teams[largest.lead < 0 ? 1 : 0]?.name ?? "",
+              souls: count(Math.abs(largest.lead)),
+              time: length(largest.time),
+            })}
+          </p>
         )}
+      </header>
+      <figure>
+        <div
+          className="lead-chart"
+          onPointerMove={({ clientX, currentTarget }) => {
+            const { left, width } = currentTarget.getBoundingClientRect();
+            const time = ((clientX - left) / width) * end;
+            const near = leads.map((one) => Math.abs(one.time - time));
+            setAt(near.indexOf(Math.min(...near)));
+          }}
+          onPointerLeave={() => setAt(null)}
+        >
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {/* Wider than the chart, so that nothing cuts the line at its ends. */}
+            <clipPath id="ahead">
+              <rect x="-5" y="-5" width="110" height="55" />
+            </clipPath>
+            <clipPath id="behind">
+              <rect x="-5" y="50" width="110" height="55" />
+            </clipPath>
+            {grid.map((souls) => (
+              <path key={souls} className={souls ? "grid" : "grid even"} d={`M0 ${y(souls)}H100`} />
+            ))}
+            {(["ahead", "behind"] as const).map((side) => (
+              <g key={side} className={side} clipPath={`url(#${side})`}>
+                <path className="area" d={`${line}V50H0Z`} />
+                <path className="edge" d={line} />
+              </g>
+            ))}
+            {shown && <path className="now" d={`M${x(shown.time)} 0V100`} />}
+          </svg>
+          {grid.map((souls) => (
+            <span key={souls} className="lead-souls" style={{ top: `${y(souls)}%` }}>
+              {compact(Math.abs(souls))}
+            </span>
+          ))}
+          {(["ahead", "behind"] as const).map((side, index) => (
+            <b key={side} className={`lead-team ${side}`}>
+              {teams[index]?.name}
+            </b>
+          ))}
+          {[...times, end].map((time) => (
+            <span key={time} className="lead-time" style={{ left: `${x(time)}%` }}>
+              {length(time)}
+            </span>
+          ))}
+          {[...new Set([largest, last, shown ?? last])].map((one) => (
+            <i key={one.time} className={`lead-dot ${sideOf(one)}`} style={spot(one)} />
+          ))}
+          {shown && (
+            <div
+              className="lead-tip"
+              style={x(shown.time) > 50 ? { right: `${102 - x(shown.time)}%` } : { left: `${x(shown.time) + 2}%` }}
+            >
+              <time>{length(shown.time)}</time>
+              {[shown.own, shown.other].map((souls, side) => (
+                <span key={side}>
+                  {teams[side]?.name} <b>{count(souls)}</b>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <b className={`lead-end ${sideOf(last)}`} style={{ top: `${y(last.lead)}%` }}>
+          {compact(Math.abs(last.lead))}
+        </b>
       </figure>
       <ol className="hidden">
         {leads.map(({ time, own, other }) => (

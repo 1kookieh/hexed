@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SetupStep, SetupStepId } from "../../core/contract.ts";
+import type { Action, SetupStep, SetupStepId } from "../../core/contract.ts";
 import { t } from "../../core/text.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
 import { Icon, Wordmark } from "../design/icons.tsx";
@@ -32,8 +32,7 @@ const STEPS: Record<SetupStepId, { name: string; text: string; risk?: string }> 
 };
 /** The mod is the only one that asks to be chosen. */
 const CHOSEN: SetupStepId[] = ["log", "builds", "startup"];
-const STATE: Record<SetupStep["state"], string> = {
-  pending: "",
+const STATE: Record<Exclude<SetupStep["state"], "pending">, string> = {
   running: t("Working"),
   done: t("Done"),
   waiting: t("Waiting"),
@@ -45,92 +44,137 @@ export function Setup() {
   const { run, busy, result } = useAction();
   const { steps, running, accounts } = setup;
   const [chosen, setChosen] = useState(CHOSEN);
+  const [asked, setAsked] = useState<Action["type"]>();
+  const place = `${folders.game} ${settings.accountId}`;
+  const [tried, setTried] = useState(place);
+  const act = (action: Action): void => {
+    setAsked(action.type);
+    void run(action);
+  };
   const isBusy = busy || running;
-  const failed = steps.some(({ state }) => state === "failed");
   const ran = steps.some(({ state }) => state !== "pending");
+  const left = steps.filter(({ id, state }) => chosen.includes(id) && (state === "pending" || state === "failed"));
+  const account = steps.find(({ id }) => id === "account");
+  // What the last run said ends with another folder or account, without its reason (it is not saved), or without the folder.
+  const isOld = folders.game
+    ? account?.state === "failed" && (place !== tried || !account.text)
+    : account?.state === "done";
+  const found = account && !isOld ? account.state : "pending";
+  // A failed step that the player no longer wants does not count.
+  const failed = found === "failed" || left.some(({ state }) => state === "failed");
+  const isDone = !isBusy && !failed && left.length === 0;
+  // The marks and the list already show what went well.
+  const answer = asked === "game-folder" || (result?.ok === false && (failed || asked !== "setup")) ? result : null;
+  const mustChoose = accounts.length > 1 && settings.accountId === null;
+  const reason = isDone
+    ? null
+    : gameOpen
+      ? t("Close Deadlock to go on.")
+      : mustChoose
+        ? t("There is more than one Steam account here. Choose the one that plays Deadlock.")
+        : null;
   const leave = (): void => {
     location.hash = "heroes";
-    void run({ type: "setup-close", done: true });
+    act({ type: "setup-close", done: true });
   };
   const popular = heroes.toSorted((a, b) => (b.numbers?.pick ?? 0) - (a.numbers?.pick ?? 0))[0];
   return (
     <div className="setup" style={tint(popular?.art.color)}>
       <div className="setup-drag" />
       <main>
-        <div className="setup-brand">
-          <Icon name="logo" size={60} />
-          <Wordmark height={34} />
-        </div>
-        <h1>{t("Choose what Hexed may change")}</h1>
-        <ol>
-          {steps.map(({ id, state, text }) => (
-            <li key={id} className={state}>
-              {id === "account" || state === "done" || isBusy ? (
-                <span className="setup-mark">{state === "done" ? <Icon name="check" size={18} /> : null}</span>
-              ) : (
-                <input
-                  type="checkbox"
-                  id={`setup-${id}`}
-                  checked={chosen.includes(id)}
-                  onChange={({ target }) =>
-                    setChosen(target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))
-                  }
-                />
-              )}
-              <div>
-                <h2>
-                  <label htmlFor={`setup-${id}`}>{STEPS[id].name}</label>
-                </h2>
-                {id === "account" ? (
-                  <p>{folders.game ?? t("Deadlock was not found. Choose its folder.")}</p>
-                ) : (
-                  <p>{state === "pending" || state === "done" ? STEPS[id].text : text || STEPS[id].text}</p>
-                )}
-                {STEPS[id].risk && state !== "done" && <p className="setup-risk">{STEPS[id].risk}</p>}
-              </div>
-              {state === "failed" ? (
-                <Button busy={isBusy} onClick={() => void run({ type: "setup", steps: [id] })}>
-                  {t("Try again")}
-                </Button>
-              ) : id === "account" && !isBusy ? (
-                <Button disabled={gameOpen} onClick={() => void run({ type: "game-folder", choose: true })}>
+        <header>
+          <div className="setup-brand">
+            <Icon name="logo" size={44} />
+            <Wordmark height={32} />
+          </div>
+          <h1>{t("Choose what Hexed may change")}</h1>
+        </header>
+        <div className="setup-list">
+          <ol>
+            {account && (
+              <li data-state={found}>
+                {found === "pending" ? <Icon name="folder" size={22} /> : <Mark state={found} />}
+                <div>
+                  <h2>{STEPS.account.name}</h2>
+                  {found === "failed" && account.text ? (
+                    <p title={folders.game ?? undefined}>{account.text}</p>
+                  ) : folders.game ? (
+                    <p className="setup-path" title={folders.game}>
+                      <bdi>{folders.game}</bdi>
+                    </p>
+                  ) : (
+                    <p>{t("Deadlock was not found. Choose its folder.")}</p>
+                  )}
+                </div>
+                <Button disabled={gameOpen || isBusy} onClick={() => act({ type: "game-folder", choose: true })}>
                   {folders.game ? t("Change") : t("Choose")}
                 </Button>
-              ) : (
-                <span>{STATE[state]}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-        {accounts.length > 1 && (
-          <label className="setup-account">
-            {t("Steam account")}
-            <select
-              id="setup-account"
-              value={settings.accountId ?? ""}
-              disabled={isBusy}
-              onChange={({ target }) => void run({ type: "account", accountId: Number(target.value) })}
-            >
-              {settings.accountId === null && <option value="">{t("Choose one")}</option>}
-              {accounts.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <p className="setup-note">
-          {t("Hexed backs up each file before changing it, and Settings can undo everything.")}{" "}
-          {t(
-            "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
-          )}{" "}
-          <button className="link" onClick={() => void run({ type: "open-link", to: "privacy" })}>
-            {t("Privacy policy")}
-          </button>
-        </p>
+              </li>
+            )}
+            {accounts.length > 1 && (
+              <li>
+                <Icon name="person" size={22} />
+                <h2>
+                  <label htmlFor="setup-account">{t("Steam account")}</label>
+                </h2>
+                <select
+                  id="setup-account"
+                  value={settings.accountId ?? ""}
+                  disabled={isBusy}
+                  onChange={({ target }) => act({ type: "account", accountId: Number(target.value) })}
+                >
+                  {mustChoose && <option value="">{t("Choose one")}</option>}
+                  {accounts.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </li>
+            )}
+          </ol>
+          <ol>
+            {steps.map(({ id, state, text }) => {
+              if (id === "account") return null;
+              const isOpen = state === "pending" || state === "failed";
+              const { name, risk } = STEPS[id];
+              return (
+                <li key={id} data-state={state}>
+                  {isOpen ? (
+                    <input
+                      type="checkbox"
+                      id={`setup-${id}`}
+                      checked={chosen.includes(id)}
+                      disabled={isBusy}
+                      onChange={({ target }) =>
+                        setChosen(target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))
+                      }
+                    />
+                  ) : (
+                    <Mark state={state} />
+                  )}
+                  <div>
+                    <h2>{isOpen ? <label htmlFor={`setup-${id}`}>{name}</label> : name}</h2>
+                    <p>{((state === "failed" || state === "waiting") && text) || STEPS[id].text}</p>
+                    {risk && state !== "done" && <p className="setup-risk">{risk}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="setup-note">
+            {t("Hexed backs up each file before changing it, and Settings can undo everything.")}{" "}
+            {t(
+              "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
+            )}{" "}
+            <button className="link" onClick={() => act({ type: "open-link", to: "privacy" })}>
+              {t("Privacy policy")}
+            </button>
+          </p>
+        </div>
         <div className="setup-go">
-          {ran && !isBusy && !failed ? (
+          {reason ? <p>{reason}</p> : <Answer result={answer} />}
+          {isDone ? (
             <Button kind="main" onClick={leave}>
               {t("Go to the app")}
             </Button>
@@ -139,18 +183,20 @@ export function Setup() {
               <Button
                 kind="main"
                 busy={isBusy}
-                disabled={gameOpen || chosen.length === 0}
-                onClick={() => void run({ type: "setup", steps: chosen })}
+                disabled={reason !== null}
+                onClick={() => {
+                  setTried(place);
+                  // "Find the game" always runs, and is alone when nothing else is left.
+                  act({ type: "setup", steps: left.length > 0 ? left.map(({ id }) => id) : ["account"] });
+                }}
               >
-                {isBusy ? t("Setting up") : ran ? t("Try again") : t("Make these changes")}
+                {running ? t("Setting up") : failed ? t("Try again") : t("Make these changes")}
               </Button>
               <Button kind="quiet" disabled={isBusy} onClick={leave}>
                 {ran ? t("Go on without it") : t("Later")}
               </Button>
             </>
           )}
-          {gameOpen && (failed || !ran) && <span>{t("Close Deadlock to go on.")}</span>}
-          <Answer result={result} />
         </div>
       </main>
       {bridge.scenario && (
@@ -159,5 +205,17 @@ export function Setup() {
         </footer>
       )}
     </div>
+  );
+}
+
+const SIGN = { running: null, done: "check", waiting: "refresh", failed: "shut" } as const;
+
+/** Where the check box was, so that nothing moves. */
+function Mark({ state }: { state: keyof typeof STATE }) {
+  const icon = SIGN[state];
+  return (
+    <span className="setup-mark" role="img" aria-label={STATE[state]}>
+      {icon && <Icon name={icon} size={16} />}
+    </span>
   );
 }

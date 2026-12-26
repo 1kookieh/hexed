@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
-import { list, plural, spoken, t } from "../../core/text.ts";
+import { plural, spoken, t } from "../../core/text.ts";
 import { bridge, morph, remembered, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Tag } from "../design/Marks.tsx";
-import { Bars, Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
+import { Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
 import { compact, percent } from "../format.ts";
-import { HeroTiers } from "./Tiers.tsx";
+import { Filters, HeroTiers } from "./Tiers.tsx";
 import "./heroes.css";
 
 const SORTS = {
@@ -50,9 +50,16 @@ export function Heroes() {
   const wanted = search.trim().toLowerCase();
   const shown = heroes
     .filter(({ name, styles }) =>
-      [name, ...styles.map((style) => style.name)].some((text) => text.toLowerCase().includes(wanted)),
+      [name, ...styles.map((style) => t(style.name))].some((text) => text.toLowerCase().includes(wanted)),
     )
     .toSorted(SORTS[sort].by);
+  const nothing = (
+    <Empty title={loaded ? t('No hero called "{search}"', { search }) : t("Loading the heroes")}>
+      <p className="dim">
+        {loaded ? t("Try part of a name, or a style like gun.") : t("Hexed needs a connection the first time.")}
+      </p>
+    </Empty>
+  );
   return (
     <div className="page">
       <header className="heroes-head">
@@ -78,26 +85,21 @@ export function Heroes() {
             onChange={({ target }) => setSearch((kept.search = target.value))}
           />
         </label>
-        {look !== "tiers" && (
+      </header>
+      {look !== "tiers" && (
+        <Filters scope={data.scope}>
           <Choice
             options={LABELS}
             value={sort}
             onChange={(key) => morph(() => setSort((kept.sort = key)))}
             label={t("Order")}
           />
-        )}
-      </header>
-      {data.scope && look !== "tiers" && (
-        <p className="dim">{t("Win rates and picks: {scope}", { scope: data.scope })}</p>
+        </Filters>
       )}
-      {shown.length === 0 ? (
-        <Empty title={loaded ? t('No hero called "{search}"', { search }) : t("Loading the heroes")}>
-          <p className="dim">
-            {loaded ? t("Try part of a name, or a style like gun.") : t("Hexed needs a connection the first time.")}
-          </p>
-        </Empty>
-      ) : look === "tiers" ? (
-        <HeroTiers wanted={new Set(shown.map(({ id }) => id))} />
+      {look === "tiers" ? (
+        <HeroTiers wanted={new Set(shown.map(({ id }) => id))} nothing={nothing} />
+      ) : shown.length === 0 ? (
+        nothing
       ) : look === "table" ? (
         <Table heroes={shown} />
       ) : (
@@ -110,19 +112,19 @@ export function Heroes() {
                   <Marks hero={hero} />
                   <strong>{hero.name}</strong>
                   <span>
-                    <b>{hero.numbers ? percent(hero.numbers.winRate) : t("No data")}</b>
-                    {hero.numbers &&
-                      plural(hero.numbers.matches, "{amount} match", "{amount} matches", {
-                        amount: compact(hero.numbers.matches),
-                      })}
+                    {hero.numbers ? (
+                      <>
+                        <b>{percent(hero.numbers.winRate)}</b>
+                        {/* "93.3K" takes the plural of a thousand, which is not the one of 93,341 in Russian. */}
+                        {plural(Math.min(hero.numbers.matches, 1000), "{amount} match", "{amount} matches", {
+                          amount: compact(hero.numbers.matches),
+                        })}
+                      </>
+                    ) : (
+                      <span className="dim">{t("No data")}</span>
+                    )}
                   </span>
-                  <span>
-                    {BASE[hero.base] ||
-                      list(
-                        hero.styles.map(({ name }) => t(name)),
-                        "disjunction",
-                      )}
-                  </span>
+                  <span>{BASE[hero.base] || hero.styles.map(({ name }) => t(name)).join(", ")}</span>
                 </span>
               </a>
             </li>
@@ -179,11 +181,11 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
               <>
                 <td>
                   <strong>{percent(hero.numbers.winRate)}</strong>
-                  <Bars at={place(hero.numbers.winRate, "winRate")} />
+                  <Meter at={place(hero.numbers.winRate, "winRate")} />
                 </td>
                 <td>
                   <strong>{percent(hero.numbers.pick, 0)}</strong>
-                  <Bars at={place(hero.numbers.pick, "pick")} />
+                  <Meter at={place(hero.numbers.pick, "pick")} />
                 </td>
                 <td>{compact(hero.numbers.matches)}</td>
               </>
@@ -196,3 +198,10 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
     </table>
   );
 }
+
+/** How a number compares with the others of its column, from 0 to 1. */
+const Meter = ({ at }: { at: number }) => (
+  <span className="meter" aria-hidden>
+    <i style={{ width: `${at * 100}%` }} />
+  </span>
+);

@@ -2,6 +2,25 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
+## Next version
+
+Every screen was reviewed and drawn again where it was weak. The look is the same: the hero on black, the strips, the drawings of the builds.
+
+- Match: your hero, the enemies, what is in the game and the first changes fit in one window, also in the smallest one. The state and "Copy to game" stay at the top while you scroll. "Copy to game" takes the color of the hero only when the build does not get to the game by itself.
+- Builds: the items of a phase stand in one grid, and what to swap or sell is on one line below it.
+- Hero page: the build starts in the first window. The page keeps its shape while it loads.
+- Heroes and Items: one toolbar in every view, at the same place, with the rank and the period of the numbers.
+- Lobby: both teams fill the window and the page never scrolls. The enemies of your lane have a tag. A name or a rank that did not load stays blank, and no longer says "Private profile" or "Unranked".
+- Planner: your build against the team comes first. Small gains look small. The enemies stay marked while you pick your hero.
+- Profile: the numbers with a place among the players come first, and the matches are closer to the top.
+- Match summary: the items have their description, also with the keyboard. "Hexed build" says why each item changed.
+- First launch: everything fits without a scrollbar, and what is left can be made after the first run. A step that you undo in Settings is open again.
+- One item has one price on every screen: the price of the shop.
+- A problem that waits for you has a row of its own, and never covers the page.
+- The largest text size and small windows: the layout follows the room that is left, so nothing is cut.
+- Keyboard: the focus stays on a button while its action runs.
+- Shorter and corrected texts in 10 languages.
+
 ## 1.9.7 - 2026-12-25
 
 - Discord: when you change your hero in the Hideout, your profile shows the new one right away. Before, it kept the hero that you had when the Hideout loaded. Discord takes five changes in 20 seconds: with more, the last one waits a little. Tested with the log of a real session, and not yet in the game.

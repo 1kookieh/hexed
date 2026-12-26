@@ -85,7 +85,8 @@ function FormLine({ list }: { list: readonly PlayedView[] }) {
   );
 }
 
-function Numbers({ form }: { form: Form }) {
+/** The page of a player has the other numbers below, for its own choice of matches. */
+function Numbers({ form, place }: { form: Form; place: Place }) {
   const { wins, matches, kda, soulsPerMinute } = form;
   return (
     <dl className="numbers">
@@ -93,14 +94,18 @@ function Numbers({ form }: { form: Form }) {
         <dt>{t("Won in the last {matches}", { matches })}</dt>
         <dd>{percent(wins / matches, 0)}</dd>
       </div>
-      <div>
-        <dt title={t("Kills and assists for each death")}>{t("KDA")}</dt>
-        <dd>{decimal(kda)}</dd>
-      </div>
-      <div>
-        <dt>{t("Souls per minute")}</dt>
-        <dd>{count(Math.round(soulsPerMinute))}</dd>
-      </div>
+      {place === "link" && (
+        <>
+          <div>
+            <dt title={t("Kills and assists for each death")}>{t("KDA")}</dt>
+            <dd>{decimal(kda)}</dd>
+          </div>
+          <div>
+            <dt>{t("Souls per minute")}</dt>
+            <dd>{count(Math.round(soulsPerMinute))}</dd>
+          </div>
+        </>
+      )}
     </dl>
   );
 }
@@ -151,7 +156,7 @@ function Person({ profile, place }: { profile: Profile; place: Place }) {
         <strong>{person?.name ?? (place === "other" ? t("Player") : t("You"))}</strong>
         <span>
           {rank && <Picture src={rank.image} />}
-          {rank?.name ?? t("No rank yet")}
+          {rank?.name ?? t("Unranked")}
           {rank?.points && (
             <b title={t("Points in this division, of what the next one takes")}>
               {`${count(rank.points.have)} / ${count(rank.points.need)}`}
@@ -179,8 +184,12 @@ export function Summary({ profile, place = "own" }: { profile: Profile; place?: 
   return (
     <section className="summary" aria-label={t("Last matches")}>
       {place === "link" ? <a href="#profile">{who}</a> : who}
-      <FormLine list={recent} />
-      {form && <Numbers form={form} />}
+      {form && (
+        <>
+          <FormLine list={recent} />
+          <Numbers form={form} place={place} />
+        </>
+      )}
     </section>
   );
 }

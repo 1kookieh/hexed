@@ -324,3 +324,8 @@ export const PICK_WORTH = 0.03;
 export const S_MIN_PICK = { hero: 0.05, item: 0.02, offer: 0.03 } as const;
 /** Matches of a hero, or purchases of an item, below which there is no grade. */
 export const MIN_GRADED_PICKS = 300;
+
+// ---- Items screen
+
+/** Below this change, players do not change their mind about an item because of an enemy. */
+export const MIN_NOTABLE_AGAINST = 0.05;

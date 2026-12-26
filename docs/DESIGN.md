@@ -9,7 +9,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 1. **One second.** The main information of a screen is read at a glance.
 2. **The swap is the star.** What changed because of the enemies gets the most emphasis.
 3. **Honest.** Sample, rank and period appear next to the numbers. Weak data looks weak.
-4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, the opening (see "Opening") and the drawings of the builds that stand out, which change frame by frame, like cut paper, and stop when the window has no focus. With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
+4. **Quiet.** Motion answers an action or shows a change, such as the hero that moves from the grid to its page. Nothing moves on its own, except the snow and the lights of the Christmas theme, the opening (see "Opening"), the empty places while a team or a build is being read, which stop when the window has no focus, and the drawings of the builds that stand out, which change frame by frame, like cut paper, and stop when the window has no focus. With reduced motion in Windows, or without hardware acceleration, the snow, the lights and the opening stand still.
 
 ## Base
 | Aspect | Direction |
@@ -22,7 +22,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 | Headings and numbers | Big Shoulders Display |
 | Text | Outfit |
 | Icons | one family, drawn in code. See "Icons" below |
-| Smallest window | 980x640. The first launch is 480x650 (see `INTERFACE.md`, "First launch") |
+| Smallest window | 980x640. The first launch is 540x820 (see `INTERFACE.md`, "First launch") |
 
 The fonts have the SIL Open Font License and come inside the app.
 ## Christmas theme
@@ -59,12 +59,15 @@ Heroes and players stand side by side in one row, as strips cut on a slant (`.st
 - Lobby: both teams, in two rows of six, and the party (`INTERFACE.md`, "Lobby").
 - Match: the enemy team, and "Strongest heroes now".
 - Planner: the board with both teams.
-- Profile: "Your heroes".
+- Profile: "Your heroes", with the art of the cards.
 
 Each strip takes the color of its hero. A free place is a panel. The text sits on a plate at the foot of the strip, inside the lean. In the Lobby, your own strip has a plate in the hero's color. Friends on Steam have an icon of the same color. Each group has one of four colors. Not tested in the game.
 
 ## Motion between screens
 Elements with the same name travel to their new place when the screen changes. Only the cards that travel get a name: the clicked card of the hero grid, and the item of a build. The rule is in `tokens.css` (`data-move`). Without hardware acceleration, the change is instant, with no travel (`morph` in `src/renderer/bridge.ts`). Not tested in the game.
+
+## Sizes
+The layout follows the room that is left after the text size of Settings, which is a zoom: `body` is a size container called `window`, and the styles use `@container window (width < ...)`, `cqw` and `cqh`, never `@media` or `vh`. Two steps are enough for a screen, 1180 and 900 px. The smallest window with the largest text leaves 784x512. `--page` is the largest width of a page and `--side` its margin.
 
 ## Components
 In `src/renderer/design/ui.tsx`: item icon, hero face, button, switch, notice, answer of an action, empty state. The rail is fixed at 92 px, with an icon and a label on each screen. It does not fold. See `INTERFACE.md`, "Navigation".

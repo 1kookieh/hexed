@@ -71,11 +71,13 @@ export function Button({
 }) {
   return (
     <button
-      type={submit ? "submit" : "button"}
+      type={submit && !busy ? "submit" : "button"}
       className={`button ${kind}`}
       title={title}
-      onClick={onClick}
-      disabled={disabled || busy}
+      // A disabled button would lose the keyboard focus while the action runs.
+      onClick={busy ? undefined : onClick}
+      disabled={disabled}
+      aria-disabled={busy || undefined}
       aria-busy={busy}
     >
       {icon && <Icon name={icon} size={18} />}
@@ -120,18 +122,6 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange(on: bool
 /** The color of a hero for everything inside. */
 export const tint = (color: string | null | undefined): CSSProperties =>
   (color ? { "--raw": color } : {}) as CSSProperties;
-
-/** Ten small bars: how a number compares, before anybody reads it. "at" goes from 0 to 1. */
-export function Bars({ at, tone = "hero" }: { at: number; tone?: "hero" | "good" | "bad" | "plain" }) {
-  const full = Math.round(Math.min(1, Math.max(0, at)) * 10);
-  return (
-    <span className={`bars ${tone}`} aria-hidden>
-      {Array.from({ length: 10 }, (_, index) => (
-        <i key={index} className={index < full ? "full" : ""} />
-      ))}
-    </span>
-  );
-}
 
 /** Buttons where exactly one is on. */
 export function Choice<Key extends string>({
@@ -328,11 +318,16 @@ export function ItemWords({ text }: { text: ItemText }) {
   );
 }
 
-/** The whole path, phase by phase, with the options of each phase beside it. */
+/** Fewer columns than this make the cards of a short build too large, and more make the names too narrow. */
+const COLUMNS = { min: 8, max: 12 };
+
+/** The whole path, phase by phase, with the options of each phase and what to sell under it. */
 export function BuildPath({ build, travel = false }: { build: BuildView; travel?: boolean }) {
   let dealt = 0;
+  const longest = Math.max(...build.steps.map(({ items }) => items.length));
+  const columns = Math.min(COLUMNS.max, Math.max(COLUMNS.min, longest));
   return (
-    <div className="path">
+    <div className="path" style={{ "--columns": columns } as CSSProperties}>
       {build.steps.map(({ step, title, text, items, options, sell }) =>
         items.length + options.length === 0 ? null : (
           <section key={step} className="phase">
@@ -347,28 +342,14 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
                 </li>
               ))}
             </ol>
-            {sell.length > 0 && (
-              <div className="sell">
-                <p>{t("Sell priority")}</p>
-                <ol className="items small">
-                  {sell.map((item) => (
-                    <li key={item.id}>
-                      <ItemCard item={item} index={dealt} />
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-            {options.length > 0 && (
-              <div className="options">
-                <p>{step === "hyper" ? t("Counters") : t("Options for this phase")}</p>
-                <ul className="items small">
-                  {options.map((item) => (
-                    <li key={item.id}>
-                      <ItemCard item={item} index={dealt} />
-                    </li>
-                  ))}
-                </ul>
+            {options.length + sell.length > 0 && (
+              <div className="phase-more">
+                <Row
+                  name={step === "hyper" ? t("Counters") : t("Options for this phase")}
+                  items={options}
+                  deal={dealt}
+                />
+                <Row name={t("Sell priority")} items={sell} deal={dealt} />
               </div>
             )}
           </section>
@@ -389,6 +370,22 @@ export function BuildPath({ build, travel = false }: { build: BuildView; travel?
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+function Row({ name, items, deal }: { name: string; items: ItemView[]; deal: number }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <p>{name}</p>
+      <ol className="items small">
+        {items.map((item) => (
+          <li key={item.id}>
+            <ItemCard item={item} index={deal} />
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

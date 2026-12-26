@@ -16,6 +16,16 @@ const ANSWER_MS = 5000;
 /** The panel is still there while it slides out. */
 const LEAVE_MS = 200;
 
+/** It opens at once: the list only scrolls to its last part when that part has all of its height. */
+function showPart(part: string): void {
+  const there = document.getElementById(`part-${part}`);
+  if (!there) return;
+  there.dataset.now = "";
+  if (there instanceof HTMLDetailsElement) there.open = true;
+  there.scrollIntoView();
+  delete there.dataset.now;
+}
+
 /** A panel over the screen that is open, with every option in one list. "part" is where it opens; null closes it. */
 export function Settings({ part, onClose }: { part: string | null; onClose(): void }) {
   const isOpen = part !== null;
@@ -43,7 +53,7 @@ export function Settings({ part, onClose }: { part: string | null; onClose(): vo
     };
   }, [isOpen]);
   useEffect(() => {
-    if (part) document.getElementById(`part-${part}`)?.scrollIntoView();
+    if (part) showPart(part);
   }, [part]);
   if (!isThere) return null;
   return (
@@ -86,7 +96,9 @@ export function Settings({ part, onClose }: { part: string | null; onClose(): vo
                 <h2>{t("Backups and data")}</h2>
                 <Icon name="down" size={20} />
               </summary>
-              <Care />
+              <div className="group">
+                <Care />
+              </div>
             </details>
           </Guard>
         </div>
@@ -100,7 +112,7 @@ function Part({ id, name, children }: { id: string; name: string; children: Reac
   return (
     <section id={`part-${id}`} aria-labelledby={`title-${id}`}>
       <h2 id={`title-${id}`}>{name}</h2>
-      {children}
+      <div className="group">{children}</div>
     </section>
   );
 }
@@ -206,12 +218,14 @@ function Game() {
   const [changes, setChanges] = useState(0);
   const changed = (): void => setChanges((times) => times + 1);
   const mods = useLoaded(() => bridge.mods(), `${folders.game} ${mod} ${changes}`);
-  const closed = gameOpen ? t("Close Deadlock first") : undefined;
+  const folder = folders.game ?? t("Deadlock was not found. Choose its folder.");
   return (
     <>
       <Line
         name={t("Game folder")}
-        text={folders.game ?? t("Deadlock was not found. Choose its folder.")}
+        text={
+          gameOpen ? t("{mod} Close Deadlock to change this.", { mod: folders.game ? `${folder}.` : folder }) : folder
+        }
         onDone={changed}
       >
         {(run, busy) => (
@@ -221,19 +235,13 @@ function Game() {
                 kind="quiet"
                 busy={busy}
                 disabled={gameOpen}
-                title={closed}
                 onClick={() => run({ type: "game-folder", choose: false })}
               >
                 {t("Detect automatically")}
               </Button>
             )}
             {folders.game && <Button onClick={() => run({ type: "open-folder", folder: "game" })}>{t("Open")}</Button>}
-            <Button
-              busy={busy}
-              disabled={gameOpen}
-              title={closed}
-              onClick={() => run({ type: "game-folder", choose: true })}
-            >
+            <Button busy={busy} disabled={gameOpen} onClick={() => run({ type: "game-folder", choose: true })}>
               {folders.game ? t("Change") : t("Choose")}
             </Button>
           </div>
@@ -241,14 +249,19 @@ function Game() {
       </Line>
       <Line
         name={t("Shop mod")}
-        text={gameOpen ? t("{mod} Close Deadlock to change this.", { mod: MOD[mod] }) : MOD[mod]}
+        text={
+          !folders.game
+            ? `${MOD[mod]} ${t("Deadlock was not found yet.")}`
+            : gameOpen
+              ? t("{mod} Close Deadlock to change this.", { mod: MOD[mod] })
+              : MOD[mod]
+        }
         onDone={changed}
       >
         {(run, busy) => (
           <Button
             busy={busy}
             disabled={gameOpen || !folders.game}
-            title={closed}
             onClick={() => run({ type: "mod", install: mod === "missing" })}
           >
             {mod === "missing" ? t("Install the mod") : t("Remove the mod")}
@@ -284,7 +297,7 @@ function Mods({ mods }: { mods: ModRow[] }) {
       <ul className="mods">
         {mods.map(({ file, changes: kinds, state }) => (
           <li key={file} className={state}>
-            <strong>{file}</strong>
+            <strong title={file}>{file}</strong>
             <span>{kinds.join(", ") || t("Unreadable")}</span>
             <em>{MOD_STATE[state]}</em>
           </li>
@@ -486,6 +499,7 @@ function Graphics() {
 
 function Leave() {
   const { gameOpen, folders, hasChanges } = useAppState();
+  const why = !folders.game ? t("Deadlock was not found yet.") : gameOpen ? t("Close Deadlock first.") : null;
   return (
     <>
       <Line
@@ -511,16 +525,16 @@ function Leave() {
         name={t("Undo all game changes")}
         text={
           hasChanges
-            ? t(
+            ? `${t(
                 "Removes the Hexed builds, the mod and the launch option, and turns off Start with Windows. Changes made by you or other mods are kept. Steam restarts if it is open.",
-              )
+              )}${why ? ` ${why}` : ""}`
             : t("Hexed has no changes in the game.")
         }
       >
         {(run, busy) => (
           <Sure
             busy={busy}
-            disabled={gameOpen || !folders.game || !hasChanges}
+            disabled={why !== null || !hasChanges}
             label={t("Undo")}
             sure={t("Yes, undo")}
             onSure={() => run({ type: "undo" })}
@@ -560,10 +574,10 @@ function Report() {
       >
         {(run) => (
           <div className="sure">
-            <Button kind="quiet" onClick={() => void (text ? setText(null) : bridge.diagnosis().then(setText))}>
+            {text && <Button onClick={() => run({ type: "save-diagnosis" })}>{t("Save to file")}</Button>}
+            <Button onClick={() => void (text ? setText(null) : bridge.diagnosis().then(setText))}>
               {text ? t("Close") : t("Show")}
             </Button>
-            {text && <Button onClick={() => run({ type: "save-diagnosis" })}>{t("Save to file")}</Button>}
           </div>
         )}
       </Line>
@@ -605,18 +619,17 @@ function Care() {
       <Line name={t("API key")} text={t("Optional, from deadlock-api.com.")}>
         {(run, busy) => <ApiKey hasKey={hasApiKey} busy={busy} onSave={(key) => run({ type: "api-key", key })} />}
       </Line>
-      <Line
-        name={t("Initial setup")}
-        text={t("Finds the game and installs the mod and the builds. You can repeat any step.")}
-      >
+      <Line name={t("Initial setup")} text={t("Finds the game and installs the mod and the builds.")}>
         {(run) => <Button onClick={() => run({ type: "setup-close", done: false })}>{t("Open setup")}</Button>}
       </Line>
       <Line
         name={t("Remove Hexed builds")}
         text={
-          gameOpen
-            ? t("Removes them from My Builds. Your own builds are kept. Close Deadlock first.")
-            : t("Removes them from My Builds. Your own builds are kept.")
+          !folders.game
+            ? `${t("Removes them from My Builds. Your own builds are kept.")} ${t("Deadlock was not found yet.")}`
+            : gameOpen
+              ? t("Removes them from My Builds. Your own builds are kept. Close Deadlock first.")
+              : t("Removes them from My Builds. Your own builds are kept.")
         }
       >
         {(run, busy) => (
@@ -730,7 +743,7 @@ function More({ name, text, open, children }: { name: string; text: string; open
         <Icon name="down" size={20} />
         <p>{text}</p>
       </summary>
-      {children}
+      <div className="inside">{children}</div>
     </details>
   );
 }
@@ -763,7 +776,7 @@ function ApiKey({ hasKey, busy, onSave }: { hasKey: boolean; busy: boolean; onSa
   );
 }
 
-/** Asks once more, in the same place. */
+/** Asks once more. "Cancel" takes the place of the first button, and the second half of a double click does nothing. */
 function Sure({
   label,
   sure,
@@ -781,16 +794,9 @@ function Sure({
   return (
     <div
       className="sure"
+      onClickCapture={(event) => event.detail > 1 && event.stopPropagation()}
       onBlur={({ currentTarget, relatedTarget }) => currentTarget.contains(relatedTarget) || setAsking(false)}
     >
-      <Button
-        busy={busy}
-        disabled={disabled}
-        title={disabled ? t("Close Deadlock first") : undefined}
-        onClick={() => setAsking(!asking)}
-      >
-        {asking ? t("Cancel") : label}
-      </Button>
       {asking && (
         <Button
           kind="main"
@@ -802,6 +808,9 @@ function Sure({
           {sure}
         </Button>
       )}
+      <Button busy={busy} disabled={disabled} onClick={() => setAsking(!asking)}>
+        {asking ? t("Cancel") : label}
+      </Button>
     </div>
   );
 }

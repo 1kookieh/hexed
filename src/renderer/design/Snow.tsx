@@ -75,12 +75,16 @@ export function Snow() {
     const fit = (): void => {
       sheet.width = innerWidth;
       sheet.height = innerHeight;
-      flakes = Array.from({ length: Math.round((innerWidth * innerHeight) / AREA) }, () => ({
-        x: Math.random() * innerWidth,
-        y: Math.random() * innerHeight,
-        near: Math.random() ** 2,
-        phase: Math.random() * Math.PI * 2,
-      }));
+      flakes = Array.from(
+        { length: Math.round((innerWidth * innerHeight) / AREA) },
+        (_, index) =>
+          flakes[index] ?? {
+            x: Math.random() * innerWidth,
+            y: Math.random() * innerHeight,
+            near: Math.random() ** 2,
+            phase: Math.random() * Math.PI * 2,
+          },
+      );
       draw();
     };
     fit();

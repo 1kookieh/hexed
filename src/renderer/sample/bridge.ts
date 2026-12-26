@@ -56,7 +56,19 @@ export function openSample(): Bridge {
     state = { ...state, ...change };
     for (const listener of listeners) listener(state);
   };
+  let isNew = false;
   const scenarios: Record<string, () => void> = {
+    /** After the first setup: no account, no numbers and no builds yet. */
+    fresh: () =>
+      set({
+        match: null,
+        lobby: null,
+        status: "Waiting for Deadlock.",
+        gameOpen: false,
+        mod: "missing",
+        data: { ...start.data, at: null },
+        heroes: start.heroes.map((hero) => ({ ...hero, numbers: null, styles: [], base: "none", lastMatchAt: null })),
+      }),
     match: () => set({ match: start.match, lobby: start.lobby, status: start.status, gameOpen: true }),
     waiting: () =>
       set({ match: null, lobby: "party", status: "Deadlock is open. Waiting for a match.", gameOpen: true }),
@@ -90,7 +102,9 @@ export function openSample(): Bridge {
     setup: () =>
       set({
         match: null,
+        lobby: null,
         status: "Waiting for Deadlock.",
+        gameOpen: false,
         setup: {
           done: false,
           running: false,
@@ -175,6 +189,7 @@ export function openSample(): Bridge {
       ),
     insights: async () => (await import("./insights.json")).default as unknown as Insights,
     async profile({ accountId } = {}) {
+      if (isNew) return null;
       const crowd = (await import("../../core/crowd.json")).default as Crowd;
       const profile = { ...((await import("./profile.json")).default as unknown as Profile), crowd };
       if (!accountId) return owner ? { ...profile, person: owner.person } : profile;
@@ -197,7 +212,10 @@ export function openSample(): Bridge {
       return build ? { build } : { error: "The sample data has no build for this hero. The app calculates it." };
     },
     async scenario(name) {
-      set({ update: start.update, notices: [], updating: null, data: start.data, setup: start.setup });
+      // Each one starts from the match of the sample, and never from what the one before it left.
+      const { match, lobby, status, gameOpen, mod, update, data, setup, heroes } = start;
+      set({ match, lobby, status, gameOpen, mod, update, data, setup, heroes, notices: [], updating: null });
+      isNew = name === "fresh";
       scenarios[name]?.();
     },
     async act(action) {

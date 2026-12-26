@@ -44,21 +44,34 @@ function Offers({ heroId, name }: { heroId: number; name: string }) {
   const [order, setOrder] = useState<Order>("picked");
   const view = useLoaded(() => bridge.broker({ heroId, minBadge: rank }), `${heroId} ${rank} ${data.key}`, {
     name: "broker",
+    about: `${heroId} ${rank}`,
   });
+  const [scope, setScope] = useState("");
+  if (view && view.scope !== scope) setScope(view.scope);
   return (
     <section className="broker">
       <header>
         <div>
           <h2>{t("Broker items for {name}", { name })}</h2>
           <p className="dim">
-            {t("He offers three at random and you keep one. {scope}", { scope: view?.scope ?? "" })}
+            {t("He offers three at random and you keep one. {scope}", { scope: "" })}
+            {/* The one of the last rank keeps its room, so the ranks stay under the pointer. */}
+            <span className={view ? undefined : "broker-held"}>{scope}</span>
           </p>
         </div>
         <Choice<Order> label={t("Order of the items")} options={ORDERS} value={order} onChange={setOrder} />
       </header>
       <RankPicker value={rank} onChange={setRank} />
-      {view === undefined && <p className="dim">{t("Loading this rank.")}</p>}
-      {view === null && <p className="dim">{t("No picks of this rank with this hero yet.")}</p>}
+      {view === undefined && (
+        <p className="dim broker-wait" role="status">
+          {t("Loading this rank.")}
+        </p>
+      )}
+      {view === null && (
+        <p className={scope ? "dim broker-wait" : "dim"}>
+          {t("There are too few matches, or Hexed is offline. Try again later.")}
+        </p>
+      )}
       {view && (
         <div className="broker-tiers">
           {view.tiers.map(({ tier, matches, offers }) => {
@@ -69,30 +82,33 @@ function Offers({ heroId, name }: { heroId: number; name: string }) {
                   {t("Tier {tier}", { tier })}
                   {OPENS[tier] && <span>{t("at {minutes} min", { minutes: OPENS[tier] })}</span>}
                 </h3>
-                <ol className="items small">
-                  {shown.map((offer, index) => (
-                    <li key={offer.item.id}>
-                      <ItemCard item={offer.item} index={index} />
-                      <span
-                        title={plural(matches, "{picked} of {total} pick", "{picked} of {total} picks", {
-                          picked: offer.matches,
-                          total: matches,
-                        })}
-                      >
-                        <strong>{offer.item.name}</strong>
-                        <span>
-                          <b>{percent(offer.share)}</b> {t("picked")}
+                {shown.length === 0 ? (
+                  <p className="dim">{t("Too few picks to compare.")}</p>
+                ) : (
+                  <ol className="items small">
+                    {shown.map((offer, index) => (
+                      <li key={offer.item.id}>
+                        <ItemCard item={offer.item} index={index} />
+                        <span
+                          title={plural(matches, "{picked} of {total} pick", "{picked} of {total} picks", {
+                            picked: offer.matches,
+                            total: matches,
+                          })}
+                        >
+                          <strong>{offer.item.name}</strong>
+                          <span>
+                            <b>{percent(offer.share)}</b> {t("picked")}
+                          </span>
+                          <span>
+                            <b>{percent(offer.winRate)}</b> {t("won")}{" "}
+                            <i className={offer.lift < 0 ? "bad" : "good"}>{points(offer.lift)}</i>
+                          </span>
                         </span>
-                        <span>
-                          <b>{percent(offer.winRate)}</b> {t("won")}{" "}
-                          <i className={offer.lift < 0 ? "bad" : "good"}>{points(offer.lift)}</i>
-                        </span>
-                      </span>
-                      {offer.grade && <GradeMark grade={offer.grade} />}
-                    </li>
-                  ))}
-                </ol>
-                {shown.length === 0 && <p className="dim">{t("Too few picks to compare.")}</p>}
+                        {offer.grade && <GradeMark grade={offer.grade} />}
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
             );
           })}

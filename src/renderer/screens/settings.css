@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 20px 14px 28px;
+  padding: 20px 34px 14px 38px;
 }
 .settings h1 {
   font-size: 40px;
@@ -59,15 +59,17 @@
   display: grid;
   gap: 26px;
   align-content: start;
-  padding: 4px 20px 26px;
+  /* The scrollbar takes 14 px of the right side. */
+  padding: 12px 6px 26px 20px;
   overflow: hidden auto;
+  scrollbar-gutter: stable;
 }
 .settings h2 {
-  padding: 0 8px 8px;
+  padding: 0 18px 9px;
   font-size: 23px;
 }
-.settings section {
-  scroll-margin-top: 4px;
+.settings :is(section, .care) {
+  scroll-margin-top: 12px;
 }
 .settings > footer {
   display: flex;
@@ -75,38 +77,39 @@
   align-items: center;
   justify-content: space-between;
   min-height: 64px;
-  padding: 10px 20px 10px 28px;
+  padding: 10px 34px 10px 38px;
   background: var(--panel);
+}
+.settings > footer .button {
+  flex: none;
+}
+.settings > footer p {
   color: var(--dim);
 }
 .settings > footer b {
   color: var(--bone);
 }
 /* The options of a group are one surface: only the space between groups divides. */
+.group {
+  overflow: clip;
+  background: var(--panel);
+  border-radius: var(--r);
+}
 .line {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
   align-items: center;
   min-height: 54px;
-  padding: 9px 14px 9px 18px;
-  background: var(--panel);
+  padding: 8px 14px 9px 18px;
 }
-.settings :is(section, .care) > .line:first-of-type,
-.settings h2 + .line {
-  border-radius: var(--r) var(--r) 0 0;
-}
-.settings section > .line:last-child {
-  border-radius: 0 0 var(--r) var(--r);
-}
-.line + .line,
-.line + details,
-details + .line,
-details > .line + .line {
+.group > * + :not(.report),
+.inside > * + * {
   border-top: 1px solid var(--raised);
 }
 .line h3 {
-  flex: 1 1 110px;
+  flex: 1 1 84px;
+  min-width: min-content;
   font: 600 15.5px/1.3 var(--text);
   text-transform: none;
 }
@@ -134,19 +137,37 @@ details > .line + .line {
   align-items: center;
   justify-content: flex-end;
   max-width: 100%;
+  min-height: 38px;
   margin-left: auto;
 }
 .line .button {
   min-height: 38px;
 }
+/* Every control has the same height, so the texts under them start at one place. */
+.settings .choice {
+  background: var(--raised);
+}
+.settings .choice button {
+  min-height: 30px;
+}
 .settings summary {
   cursor: pointer;
   list-style: none;
+}
+.settings summary:focus-visible {
+  outline-offset: -2px;
 }
 .settings summary > svg {
   flex: none;
   color: var(--dim);
   transition: rotate 260ms var(--out);
+}
+.care > summary > svg {
+  margin-bottom: 9px;
+}
+/* As tall as the controls of the other rows. */
+.settings summary.line > svg {
+  height: 38px;
 }
 .settings [open] > summary > svg {
   rotate: 180deg;
@@ -167,38 +188,53 @@ details > .line + .line {
 .settings details[open]::details-content {
   height: auto;
 }
+.settings details[data-now]::details-content {
+  transition: none;
+}
 .care > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-right: 14px;
+  border-radius: var(--r-s);
+}
+/* What a row opens stands in a well of its own, so that its end shows. */
+.inside {
+  margin: 0 14px 14px;
+  overflow: clip;
+  background: var(--rail);
+  border-radius: var(--r-s);
 }
 .mods {
   display: grid;
-  gap: 4px;
-  padding: 0 14px 14px;
-  background: var(--panel);
+  grid-template-columns: fit-content(200px) minmax(0, 1fr) auto;
+  gap: 0 14px;
 }
 .mods li {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
-  gap: 14px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  padding: 8px 14px;
-  background: var(--raised);
-  border-radius: var(--r-s);
+  padding: 9px 14px;
+}
+.mods li + li {
+  border-top: 1px solid var(--raised);
 }
 .mods strong {
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
 }
-.mods li span {
+.mods :is(span, em) {
   color: var(--dim);
+  font-size: 13.5px;
 }
 .mods em {
-  font-size: 13.5px;
   font-style: normal;
+  text-align: right;
+}
+.mods .on em {
+  color: var(--bone);
 }
 .mods .ours em {
   color: var(--good);
@@ -206,8 +242,11 @@ details > .line + .line {
 .mods .rival em {
   color: var(--bad);
 }
-.mods .off {
-  opacity: 0.7;
+.mods .off strong {
+  color: var(--dim);
+}
+.ranks h3 {
+  line-height: 38px;
 }
 .ranks ul {
   display: grid;
@@ -262,14 +301,18 @@ details > .line + .line {
 }
 .line .field {
   max-width: 200px;
+  height: 38px;
+  min-height: 0;
+  padding: 0 9px;
   background: var(--raised);
 }
 .report {
   max-height: 300px;
-  margin: 0;
-  padding: 14px 24px;
+  margin: 0 14px 14px;
+  padding: 12px 14px;
   overflow: auto;
-  background: var(--raised);
+  background: var(--rail);
+  border-radius: var(--r-s);
   font:
     12.5px/1.5 Consolas,
     monospace;
@@ -282,4 +325,7 @@ details > .line + .line {
   display: flex;
   flex: none;
   gap: 6px;
+}
+.sure .quiet {
+  padding: 0 12px;
 }

@@ -1,7 +1,9 @@
+/* A window of 540 x 820. The buttons stay in sight, and only the list gives way when the text is large. */
 .setup {
   position: relative;
   display: grid;
-  min-height: 100%;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
   overflow: clip;
   isolation: isolate;
 }
@@ -13,66 +15,162 @@
 }
 .setup main {
   display: grid;
-  gap: 10px;
-  align-content: center;
+  grid-area: 1 / 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   justify-self: center;
   width: min(540px, 100%);
   margin: 0;
-  padding: 34px 30px 10px;
+  padding: 0;
   background: none;
   border-radius: 0;
   overflow: visible;
 }
-.setup-brand {
+.setup header {
   display: grid;
-  gap: 10px;
-  justify-items: center;
+  gap: 13px;
+  padding: 22px 26px 14px;
+}
+.setup-brand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  justify-content: center;
 }
 .setup-brand svg:first-child {
   color: var(--hero);
 }
 .setup h1 {
-  margin-bottom: 2px;
-  font: 500 17px/1.3 var(--text);
+  font-size: 26px;
   text-align: center;
-  text-transform: none;
 }
+.setup-list {
+  display: grid;
+  grid-template-rows: auto minmax(max-content, 1fr) auto;
+  gap: 9px;
+  padding: 0 26px;
+  overflow: hidden auto;
+}
+/* The same calm list as the one of Settings. The choices share the room that a language leaves. */
 .setup ol {
   display: grid;
-  gap: 3px;
+  overflow: clip;
+  background: var(--panel);
+  border-radius: var(--r);
 }
 .setup li {
-  border-radius: var(--r);
+  position: relative;
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
-  gap: 16px;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 0 14px;
+  align-content: center;
+  padding: 8px 16px 9px;
+}
+.setup li:has(select) {
   align-items: center;
-  min-height: 38px;
-  padding: 8px 14px;
-  background: var(--panel);
+}
+.setup li + li {
+  border-top: 1px solid var(--raised);
 }
 .setup li h2 {
-  font: 500 15.5px/1.3 var(--text);
+  font: 600 15.5px/22px var(--text);
   text-transform: none;
 }
 .setup li p,
 .setup-note {
   color: var(--dim);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.34;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+/* A long path loses its start: the end names the folder. */
+.setup .setup-path {
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .setup li .setup-risk {
-  margin-top: 4px;
+  margin-top: 3px;
   color: var(--bone);
 }
-.setup li input {
+.setup [data-state="failed"] p:not(.setup-risk) {
+  color: var(--bad);
+}
+.setup li :is(.button, select) {
+  align-self: center;
+  height: 36px;
+  min-height: 0;
+  padding: 0 16px;
+}
+.setup li select {
+  width: 190px;
+  padding: 0 12px;
+  background: var(--raised);
+  border: 0;
+}
+/* The whole row answers. */
+.setup input + div label::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.setup li input,
+.setup-mark {
+  display: grid;
+  place-items: center;
   width: 22px;
   height: 22px;
   margin: 0;
-  accent-color: var(--hero);
+  background: var(--raised);
+  border-radius: calc(var(--r-s) - 3px);
+}
+.setup li input {
+  appearance: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background var(--fast);
+}
+.setup li:hover input:enabled:not(:checked) {
+  background: var(--line);
+}
+.setup li input:checked {
+  box-shadow: none;
+}
+.setup li input:checked,
+.setup [data-state="running"] .setup-mark {
+  background: var(--hero);
+}
+/* The same check as the icon of the app. */
+.setup li input:checked::before {
+  width: 16px;
+  height: 16px;
+  background: #000;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E");
+  content: "";
 }
 .setup li:has(input:not(:checked)) h2 {
   color: var(--dim);
+}
+.setup li > svg {
+  color: var(--hero);
+}
+.setup [data-state="running"] .setup-mark {
+  animation: breathe 500ms ease-in-out infinite alternate;
+}
+.setup [data-state="done"] .setup-mark {
+  background: var(--good);
+  color: #000;
+}
+.setup [data-state="waiting"] .setup-mark {
+  color: var(--hero);
+}
+.setup [data-state="failed"] .setup-mark {
+  background: var(--bad);
+  color: #000;
+}
+.setup-note {
+  padding: 0 4px;
 }
 .setup .link {
   padding: 0;
@@ -82,61 +180,38 @@
   font: inherit;
   text-decoration: underline;
 }
-.setup-mark {
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  background: var(--raised);
-}
-.setup .running .setup-mark {
-  background: var(--hero);
-  animation: breathe 500ms ease-in-out infinite alternate;
-}
-.setup .done .setup-mark {
-  background: var(--good);
-  color: #000;
-}
-.setup .failed .setup-mark {
-  background: var(--bad);
-}
-.setup-account {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-.setup-account select {
-  border-radius: var(--r);
-  min-width: 200px;
-  height: 38px;
-  padding: 0 12px;
-  background: var(--raised);
-  border: 0;
-}
-.setup li p {
-  overflow-wrap: anywhere;
-}
-.setup li .button {
-  min-height: 34px;
-  padding: 0 16px;
+.setup .link:hover {
+  color: var(--bone);
 }
 .setup-go {
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 26px 18px;
+}
+/* Why the button is off, or what it answered. */
+.setup-go > :is(p, .answer) {
+  flex: 0 0 100%;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.setup-go > .answer:empty {
+  display: none;
+}
+.setup-go .button {
+  min-height: 48px;
 }
 .setup-go .button.main {
-  width: 100%;
-  min-height: 52px;
-  font-size: 18px;
+  flex: 1;
+  font-size: 17px;
 }
 .setup > footer {
-  border-radius: var(--r-s);
   position: absolute;
-  right: 20px;
-  bottom: 14px;
+  top: 12px;
+  left: 14px;
   padding: 4px 10px;
-  background: #000c;
+  background: var(--panel);
+  border-radius: var(--r-s);
 }

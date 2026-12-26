@@ -1,17 +1,22 @@
 .mine {
+  /* The portraits are 280 by 350. One hero alone does not take the whole row. */
+  grid-auto-columns: minmax(0, 290px);
   margin-top: 14px;
+}
+.mine > li:only-child {
+  clip-path: none;
 }
 .mine a {
   position: relative;
   display: block;
-  height: 200px;
+  height: clamp(205px, 23cqw, 290px);
   text-decoration: none;
 }
 .mine a > :first-child {
   width: 100%;
-  height: 124px;
-  padding-top: 10px;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
   transition: scale 380ms var(--out);
 }
 .mine a:hover > :first-child {
@@ -20,8 +25,12 @@
 .mine a > :last-child {
   position: absolute;
   inset: auto 0 0;
-  padding: 26px 14px 11px;
-  background: linear-gradient(transparent, #000d 55%);
+  /* The slant cuts the right side, except in the last one. */
+  padding: 40px 20px 12px 14px;
+  background: linear-gradient(transparent, #000d 65%);
+}
+.mine > :last-child a > :last-child {
+  padding-right: 10px;
 }
 .mine strong {
   display: block;
@@ -40,27 +49,40 @@
   gap: 12px;
   align-items: center;
 }
+.record-filter + .empty {
+  min-height: 0;
+}
+/* The labels stand on one line and so do the numbers, also when a label needs two lines. */
 .record {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 26px 24px;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0 20px;
   margin-top: 18px;
 }
+.record > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
 .record dt {
+  align-self: end;
   color: var(--dim);
   font-size: 14px;
-}
-.record dd {
-  margin-top: 4px;
-  font: 800 38px/1 var(--display);
+  line-height: 1.25;
 }
 .record small {
-  margin-left: 9px;
-  color: var(--dim);
-  font: 400 14px/1 var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.record dt + dd {
+  margin-top: 5px;
+  font: 800 44px/1 var(--display);
+  white-space: nowrap;
 }
 .standing {
-  display: block;
+  display: inline-block;
   margin-top: 8px;
   font-size: 15px;
 }
@@ -70,8 +92,112 @@
 .standing.bottom {
   --ink: var(--bad);
 }
-@media (max-width: 1160px) {
+.others {
+  grid-template-rows: repeat(2, auto);
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.others > div {
+  grid-row: span 2;
+}
+.others dt {
+  font-size: 13px;
+}
+.others dt + dd {
+  margin-top: 4px;
+  font-size: 24px;
+}
+
+/* Each part stands where the real one will, so nothing jumps when it comes. */
+.profile-loading i {
+  height: 97px;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+.profile-loading .record {
+  margin-top: 56px;
+}
+.profile-loading .record i {
+  grid-row: span 3;
+}
+.profile-loading > i {
+  height: 46px;
+}
+.profile-loading > i:first-child {
+  height: 136px;
+  border-radius: var(--r-l);
+}
+.profile-loading .played {
+  margin-top: 142px;
+}
+.profile-loading .played li {
+  height: 64px;
+}
+
+/* The page, and not the window: the text size changes its room too. */
+.profile {
+  container: profile / inline-size;
+}
+@container profile (width < 1300px) {
+  /* Each column takes what its text needs, so that every label stays on one line. */
+  .others {
+    grid-auto-columns: auto;
+    justify-content: space-between;
+  }
+}
+@container profile (width < 1000px) {
+  .profile-loading > i:first-child {
+    height: 224px;
+  }
+  .mine b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+}
+@container profile (width < 900px) {
   .record {
+    column-gap: 14px;
+  }
+  .profile-loading > i:nth-child(2) {
+    height: 104px;
+  }
+  .mine a > :last-child {
+    padding-left: 11px;
+    font-size: 14px;
+  }
+  .mine strong {
+    font-size: 21px;
+  }
+}
+/* The smallest window with the largest text: three and three, then four and three. */
+@container profile (width < 700px) {
+  .record {
+    grid-template-rows: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row;
+    row-gap: 0;
+  }
+  .record > :nth-child(n + 4) {
+    padding-top: 16px;
+  }
+  .profile-loading > i:first-child {
+    height: 206px;
+  }
+  .profile-loading .record {
+    row-gap: 16px;
+  }
+  .profile-loading .record i {
+    grid-row: auto;
+  }
+  .profile-loading .played {
+    margin-top: 201px;
+  }
+  .others:has(> :nth-child(7)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .others:has(> :nth-child(7)) > :nth-child(4) {
+    padding-top: 0;
   }
 }

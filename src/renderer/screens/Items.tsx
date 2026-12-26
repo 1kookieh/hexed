@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MIN_NOTABLE_AGAINST } from "../../core/config.ts";
 import type { ItemRow } from "../../core/insights.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, remembered, useAppState, useLoaded } from "../bridge.ts";
@@ -6,15 +7,14 @@ import { Icon } from "../design/icons.tsx";
 import { Choice, Empty, Face, ItemWords, Picture, useItemText } from "../design/ui.tsx";
 import { plural, t, times } from "../../core/text.ts";
 import { count } from "../format.ts";
-import { ItemTiers } from "./Tiers.tsx";
+import { Filters, ItemTiers } from "./Tiers.tsx";
 import "./items.css";
 
 const SLOTS = { all: t("All"), weapon: t("Weapon"), vitality: t("Vitality"), spirit: t("Spirit") };
 const SORTS = { used: t("Most used"), name: t("Name"), price: t("Price") };
 const PHASE = { early: t("Early game"), mid: t("Mid game"), late: t("Late game"), hyper: t("Hyper Late") };
 const EXTREMES = 6;
-/** Below this, players do not change their mind about the item because of the enemy. */
-const NOTABLE = 0.05;
+const LOADING_ROWS = 16;
 const VIEWS = { list: t("List"), tiers: t("Tier list"), broker: t("Broker") };
 type View = keyof typeof VIEWS;
 type Slot = keyof typeof SLOTS;
@@ -36,7 +36,7 @@ const ORDER: Record<Sort, (a: ItemRow, b: ItemRow) => number> = {
 
 export function Items() {
   const { data, hasBroker } = useAppState();
-  const insights = useLoaded(() => bridge.insights(), data.key, { name: "insights", isFixed: true });
+  const insights = useLoaded(() => bridge.insights(), data.key, { name: "insights", isFixed: true, about: "insights" });
   const [filter, setFilter] = useState(() => {
     if (linked()) Object.assign(kept, { open: linked(), search: "", slot: "all", view: "list" });
     return { ...kept };
@@ -56,14 +56,16 @@ export function Items() {
   useEffect(() => {
     document.querySelector(".item-list [aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
   }, [open, insights]);
-  if (!insights) return <div className="page" />;
   const wanted = search.trim().toLowerCase();
   const accepts = (item: ItemView): boolean =>
     (slot === "all" || item.slot === slot) && item.name.toLowerCase().includes(wanted);
-  const shown = insights.items.filter(({ item }) => accepts(item)).toSorted(ORDER[sort]);
+  const shown = (insights?.items ?? []).filter(({ item }) => accepts(item)).toSorted(ORDER[sort]);
   const row = shown.find(({ item }) => item.id === open) ?? shown[0];
+  const kinds = <Choice options={SLOTS} value={slot} onChange={(next) => change({ slot: next })} label={t("Kind")} />;
+  const hint = <p className="dim">{t("Try part of the name, or another category.")}</p>;
+  const nothing = wanted ? <Empty title={t('No item called "{search}"', { search })}>{hint}</Empty> : hint;
   return (
-    <div className="page item-browser">
+    <div className="page">
       <header className="heroes-head">
         <h1>{t("Items")}</h1>
         <Choice<View>
@@ -83,17 +85,27 @@ export function Items() {
             onChange={({ target }) => change({ search: target.value })}
           />
         </label>
-        <Choice options={SLOTS} value={slot} onChange={(next) => change({ slot: next })} label={t("Kind")} />
-        {view === "list" && (
-          <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label={t("Order")} />
-        )}
       </header>
+      {view === "list" && (
+        <Filters>
+          {kinds}
+          <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label={t("Order")} />
+        </Filters>
+      )}
       {view !== "list" ? (
-        <ItemTiers key={view} broker={view === "broker"} accepts={accepts} />
-      ) : shown.length === 0 || !row ? (
-        <Empty title={insights.items.length ? t('No item called "{search}"', { search }) : t("Loading the items")}>
-          {insights.items.length > 0 && <p className="dim">{t("Try part of the name, or another category.")}</p>}
+        <ItemTiers key={view} broker={view === "broker"} accepts={accepts} kinds={kinds} nothing={nothing} />
+      ) : insights === undefined ? (
+        <Loading />
+      ) : insights === null ? (
+        <Empty title={t("No data")}>
+          <p className="dim">{t("There are too few matches, or Hexed is offline. Try again later.")}</p>
         </Empty>
+      ) : insights.items.length === 0 ? (
+        <Empty title={t("Loading the items")}>
+          <p className="dim">{t("Hexed needs a connection the first time.")}</p>
+        </Empty>
+      ) : !row ? (
+        nothing
       ) : (
         <div className="item-columns">
           <ul className="item-list">
@@ -108,7 +120,7 @@ export function Items() {
                     history.replaceState(null, "", `#items-${entry.item.id}`);
                   }}
                 >
-                  <Picture src={entry.item.image} />
+                  <Picture src={entry.item.image} lazy />
                   <span>
                     <strong>{entry.item.name}</strong>
                     <span>{count(entry.item.price)}</span>
@@ -127,15 +139,27 @@ export function Items() {
   );
 }
 
+/** The shape of the list and of the open item. */
+const Loading = () => (
+  <div className="item-columns" role="status" aria-label={t("Loading the items")}>
+    <ul className="item-list">
+      {Array.from({ length: LOADING_ROWS }, (_, index) => (
+        <li key={index} />
+      ))}
+    </ul>
+    <div className="detail" />
+  </div>
+);
+
 function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
   const { heroes } = useAppState();
   const { item, counter, usedBy, against } = row;
   const text = useItemText(item.id);
   const heroOf = (id: number) => heroes.find((hero) => hero.id === id);
   const sorted = against.toSorted((a, b) => b.value - a.value || a.heroId - b.heroId);
-  const more = sorted.filter(({ value }) => value >= NOTABLE).slice(0, EXTREMES);
+  const more = sorted.filter(({ value }) => value >= MIN_NOTABLE_AGAINST).slice(0, EXTREMES);
   const less = sorted
-    .filter(({ value }) => value <= -NOTABLE)
+    .filter(({ value }) => value <= -MIN_NOTABLE_AGAINST)
     .slice(-EXTREMES)
     .toReversed();
   return (

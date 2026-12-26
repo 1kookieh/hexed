@@ -79,7 +79,7 @@ export function Matches(props: {
           build={shownMatch.build && <Past row={shownMatch.build} />}
         />
       )}
-      {rows.length > 0 && <Pages current={Math.min(page, last)} last={last} total={rows.length} onChange={setPage} />}
+      {last > 0 && <Pages current={Math.min(page, last)} last={last} total={rows.length} onChange={setPage} />}
     </section>
   );
 }
@@ -132,6 +132,10 @@ export const length = (seconds: number): string =>
 const changes = (swaps: number): string =>
   swaps === 0 ? t("Same as the base") : plural(swaps, "1 item changed", "{n} items changed");
 
+/** The API needs some minutes. After this long the result is missing for another reason. */
+const LATE_MS = 2 * 60 * 60_000;
+const isLate = (at: number): boolean => Date.now() - at < LATE_MS;
+
 function Row({ entry, onOpen }: { entry: Entry; onOpen(): void }) {
   const { hero, at, played, build } = entry;
   const won = played?.won ?? null;
@@ -146,7 +150,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen(): void }) {
       {played ? (
         <Numbers match={played} />
       ) : (
-        <span className="played-late">{t("Result available in a few minutes")}</span>
+        <span className="played-late">{isLate(at) && t("Result available in a few minutes")}</span>
       )}
       {build ? <span className="played-build">{changes(build.swaps)}</span> : <span />}
     </>
@@ -218,6 +222,7 @@ function Past({ row: { matchId, enemies, delivery, partial } }: { row: HistoryRo
                       {out &&
                         (later ? t("Before {name}", { name: out.name }) : t("Instead of {name}", { name: out.name }))}
                     </p>
+                    <p className="past-why">{reason}</p>
                   </div>
                 </li>
               ))}

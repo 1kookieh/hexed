@@ -11,7 +11,7 @@ import { Summary, useProfile } from "./Person.tsx";
 import "./match.css";
 
 export function Match() {
-  const { match, heroes, gameOpen, mod, data } = useAppState();
+  const { match, heroes, gameOpen, mod, data, paused } = useAppState();
   const { run, busy, result } = useAction();
   const profile = useProfile();
   if (match) return <Live match={match} />;
@@ -21,8 +21,8 @@ export function Match() {
     .toSorted((a, b) => (b.numbers?.winRate ?? 0) - (a.numbers?.winRate ?? 0) || a.id - b.id)
     .slice(0, 6);
   const problems: [string, string][] = [];
-  if (!heroes.some(({ base }) => base === "installed"))
-    problems.push([t("Builds not installed yet"), "settings-builds"]);
+  if (paused) problems.push([t("Paused."), "settings-match"]);
+  if (!heroes.some(({ base }) => base === "installed")) problems.push([t("Builds not installed yet"), "settings-care"]);
   if (mod === "missing") problems.push([t("No mod: paste match builds by hand"), "settings-game"]);
   return (
     <div className="waiting">
@@ -30,11 +30,13 @@ export function Match() {
       <div className="page">
         <Empty title={gameOpen ? t("Waiting for a match") : t("Open Deadlock")}>
           <p>
-            {!gameOpen
-              ? t("Installs today's builds, then starts the game.")
-              : mod === "missing"
-                ? t("Your build shows up here when a match starts. Copy it to the game from this screen.")
-                : t("Your build shows up here and in the shop when a match starts.")}
+            {paused
+              ? t("Stops match builds and automatic changes to the game.")
+              : !gameOpen
+                ? t("Installs today's builds, then starts the game.")
+                : mod === "missing"
+                  ? t("Your build shows up here when a match starts. Copy it to the game from this screen.")
+                  : t("Your build shows up here and in the shop when a match starts.")}
           </p>
           <p className="waiting-links">
             {!gameOpen && (
@@ -56,7 +58,7 @@ export function Match() {
             {problems.map(([text, to]) => (
               <li key={text}>
                 <a href={`#${to}`}>
-                  <Icon name="close" size={18} />
+                  <Icon name="settings" size={18} />
                   {text}
                 </a>
               </li>
@@ -93,43 +95,44 @@ export function Match() {
 }
 
 function Live({ match }: { match: MatchView }) {
-  const { heroes, data } = useAppState();
+  const { heroes, data, status, paused, mod } = useAppState();
   const { run, busy, result } = useAction();
   const { hero, build } = match;
   const page = useLoaded(() => (hero ? bridge.hero(hero.id) : Promise.resolve(null)), `${hero?.id} ${data.key}`, {
     name: "hero",
+    about: String(hero?.id),
   });
   const row = heroes.find(({ id }) => id === hero?.id);
   const [shown, styles] = useStyles(build);
+  const isLeftToDo = match.delivery === "failed" || (match.delivery === "none" && mod === "missing");
   return (
     <article>
       <header className="versus">
         <Picture src={row?.art.background ?? null} className="versus-scene" />
-        <div className="versus-me">
+        <h1 className="versus-me">
           <Picture src={row?.art.card ?? null} />
-          <div>
-            <h1>
-              {row?.art.logo ? <img src={picture(row.art.logo)} alt={row.name} /> : (hero?.name ?? t("Your hero"))}
-            </h1>
-            <div className="versus-actions">
-              <Button
-                kind="main"
-                icon="copy"
-                disabled={!shown}
-                busy={busy}
-                onClick={() => void run({ type: "copy", ...(shown && { style: shown.style.key }) })}
-              >
-                {t("Copy to game")}
-              </Button>
-              <Button disabled={!build} busy={busy} onClick={() => void run({ type: "rebuild" })}>
-                {t("Calculate again")}
-              </Button>
-            </div>
-            <Answer result={result} />
-          </div>
-        </div>
+          {row?.art.logo ? <img src={picture(row.art.logo)} alt={row.name} /> : (hero?.name ?? t("Your hero"))}
+        </h1>
         <Enemies match={match} page={page} />
       </header>
+      <div className="versus-bar">
+        <p className={match.delivery === "imported" ? "ready" : undefined} role="status">
+          {result ? <Answer result={result} /> : status}
+        </p>
+        <Button disabled={!build} busy={busy} onClick={() => void run({ type: "rebuild" })}>
+          {t("Calculate again")}
+        </Button>
+        {/* In the color of the hero only when the build does not get to the game by itself. */}
+        <Button
+          kind={isLeftToDo ? "main" : "plain"}
+          icon="copy"
+          disabled={!shown}
+          busy={busy}
+          onClick={() => void run({ type: "copy", ...(shown && { style: shown.style.key }) })}
+        >
+          {t("Copy to game")}
+        </Button>
+      </div>
       <div className="page">
         {match.partial && (
           <p className="dim">
@@ -138,7 +141,7 @@ function Live({ match }: { match: MatchView }) {
             })}
           </p>
         )}
-        {shown ? <Build build={shown} styles={styles} /> : <Reading />}
+        {shown ? <Build build={shown} styles={styles} /> : paused ? <p className="dim">{t("Paused.")}</p> : <Reading />}
         {hero && <Broker key={hero.id} heroId={hero.id} name={hero.name} />}
       </div>
     </article>
@@ -163,13 +166,19 @@ function Enemies({ match, page }: { match: MatchView; page: HeroPage | null | un
                 <strong>{enemy.name}</strong>
                 {against ? (
                   <span
-                    title={t("Your win rate against {name}, and the difference from the usual", { name: enemy.name })}
+                    title={[
+                      t("Win rate, and points above or below usual"),
+                      plural(against.matches, "1 match", "{n} matches"),
+                      page?.scope,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   >
                     {percent(against.winRate)}{" "}
                     <b className={against.change < 0 ? "bad" : "good"}>{points(against.change)}</b>
                   </span>
                 ) : (
-                  <span>{t("No data")}</span>
+                  <span>{page === undefined ? "\u00a0" : t("No data")}</span>
                 )}
               </span>
             </a>
@@ -180,11 +189,15 @@ function Enemies({ match, page }: { match: MatchView; page: HeroPage | null | un
   );
 }
 
-/** The shape of the build, while the enemies are being read. */
+/** The shape of the page to come, while the enemies are being read: four changes, and a row of items. */
 const Reading = () => (
   <div className="reading" role="status" aria-label={t("The build is not ready yet")}>
-    {Array.from({ length: 16 }, (_, index) => (
-      <i key={index} style={{ animationDelay: `${index * 70}ms` }} />
+    {[4, 8].map((places) => (
+      <div key={places}>
+        {Array.from({ length: places }, (_, index) => (
+          <i key={index} style={{ animationDelay: `${index * 70}ms` }} />
+        ))}
+      </div>
     ))}
   </div>
 );

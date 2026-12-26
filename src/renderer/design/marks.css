@@ -25,7 +25,7 @@
   --beat: 700ms;
 }
 /* The button in use is of the color of the mark, and the drawing changes with it. */
-.mark-fire:is([aria-selected="true"], .only) {
+.mark-fire:is([aria-pressed="true"], .only) {
   --a1: #d23c08;
   --a2: #ee5410;
   --a3: #ffb02e;
@@ -33,13 +33,13 @@
   --a5: #ffe08a;
   --a6: #fff3c4;
 }
-.mark-new:is([aria-selected="true"], .only) {
+.mark-new:is([aria-pressed="true"], .only) {
   --a0: #2f9ff0;
   --a1: #3fb0f8;
   --a2: #0f5fc4;
   --a4: #fff;
 }
-.mark-meta:is([aria-selected="true"], .only) {
+.mark-meta:is([aria-pressed="true"], .only) {
   --a1: #c98512;
   --a2: #dd9a1c;
   --ground: #f2b32a;
@@ -51,7 +51,7 @@
   border-radius: var(--r);
   padding: 10px 168px 11px 24px;
 }
-.styles .stands-out[class]:is([aria-selected="true"], .only) {
+.styles .stands-out[class]:is([aria-pressed="true"], .only) {
   background: var(--ink);
   color: #000;
 }
@@ -104,7 +104,7 @@
   font: 900 84px/1 var(--display);
   color: var(--ink);
 }
-.stands-out:is([aria-selected="true"], .only) > i {
+.stands-out:is([aria-pressed="true"], .only) > i {
   color: #000;
 }
 .mark-name {
@@ -124,7 +124,7 @@
   white-space: nowrap;
   color: #000;
 }
-.stands-out:is([aria-selected="true"], .only) .mark-tag {
+.stands-out:is([aria-pressed="true"], .only) .mark-tag {
   background: #000;
   color: var(--ink);
 }

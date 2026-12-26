@@ -3,18 +3,14 @@
   --wall: #050816;
   --rail: #0a1022;
   --panel: #111a33;
-  --raised: #1d2a4b;
+  --raised: #192542;
   --line: #45588a;
   --dim: #b4c0dd;
   --cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.55' stop-color='%23eef4ff'/%3E%3Cstop offset='1' stop-color='%23a9bfe6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M3 13C1 8 6 5 12 6C17 1 28 0 36 4C48 0 62 3 72 2C88 0 100 4 112 3C120 0 134 0 142 4C150 3 158 6 157 12C157 16 153 17 150 15C148 19 143 20 140 15C137 14 134 15 132 14C124 13 116 16 108 14C98 12 88 16 78 14C66 12 56 16 46 14C42 13 40 14 38 15C37 24 33 24 32 15C29 14 26 15 24 16C22 21 17 21 15 15C11 18 4 18 3 13Z' fill='url(%23s)'/%3E%3Cpath d='M10 9C16 4 28 3 36 7C50 4 64 6 74 5C90 4 102 7 114 6C124 4 134 4 142 7' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 [data-theme="christmas"][data-contrast="strong"] {
-  --panel: #0a1022;
   --line: #8ba0d6;
   --dim: #dde6fa;
-}
-[data-theme="christmas"] .button:hover:not(:disabled, .main, .quiet) {
-  background: #2a3a63;
 }
 [data-theme="christmas"] .brand {
   position: relative;
@@ -31,14 +27,16 @@
   content: "";
 }
 /* The night sky behind the lights, and the moon on the frost of the rail. */
+/* The lights hang over the top of the match, so the strips start lower. */
+[data-theme="christmas"] .versus {
+  height: calc(var(--height) + 22px);
+  padding-top: 22px;
+}
 [data-theme="christmas"] main:not(:has(.versus, .waiting, .banner)) {
   background: linear-gradient(#0f1c40, transparent 420px) no-repeat var(--wall);
 }
 [data-theme="christmas"] .rail {
   background: linear-gradient(var(--rail) 55%, #1a2950);
-}
-[data-theme="christmas"] h1 {
-  text-shadow: 0 0 26px #ffcf7038;
 }
 /* Snow that stays on the main button and on the place where the player is. The middle stretches, and the ends do not. */
 [data-theme="christmas"] :is(.button.main, .rail > a[aria-current]) {

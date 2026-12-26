@@ -3,7 +3,7 @@ import { boardOf, type EndedPlayer } from "../src/core/board.ts";
 import type { Assets } from "../src/core/types.ts";
 
 const item = (id: number, components: number[] = []) => ({
-  ...{ id, components, name: `Item ${id}`, slot: "weapon", image: null },
+  ...{ id, components, name: `Item ${id}`, slot: "weapon", image: null, tier: 1, cost: 800 },
 });
 const buy = (id: number, at: number, soldAt: number | null = null) => ({ id, at, soldAt });
 const assets = {
@@ -45,6 +45,8 @@ test("the team of the player comes first, with the items that exist", () => {
     [20, 50, false],
     [11, null, false],
   ]);
+  // The tip of an item shows both.
+  expect(items?.[0]).toMatchObject({ tier: 1, price: 800 });
   expect(abilities?.map(({ name, slot }) => [name, slot])).toEqual([
     ["Jump", 2],
     ["Jump", 2],

@@ -1,12 +1,34 @@
+/* Two rows, the same in every view of Heroes and Items: what the page shows, and under it how to filter it. */
 .heroes-head {
   display: flex;
   flex-wrap: wrap;
   gap: 14px 18px;
   align-items: center;
 }
-/* The look stays next to the title, whatever the others are. */
-.heroes-head h1 + * {
+.heroes-head > :last-child {
+  margin-left: auto;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  min-height: 46px;
+  margin: -14px 0 -10px;
+}
+/* The scope stands at the right of the last filter. In a line of its own, it starts at the left. */
+.filters > :has(+ p) {
   margin-right: auto;
+}
+/* Narrower than in the first row, so that the longest rank of the Broker still fits beside the rest. */
+.filters .choice button {
+  padding: 0 12px;
+}
+.filters > p {
+  font-size: 13px;
+}
+.filters > .old {
+  visibility: hidden;
 }
 .heroes-find {
   width: 230px;
@@ -24,13 +46,14 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
   gap: 26px 12px;
-  margin-top: -18px;
+  margin-top: -8px;
 }
 /* The hero stands in front of the card, and grows out of it under the mouse. */
 .cast-card {
   position: relative;
   display: block;
   aspect-ratio: 5 / 7;
+  border-radius: var(--r);
   color: var(--bone);
   text-decoration: none;
   isolation: isolate;
@@ -70,11 +93,12 @@
   inset: auto 0 0;
   display: grid;
   gap: 3px;
-  padding: 40px 12px 11px;
+  padding: 40px 10px 11px 12px;
   background: linear-gradient(transparent, #000d 62%);
   border-radius: var(--r);
   font-size: 13.5px;
   line-height: 1.3;
+  word-break: auto-phrase;
 }
 .cast-text strong {
   font: 800 27px/1 var(--display);
@@ -108,10 +132,23 @@
   gap: 4px;
   z-index: 1;
 }
+.cast-text strong + span {
+  font-size: 13px;
+  white-space: nowrap;
+}
 .cast-text b {
-  margin-right: 8px;
-  color: var(--hero);
+  margin-right: 6px;
+  font-size: 17px;
   font-weight: 700;
+}
+/* "93,3 тыс. матчей" and "93,3 mil partidas" are as wide as the smallest card. */
+:is(:lang(ru), :lang(es), :lang(pl), :lang(pt)) .cast-text {
+  & strong + span {
+    font-size: 12px;
+  }
+  & b {
+    margin-right: 4px;
+  }
 }
 
 .hero-table {
@@ -123,6 +160,7 @@
   color: var(--dim);
   font-weight: 500;
   text-align: left;
+  vertical-align: bottom;
 }
 .hero-table tbody tr {
   border-radius: var(--r);
@@ -134,7 +172,7 @@
   background: var(--raised);
 }
 .hero-table tbody :is(td, th) {
-  height: 52px;
+  height: 58px;
   padding: 0 18px 0 0;
   text-align: left;
 }
@@ -144,8 +182,9 @@
 .hero-table tbody :is(td, th):last-child {
   border-radius: 0 var(--r) var(--r) 0;
 }
+/* The picture has the same room on three sides. */
 .hero-table tbody th {
-  padding: 0 18px 0 0;
+  padding: 0 18px 0 5px;
   white-space: nowrap;
 }
 .hero-table a {
@@ -157,6 +196,14 @@
   position: absolute;
   inset: 0;
 }
+.hero-table a:focus-visible {
+  outline: 0;
+}
+.hero-table a:focus-visible::after {
+  border-radius: var(--r);
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
 .hero-table .face-frame {
   background: var(--raw);
 }
@@ -164,23 +211,53 @@
   display: inline-block;
   width: 62px;
 }
-.hero-table .bars {
-  display: inline-flex;
-  width: 120px;
+.hero-table td:has(.meter) {
+  white-space: nowrap;
+}
+.hero-table .meter {
+  display: inline-block;
+  width: 96px;
   vertical-align: middle;
+}
+.hero-table .meter i {
+  background: color-mix(in oklch, var(--dim), transparent 45%);
+}
+.hero-table td:nth-child(3) .meter i {
+  background: var(--hero);
 }
 .hero-table td:nth-child(2) {
   color: var(--dim);
 }
-@media (max-width: 720px) {
-  .heroes-find {
-    width: 100%;
+/* The title leaves room for the search in the longer languages. */
+@container window (width < 1180px) {
+  .heroes-head h1 {
+    font-size: 54px;
   }
-  .cast {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  .heroes-head .heroes-find {
+    flex: 1 1 140px;
+    max-width: 230px;
   }
-  .hero-table .bars,
-  .hero-table :is(td, th):nth-child(5) {
+  .hero-table .meter {
+    width: 64px;
+  }
+  .hero-table td:nth-child(4) .meter {
     display: none;
+  }
+  .hero-table td strong {
+    width: 52px;
+  }
+  .hero-table tr :is(td, th) {
+    padding-right: 12px;
+  }
+}
+@container window (width < 900px) {
+  .heroes-head .heroes-find {
+    max-width: none;
+  }
+  .hero-table .meter {
+    display: none;
+  }
+  .hero-table tr :is(td, th) {
+    padding-right: 8px;
   }
 }

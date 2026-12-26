@@ -26,7 +26,7 @@
   inset: 10px 3px;
   z-index: -1;
   background: var(--raised);
-  border-radius: 12px;
+  border-radius: var(--r);
   transition: background var(--fast);
 }
 .window-buttons svg {

@@ -22,7 +22,7 @@ export function Opening() {
         <Mask />
       </div>
       <div className="opening-name">
-        <Wordmark height={40} />
+        <Wordmark height={52} />
       </div>
       <p role="status">{text}</p>
       <div

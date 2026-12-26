@@ -42,7 +42,7 @@ export interface ItemView {
   tier: number;
   slot: SlotType;
   image: string | null;
-  /** Souls still to pay: the price without the components that the path already bought. */
+  /** The price in the shop, also when the path already bought a component of it: one item has one price on every screen. */
   price: number;
   note: string;
   /** Name of the ability to imbue. */
@@ -148,20 +148,8 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
   const content: BuildContent & Pick<BaseBuild, "abilityOrder"> = { ...build, abilityOrder: base.abilityOrder };
   const items = new Map(assets.items.map((item) => [item.id, item]));
   const swapped = new Set(match?.swaps.map(({ inItemId }) => inItemId));
-  const path = STEPS.flatMap((step) => content.path[step].map(({ itemId }) => itemId));
-  // A component is paid once, by the first upgrade that consumes it.
-  const consumer = new Map<number, number>();
-  for (const id of path) {
-    for (const component of items.get(id)?.components ?? []) {
-      if (path.includes(component) && !consumer.has(component)) consumer.set(component, id);
-    }
-  }
-
   const itemView = (entry: BuildItem): ItemView => {
     const item = items.get(entry.itemId);
-    const paid = (item?.components ?? [])
-      .filter((id) => (path.includes(entry.itemId) ? consumer.get(id) === entry.itemId : path.includes(id)))
-      .reduce((sum, id) => sum + (items.get(id)?.cost ?? 0), 0);
     const imbue = assets.abilities.find(({ id }) => id === entry.imbueAbilityId)?.name;
     return {
       id: entry.itemId,
@@ -169,7 +157,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       tier: item?.tier ?? 0,
       slot: item?.slot ?? "weapon",
       image: item?.image ?? null,
-      price: Math.max(0, (item?.cost ?? 0) - paid),
+      price: item?.cost ?? 0,
       note: itemNote(entry, assets),
       ...(imbue ? { imbue } : {}),
       ...(swapped.has(entry.itemId) ? { isAnswer: true as const } : {}),

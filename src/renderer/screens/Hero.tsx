@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import type { Mark } from "../../core/rising.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
@@ -14,7 +14,10 @@ import "./hero.css";
 export function Hero({ heroId }: { heroId: number }) {
   const { heroes, data } = useAppState();
   const row = heroes.find(({ id }) => id === heroId);
-  const page = useLoaded(() => bridge.hero(heroId), `${heroId} ${data.key}`, { name: "hero" });
+  const page = useLoaded(() => bridge.hero(heroId), `${heroId} ${data.key}`, {
+    name: "hero",
+    about: String(heroId),
+  });
   const [picked, setPicked] = useState<number | null>(null);
   if (!row)
     return (
@@ -39,6 +42,7 @@ export function Hero({ heroId }: { heroId: number }) {
       <Banner
         row={row}
         scope={page?.scope ?? null}
+        hasTop={top.length > 0}
         places={{
           wins: nth(({ numbers }) => numbers?.winRate ?? 0),
           pick: nth(({ numbers }) => numbers?.pick ?? 0),
@@ -46,36 +50,31 @@ export function Hero({ heroId }: { heroId: number }) {
         }}
       />
       <div className="page">
-        {top.length > 0 && (
-          <button
-            type="button"
-            className="hot-text to-top"
-            onClick={() => document.getElementById("top-builds")?.scrollIntoView()}
-          >
-            <Flame size={24} />
-            {t("Top builds right now")}
-            <Icon name="down" size={16} />
-          </button>
-        )}
         {row.styles.length > 0 && (
-          <Styles row={row} marks={page?.marks ?? []} index={index} onPick={(next) => morph(() => setPicked(next))} />
+          <Styles
+            row={row}
+            marks={page?.marks ?? row.styles.map(({ mark }) => mark)}
+            index={index}
+            onPick={(next) => morph(() => setPicked(next))}
+          />
         )}
         {build ? (
           <Base build={build} />
+        ) : page === undefined ? (
+          <Shape />
         ) : (
-          <Empty title={page === undefined ? t("Opening the build") : t("No build for this hero yet")}>
+          <Empty title={page || data.at === null ? t("No build for this hero yet") : t("It did not work. Try again.")}>
             <p className="dim">
-              {page === undefined ? "" : (row.reason ?? t("Check back after the next daily update."))}
+              {row.reason ??
+                (data.at === null
+                  ? t("The data of this hero has not arrived yet. The build shows up by itself.")
+                  : t("Check back after the next daily update."))}
             </p>
           </Empty>
         )}
         {page && (
           <>
-            <Community
-              builds={top}
-              title={t("Top builds right now")}
-              text={t("The builds that grew most in the last days. Copy one to try it as its author made it.")}
-            />
+            <Community builds={top} title={t("Top builds right now")} text={top[0]?.result.scope ?? ""} />
             <div className="hero-numbers">
               <Measures page={page} />
               <Matchups page={page} />
@@ -96,10 +95,12 @@ export function Hero({ heroId }: { heroId: number }) {
 function Banner({
   row,
   scope,
+  hasTop,
   places,
 }: {
   row: HeroRow;
   scope: string | null;
+  hasTop: boolean;
   places: { wins: number; pick: number; of: number };
 }) {
   const { art, numbers } = row;
@@ -129,7 +130,23 @@ function Banner({
             </div>
           </dl>
         )}
-        {scope && <p>{scope}</p>}
+        <div className="banner-foot">
+          <p>{scope}</p>
+          {hasTop && (
+            <button
+              type="button"
+              className="to-top"
+              onClick={() => {
+                document.getElementById("top-builds")?.scrollIntoView();
+                document.querySelector<HTMLElement>("#top-builds summary")?.focus({ preventScroll: true });
+              }}
+            >
+              <Flame size={24} />
+              {t("Top builds right now")}
+              <Icon name="down" size={16} />
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -147,6 +164,11 @@ function Styles({
   onPick(index: number): void;
 }) {
   const { run, busy, result } = useAction();
+  const band = useRef<HTMLDivElement>(null);
+  // In the smallest window the answer is just under the edge.
+  useEffect(() => {
+    if (result) band.current?.scrollIntoView({ block: "nearest" });
+  }, [result]);
   const style = row.styles[index];
   if (!style) return null;
   const heroId = row.id;
@@ -158,16 +180,15 @@ function Styles({
     </>
   );
   return (
-    <div className="styles">
+    <div className="styles" ref={band}>
       {row.styles.length > 1 ? (
-        <div role="tablist" aria-label={t("Ways to play")}>
+        <div role="group" aria-label={t("Ways to play")}>
           {row.styles.map((entry, at) => (
             <button
               key={entry.key}
               type="button"
-              role="tab"
               className={lookOf(at)}
-              aria-selected={at === index}
+              aria-pressed={at === index}
               onClick={() => onPick(at)}
             >
               {words(entry, at)}
@@ -182,7 +203,14 @@ function Styles({
           (style.chosen ? (
             <p>{t("Used in your matches")}</p>
           ) : (
-            <Button busy={busy} onClick={() => void run({ type: "style", heroId, style: style.key })}>
+            <Button
+              busy={busy}
+              onClick={() => {
+                // This button goes away, so the keyboard waits on the style that it was about.
+                band.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+                void run({ type: "style", heroId, style: style.key });
+              }}
+            >
               {t("Use in my matches")}
             </Button>
           ))}
@@ -194,11 +222,28 @@ function Styles({
         >
           {t("Copy to game")}
         </Button>
-        <Answer result={result} />
       </div>
+      <Answer result={result} />
     </div>
   );
 }
+
+/** Where the build will be, while it opens. */
+const Shape = () => (
+  <div className="path build-shape" role="status" style={{ "--columns": 8 } as CSSProperties}>
+    <span className="hidden">{t("Opening the build")}</span>
+    {[0, 1].map((phase) => (
+      <div key={phase} className="phase">
+        <i />
+        <div className="items">
+          {Array.from({ length: 8 }, (_, tile) => (
+            <i key={tile} />
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+);
 
 function Base({ build }: { build: BuildView }) {
   return (
@@ -268,7 +313,7 @@ function Matchups({ page: { against } }: { page: HeroPage }) {
               <i className={change < 0 ? "less" : "more"} style={{ width: `${(Math.abs(change) / widest) * 100}%` }} />
             </span>
             <strong>{percent(winRate)}</strong>
-            <span>{points(change)}</span>
+            <span className={change < 0 ? "bad" : "good"}>{points(change)}</span>
           </li>
         ))}
       </ol>
@@ -364,7 +409,8 @@ function Shared({ build, index }: { build: CommunityView; index: number }) {
           </span>
           <span className="shared-numbers">
             <span title={plural(played.matches, "1 match", "{n} matches")}>
-              <strong>{compact(played.matches)}</strong> {plural(played.matches, "match", "matches")}
+              {/* "1.7K" takes the plural of a thousand. */}
+              <strong>{compact(played.matches)}</strong> {plural(Math.min(played.matches, 1000), "match", "matches")}
             </span>
             <span>
               <strong>{percent(played.winRate)}</strong> {t("won")}

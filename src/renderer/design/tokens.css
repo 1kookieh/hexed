@@ -38,6 +38,9 @@
   --fast: 140ms;
   --move: 420ms;
   --bar: 54px;
+  /* The width of a page, and the room at its sides. */
+  --page: 1500px;
+  --side: 40px;
   /* Three sizes of corner: what sits inside something, what stands alone, and the large surfaces. */
   --r-s: 9px;
   --r: 14px;
@@ -72,7 +75,12 @@ body,
   height: 100%;
   margin: 0;
 }
+/*
+ * The text size of Settings is a zoom, which a media query does not see. A query of this container does, so every
+ * layout asks for the room that is left: "@container window (width < 900px)".
+ */
 body {
+  container: window / size;
   background: var(--wall);
   color: var(--bone);
   font: 15px/1.45 var(--text);
@@ -147,7 +155,7 @@ img {
   margin: 18px;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--hero), var(--panel) 52%) padding-box;
+  background: color-mix(in oklab, var(--hero), var(--panel) 52%) padding-box;
   border: 5px solid transparent;
   border-radius: 99px;
 }
@@ -178,7 +186,6 @@ img {
 
 /* Chosen in Settings. */
 [data-contrast="strong"] {
-  --panel: #0b0a0d;
   --raised: #26232d;
   --line: #75707f;
   --dim: #dcd8e2;
@@ -190,6 +197,7 @@ img {
 [data-calm]::view-transition-old(*),
 [data-calm]::view-transition-new(*) {
   animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
   animation-delay: 0ms !important;
   transition-duration: 1ms !important;
 }
@@ -201,6 +209,7 @@ img {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }

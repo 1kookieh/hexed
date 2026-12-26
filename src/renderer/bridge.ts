@@ -45,23 +45,24 @@ const KEPT = 60;
 /**
  * Loads something that is not in the state. "undefined" while loading. The key says when to load again. With a name,
  * a screen that opens again shows its last answer at once, and "isFixed" says that the answer never changes for a key.
+ * "about" is the subject of the answer, such as one hero: while the same subject loads again, its last answer stays.
  */
 export function useLoaded<T>(
   load: () => Promise<T>,
   key: string,
-  { name, isFixed = false }: { name?: string; isFixed?: boolean } = {},
+  { name, isFixed = false, about }: { name?: string; isFixed?: boolean; about?: string } = {},
 ): T | null | undefined {
   const id = name && `${name} ${key}`;
-  const [entry, setEntry] = useState<{ key: string; value: T | null }>();
+  const [entry, setEntry] = useState<{ key: string; about: string | undefined; value: T | null }>();
   useEffect(() => {
     let live = true;
     if (isFixed && id && kept.has(id)) return;
     load().then(
       (value) => {
         if (id && value !== null) keep(id, value);
-        if (live) setEntry({ key, value });
+        if (live) setEntry({ key, about, value });
       },
-      () => live && setEntry({ key, value: null }),
+      () => live && setEntry({ key, about, value: null }),
     );
     return () => {
       live = false;
@@ -69,7 +70,9 @@ export function useLoaded<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key stands for everything that "load" reads
   }, [key]);
   // What was loaded under this key was put there by the same name.
-  return entry?.key === key ? entry.value : id ? (kept.get(id) as T | undefined) : undefined;
+  if (entry?.key === key) return entry.value;
+  const last = id ? (kept.get(id) as T | undefined) : undefined;
+  return last ?? (about !== undefined && entry?.about === about ? entry.value : undefined);
 }
 function keep(id: string, value: unknown): void {
   kept.delete(id);

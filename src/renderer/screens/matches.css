@@ -5,20 +5,26 @@
   align-items: center;
   justify-content: space-between;
 }
+/* The columns are as wide as their longest text, in every language and with every size of text. */
 .played {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 96px repeat(6, auto);
+  gap: 4px 16px;
   margin-top: 14px;
 }
 .played > li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   overflow: hidden;
   background: var(--panel);
   border-radius: var(--r);
 }
 .played-row {
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 96px minmax(120px, 1.2fr) 92px repeat(3, minmax(104px, 1fr)) 168px;
-  gap: 16px;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
   width: 100%;
   min-height: 64px;
@@ -31,17 +37,33 @@
   text-decoration: none;
   transition: background-color var(--fast);
 }
-.played-row:hover {
+.played-row:hover,
+.played-row:focus-visible {
   background: var(--raised);
 }
+/* The row cuts what is outside of it, and the picture would cover the ring. */
+.played-row:focus-visible {
+  outline-offset: -3px;
+}
 .played-row > img {
-  width: 96px;
-  height: 64px;
+  width: 100%;
+  /* It fills the row, which its own height must not stretch. */
+  height: 0;
+  min-height: 100%;
+  z-index: -1;
   /* The slant takes a part of the right side, so the middle of what is left is not the middle of the box. */
   padding: 6px 7px 6px 0;
   object-fit: contain;
   background: color-mix(in oklch, var(--raw), #000 25%);
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.played-row > b + span,
+.played-row > b + span + span {
+  white-space: nowrap;
+}
+/* A column never gets narrower than its longest word. */
+.played-row > :not(img) {
+  min-width: auto;
 }
 .played-row strong,
 .played-row time,
@@ -76,6 +98,7 @@
   align-items: center;
   justify-content: flex-end;
   font-weight: 600;
+  text-align: right;
 }
 .past {
   display: flex;
@@ -99,8 +122,8 @@
 }
 .past-swaps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 22px;
   list-style: none;
 }
 .past-swaps li {
@@ -137,7 +160,9 @@
   grid-auto-flow: column;
   gap: 22px;
 }
-.past-steps .items {
+.past-steps .items.small {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
 }
 /* Too small for a word. The tip of the item says where the imbue goes. */
@@ -145,11 +170,31 @@
   display: none;
 }
 .past-steps .items.small .item {
-  --size: clamp(44px, min(5vw, 8cqh), 72px);
+  /* Four in the width of a phase, as long as four rows of them fit. */
+  --size: clamp(44px, min((100cqw - 210px) / 16, 10cqh), 88px);
+  width: 100%;
+  max-width: var(--size);
   height: var(--size);
+}
+/* The reason of each change goes away where it would push the items out. The title of the change still has it. */
+.past-swaps .past-why {
+  display: block;
+  margin-top: 7px;
+  text-wrap: pretty;
+}
+.past-swaps:has(.past-why) li {
+  align-items: start;
+}
+@container match (max-height: 700px) {
+  .past-swaps:has(> :nth-child(5)) .past-why {
+    display: none;
+  }
 }
 /* Large text in a small window. The pop-up is the container (board.css). */
 @container match (max-height: 520px) {
+  .past-swaps .past-why {
+    display: none;
+  }
   .past {
     gap: 12px;
   }
@@ -164,26 +209,6 @@
     height: 38px;
   }
 }
-@media (max-width: 1160px) {
-  .played-row {
-    grid-template-columns: 84px minmax(100px, 1.2fr) 84px repeat(3, minmax(84px, 1fr)) 150px;
-    gap: 12px;
-  }
-  .played-row > img {
-    width: 84px;
-  }
-}
-/* The smallest window with the largest text. */
-@media (max-width: 860px) {
-  .played-row {
-    grid-template-columns: 60px minmax(80px, 1.2fr) 66px repeat(3, minmax(62px, 1fr)) 100px;
-    gap: 8px;
-  }
-  .played-row > img {
-    width: 60px;
-  }
-}
-
 .pages {
   display: flex;
   flex-wrap: wrap;
@@ -214,11 +239,15 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
-.pages button:hover:enabled {
+.pages button:hover:enabled,
+.pages button:focus-visible {
   background: var(--raised);
+  outline-offset: -4px;
 }
-.pages button[aria-current] {
+.pages button[aria-current],
+.pages button[aria-current]:is(:hover, :focus-visible) {
   background: var(--bone);
+  outline-color: #000;
   color: #000;
 }
 .pages button:disabled {
@@ -226,4 +255,24 @@
 }
 .pages svg {
   rotate: 90deg;
+}
+
+@container profile (width < 900px) {
+  .played {
+    grid-template-columns: 76px repeat(6, auto);
+    column-gap: 12px;
+  }
+  .played-row {
+    padding-right: 14px;
+  }
+}
+@container profile (width < 700px) {
+  .played {
+    grid-template-columns: 50px auto fit-content(62px) repeat(3, auto) fit-content(72px);
+    column-gap: 8px;
+  }
+  .played-build {
+    font-size: 13px;
+    line-height: 1.25;
+  }
 }

@@ -2,7 +2,7 @@
   display: grid;
   gap: 8px;
 }
-/* The letter stands in the light of its color, on a plate with the slant of the strips at any height. */
+/* The letter stands on a plate with the slant of the strips at any height. */
 .tier-row {
   --tall: 128px;
   --wide: 104px;
@@ -11,7 +11,7 @@
   gap: 12px;
   background: var(--panel);
   border-radius: var(--r);
-  overflow: hidden;
+  overflow: clip;
 }
 .tier-row.grade-S {
   --tall: 214px;
@@ -24,7 +24,7 @@
 .tier-row > h2 {
   display: grid;
   place-items: center;
-  padding-right: 18px;
+  padding: 14px 18px 14px 0;
   background: linear-gradient(
     115deg,
     color-mix(in oklch, var(--grade), #000 48%),
@@ -32,8 +32,10 @@
   );
   clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
 }
+/* In a row taller than the window, the letter stays in sight. */
 .tier-row > h2 .grade {
-  filter: drop-shadow(0 0 18px color-mix(in oklch, var(--grade), transparent 45%));
+  position: sticky;
+  inset-block: 24px;
 }
 .tier-row > ul {
   padding: 10px 12px 10px 0;
@@ -84,22 +86,32 @@
 }
 
 .tier-row > ul:not(.strips) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 6px;
-  align-items: start;
-}
-.tier-item {
   --size: 76px;
-  width: calc(var(--size) + 24px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--size) + 24px), 1fr));
+  gap: 0 6px;
 }
-.grade-S .tier-item {
+.tier-row.grade-S > ul:not(.strips) {
   --size: 96px;
+}
+/* The picture, the name, the price, how many take it, the result: each on one line with the ones beside it. */
+.tier-item {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  padding: 7px 0;
 }
 .tier-item > * {
   display: grid;
-  gap: 1px;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  align-items: start;
   justify-items: center;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--r);
   color: inherit;
   font-size: 13px;
   line-height: 1.2;
@@ -114,7 +126,7 @@
   object-fit: cover;
   transition: translate 200ms var(--out);
 }
-.tier-item > a:hover > :first-child {
+.tier-item > :hover > :first-child {
   translate: 0 -4px;
 }
 .tier-item > * > strong {
@@ -126,13 +138,46 @@
 .tier-item > * > span > b {
   color: var(--bone);
 }
-.page > .rank-picker {
-  margin: -12px 0;
+.tier-item > * > span.tier-from {
+  color: var(--slot);
 }
-.tier-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
+/* As tall as a list, so that the scrollbar stays and the filters keep their width while it loads. */
+.tier-wait {
+  min-height: 100cqh;
+}
+.tier-how {
+  margin-top: -12px;
+  color: var(--dim);
+  font-size: 13px;
+}
+/* As wide as the name of the hero. */
+.filters .hero-select {
+  width: auto;
+  min-width: 185px;
+  padding-right: 10px;
+}
+.filters .hero-select button {
+  gap: 8px;
+}
+.filters .rank-picker {
+  margin-block: 0;
+}
+/* The room of the longest rank, so that no choice sends the ranks to another line. */
+@container window (width >= 1180px) {
+  .filters .rank-picker {
+    min-width: 272px;
+  }
+}
+.filters .rank-picker button {
+  height: 46px;
+  padding: 0 4px;
+}
+.filters .rank-picker button > :is(img, span) {
+  width: 32px;
+  height: 32px;
+}
+.filters .rank-picker button[aria-pressed="true"] {
+  padding: 0 12px 0 7px;
 }
 /* As wide as the name of the patch, in one line. With both classes, because ".field" has a width of its own. */
 .field.patch-select {
