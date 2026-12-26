@@ -58,6 +58,29 @@ test("a scoreboard, a search and a lobby never use the API that writes to the di
   expect(lines()).toEqual(["board: failed", "players: failed", "lobby: failed", "lobby: failed"]);
 });
 
+test("a party shows the names that came, also without the ranks", async () => {
+  const people = new Map([[OTHER, { name: "Someone", image: null, friends: [] }]]);
+  const lines: string[] = [];
+  const lookups = createLookups({
+    api: failing(new Error("own")).api,
+    others: {
+      profiles: () => Promise.resolve(people),
+      badges: () => Promise.reject(new ApiError("limit", "/ranks", "ranks")),
+    } as unknown as Api,
+    crowd: () => Promise.resolve(null),
+    state: () => ({ assets, players: null, party: [ME, OTHER], allies: [] }),
+    myAccount: () => ME,
+    log: (line) => lines.push(line),
+  });
+  const lobby = await lookups.lobby();
+  expect(lobby).toMatchObject({ kind: "party", isPartial: true, enemies: null });
+  expect(lobby?.mine.players.map(({ isMe, person }) => [isMe, person?.name])).toEqual([
+    [true, undefined],
+    [false, "Someone"],
+  ]);
+  expect(lines).toEqual(["lobby: limit"]);
+});
+
 test("without the data of the game nothing is asked", async () => {
   const { lookups, own, others } = lookupsWith({ assets: null, party: [OTHER] });
   expect([await lookups.profile({}), await lookups.board({ matchId: 1 })]).toEqual([null, null]);

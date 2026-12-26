@@ -322,25 +322,23 @@ export interface Bridge {
 
 export const STATE_CHANNEL = "hexed:state";
 /** One channel per question, plus "act". */
-export const CALLS = [
-  "state",
-  "hero",
-  "broker",
-  "tiers",
-  "patches",
-  "itemTexts",
-  "diagnosis",
-  "history",
-  "past",
-  "backups",
-  "mods",
-  "insights",
-  "profile",
-  "board",
-  "players",
-  "lobby",
-  "plan",
-  "act",
-] as const;
-export type CallName = (typeof CALLS)[number];
+export type CallName =
+  | "state"
+  | "hero"
+  | "broker"
+  | "tiers"
+  | "patches"
+  | "itemTexts"
+  | "diagnosis"
+  | "history"
+  | "past"
+  | "backups"
+  | "mods"
+  | "insights"
+  | "profile"
+  | "board"
+  | "players"
+  | "lobby"
+  | "plan"
+  | "act";
 export const channelOf = (name: CallName): string => `hexed:${name}`;

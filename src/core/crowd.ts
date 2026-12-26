@@ -5,8 +5,7 @@
 import { z } from "zod";
 import { MIN_CROWD_MATCHES } from "./config.ts";
 
-export const CROWD_METRICS = ["winRate", "kda", "soulsPerMinute", "kills", "deaths", "assists"] as const;
-export type CrowdMetric = (typeof CROWD_METRICS)[number];
+export type CrowdMetric = "winRate" | "kda" | "soulsPerMinute" | "kills" | "deaths" | "assists";
 /** The value that each percent of the players stays under, from 0 to 100. */
 const steps = z.array(z.number()).length(101);
 export const crowdSchema = z.object({
