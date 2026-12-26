@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="273" height="56" viewBox="0 0 273 56" role="img" aria-label="Deadlock Mod Manager. For your other mods">
+  <rect x=".5" y=".5" width="272" height="55" rx="16" fill="#26232f" stroke="#fff" stroke-opacity=".16"/>
+  <svg x="17" y="14" color="#3ddc97" width="28" height="28" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M5 5L22 5L5 22Z" opacity="1"></path><path d="M22 5L22 22L5 22ZM26 5L43 5L26 22ZM5 26L22 26L5 43Z" opacity="0.74"></path><path d="M43 5L43 22L26 22ZM22 26L22 43L5 43ZM26 26L43 26L26 43Z" opacity="0.52"></path><path d="M43 26L43 43L26 43Z" opacity="0.34"></path></svg>
+  <g fill="#fff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="58" y="26" font-size="17" font-weight="700">Deadlock Mod Manager</text>
+    <text x="58" y="43" font-size="12" opacity=".92">For your other mods</text>
+  </g>
+</svg>

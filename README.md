@@ -2,29 +2,25 @@
 
 <div align="center">
 
-<img src="docs/images/cover.webp" alt="Hexed. High-rank Deadlock builds, adjusted to every match">
+<p><img src="docs/images/cover.webp" alt="Hexed. High-rank Deadlock builds, adjusted to every match"></p>
 
-[![Downloads][downloads-status]][releases-url]
-[![GitHub Release][release-status]][latest-url]
-[![Windows][windows-status]](#installation)
-[![Checks][checks-status]][checks-url]
-[![GitHub Issues][issues-status]][issues-url]
-[![License][license-status]](LICENSE)
-[![Built with Electron][electron-status]][electron-url]
-
-A Windows app that puts a high-rank build for every Deadlock hero in the game, and adjusts it to the enemy team of each match.
+**Hexed is a Windows app that puts a high-rank build for every Deadlock hero in the game, and adjusts it to the enemy team of each match.**
 
 <a href="https://github.com/1kookieh/hexed/releases/download/v2.0.0/Hexed-2.0.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
 <a href="https://github.com/1kookieh/hexed/releases/download/v2.0.0/Hexed-2.0.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
-<a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new" height="56"></a>
 
-[Player Guide](docs/GUIDE.md)
-·
-[Report Bug](https://github.com/1kookieh/hexed/issues/new?template=bug.yml)
-·
-[Request Feature](https://github.com/1kookieh/hexed/issues/new?template=idea.yml)
+<a href="docs/GUIDE.md"><img src="docs/images/readme/guide.svg" alt="Player guide" height="40"></a>
+<a href="docs/GUIDE.md#troubleshooting"><img src="docs/images/readme/troubleshooting.svg" alt="Troubleshooting" height="40"></a>
+<a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new in each version" height="40"></a>
+<a href="https://github.com/1kookieh/hexed/issues/new?template=bug.yml"><img src="docs/images/readme/bug.svg" alt="Report a bug" height="40"></a>
+<a href="https://github.com/1kookieh/hexed/issues/new?template=idea.yml"><img src="docs/images/readme/idea.svg" alt="Suggest an idea" height="40"></a>
 
-<img src="docs/images/match.webp" alt="The build of Seven for a match, with the items changed for the enemy team" width="820">
+[![Release][release-status]][latest-url]
+[![Downloads][downloads-status]][releases-url]
+[![Checks][checks-status]][checks-url]
+[![License][license-status]](LICENSE)
+
+<img src="docs/images/match.webp" alt="The match screen: the build of Seven, with the six enemies at the top and the items changed for them" width="820">
 
 </div>
 
@@ -32,9 +28,9 @@ A Windows app that puts a high-rank build for every Deadlock hero in the game, a
   <summary>Table of Contents</summary>
   <ol>
     <li><a href="#features">Features</a></li>
-    <li><a href="#screenshots">Screenshots</a></li>
     <li><a href="#installation">Installation</a></li>
-    <li><a href="#usage">Usage</a></li>
+    <li><a href="#shop-mod">Shop Mod</a></li>
+    <li><a href="#help">Help</a></li>
     <li><a href="#safety-and-privacy">Safety and Privacy</a></li>
     <li><a href="#development">Development</a></li>
     <li><a href="#translation">Translation</a></li>
@@ -46,85 +42,104 @@ A Windows app that puts a high-rank build for every Deadlock hero in the game, a
 
 ## Features
 
-- **Base builds** - A build for every hero in **My Builds**, updated every day from high-rank matches, with buying order, imbue targets, ability points and sell order.
-- **Match builds** - A copy of your build with the items that answer the six enemies, made once at the start of the match.
-- **Planner** - Prepare a hero against any team before you queue.
-- **Top builds** - The builds that took off this week and the ones that win most, marked on the hero and ready to copy.
-- **Tier lists** - Heroes and items by patch and rank.
-- **Lobby** - The rank, hero and Steam friends of the 12 players in your match.
-- **Match history** - The scoreboard, the items of every player and the soul lead over time.
-- **Broker** - Pick rate, win rate and grade of the Broker items during the Christmas event, in the app and in the game.
-- **Discord Rich Presence** - Your hero, party size and elapsed time on your Discord profile.
-
-The [player guide](docs/GUIDE.md#how-the-base-build-is-made) explains how the builds are made.
-
-## Screenshots
-
-Player names in the pictures are invented.
+When a match starts, Hexed reads the enemy team and makes a copy of your build with the items that answer those six heroes. It does this once, and the build stays the same until the match ends.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/board.webp" alt="Scoreboard of a match, with both teams"><br>Scoreboard of a match, opened from the history.</td>
-    <td width="50%" valign="top"><img src="docs/images/board-builds.webp" alt="Items and abilities of a player in a match"><br>Items with the time of purchase, and the order of the abilities, for every player.</td>
+    <td width="50%" valign="top"><img src="docs/images/hero.webp" alt="The page of Lash, with the gun build in 4th place by win rate"><br><strong>Base builds</strong><br>A build for every hero in My Builds, updated every day from high-rank matches. The ones that win most, or took off this week, have a mark.</td>
+    <td width="50%" valign="top"><img src="docs/images/planner.webp" alt="The planner, with Seven against six enemies"><br><strong>Planner</strong><br>Prepare a hero against any team before you queue, with the heroes and items that do well against it.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/images/planner.webp" alt="The planner, with Seven against six enemies"><br>Planner, with the heroes and items that do well against a team.</td>
-    <td valign="top"><img src="docs/images/tiers.webp" alt="The tier list of the heroes"><br>Tier list of the heroes. Items have one too.</td>
+    <td width="50%" valign="top"><img src="docs/images/lobby.webp" alt="Both teams of a match, with ranks"><br><strong>Lobby</strong><br>The rank, hero and Steam friends of the 12 players in your match.</td>
+    <td width="50%" valign="top"><img src="docs/images/tiers.webp" alt="The tier list of the heroes"><br><strong>Tier lists</strong><br>Heroes and items by patch and rank.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/board.webp" alt="Scoreboard of a match, with both teams"><br><strong>Match history</strong><br>The scoreboard and the soul lead over time of each match.</td>
+    <td width="50%" valign="top"><img src="docs/images/board-builds.webp" alt="Items and abilities of a player in a match"><br><strong>Builds of every player</strong><br>Items with the time of purchase, and the order of the abilities.</td>
   </tr>
 </table>
+
+Hexed also has:
+
+- **Broker** - Pick rate, win rate and grade of the Broker items during the Christmas event, in the app and in the game.
+- **Discord Rich Presence** - Your hero, party size and elapsed time on your Discord profile.
+- **12 languages** - The [full list](#translation) is below.
+
+The player guide explains [how the builds are made](docs/GUIDE.md#how-the-base-build-is-made).
 
 <details>
   <summary>More screenshots</summary>
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/lobby.webp" alt="Both teams of a match, with ranks"><br>Lobby, with both teams during a match. Steam friends have an icon of the same color.</td>
-    <td valign="top"><img src="docs/images/broker.webp" alt="Broker items by grade"><br>Broker items of the Christmas event.</td>
+    <td width="50%" valign="top"><img src="docs/images/build.webp" alt="The gun build of Haze, from the early game to Hyper Late"><br>A base build, with the options and the sell order of each phase.</td>
+    <td width="50%" valign="top"><img src="docs/images/broker.webp" alt="Broker items by grade"><br>Broker items of the Christmas event, by grade.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/images/heroes.webp" alt="The heroes, sorted by matches"><br>Heroes. Each page has the builds, matchups and most played community builds.</td>
-    <td valign="top"><img src="docs/images/items.webp" alt="An item and the heroes that use it"><br>Items, with the heroes that build them and the phase.</td>
+    <td width="50%" valign="top"><img src="docs/images/heroes.webp" alt="The heroes, sorted by matches"><br>Heroes. Each page has the builds, matchups and most played community builds.</td>
+    <td width="50%" valign="top"><img src="docs/images/items.webp" alt="An item and the heroes that use it"><br>Items, with the heroes that build them and the phase.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/images/hero.webp" alt="The page of Lash, with the gun build in 4th place by win rate"><br>Hero page. The builds with the best win rates, and the ones that took off this week, have a mark.</td>
-    <td valign="top"><img src="docs/images/settings.webp" alt="The settings, in a panel over the screen"><br>Settings, in a panel over the screen.</td>
+    <td width="50%" valign="top"><img src="docs/images/profile.webp" alt="Rank, recent matches and statistics of a player"><br>Profile, with statistics by season, mode and hero.</td>
+    <td width="50%" valign="top"><img src="docs/images/search.webp" alt="Players in the search, sorted by rank"><br>Search of players by Steam name, account number or profile address.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/images/profile.webp" alt="Rank, recent matches and statistics of a player"><br>Profile, with statistics by season, mode and hero.</td>
-    <td valign="top"><img src="docs/images/search.webp" alt="Players in the search, sorted by rank"><br>Search of players by Steam name, account number or profile address.</td>
-  </tr>
-  <tr>
-    <td valign="top"><img src="docs/images/build.webp" alt="The gun build of Haze, from the early game to Hyper Late"><br>A base build, with the options and the sell order of each phase.</td>
-    <td valign="top"><img src="docs/images/christmas.webp" alt="The match screen with the Christmas theme"><br>Christmas theme, from December 1 to January 6. Settings has the classic one.</td>
+    <td width="50%" valign="top"><img src="docs/images/christmas.webp" alt="The match screen with the Christmas theme"><br>Christmas theme, from December 1 to January 6. Settings has the classic one.</td>
+    <td width="50%" valign="top"><img src="docs/images/settings.webp" alt="The settings, in a panel over the screen"><br>Settings, in a panel over the screen.</td>
   </tr>
 </table>
 
 </details>
 
+Player names in the pictures are invented.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Installation
 
-You need Windows 10 or 11, and Deadlock on Steam. Get one of these files from [GitHub Releases][latest-url]:
+You need Windows 10 or 11, and Deadlock on Steam.
 
-- **`Hexed-<version>-setup.exe`** - Installer, recommended. Installs new versions by itself while Deadlock is closed.
-- **`Hexed-<version>-portable.exe`** - Single file, no installation. Tells you when a new version is out and can install it.
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.0/Hexed-2.0.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.0/Hexed-2.0.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
 
-The other files there are for the updates of the app. The optional shop mod also needs [Deadlock Mod Manager](https://deadlockmods.app).
-
-> [!NOTE]
-> The installer has no Windows code-signing certificate, so SmartScreen may stop the first launch. Choose **More info**, then **Run anyway**. [SECURITY.md](SECURITY.md#how-to-check-a-download) explains how to verify a download.
-
-## Usage
+- **Installer** - Installs new versions by itself while Deadlock is closed.
+- **Portable** - Tells you when a new version is out and can install it.
 
 1. Close Deadlock and open Hexed.
 2. Choose what Hexed may change, and click **Make these changes**.
 3. Start the game. The builds are in **My Builds**.
 
-For help and support:
+> [!NOTE]
+> The installer has no Windows code-signing certificate, so SmartScreen may stop the first launch. Choose **More info**, then **Run anyway**. [SECURITY.md](SECURITY.md#how-to-check-a-download) explains how to verify a download.
 
-- [Player Guide](docs/GUIDE.md)
-- [Troubleshooting](docs/GUIDE.md#troubleshooting)
-- [Changelog](CHANGELOG.md)
-- [Report Issues](https://github.com/1kookieh/hexed/issues)
+Older versions are in [GitHub Releases][releases-url].
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Shop Mod
+
+With the shop mod, the build of the match arrives when you open the shop. Without it, Hexed copies the build and you paste it in the shop.
+
+The mod is optional and off by default. Hexed installs it: choose it in the first setup, or later in **Settings, Game**. It leaves the files of other mods as they are.
+
+> [!WARNING]
+> Valve has no published rules about mods, so using one is at the risk of your account. Hexed works without it.
+
+For your other mods there is Deadlock Mod Manager, a separate project that installs and manages them. Hexed does not need it.
+
+<a href="https://deadlockmods.app"><img src="docs/images/readme/mod-manager.svg" alt="Open the site of Deadlock Mod Manager" height="56"></a>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Help
+
+| You want to                     | Go to                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| Learn how to use Hexed          | [Player guide](docs/GUIDE.md)                                               |
+| Fix something that fails        | [Troubleshooting](docs/GUIDE.md#troubleshooting)                            |
+| Know what changed               | [Changelog](CHANGELOG.md)                                                   |
+| Report a bug or suggest an idea | [New issue](https://github.com/1kookieh/hexed/issues/new/choose)            |
+| Report a security problem       | [Private report](https://github.com/1kookieh/hexed/security/advisories/new) |
 
 > [!IMPORTANT]
 > Some parts were tested outside the game, and not yet in a live match. The [changelog](CHANGELOG.md) names them in each version.
@@ -139,11 +154,6 @@ For help and support:
 - A new version is installed only with a valid signature of the project.
 
 See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [terms](TERMS.md) and the [security policy](SECURITY.md).
-
-> [!WARNING]
-> **Shop mod**
->
-> The shop mod is optional and off by default. Valve has no published rules about mods, so using it is at the risk of your account. Hexed works without it.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -216,7 +226,7 @@ This project is licensed under the GNU General Public License v3.0. See [LICENSE
 
 - **[deadlock-api](https://deadlock-api.com)** - Match data, statistics and images. Hexed would not exist without it.
 - **[deadlock-build-sync](https://github.com/sxndmxn/deadlock-build-sync)**, **[Deadlock Stats](https://github.com/PharellJay/deadlock-stats)** and **[Grimoire](https://github.com/Slush97/grimoire)** - Parts of Hexed are based on them.
-- **[Deadlock Mod Manager](https://github.com/deadlock-mod-manager/deadlock-mod-manager)** - Loads the shop mod. The structure of this page follows theirs.
+- **[Deadlock Mod Manager](https://github.com/deadlock-mod-manager/deadlock-mod-manager)** - The structure of this page follows theirs.
 
 <details>
   <summary>Open source libraries</summary>
@@ -232,15 +242,10 @@ This project is licensed under the GNU General Public License v3.0. See [LICENSE
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-[downloads-status]: https://img.shields.io/endpoint?url=https%3A%2F%2F1kookieh.github.io%2Fhexed%2Fdata%2Fdownloads.json
-[releases-url]: https://github.com/1kookieh/hexed/releases
-[release-status]: https://img.shields.io/github/v/release/1kookieh/hexed
+[release-status]: https://img.shields.io/github/v/release/1kookieh/hexed?style=for-the-badge&labelColor=26232f&color=c8102e
 [latest-url]: https://github.com/1kookieh/hexed/releases/latest
-[checks-status]: https://img.shields.io/github/actions/workflow/status/1kookieh/hexed/check.yml?branch=main&label=checks
+[downloads-status]: https://img.shields.io/endpoint?url=https%3A%2F%2F1kookieh.github.io%2Fhexed%2Fdata%2Fdownloads.json&style=for-the-badge&labelColor=26232f&color=c8102e
+[releases-url]: https://github.com/1kookieh/hexed/releases
+[checks-status]: https://img.shields.io/github/actions/workflow/status/1kookieh/hexed/check.yml?branch=main&label=checks&style=for-the-badge&labelColor=26232f
 [checks-url]: https://github.com/1kookieh/hexed/actions/workflows/check.yml
-[issues-status]: https://img.shields.io/github/issues/1kookieh/hexed
-[issues-url]: https://github.com/1kookieh/hexed/issues
-[license-status]: https://img.shields.io/github/license/1kookieh/hexed
-[electron-status]: https://img.shields.io/badge/built_with-Electron-47848F?logo=electron&logoColor=white
-[electron-url]: https://www.electronjs.org/
-[windows-status]: https://img.shields.io/badge/Windows-10_and_11-0078D6
+[license-status]: https://img.shields.io/github/license/1kookieh/hexed?style=for-the-badge&labelColor=26232f&color=6b4fa0

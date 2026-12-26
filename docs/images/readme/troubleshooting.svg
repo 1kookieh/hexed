@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="171" height="40" viewBox="0 0 171 40" role="img" aria-label="Troubleshooting">
+  <rect x=".5" y=".5" width="170" height="39" rx="12" fill="#26232f" stroke="#fff" stroke-opacity=".16"/>
+  <svg x="13" y="10" color="#4fb3ff" width="20" height="20" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M24 8L13 8.5L6 2.5L5.5 21L24 21Z" opacity="1"></path><path d="M5.5 21L24 21L24 46L11 36Z" opacity="0.74"></path><path d="M24 8L35 8.5L42 2.5L42.5 21L24 21Z" opacity="0.52"></path><path d="M42.5 21L24 21L24 46L37 36Z" opacity="0.34"></path><path d="M24 12.5L28.6 21.5L24 30.5L19.4 21.5Z" fill="#fff"></path></svg>
+  <g fill="#fff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="42" y="25" font-size="14" font-weight="600">Troubleshooting</text>
+  </g>
+</svg>

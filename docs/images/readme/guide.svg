@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="40" viewBox="0 0 144 40" role="img" aria-label="Player guide">
+  <rect x=".5" y=".5" width="143" height="39" rx="12" fill="#26232f" stroke="#fff" stroke-opacity=".16"/>
+  <svg x="13" y="10" color="#ffb52e" width="20" height="20" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M23 12L12 6.5L2 8L2 30L23 34Z" opacity="1"></path><path d="M2 30L23 34L23 43.5L12 38L2 39.5Z" opacity="0.74"></path><path d="M25 12L36 6.5L46 8L46 30L25 34Z" opacity="0.52"></path><path d="M46 30L25 34L25 43.5L36 38L46 39.5Z" opacity="0.34"></path><path d="M24 13L29.4 23.5L24 34L18.6 23.5Z" fill="#fff"></path></svg>
+  <g fill="#fff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="42" y="25" font-size="14" font-weight="600">Player guide</text>
+  </g>
+</svg>

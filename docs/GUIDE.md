@@ -21,7 +21,7 @@ Hexed keeps a backup of each game file that it changes. **Settings, Backups and 
 
 ## With and without the shop mod
 
-The shop mod is optional. It needs [Deadlock Mod Manager](https://deadlockmods.app).
+The shop mod is optional and off by default. Hexed installs and removes it: in the first setup, or in Settings, Game. It leaves the files of other mods as they are, so it works beside a manager such as [Deadlock Mod Manager](https://deadlockmods.app).
 
 |                     | With the mod                       | Without the mod                                                |
 | ------------------- | ---------------------------------- | -------------------------------------------------------------- |

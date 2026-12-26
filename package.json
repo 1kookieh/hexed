@@ -18,6 +18,7 @@
     "format": "prettier --write \"{src,test,scripts,mod}/**/*.{ts,tsx,js,css,html}\" \"*.{js,ts,json,yml}\"",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",
+    "readme-art": "tsx scripts/readme-art.tsx",
     "dist": "tsx scripts/licenses.ts && electron-vite build && electron-builder --win --publish never",
     "cli": "tsx src/cli/index.ts",
     "release": "tsx scripts/release.ts",
