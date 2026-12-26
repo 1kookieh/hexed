@@ -118,7 +118,7 @@ const state: AppState = {
   },
   needsRestart: false,
   loaded: true,
-  setup: { done: true, running: false, steps: [], accounts: [{ id: 1, name: "Sample player" }] },
+  setup: { done: true, running: false, steps: [] },
   status: "Both builds for this match are in the game.",
   match,
   lobby: match && `match ${match.matchId}`,

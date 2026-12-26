@@ -28,8 +28,6 @@ const STEPS: Record<SetupStepId, { name: string; text: string; needs?: string }>
   },
   startup: { name: t("Start with Windows"), text: t("Hexed starts in the system tray, without opening a window.") },
 };
-/** The mod is the only one that asks to be chosen. */
-const CHOSEN: SetupStepId[] = ["log", "builds", "startup"];
 const STATE: Record<Exclude<SetupStep["state"], "pending">, string> = {
   running: t("Working"),
   done: t("Done"),
@@ -40,11 +38,10 @@ const STATE: Record<Exclude<SetupStep["state"], "pending">, string> = {
 export function Setup() {
   const { setup, heroes, gameOpen, settings, folders } = useAppState();
   const { run, busy, result } = useAction();
-  const { steps, running, accounts } = setup;
-  const [chosen, setChosen] = useState(CHOSEN);
+  const { steps, running } = setup;
+  const [chosen, setChosen] = useState<SetupStepId[]>(["log", "mod", "builds", "startup"]);
   const [asked, setAsked] = useState<Action["type"]>();
-  const place = `${folders.game} ${settings.accountId}`;
-  const [tried, setTried] = useState(place);
+  const [tried, setTried] = useState(folders.game);
   const act = (action: Action): void => {
     setAsked(action.type);
     void run(action);
@@ -58,9 +55,9 @@ export function Setup() {
   const ran = steps.some(({ state }) => state !== "pending");
   const left = steps.filter(({ id, state }) => chosen.includes(id) && (state === "pending" || state === "failed"));
   const account = steps.find(({ id }) => id === "account");
-  // What the last run said ends with another folder or account, without its reason (it is not saved), or without the folder.
+  // What the last run said ends with another folder, without its reason (it is not saved), or without the folder.
   const isOld = folders.game
-    ? account?.state === "failed" && (place !== tried || !account.text)
+    ? account?.state === "failed" && (folders.game !== tried || !account.text)
     : account?.state === "done";
   const found = account && !isOld ? account.state : "pending";
   // A failed step that the player no longer wants does not count.
@@ -68,14 +65,7 @@ export function Setup() {
   const isDone = !isBusy && !failed && left.length === 0;
   // The marks and the list already show what went well.
   const answer = asked === "game-folder" || (result?.ok === false && (failed || asked !== "setup")) ? result : null;
-  const mustChoose = accounts.length > 1 && settings.accountId === null;
-  const reason = isDone
-    ? null
-    : gameOpen
-      ? t("Close Deadlock to go on.")
-      : mustChoose
-        ? t("There is more than one Steam account here. Choose the one that plays Deadlock.")
-        : null;
+  const reason = !isDone && gameOpen ? t("Close Deadlock to go on.") : null;
   const leave = (): void => {
     location.hash = "heroes";
     act({ type: "setup-close", done: true });
@@ -130,27 +120,6 @@ export function Setup() {
                 <Button disabled={gameOpen || isBusy} onClick={() => act({ type: "game-folder", choose: true })}>
                   {folders.game ? t("Change") : t("Choose")}
                 </Button>
-              </li>
-            )}
-            {accounts.length > 1 && (
-              <li>
-                <Icon name="person" size={22} />
-                <h2>
-                  <label htmlFor="setup-account">{t("Steam account")}</label>
-                </h2>
-                <select
-                  id="setup-account"
-                  value={settings.accountId ?? ""}
-                  disabled={isBusy}
-                  onChange={({ target }) => act({ type: "account", accountId: Number(target.value) })}
-                >
-                  {mustChoose && <option value="">{t("Choose one")}</option>}
-                  {accounts.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
               </li>
             )}
           </ol>
@@ -213,7 +182,7 @@ export function Setup() {
                 busy={isBusy}
                 disabled={reason !== null}
                 onClick={() => {
-                  setTried(place);
+                  setTried(folders.game);
                   // "Find the game" always runs, and is alone when nothing else is left.
                   act({ type: "setup", steps: left.length > 0 ? left.map(({ id }) => id) : ["account"] });
                 }}

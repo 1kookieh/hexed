@@ -27,7 +27,7 @@ import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
 import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
-import { restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
+import { hasLog, restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames } from "../game/heroNames.ts";
 import { loadGameWords } from "../game/offerNames.ts";
 import { listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
@@ -38,6 +38,7 @@ import {
   type Installation,
   launchOptionsFile,
   locate,
+  loginStamp,
   type Processes,
   windowsProcesses,
 } from "../game/steam.ts";
@@ -104,17 +105,11 @@ const processesOf = (env: AppEnv): Processes =>
           ),
       };
 
-async function findIn(
-  env: AppEnv,
-  chosenDir: string | null,
-  accountId: number | null,
-  { withoutGame = false } = {},
-): Promise<Installation> {
+async function findIn(env: AppEnv, chosenDir: string | null, { withoutGame = false } = {}): Promise<Installation> {
   const gameDir = env.gameDir ?? chosenDir;
   const installation = await locate({
     ...(env.steamRoot ? { steamRoot: env.steamRoot } : {}),
     ...(gameDir ? { gameDir } : {}),
-    ...(accountId ? { accountId } : {}),
     withoutGame,
   });
   // A sandbox can still point to the real library through libraryfolders.vdf or a link.
@@ -148,7 +143,7 @@ const firstLanguage = (): { language: LanguageCode; installer: string } => ({
 async function runUninstall(env: AppEnv): Promise<void> {
   const settings = await openSettings(env.dataDir, undefined, firstLanguage());
   await speak(settings.value.language).catch(() => undefined);
-  const { gameDir, accountId } = settings.value;
+  const { gameDir } = settings.value;
   await uninstall({
     hasChanges: hasChanges(settings.value),
     dataDir: env.dataDir,
@@ -160,7 +155,7 @@ async function runUninstall(env: AppEnv): Promise<void> {
     },
     undo: async () => {
       const { problems } = await undoAll({
-        installation: await findIn(env, gameDir, accountId, { withoutGame: true }),
+        installation: await findIn(env, gameDir, { withoutGame: true }),
         settings,
         backups: createBackups(join(env.dataDir, "backups"), env.now),
         processes: processesOf(env),
@@ -188,7 +183,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   process.on("unhandledRejection", (reason) => log(`unhandled: ${String(reason)}`));
 
   const processes = processesOf(env);
-  const find = (accountId: number | null): Promise<Installation> => findIn(env, settings.value.gameDir, accountId);
+  const find = (): Promise<Installation> => findIn(env, settings.value.gameDir);
 
   const [settings, history, savedBases] = await Promise.all([
     openSettings(env.dataDir, log, firstLanguage()),
@@ -368,6 +363,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         ({ mtimeMs }) => mtimeMs,
         () => null,
       ),
+    loginStamp,
+    hasLog,
     async repairMod(installation) {
       try {
         const { lineAdded } = await repairMod({ installation, backups, processes }, shopMod.source);
@@ -443,7 +440,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         ? t("Steam launch options")
         : t("Game search paths");
 
-  /** Another account or folder: what went wrong with the one before says nothing about it. */
+  /** Another folder: what went wrong with the one before says nothing about it. */
   const forgetFailure = async (): Promise<void> => {
     const again = (steps: SetupStep[]): SetupStep[] =>
       steps.map((step) =>
@@ -478,11 +475,6 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         await settings.update({ setupClosed: action.done });
         orchestrator.settingsChanged();
         return "";
-      case "account":
-        await settings.update({ accountId: action.accountId });
-        await forgetFailure();
-        orchestrator.settingsChanged();
-        return t("Account selected.");
       case "settings":
         await settings.update(action.settings);
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);

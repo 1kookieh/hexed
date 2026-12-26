@@ -218,10 +218,6 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
       done: settings.setupClosed,
       running: core.setup.running,
       steps: setupSteps(core, settings),
-      accounts: (core.installation?.accounts ?? []).map((id) => ({
-        id,
-        name: core.installation?.names[id] ?? String(id),
-      })),
     },
     status: statusText(core, match, core.modVersion !== null),
     match,

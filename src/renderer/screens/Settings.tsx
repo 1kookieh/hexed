@@ -233,7 +233,7 @@ const MOD_STATE: Record<ModRow["state"], string> = {
 };
 
 function Game() {
-  const { settings, mod, folders, gameOpen, setup, hasBroker } = useAppState();
+  const { settings, mod, folders, gameOpen, hasBroker } = useAppState();
   const [changes, setChanges] = useState(0);
   const changed = (): void => setChanges((times) => times + 1);
   const mods = useLoaded(() => bridge.mods(), `${folders.game} ${mod} ${changes}`);
@@ -303,7 +303,6 @@ function Game() {
         />
       )}
       {mods?.some(({ state }) => state === "rival") && <Mods mods={mods} />}
-      {setup.accounts.length > 1 && <Account id={settings.accountId} accounts={setup.accounts} />}
     </>
   );
 }
@@ -330,26 +329,6 @@ function Mods({ mods }: { mods: ModRow[] }) {
         ))}
       </ul>
     </More>
-  );
-}
-
-function Account({ id, accounts }: { id: number | null; accounts: { id: number; name: string }[] }) {
-  const { value, choose } = useChoice(id ?? 0, (accountId) => ({ type: "account", accountId }));
-  return (
-    <Row name={t("Steam account")} text={t("Builds are installed on this account.")}>
-      <select
-        id="account"
-        aria-label={t("Steam account")}
-        value={value || ""}
-        onChange={({ target }) => choose(Number(target.value))}
-      >
-        {accounts.map((account) => (
-          <option key={account.id} value={account.id}>
-            {account.name}
-          </option>
-        ))}
-      </select>
-    </Row>
   );
 }
 

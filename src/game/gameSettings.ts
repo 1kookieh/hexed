@@ -81,6 +81,12 @@ function editLaunch(context: SettingsContext, change: (text: string) => string):
   const kind = launchKind(installation.accountId);
   return edit(context, launchOptionsFile(installation), kind, ["deadlock.exe", "steam.exe"], change, launchCopy);
 }
+/** Null when it cannot be told: this account has never started Deadlock. */
+export const hasLog = (installation: Installation): Promise<boolean | null> =>
+  readFile(launchOptionsFile(installation), RAW).then(
+    (text) => hasCondebug(launchOptions(text, APP_ID) ?? ""),
+    () => null,
+  );
 export const enableCondebug = (context: SettingsContext): Promise<boolean> =>
   editLaunch(context, (text) => addCondebug(text, APP_ID));
 /** Call it only when enableCondebug returned true before: the player may have written the option. */

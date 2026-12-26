@@ -108,7 +108,6 @@ export function openSample(): Bridge {
         setup: {
           done: false,
           running: false,
-          accounts: [...start.setup.accounts, { id: 2, name: "Second account" }],
           steps: (["account", "log", "mod", "builds", "startup"] as const).map((id) => ({
             id,
             state: "pending",

@@ -120,7 +120,7 @@ Older versions are in [GitHub Releases][releases-url].
 
 With the shop mod, the build of the match arrives when you open the shop. Without it, Hexed copies the build and you paste it in the shop.
 
-The mod is optional and off by default. Hexed installs it: choose it in the first setup, or later in **Settings, Game**. It leaves the files of other mods as they are.
+The mod is optional. Hexed installs it in the first setup, unless you uncheck it, or later in **Settings, Game**. It leaves the files of other mods as they are.
 
 > [!WARNING]
 > Valve has no published rules about mods, so using one is at the risk of your account. Hexed works without it.

@@ -1,7 +1,7 @@
 /** Finds Steam, the game and the local account, and tells which programs are running. */
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { findVdf, parseVdf } from "../core/vdf.ts";
@@ -49,9 +49,17 @@ async function readVdf(file: string): Promise<ReturnType<typeof parseVdf>> {
   }
 }
 
+const loginsFile = (steam: string): string => join(steam, "config", "loginusers.vdf");
+/** A number that changes when somebody signs in to Steam, or null when it is not known. */
+export const loginStamp = (steam: string): Promise<number | null> =>
+  stat(loginsFile(steam)).then(
+    ({ mtimeMs }) => mtimeMs,
+    () => null,
+  );
+
 /** Accounts of loginusers.vdf, most recent first. */
 async function loginAccounts(steam: string): Promise<{ id: number; name: string }[]> {
-  const users = findVdf(await readVdf(join(steam, "config", "loginusers.vdf")), "users")?.children ?? [];
+  const users = findVdf(await readVdf(loginsFile(steam)), "users")?.children ?? [];
   return users
     .filter(({ key }) => /^\d{17}$/.test(key))
     .map((user) => ({
@@ -120,12 +128,11 @@ export interface LocateOptions {
   steamRoot?: string;
   /** Folder "game/citadel" to use instead of the one in the Steam libraries. */
   gameDir?: string;
-  /** Account chosen by the user. */
-  accountId?: number;
   /** Goes on without the game: the builds and the launch options are in Steam, and outlive it. */
   withoutGame?: boolean;
 }
 
+/** Steam, the game and the account that is signed in. With Steam closed, it is the last one that was. */
 export async function locate(options: LocateOptions = {}): Promise<Installation> {
   const steam = options.steamRoot ?? (await findSteam());
   if (!steam || !existsSync(steam)) throw new Error(t("Steam was not found. Install Steam and sign in once."));
@@ -142,10 +149,7 @@ export async function locate(options: LocateOptions = {}): Promise<Installation>
   const active = options.steamRoot
     ? 0
     : Number(await registry("HKCU\\Software\\Valve\\Steam\\ActiveProcess", "ActiveUser"));
-  if (options.accountId && !accounts.includes(options.accountId)) {
-    throw new Error(t("The chosen Steam account is no longer on this computer. Choose another one in Settings."));
-  }
-  const wanted = [options.accountId, active, ...accounts].find((id) => id && accounts.includes(id));
+  const wanted = accounts.includes(active) ? active : accounts[0];
   if (!wanted) throw new Error(t("No Steam account was found. Sign in to Steam once."));
   return { steam: resolve(steam), citadel, accountId: wanted, accounts, names };
 }

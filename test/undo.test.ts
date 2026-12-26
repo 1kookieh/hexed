@@ -177,13 +177,14 @@ test("the setup does only what was chosen", async () => {
   const orchestrator = {
     state: { setup: state },
     settingsChanged: () => undefined,
+    dismiss: () => undefined,
     setSetup: (next: typeof state) => (state = next),
     exclusive: (work: () => Promise<unknown>) => work(),
     enableInstall: () => Promise.resolve(void done.push("builds")),
   } as unknown as Orchestrator;
   const context = {
     ...{ orchestrator, settings, processes, backups },
-    locate: () => Promise.resolve({ ...installation, accounts: [1] }),
+    locate: () => Promise.resolve(installation),
     installMod: () => Promise.resolve(String(done.push("mod"))),
     setStartup: () => void done.push("startup"),
   };

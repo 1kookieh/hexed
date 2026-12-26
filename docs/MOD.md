@@ -45,7 +45,7 @@ During an event, the script writes a grade from S to F, the share of the picks a
 - Stop querying the scoreboard once both teams are complete.
 
 ## Install
-A choice of the first launch, unchecked at first, with the game closed. Not tested in the game with other mods present.
+A choice of the first launch, checked at first (decision 133), with the game closed. Not tested in the game with other mods present.
 1. Read every package in `citadel/addons`: the ones right in the folder, the ones in subfolders and the ones that a mod manager turned off. Only `pakNN_dir.vpk` files right in the folder are loaded by the game (`FACTS.md`, M6). The numbered data files beside them are skipped.
 2. If another loaded mod changes the same shop page, stop and name its file. The game can only use one of them.
 3. If the shop page of the game does not have every part that the script uses (`NEEDED` in `src/core/modPackage.ts`), or has something that `src/core/shopLayout.ts` cannot write, stop with a message to update Hexed. Nothing is installed. A change somewhere else in the page is fine, because the mod is made from the page of the player.

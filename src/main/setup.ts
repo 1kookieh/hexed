@@ -12,7 +12,7 @@ export interface SetupDeps {
   settings: SettingsStore;
   processes: Processes;
   backups: Backups;
-  locate(accountId: number | null): Promise<Installation>;
+  locate(): Promise<Installation>;
   /** Returns what it did, in words. */
   installMod(context: SettingsContext): Promise<string>;
   setStartup(on: boolean): void;
@@ -48,12 +48,7 @@ export async function runSetup(deps: SetupDeps, chosen: readonly SetupStepId[]):
   try {
     let context: SettingsContext | undefined;
     await step("account", async () => {
-      const chosen = settings.value.accountId;
-      const installation = await deps.locate(chosen);
-      if (installation.accounts.length > 1 && !chosen) {
-        throw new Error(t("There is more than one Steam account here. Choose the one that plays Deadlock."));
-      }
-      await settings.update({ accountId: installation.accountId });
+      const installation = await deps.locate();
       orchestrator.settingsChanged();
       context = { installation, backups: deps.backups, processes };
       const name = installation.names[installation.accountId];
@@ -71,7 +66,9 @@ export async function runSetup(deps: SetupDeps, chosen: readonly SetupStepId[]):
         const steamWasOpen = await processes.isRunning("steam.exe");
         try {
           if (!(await closeSteam(found))) throw new Error(t("Steam did not close. Close it yourself, then try again."));
-          if (!(await enableCondebug(found))) return t("The game log was already on.");
+          const isNew = await enableCondebug(found);
+          orchestrator.dismiss("log");
+          if (!isNew) return t("The game log was already on.");
           const { accountId } = found.installation;
           await settings.update({ condebugAdded: [...new Set([...settings.value.condebugAdded, accountId])] });
           return t("The game log is on. Steam was restarted.");

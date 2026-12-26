@@ -161,7 +161,6 @@ export interface AppState {
     done: boolean;
     running: boolean;
     steps: SetupStep[];
-    accounts: { id: number; name: string }[];
   };
   /** One sentence about the current match. */
   status: string;
@@ -196,7 +195,6 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Only the steps that the player chose. The account always goes along. */
   z.object({ type: z.literal("setup"), steps: z.array(z.enum(SETUP_STEPS)).min(1).max(SETUP_STEPS.length) }),
   z.object({ type: z.literal("setup-close"), done: z.boolean() }),
-  z.object({ type: z.literal("account"), accountId: z.number().int().positive() }),
   z.object({ type: z.literal("settings"), settings: settingsSchema.partial() }),
   z.object({ type: z.literal("api-key"), key: z.string().regex(/^[\x21-\x7e]{0,200}$/) }),
   /** One of the builds of the match. */

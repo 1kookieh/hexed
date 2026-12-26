@@ -2,6 +2,15 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## Next version
+
+### Minor Changes
+
+- Use the Steam account that is signed in, also when it changes while Hexed is open. There is no account to choose any more.
+- Say when the game log is off for the account in use, with a button that turns it on.
+- First launch: "Install the mod" is checked from the start. Uncheck it to go without the mod.
+- Updates: find a new version within minutes while Hexed is open, instead of 6 hours. It still installs only with Deadlock closed.
+
 ## 2.0.1 - 2026-12-26
 
 ### Patch Changes

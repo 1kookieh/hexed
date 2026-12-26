@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -158,6 +159,8 @@ async function launch(): Promise<void> {
     },
     loadHeroNames,
     gameStamp: () => Promise.resolve(stamp),
+    loginStamp: () => Promise.resolve(login),
+    hasLog: ({ accountId }) => Promise.resolve(accountId === 7),
     repairMod: () => {
       calls.mod = (calls.mod ?? 0) + 1;
       return Promise.resolve();
@@ -179,11 +182,12 @@ async function rounds(count: number, stepMs = 500): Promise<void> {
 let told: [string | null, number][];
 let saved: BasesFile | null;
 let stamp: number | null;
+let login: number;
 let duringWrite: (() => Promise<void>) | null;
 beforeEach(async () => {
   saved = null;
   told = [];
-  stamp = 1;
+  stamp = login = 1;
   duringWrite = null;
   folder = await mkdtemp(join(tmpdir(), "hexed-main-"));
   place = { steam: join(folder, "steam"), citadel: join(folder, "citadel"), accountId: 7, accounts: [7], names: {} };
@@ -721,16 +725,97 @@ test("an update asked for by the player is tried again when it fails", async () 
   expect(calls.bases).toBe(3);
 });
 
-test("another account chosen during a write gets its own builds", async () => {
-  const first = place;
-  duringWrite = async () => {
-    duringWrite = null;
-    place = { ...first, accountId: 8, accounts: [7, 8] };
+/** Somebody else signs in to Steam. */
+async function signIn(accountId: number): Promise<void> {
+  place = { ...place, accountId, accounts: [accountId, ...place.accounts.filter((id) => id !== accountId)] };
+  if (!existsSync(buildCacheFile(place))) {
     await mkdir(join(buildCacheFile(place), ".."), { recursive: true });
     await writeFile(buildCacheFile(place), encodeKv3(kv3()));
-    await settings.update({ accountId: 8 });
-    orchestrator.settingsChanged();
-    await orchestrator.tick();
+  }
+  login++;
+}
+
+test("the builds follow the account that is signed in, and come back with it", async () => {
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(60);
+  expect(settings.value.accountId).toBe(7);
+  for (const accountId of [8, 7]) {
+    await signIn(accountId);
+    await rounds(60);
+    expect(state.installation?.accountId).toBe(accountId);
+    expect(settings.value).toMatchObject({ accountId, installedCount: 9, cloudStrikes: 0 });
+    expect(await names()).toHaveLength(18);
+    expect(state.notices).toEqual([]);
+  }
+  // Nobody new: the same place stays, with what was read from it.
+  const before = state.installation;
+  login++;
+  await rounds(60);
+  expect(state.installation).toBe(before);
+});
+
+test("somebody who signs in right after the app opened is seen too", async () => {
+  await launch();
+  await rounds(2);
+  expect(state.installation?.accountId).toBe(7);
+  await signIn(8);
+  await rounds(60);
+  expect(state.installation?.accountId).toBe(8);
+});
+
+test("an account that Steam names a moment after the file changed is seen too", async () => {
+  await launch();
+  await rounds(3);
+  login++;
+  await rounds(30);
+  expect(state.installation?.accountId).toBe(7);
+  await signIn(8);
+  login--;
+  await rounds(60);
+  expect(state.installation?.accountId).toBe(8);
+});
+
+test("the start of the game also asks who is signed in", async () => {
+  await launch();
+  await rounds(30, 5000); // Past the first minute, when it looks by itself.
+  await signIn(8);
+  login--;
+  await rounds(60);
+  expect(state.installation?.accountId).toBe(7);
+  running = true;
+  await rounds(60);
+  expect(state.installation?.accountId).toBe(8);
+});
+
+test("another account without the game log gets a notice, only for who turned the log on", async () => {
+  await launch();
+  await rounds(3);
+  await signIn(8);
+  await rounds(60);
+  expect(state.notices).toEqual([]);
+  await settings.update({ setupSteps: [{ id: "log", state: "done", text: "" }] });
+  await signIn(7);
+  await rounds(60);
+  expect(state.notices).toEqual([]);
+  await signIn(8);
+  await rounds(60);
+  expect(state.notices).toMatchObject([{ id: "log", action: { action: { type: "setup", steps: ["log"] } } }]);
+  await signIn(7);
+  await rounds(60);
+  expect(state.notices).toEqual([]);
+});
+
+test("another account that signs in during a write gets its own builds", async () => {
+  duringWrite = async () => {
+    duringWrite = null;
+    await signIn(8);
+    time += 11_000;
+    for (let round = 0; round < 3; round++) {
+      await orchestrator.tick();
+      await new Promise((done) => setTimeout(done, 5));
+    }
+    expect(settings.value.accountId).toBe(8);
   };
   await launch();
   await orchestrator.enableInstall();

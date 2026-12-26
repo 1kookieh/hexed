@@ -11,7 +11,7 @@
 - The last line of the description carries the marker `[mf:base:<hero>:<style>:<format>]` or `[mf:match:<style>:<match id>]`, where the style is `gun`, `spirit`, `melee` or `tank`. Example: `[mf:match:gun:77]`. Versions up to 1.5 wrote `other` for every style without guns. Those markers are still read, and replaced at the next installation. A match build that has not met a match yet uses `none` as its match ID. Only builds that have the marker and belong to the local account can be changed.
 
 ## Base installation
-1. Find the account: the one in the log, then the most recent one in `loginusers.vdf`; if in doubt, ask once and store the answer.
+1. Find the account: the one that is signed in to Steam (`ActiveUser` in the registry), or the last one that was (`loginusers.vdf`). It is never asked. The app looks again when `loginusers.vdf` changes and when Deadlock starts.
 2. Confirm that `deadlock.exe` is closed.
 3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
 4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The Match build of each style is only created here, with the marker `[mf:match:<style>:none]`. After that, only a match changes it, by pasting. Create the missing ones with the lowest free ID from 1 to 1000.

@@ -14,14 +14,16 @@ How to use Hexed, how it makes the builds, and what to do when something does no
 ## First launch
 
 1. Close Deadlock and open Hexed.
-2. Choose the language, and what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. The mod is off by default.
+2. Choose the language, and what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. Everything is checked: uncheck what you do not want.
 3. Click **Make these changes** and start the game.
+
+Hexed uses the Steam account that is signed in. When you change the account in Steam, the builds go to the new one too. The game log is an option of each account: Hexed shows a notice when it is off, with a button that turns it on.
 
 Hexed keeps a backup of each game file that it changes. **Settings, Backups and data** restores them, and can also undo every change in the game.
 
 ## With and without the shop mod
 
-The shop mod is optional and off by default. Hexed installs and removes it: in the first setup, or in Settings, Game. It requires [Deadlock Mod Manager](https://deadlockmods.app). Hexed takes the number after your last mod in the addons folder, and leaves the files of other mods as they are.
+The shop mod is optional. Hexed installs it in the first setup, unless you uncheck it. Settings, Game installs and removes it. It requires [Deadlock Mod Manager](https://deadlockmods.app). Hexed takes the number after your last mod in the addons folder, and leaves the files of other mods as they are.
 
 |                     | With the mod                       | Without the mod                                                |
 | ------------------- | ---------------------------------- | -------------------------------------------------------------- |

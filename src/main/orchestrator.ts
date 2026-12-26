@@ -27,6 +27,7 @@ import {
   LIVE_AFTER_FOUND_MS,
   LIVE_STOP_MS,
   LOBBY_TO_CLOCK_MS,
+  LOGIN_SETTLE_MS,
   MAX_CLOUD_STRIKES,
   MAX_DATA_AGE_MS,
   PUBLISHED_CHECK_MS,
@@ -96,7 +97,7 @@ export interface DataPort {
 
 export interface OrchestratorDeps {
   now: () => number;
-  locate(accountId: number | null): Promise<Installation>;
+  locate(): Promise<Installation>;
   processes: Processes;
   data: DataPort;
   settings: SettingsStore;
@@ -110,6 +111,10 @@ export interface OrchestratorDeps {
   repairMod(installation: Installation): Promise<void>;
   /** A number that changes when Steam updates the game, or null when it is not known. */
   gameStamp(citadel: string): Promise<number | null>;
+  /** A number that changes when somebody signs in to Steam, or null when it is not known. */
+  loginStamp(steam: string): Promise<number | null>;
+  /** Whether the game writes its log for the account. Null when it is not known. */
+  hasLog(installation: Installation): Promise<boolean | null>;
   onState(state: CoreState): void;
   /** Every line of the log with its time, and null when the game starts a new one. */
   onLine?(line: string | null, at: number): void;
@@ -188,6 +193,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   /** Teams on the scoreboard before this match: it can still show them for a while, so they never count for it. */
   let oldTeam = "";
   let gameStamp: number | null = null;
+  let loginStamp: number | null = null;
+  let loginUntil = 0;
+  /** Somebody else may be signed in to Steam now. */
+  let accountDue = false;
   let gameRunning: boolean | null = null; // Unknown until the first check: nothing is written on a guess.
   let checkedAt = -Infinity;
   let lastLineAt = 0;
@@ -243,6 +252,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   function notify(notice: Notice): void {
     notices = [...notices.filter(({ id }) => id !== notice.id), notice];
+    dirty = true;
+  }
+
+  function dismiss(id: string): void {
+    notices = notices.filter((notice) => notice.id !== id);
     dirty = true;
   }
 
@@ -584,7 +598,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       if (gameStamp !== null) [modDue, settleUntil] = [true, t + SETTLE_MS];
       gameStamp = stamp;
     }
+    const login = installation && (await deps.loginStamp(installation.steam));
+    if (login !== null && login !== loginStamp) [loginStamp, loginUntil] = [login, t + LOGIN_SETTLE_MS];
+    accountDue ||= t < loginUntil;
     if (running === gameRunning) return;
+    accountDue ||= running; // Who starts the game is signed in for sure.
     if (gameRunning) playedSinceInstall = true;
     gameRunning = running;
     dirty = true;
@@ -594,19 +612,59 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     modDue = true;
   }
 
+  /** The place changed, so everything that came from it is looked for again. */
+  function forgetPlace(): void {
+    installation = null;
+    tail = null;
+    modDue = true;
+    waitUntil.delete("locate");
+    installDue = true;
+  }
+
+  /** The launch options are of each account, and only the player may close Steam to change them. */
+  async function checkLog(place: Installation): Promise<void> {
+    const wanted = settings.value.setupSteps.some(({ id, state }) => id === "log" && state === "done");
+    if (!wanted || (await deps.hasLog(place)) !== false) return dismiss("log");
+    notify({
+      id: "log",
+      tone: "warning",
+      text: say("The game log is off for this Steam account. Turning it on restarts Steam."),
+      action: { label: say("Turn on"), action: { type: "setup", steps: ["log"] } },
+    });
+  }
+
   /** Starts whatever the state says is missing. */
   async function reconcile(t: number): Promise<void> {
     if (!installation)
       start("locate", RETRY_MS.locate, async () => {
         try {
           usedGameDir = settings.value.gameDir;
-          const found = await deps.locate(settings.value.accountId);
+          const found = await deps.locate();
+          const { accountId } = settings.value;
+          // What was counted belongs to the account before this one.
+          if (accountId !== found.accountId)
+            await settings.update({
+              accountId: found.accountId,
+              ...(accountId === null ? {} : { installedCount: 0, cloudStrikes: 0 }),
+            });
           heroIdOf = await deps.loadHeroNames(found.citadel);
           tail = createLogTail(consoleLogFile(found));
           installation = found;
           locateError = null;
+          await checkLog(found);
         } catch (error) {
           locateError = messageOf(error);
+          throw error;
+        }
+      });
+    else if (accountDue)
+      start("account", RETRY_MS.locate, async () => {
+        accountDue = false;
+        try {
+          const found = await deps.locate();
+          if (installation && found.accountId !== installation.accountId) forgetPlace();
+        } catch (error) {
+          accountDue = true;
           throw error;
         }
       });
@@ -861,24 +919,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       modDue = true;
     },
     settingsChanged() {
-      const { accountId, gameDir, keepSelected } = settings.value;
-      const isOtherAccount = accountId !== null && installation !== null && installation.accountId !== accountId;
-      if (isOtherAccount || gameDir !== usedGameDir) {
-        installation = null;
-        tail = null;
-        modDue = true;
-        waitUntil.delete("locate");
-        installDue = true;
-      }
-      if (isOtherAccount) void settings.update({ installedCount: 0, cloudStrikes: 0 });
+      const { gameDir, keepSelected } = settings.value;
+      if (gameDir !== usedGameDir) forgetPlace();
       if (keepSelected !== usedKeep) installDue = true;
       usedKeep = keepSelected;
       dirty = true;
     },
     notify,
-    dismiss(id) {
-      notices = notices.filter((notice) => notice.id !== id);
-      dirty = true;
-    },
+    dismiss,
   };
 }

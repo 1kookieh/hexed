@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -8,7 +8,7 @@ import { baseMarker, matchMarker } from "../src/core/present.ts";
 import type { StyleKey } from "../src/core/types.ts";
 import { installBases, type InstallTarget, removeBuilds, restoreBuilds } from "../src/game/baseInstaller.ts";
 import { createBackups, replaceFile } from "../src/game/files.ts";
-import { findCitadel, launchOptionsFile, locate } from "../src/game/steam.ts";
+import { findCitadel, launchOptionsFile, locate, loginStamp } from "../src/game/steam.ts";
 
 const ACCOUNT = 1;
 const base = (heroId: number, item = 100, style: StyleKey = "gun"): HeroBuild => ({
@@ -243,8 +243,14 @@ test("finds the game in another library and the most recent account", async () =
     names: { 10: `a "b" {`, 20: `a "b" {` },
   });
   expect(launchOptionsFile(found)).toBe(join(steam, "userdata", "20", "config", "localconfig.vdf"));
-  expect((await locate({ steamRoot: steam, accountId: 10 })).accountId).toBe(10);
-  await expect(locate({ steamRoot: steam, accountId: 30 })).rejects.toThrow("Choose another one");
+  // Somebody else signs in.
+  const before = await loginStamp(steam);
+  const signedIn = `"users"\n{\n${user(10, 5).replace("\t}", '\t\t"MostRecent"\t\t"1"\n\t}')}${user(20, 9)}}\n`;
+  await writeFile(join(steam, "config", "loginusers.vdf"), signedIn);
+  await utimes(join(steam, "config", "loginusers.vdf"), 1, 1);
+  expect(await loginStamp(steam)).not.toBe(before);
+  expect((await locate({ steamRoot: steam })).accountId).toBe(10);
+  expect(await loginStamp(folder)).toBeNull();
 });
 
 test("finds the game from its folder, a folder inside it, a Steam library, and not from the wrong ones", async () => {
