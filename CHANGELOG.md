@@ -2,7 +2,7 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 2.0.0 - 2026-12-26
 
 Every screen was reviewed and drawn again where it was weak. The look is the same: the hero on black, the strips, the drawings of the builds.
 
@@ -20,10 +20,9 @@ Every screen was reviewed and drawn again where it was weak. The look is the sam
 - The largest text size and small windows: the layout follows the room that is left, so nothing is cut.
 - Keyboard: the focus stays on a button while its action runs.
 - Shorter and corrected texts in 10 languages.
-
-## 1.9.7 - 2026-12-25
-
-- Discord: when you change your hero in the Hideout, your profile shows the new one right away. Before, it kept the hero that you had when the Hideout loaded. Discord takes five changes in 20 seconds: with more, the last one waits a little. Tested with the log of a real session, and not yet in the game.
+- A hero page that does not load says so, and no longer that the hero has no build.
+- Discord: when you change your hero in the Hideout, your profile shows the new one right away. Before, it kept the hero that you had when the Hideout loaded. Discord takes five changes in 20 seconds: with more, the last one waits a little.
+- The calculation of the builds is the same as in 1.9.6. The new screens and the Discord change were tested outside the game, and not yet in a live match.
 
 ## 1.9.6 - 2026-12-25
 
