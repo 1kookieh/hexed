@@ -20,14 +20,14 @@ $reader = [IO.StreamReader]::new($zip.GetEntry("AppxManifest.xml").Open())
 $identity = ([xml] $reader.ReadToEnd()).Package.Identity
 $reader.Dispose(); $zip.Dispose()
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $identity.Publisher -CertStoreLocation Cert:\LocalMachine\My
-Export-Certificate $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
+Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
 Import-Certificate "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object FullName)[-1].FullName
 & $signtool sign /fd SHA256 /sm /sha1 $cert.Thumbprint $Package
 if ($LASTEXITCODE) { throw "signtool failed" }
 
 # What the package reads and starts: a Steam that only tells who it is.
-$steam = "C:\TestSteam"
+$steam = "${env:ProgramFiles(x86)}\Steam"
 New-Item -ItemType Directory -Force $steam | Out-Null
 $source = @'
 using System; using System.IO; using System.Runtime.InteropServices; using System.Text;
@@ -37,7 +37,7 @@ static class Steam {
     int n = 512; var s = new StringBuilder(n);
     string who = GetCurrentPackageFullName(ref n, s) == 0 ? s.ToString() : "none";
     Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\HexedTest").SetValue(args.Length > 0 ? args[0] : "desktop", who);
-    File.AppendAllText(@"C:\TestSteam\ran.txt", (args.Length > 0 ? args[0] : "desktop") + " package=" + who + Environment.NewLine);
+    File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ran.txt"), (args.Length > 0 ? args[0] : "desktop") + " package=" + who + Environment.NewLine);
   }
 }
 '@
@@ -72,11 +72,12 @@ Start-Sleep 2
 # 2. Steam started by the package, the old way and the way of the app.
 $node = (Get-Command node).Source
 $probe = (Resolve-Path "scripts\store-probe.mts").Path
-Invoke-CommandInDesktopPackage -PackageFamilyName $family -AppId Hexed -Command $node -Args "`"$probe`" $steam\steam.exe"
+Invoke-CommandInDesktopPackage -PackageFamilyName $family -AppId Hexed -Command $node -Args "`"$probe`" `"$steam\steam.exe`""
 Start-Sleep 15
 $ran = Get-Content "$steam\ran.txt" -ErrorAction SilentlyContinue
 $ran | ForEach-Object { Write-Host "    $_" }
 Check "the probe runs inside the package" ([bool] ($ran -match "^child package=.*$($identity.Name)"))
+Check "a file that the package writes for Steam is there for everybody" ((Get-Content "$steam\written.txt" -ErrorAction SilentlyContinue) -eq "from the package")
 Check "Steam starts outside the package" ([bool] ($ran -match "^desktop package=none"))
 $real = Get-ItemProperty HKCU:\Software\HexedTest -ErrorAction SilentlyContinue
 Check "what Steam writes to the registry is there for everybody" ($null -ne $real.desktop)

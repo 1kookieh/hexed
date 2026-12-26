@@ -381,6 +381,8 @@ it("leaves a copy of the Microsoft Store to the Store", async () => {
 
 it("finds the folder that Windows keeps for a package", () => {
   const program = "C:\\Program Files\\WindowsApps\\1kookieh.Hexed_2.0.3.0_x64__abc123\\app\\Hexed.exe";
-  expect(packageData(program, "C:\\Local")).toBe("C:\\Local\\Packages\\1kookieh.Hexed_abc123\\LocalCache\\Roaming");
-  expect(() => packageData("C:\\Hexed\\Hexed.exe", "C:\\Local")).toThrow("Microsoft Store");
+  expect(packageData(program, "C:\\AppData\\Roaming")).toBe(
+    "C:\\AppData\\Local\\Packages\\1kookieh.Hexed_abc123\\LocalCache\\Roaming",
+  );
+  expect(() => packageData("C:\\Hexed\\Hexed.exe", "C:\\AppData\\Roaming")).toThrow("Microsoft Store");
 });

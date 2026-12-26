@@ -4,8 +4,6 @@ name: store
 # sends the file to the Store by hand.
 on:
   workflow_dispatch:
-  push:
-    branches: [store-package]
 
 permissions: {}
 

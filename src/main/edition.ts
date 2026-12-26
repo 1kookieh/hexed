@@ -19,10 +19,10 @@ export const editionOf = (): Edition => (isPackage() ? "store" : isInstalled() ?
  * "WindowsApps\Name_1.2.3.0_x64__publisher\app\Hexed.exe" has its data in "Packages\Name_publisher". What a package
  * writes to AppData lands there anyway, but other programs, such as Explorer, would not find it.
  */
-export function packageData(program: string, localAppData: string): string {
+export function packageData(program: string, appData: string): string {
   const [name, , , , publisher] = basename(dirname(dirname(program))).split("_");
   if (!name || !publisher) throw new Error("This package is not in the folder of the Microsoft Store apps");
-  return join(localAppData, "Packages", `${name}_${publisher}`, "LocalCache", "Roaming");
+  return join(dirname(appData), "Local", "Packages", `${name}_${publisher}`, "LocalCache", "Roaming");
 }
 
 /** The copy of the installer is here too. Both would write the same files of the game. */

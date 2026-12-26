@@ -126,7 +126,7 @@ async function findIn(env: AppEnv, chosenDir: string | null, { withoutGame = fal
 const envNow = (): AppEnv =>
   resolveEnv(process.env, {
     packaged: app.isPackaged,
-    appData: isPackage() ? packageData(process.execPath, process.env.LOCALAPPDATA ?? "") : app.getPath("appData"),
+    appData: isPackage() ? packageData(process.execPath, app.getPath("appData")) : app.getPath("appData"),
   });
 
 // The portable copy unpacks itself into a folder that goes away when it closes.
