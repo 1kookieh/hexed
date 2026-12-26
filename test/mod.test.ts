@@ -144,31 +144,74 @@ const info = (): Promise<string> => readFile(join(citadel, "gameinfo.gi"), "lati
 
 test("installs beside the other mods, updates in place, and removing gives every byte back", async () => {
   await mkdir(addons);
-  await writeFile(join(addons, "pak99_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
-  await writeFile(join(addons, "pak98_dir.vpk.disabled"), "off");
-  const other = await readFile(join(addons, "pak99_dir.vpk"));
+  await writeFile(join(addons, "pak22_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
+  await writeFile(join(addons, "pak23_dir.vpk.disabled"), "off");
+  const other = await readFile(join(addons, "pak22_dir.vpk"));
 
-  expect(await install(context)).toEqual({ file: "pak97_dir.vpk", lineAdded: true, others: 1 });
-  expect(await modStatus(context)).toEqual({ file: "pak97_dir.vpk", isLoaded: true });
-  expect((await readFile(join(addons, "pak97_dir.vpk"))).equals(pack.bytes)).toBe(true);
-  expect(await install(context)).toEqual({ file: "pak97_dir.vpk", lineAdded: false, others: 1 });
+  // A mod that is turned off keeps its number.
+  expect(await install(context)).toEqual({ file: "pak24_dir.vpk", lineAdded: true, others: 1 });
+  expect(await modStatus(context)).toEqual({ file: "pak24_dir.vpk", isLoaded: true });
+  expect((await readFile(join(addons, "pak24_dir.vpk"))).equals(pack.bytes)).toBe(true);
+  expect(await install(context)).toEqual({ file: "pak24_dir.vpk", lineAdded: false, others: 1 });
 
   const next = buildModPackage({ layout, script, version: "2.0.0" });
   await repair(context, { script, version: "2.0.0" });
-  expect((await readFile(join(addons, "pak97_dir.vpk"))).equals(next.bytes)).toBe(true);
+  expect((await readFile(join(addons, "pak24_dir.vpk"))).equals(next.bytes)).toBe(true);
 
   // Another mod is there, so the line stays.
   await removeMod(context, { undoLine: true });
-  expect(await readdir(addons)).toEqual(["pak98_dir.vpk.disabled", "pak99_dir.vpk"]);
-  expect((await readFile(join(addons, "pak99_dir.vpk"))).equals(other)).toBe(true);
+  expect(await readdir(addons)).toEqual(["pak22_dir.vpk", "pak23_dir.vpk.disabled"]);
+  expect((await readFile(join(addons, "pak22_dir.vpk"))).equals(other)).toBe(true);
   expect(await info()).toContain("citadel/addons");
   // One that is only turned off needs the line too, as soon as its owner turns it on again.
-  await rm(join(addons, "pak99_dir.vpk"));
+  await rm(join(addons, "pak22_dir.vpk"));
   await removeMod(context, { undoLine: true });
   expect(await info()).toContain("citadel/addons");
-  await rm(join(addons, "pak98_dir.vpk.disabled"));
+  await rm(join(addons, "pak23_dir.vpk.disabled"));
   await removeMod(context, { undoLine: true });
   expect(await info()).toBe(gameinfo);
+});
+
+test("takes the number after the last mod, and stays there when more mods come", async () => {
+  await mkdir(addons);
+  const pak = (number: number): string => `pak${String(number).padStart(2, "0")}_dir.vpk`;
+  const put = (number: number): Promise<void> =>
+    writeFile(join(addons, pak(number)), gamePackage("models/other.vmdl_c", 1));
+  const place = async (): Promise<string> => (await install(context)).file;
+  expect(await place()).toBe("pak01_dir.vpk");
+  await removeMod(context, { undoLine: true });
+
+  for (let number = 1; number <= 45; number++) await put(number);
+  // Versions up to 2.0.0 took the high numbers.
+  await writeFile(join(addons, pak(99)), pack.bytes);
+  expect(await place()).toBe("pak46_dir.vpk");
+  expect((await readdir(addons)).length).toBe(46);
+  await put(47);
+  expect(await place()).toBe("pak46_dir.vpk");
+
+  // Its manager would turn this one on over ours.
+  await writeFile(join(addons, `${pak(46)}.disabled`), "off");
+  expect(await place()).toBe("pak48_dir.vpk");
+  await rm(join(addons, `${pak(46)}.disabled`));
+  await removeMod(context, { undoLine: true });
+  await put(46);
+
+  // After the last number, the first one that is free.
+  await rm(join(addons, pak(46)));
+  await rm(join(addons, pak(12)));
+  await put(99);
+  expect(await place()).toBe("pak12_dir.vpk");
+});
+
+test("without gameinfo.gi the mod comes out, does not go in, and the file is not made", async () => {
+  const { file } = await install(context);
+  await rm(join(citadel, "gameinfo.gi"));
+  await removeMod(context, { undoLine: true });
+  expect(await readdir(addons)).toEqual([]);
+  expect(await modStatus(context)).toEqual({ file: null, isLoaded: false });
+  await expect(install(context)).rejects.toThrow("Deadlock was not found");
+  expect(await readdir(citadel)).not.toContain("gameinfo.gi");
+  expect(file).toBe("pak01_dir.vpk");
 });
 
 test("reads the files after one at the root, with its folder written as a space or as nothing", () => {
@@ -247,8 +290,8 @@ test("a package that joins ours with other mods is not ours to remove", async ()
   await writeFile(join(addons, "pak20_dir.vpk"), merged);
   await expect(install(context)).rejects.toThrow("pak20_dir.vpk");
   await rename(join(addons, "pak20_dir.vpk"), join(addons, "off_pak20_dir.vpk"));
-  await writeFile(join(addons, "off_pak99_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
-  expect((await install(context)).file).toBe("pak98_dir.vpk");
+  await writeFile(join(addons, "off_pak01_dir.vpk"), gamePackage("models/other.vmdl_c", 1));
+  expect((await install(context)).file).toBe("pak02_dir.vpk");
   await removeMod(context, { undoLine: true });
   expect((await readFile(join(addons, "off_pak20_dir.vpk"))).equals(merged)).toBe(true);
 });

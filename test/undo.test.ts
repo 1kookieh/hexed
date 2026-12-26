@@ -153,6 +153,23 @@ test("with the game open nothing changes, and what failed can be tried again", a
   expect(hasChanges(settings.value)).toBe(false);
 });
 
+test("a game that Steam removed does not stop the rest", async () => {
+  await installEverything();
+  // Steam leaves the folder behind, because the file of the mod is not its own.
+  for (const name of ["gameinfo.gi", "pak01_dir.vpk"]) await rm(steam("citadel", name));
+  expect(await undo()).toEqual([]);
+  expect(await readdir(steam("citadel"), { recursive: true })).toEqual(["addons"]);
+  expect(hasChanges(settings.value)).toBe(false);
+
+  await writeFile(steam("citadel", "gameinfo.gi"), GAMEINFO);
+  await writeFile(steam("citadel", "pak01_dir.vpk"), SHOP.bytes);
+  await installEverything();
+  await rm(steam("citadel"), { recursive: true });
+  expect(await undo()).toEqual([]);
+  expect(await readFile(launchOptionsFile(installation), "utf8")).toBe(launch("-novid"));
+  expect(hasChanges(settings.value)).toBe(false);
+});
+
 test("the setup does only what was chosen", async () => {
   const before = await snapshot();
   const done: string[] = [];

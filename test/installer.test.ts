@@ -277,6 +277,17 @@ test("a game folder that does not exist is refused with the chosen folder named"
   );
 });
 
+test("the uninstaller goes on without the game, and nobody else does", async () => {
+  const steam = join(folder, "Steam");
+  await mkdir(join(steam, "config"), { recursive: true });
+  await writeFile(join(steam, "config", "loginusers.vdf"), `"users"\n{\n\t"76561197960265738"\n\t{\n\t}\n}\n`);
+  await expect(locate({ steamRoot: steam })).rejects.toThrow("was not found in any Steam library");
+  const usual = join(steam, "steamapps", "common", "Deadlock", "game", "citadel");
+  expect(await locate({ steamRoot: steam, withoutGame: true })).toMatchObject({ accountId: 10, citadel: usual });
+  const gameDir = join(folder, "gone");
+  expect((await locate({ steamRoot: steam, gameDir, withoutGame: true })).citadel).toBe(gameDir);
+});
+
 const match = (heroId: number, matchId: string, item = 100): HeroBuild => ({
   ...base(heroId, item),
   name: `Hero ${heroId} Match | Hexed`,

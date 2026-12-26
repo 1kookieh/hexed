@@ -122,14 +122,19 @@ export interface LocateOptions {
   gameDir?: string;
   /** Account chosen by the user. */
   accountId?: number;
+  /** Goes on without the game: the builds and the launch options are in Steam, and outlive it. */
+  withoutGame?: boolean;
 }
 
 export async function locate(options: LocateOptions = {}): Promise<Installation> {
   const steam = options.steamRoot ?? (await findSteam());
   if (!steam || !existsSync(steam)) throw new Error(t("Steam was not found. Install Steam and sign in once."));
-  if (options.gameDir && !existsSync(options.gameDir))
+  if (options.gameDir && !existsSync(options.gameDir) && !options.withoutGame)
     throw new Error(t("Deadlock is not in the chosen folder anymore. Choose the game folder again."));
-  const citadel = options.gameDir ?? (await findGame(steam, options.steamRoot ? () => [] : usualLibraries));
+  const citadel =
+    options.gameDir ??
+    (await findGame(steam, options.steamRoot ? () => [] : usualLibraries)) ??
+    (options.withoutGame ? join(steam, "steamapps", "common", "Deadlock", "game", "citadel") : null);
   if (!citadel) throw new Error(t("Deadlock was not found in any Steam library. Choose the game folder."));
   const logins = await loginAccounts(steam);
   const accounts = logins.map(({ id }) => id);

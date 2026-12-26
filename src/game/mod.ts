@@ -19,7 +19,14 @@ import {
 } from "../core/modPackage.ts";
 import { layoutText } from "../core/shopLayout.ts";
 import { BusyError } from "./files.ts";
-import { addonsEnabled, disableAddons, enableAddons, repairAddons, type SettingsContext } from "./gameSettings.ts";
+import {
+  addonsEnabled,
+  disableAddons,
+  enableAddons,
+  hasGameinfo,
+  repairAddons,
+  type SettingsContext,
+} from "./gameSettings.ts";
 import { t } from "../core/text.ts";
 
 /** The game changed the page of the shop that the mod replaces. Only a new version of the app solves it. */
@@ -121,15 +128,24 @@ async function shopPage({ installation }: SettingsContext): Promise<string | nul
   }
 }
 
+const numberOf = (file: string): number => Number(/pak(\d+)(?:_dir)?\.vpk/i.exec(file)?.[1] ?? 0);
+
 /**
- * A name that no other mod has. The number is what counts, so a mod that is turned off keeps its own: its manager can
- * turn it on again. The high numbers go first, because managers start from the low ones.
+ * The number after the last mod that the game loads, or the first free one when that was pak99. A mod that is turned
+ * off keeps its number: its manager can turn it on again. Ours only moves down, so more mods after it change nothing.
  */
-function freeName(mods: readonly ModRow[]): string {
-  const taken = new Set(mods.map(({ file }) => Number(/pak(\d+)(?:_dir)?\.vpk/i.exec(file)?.[1])));
-  for (let slot = LAST_SLOT; slot > 0; slot--)
-    if (!taken.has(slot)) return `pak${String(slot).padStart(2, "0")}_dir.vpk`;
-  throw new Error(t("There is no free place for the mod: pak01 to pak99 are all in use by other mods."));
+function placeFor({ mods, ours, copies }: Addons): string {
+  const mine = new Set(copies.map((file) => file.replaceAll("\\", "/")));
+  const others = mods.filter(({ file }) => !mine.has(file));
+  const taken = new Set(others.map(({ file }) => numberOf(file)));
+  const loaded = others.filter(({ state }) => state !== "off").map(({ file }) => numberOf(file));
+  let slot = Math.max(0, ...loaded) + 1;
+  while (taken.has(slot)) slot++;
+  if (ours && numberOf(ours) <= slot && !taken.has(numberOf(ours))) return ours;
+  if (slot > LAST_SLOT) for (slot = 1; taken.has(slot);) slot++;
+  if (slot > LAST_SLOT)
+    throw new Error(t("There is no free place for the mod: pak01 to pak99 are all in use by other mods."));
+  return `pak${String(slot).padStart(2, "0")}_dir.vpk`;
 }
 
 async function writePackage(context: SettingsContext, name: string, bytes: Buffer): Promise<void> {
@@ -178,6 +194,7 @@ export async function installMod(
   source: ModSource,
 ): Promise<{ file: string; lineAdded: boolean; others: number }> {
   await ensureClosed(context);
+  if (!hasGameinfo(context)) throw new Error(t("Deadlock was not found. Choose its folder."));
   // First of all: whatever stops the mod below, the game has to start.
   await repairAddons(context);
   const layout = await shopPage(context);
@@ -187,7 +204,8 @@ export async function installMod(
         "Deadlock changed its shop, and this version of the mod does not fit it. Update Hexed. Until then, Copy to game does the same by hand.",
       ),
     );
-  const { mods, ours, rival } = await readAddons(context);
+  const addons = await readAddons(context);
+  const { mods, ours, rival } = addons;
   if (rival)
     throw new Error(
       t(
@@ -196,8 +214,8 @@ export async function installMod(
       ),
     );
   const pack = buildModPackage({ ...source, layout });
-  const file = ours ?? freeName(mods);
-  const isCurrent = ours !== null && (await readFile(join(addonsFolder(context), ours))).equals(pack.bytes);
+  const file = placeFor(addons);
+  const isCurrent = ours === file && (await readFile(join(addonsFolder(context), ours))).equals(pack.bytes);
   if (!isCurrent) await writePackage(context, file, pack.bytes);
   // A mod manager could turn an old copy on again beside this one.
   await removePackages(context, file);
@@ -216,10 +234,11 @@ export async function repairMod(context: SettingsContext, source: ModSource): Pr
 
 export async function removeMod(context: SettingsContext, { undoLine }: { undoLine: boolean }): Promise<void> {
   await ensureClosed(context);
+  const isThere = hasGameinfo(context);
   // The line can stay for another mod, and the game has to start with it.
-  await repairAddons(context);
+  if (isThere) await repairAddons(context);
   await removePackages(context);
   // Another mod may need the line by now.
   const others = (await readAddons(context)).mods.length > 0;
-  if (undoLine && !others) await disableAddons(context);
+  if (isThere && undoLine && !others) await disableAddons(context);
 }

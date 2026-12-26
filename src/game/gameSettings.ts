@@ -1,5 +1,6 @@
 /** Launch options and gameinfo.gi: reads, and changes them with a backup and the program that owns the file closed. */
 import { execFile, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -26,6 +27,8 @@ export interface SettingsContext {
 }
 
 const gameinfoFile = ({ citadel }: Installation): string => join(citadel, "gameinfo.gi");
+/** Steam takes the file away with the game, and leaves the folder when a mod is in it. */
+export const hasGameinfo = ({ installation }: SettingsContext): boolean => existsSync(gameinfoFile(installation));
 /** One character per byte: whatever is in the file comes back identical. */
 const RAW = "latin1";
 
@@ -100,8 +103,8 @@ export async function shrinkLaunchCopies(backups: Backups): Promise<number[]> {
   return [...accounts];
 }
 
-export async function addonsEnabled({ installation }: SettingsContext): Promise<boolean> {
-  return hasAddons(await readFile(gameinfoFile(installation), RAW));
+export async function addonsEnabled(context: SettingsContext): Promise<boolean> {
+  return hasGameinfo(context) && hasAddons(await readFile(gameinfoFile(context.installation), RAW));
 }
 
 /** Makes a file that already names the addons folder one that the game starts with. It does not add that line. */
