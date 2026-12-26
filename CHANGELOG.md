@@ -2,9 +2,9 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
+## 2.0.2 - 2026-12-26
 
-### Minor Changes
+### Patch Changes
 
 - Use the Steam account that is signed in, also when it changes while Hexed is open. There is no account to choose any more.
 - Say when the game log is off for the account in use, with a button that turns it on.
