@@ -1,0 +1,83 @@
+/** Tabs, videos and the tilt of the mask. Without this file the page still shows everything. */
+document.documentElement.classList.add("js");
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+/** The person's own choice wins over the scroll. Null until they press the button. */
+let wanted = null;
+let isSeen = false;
+
+/** Plays the open video when it is on the screen, and stops the others. */
+function sync() {
+  for (const panel of panels) {
+    const video = panel.querySelector("video");
+    if (!panel.hidden && isSeen && (wanted ?? !calm.matches)) video.play().catch(() => {});
+    else video.pause();
+  }
+}
+
+function select(index, focus) {
+  tabs.forEach((tab, at) => {
+    tab.setAttribute("aria-selected", String(at === index));
+    tab.tabIndex = at === index ? 0 : -1;
+    panels[at].hidden = at !== index;
+  });
+  panels[index].querySelector("video").currentTime = 0;
+  if (focus) tabs[index].focus();
+  sync();
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => select(index));
+  tab.addEventListener("keydown", (event) => {
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    select((next + tabs.length) % tabs.length, true);
+  });
+});
+
+for (const panel of panels) {
+  const video = panel.querySelector("video");
+  const button = panel.querySelector(".play");
+  video.controls = false;
+  const show = () => (button.textContent = video.paused ? "Play video" : "Pause video");
+  video.addEventListener("play", show);
+  video.addEventListener("pause", show);
+  button.addEventListener("click", () => {
+    wanted = video.paused;
+    if (wanted) video.play().catch(() => {});
+    else video.pause();
+  });
+  show();
+}
+
+select(0);
+calm.addEventListener("change", sync);
+new IntersectionObserver(
+  ([entry]) => {
+    isSeen = entry.isIntersecting;
+    sync();
+  },
+  { threshold: 0.35 },
+).observe(document.querySelector(".window"));
+
+/** The download starts by itself. The page goes on to the steps, and to the warning that Windows may show. */
+for (const link of document.querySelectorAll('.bar a[href$=".exe"], .hero a[href$=".exe"]')) {
+  link.addEventListener("click", () => setTimeout(() => document.getElementById("install").scrollIntoView(), 700));
+}
+
+/** The mask looks at the pointer. */
+if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  const hero = document.querySelector(".hero");
+  const mask = document.querySelector(".mask");
+  mask.style.transition = "transform 500ms cubic-bezier(0.16, 1, 0.3, 1)";
+  hero.addEventListener("pointermove", ({ clientX, clientY }) => {
+    if (calm.matches) return;
+    const x = clientX / innerWidth - 0.5;
+    const y = clientY / innerHeight - 0.5;
+    mask.style.transform = `perspective(900px) rotateY(${x * 26}deg) rotateX(${y * -18}deg)`;
+  });
+  hero.addEventListener("pointerleave", () => (mask.style.transform = ""));
+}

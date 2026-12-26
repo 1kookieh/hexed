@@ -1,0 +1,1036 @@
+/* The finished page comes first. Motion is added below, only where the browser and the person allow it. */
+@font-face {
+  font-family: "Big Shoulders";
+  src: url("fonts/big-shoulders.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/outfit.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --wall: #000;
+  --raised: #231f30;
+  --bone: #f4f1ea;
+  --dim: #cfc9da;
+  --red: #ff4b2e;
+  --cut: 14px;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gap: clamp(20px, 4vw, 56px);
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--wall);
+  color: var(--bone);
+  color-scheme: dark;
+  font:
+    400 18px/1.55 "Outfit",
+    system-ui,
+    sans-serif;
+  scroll-behavior: smooth;
+  scroll-padding-top: 76px;
+  scrollbar-color: #57506e #000;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+h1,
+h2,
+h3,
+.strip span,
+.phase {
+  font-family: "Big Shoulders", "Arial Narrow", sans-serif;
+  font-weight: 800;
+  line-height: 0.94;
+  text-transform: uppercase;
+}
+h2 {
+  font-size: clamp(44px, 6.4vw, 104px);
+  text-wrap: balance;
+}
+h3 {
+  font-size: 30px;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: #ff8a66;
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+section {
+  position: relative;
+}
+.wrap {
+  width: min(100%, 1720px);
+  margin-inline: auto;
+  padding-inline: var(--gap);
+}
+.lead {
+  max-width: 34em;
+  font-size: clamp(18px, 1.5vw, 22px);
+}
+.small {
+  color: var(--dim);
+  font-size: 16px;
+}
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 12px 20px;
+  background: #fff;
+  color: #000;
+  translate: 0 -80px;
+}
+.skip:focus {
+  translate: none;
+}
+
+/* The slanted plate of the app. */
+.button,
+.tabs button,
+.play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border: 0;
+  background: var(--red);
+  color: #000;
+  font:
+    600 17px/1 "Outfit",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.button:hover {
+  background: #ff7a5c;
+  color: #000;
+}
+.button.big {
+  min-height: 60px;
+  padding: 0 36px;
+  font-size: 19px;
+}
+.button.quiet,
+.tabs button,
+.play {
+  background: var(--raised);
+  color: var(--bone);
+}
+.button.quiet:hover,
+.tabs button:hover,
+.play:hover {
+  background: #3d3752;
+}
+/* The plate cuts its own outline, so the focus changes the plate itself. */
+.button:focus-visible,
+.tabs button:focus-visible,
+.play:focus-visible {
+  outline: 0;
+  background: #fff;
+  color: #000;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.bar {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  background: linear-gradient(#000c, transparent);
+}
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000;
+  opacity: 0;
+}
+.bar .wrap {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  min-height: 76px;
+}
+.bar nav {
+  display: flex;
+  gap: 28px;
+  margin-left: auto;
+}
+.bar nav a {
+  padding: 10px 0;
+  text-decoration: none;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.word {
+  width: 112px;
+  overflow: visible;
+  fill: var(--bone);
+}
+.word .eye {
+  fill: var(--red);
+}
+
+/* Art of the game: the color of every section comes from it. */
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+.hero-stage,
+.match-stage,
+.app,
+.install {
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+}
+.hero-stage::after,
+.match-stage::after,
+.app::after,
+.install::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#000, transparent 22%, transparent 66%, #000);
+}
+
+.hero-stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.hero-stage::after {
+  background: linear-gradient(transparent 66%, #000), linear-gradient(90deg, #000 8%, transparent 56%);
+}
+.hero .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  padding-block: 96px 40px;
+}
+h1 {
+  font-size: clamp(54px, 7.4vw, 132px);
+  line-height: 0.88;
+}
+h1 span {
+  display: block;
+  white-space: nowrap;
+}
+.hero .lead {
+  margin: 28px 0 32px;
+  max-width: 27em;
+}
+.hero .small {
+  margin-top: 20px;
+}
+.mask {
+  justify-self: center;
+  position: relative;
+  width: min(100%, 74vh);
+  aspect-ratio: 1;
+}
+.piece,
+.eyes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+}
+.eyes {
+  z-index: 1;
+}
+
+.match-stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.match-stage::after {
+  background:
+    linear-gradient(#000, transparent 20%, transparent 70%, #000), linear-gradient(90deg, #000 6%, #0006 60%, #0000);
+}
+.match .wrap {
+  display: grid;
+  gap: clamp(18px, 3.4vh, 38px);
+  padding-block: 84px 28px;
+}
+.match h2 {
+  position: relative;
+  z-index: 3;
+  font-size: clamp(40px, min(5.4vw, 10vh), 92px);
+}
+.match h2 span {
+  display: inline-block;
+}
+.versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 6fr);
+  gap: 26px;
+}
+.enemies {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.strip {
+  --slant: 24px;
+  position: relative;
+  overflow: hidden;
+  height: clamp(170px, 34vh, 360px);
+  background: var(--hue);
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+.own .strip img {
+  left: 0;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+  translate: none;
+}
+.enemies .strip {
+  margin-right: calc(-1 * var(--slant) + 7px);
+}
+.enemies .strip:last-child {
+  margin-right: 0;
+}
+.strip img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  translate: -50%;
+}
+.strip::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(transparent, #000);
+}
+.strip span {
+  position: absolute;
+  z-index: 1;
+  bottom: 14px;
+  left: 20px;
+  font-size: clamp(20px, 2vw, 32px);
+}
+.answers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+}
+.answer {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  grid-template-rows: auto auto 1fr;
+  gap: 6px 16px;
+}
+.answer img {
+  grid-row: 1 / 3;
+  width: 84px;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%);
+}
+.answer h3 {
+  align-self: end;
+  font-size: clamp(24px, 2vw, 32px);
+}
+.answer p:last-child {
+  grid-column: 1 / -1;
+  color: #e4dfec;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.phase {
+  justify-self: start;
+  align-self: start;
+  padding: 5px 14px;
+  background: #ffa41f;
+  color: #000;
+  font-size: 17px;
+  font-weight: 700;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+.app {
+  padding-block: clamp(80px, 12vw, 170px);
+}
+.app > .scene {
+  bottom: auto;
+  height: min(100%, 1100px);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 34px 0 20px;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--bone);
+  color: #000;
+}
+.panel video {
+  width: 100%;
+  border-radius: 12px;
+  background: #0b0a10;
+}
+.panel + .panel {
+  margin-top: 40px;
+}
+.js .panel + .panel {
+  margin-top: 0;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+.caption p {
+  flex: 1 1 340px;
+  max-width: 36em;
+  font-size: 20px;
+}
+.tabs button,
+.play {
+  display: none;
+}
+.js .tabs button,
+.js .play {
+  display: inline-flex;
+}
+.play {
+  min-width: 150px;
+}
+.more {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin: 64px 0 40px;
+}
+.more p {
+  margin-top: 10px;
+  color: var(--dim);
+}
+
+.heroes {
+  overflow: hidden;
+  overflow: clip;
+  padding-block: 40px clamp(80px, 10vw, 140px);
+}
+.heroes .lead {
+  margin-top: 18px;
+}
+.wall {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 8px 0;
+  margin: 44px -14px 0;
+}
+.wall .strip {
+  --slant: 20px;
+  height: clamp(130px, 13.5vw, 250px);
+  margin-right: -13px;
+}
+.wall .strip::after {
+  background: linear-gradient(transparent, #000c 60%, #000);
+}
+.wall .strip span {
+  right: 18px;
+  bottom: 10px;
+  left: 24px;
+  font-size: clamp(16px, 1.5vw, 24px);
+}
+.wall img {
+  transform-origin: 50% 100%;
+  transition: scale 420ms var(--out);
+}
+.wall .strip:hover img {
+  scale: 1.14;
+}
+
+.safety {
+  padding-block: clamp(110px, 14vw, 200px);
+  background: var(--bone);
+  color: #000;
+  clip-path: polygon(0 5vw, 100% 0, 100% calc(100% - 5vw), 0 100%);
+}
+.safety .wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px clamp(32px, 6vw, 110px);
+}
+.safety h2 {
+  font-size: clamp(42px, 5vw, 80px);
+}
+.never h2 {
+  color: #b3160a;
+}
+.safety ul {
+  margin-top: 28px;
+}
+.safety li {
+  padding: 16px 0;
+  border-top: 2px solid #0002;
+  font-size: 20px;
+}
+.shares {
+  max-width: 40em;
+}
+.links {
+  display: flex;
+  gap: 28px;
+  font-weight: 600;
+}
+.links a:hover {
+  color: #b3160a;
+}
+.safety :focus-visible {
+  outline-color: #000;
+}
+
+.install {
+  padding-block: clamp(90px, 12vw, 180px) 90px;
+}
+.install h2 {
+  max-width: 9em;
+}
+.install ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px;
+  margin: 52px 0 44px;
+  counter-reset: step;
+}
+.install ol li {
+  counter-increment: step;
+}
+.install ol li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 10px;
+  font:
+    800 clamp(80px, 9vw, 150px) / 0.8 "Big Shoulders",
+    sans-serif;
+}
+.which {
+  margin-top: 18px;
+}
+.install h3 + p {
+  margin-top: 10px;
+}
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px clamp(32px, 6vw, 90px);
+  margin-top: 64px;
+}
+.notes h3 {
+  font-size: 26px;
+}
+.notes p {
+  max-width: 38em;
+  color: #e4dfec;
+}
+
+/* The art of this section is bright, and text runs over it. */
+.install::after {
+  background: linear-gradient(#000, #0008 22%, #0009 45%, #000d 62%, #000);
+}
+
+footer {
+  padding-block: 10px 60px;
+  color: var(--dim);
+  font-size: 16px;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-bottom: 24px;
+  color: var(--bone);
+}
+footer nav a {
+  padding: 10px 0;
+}
+footer p {
+  max-width: 62em;
+}
+
+@media (max-width: 1100px) {
+  .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .bar nav {
+    display: none;
+  }
+  .bar .button {
+    margin-left: auto;
+  }
+  .hero-stage {
+    align-items: end;
+  }
+  .hero-stage::after {
+    background: linear-gradient(transparent 20%, #000 74%);
+  }
+  .hero .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-block: 92px 44px;
+  }
+  .mask {
+    order: -1;
+    width: min(62vw, 38vh);
+  }
+  h1 {
+    font-size: clamp(40px, 13.4vw, 110px);
+  }
+  .versus,
+  .safety .wrap,
+  .notes,
+  .more,
+  .install ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .versus {
+    gap: 10px;
+  }
+  .enemies {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 0;
+  }
+  .enemies .strip:nth-child(3n) {
+    margin-right: 0;
+  }
+  .strip {
+    --slant: 16px;
+    height: 170px;
+  }
+  .own .strip {
+    width: min(58%, 230px);
+    height: 220px;
+  }
+  .wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .wall .strip {
+    height: 34vw;
+  }
+  .install ol li {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: start;
+    column-gap: 12px;
+  }
+  .install ol li::before {
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 560px) {
+  .app::after {
+    background: linear-gradient(#000, #0004 22%, #0008 45%, #000a 66%, #000);
+  }
+  .tabs button {
+    padding: 0 18px;
+  }
+  .panel video {
+    width: 100vw;
+    max-width: none;
+    margin-inline: calc(-1 * var(--gap));
+    border-radius: 0;
+  }
+  .answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .buttons .button {
+    flex: 1 1 100%;
+  }
+  .strip span {
+    left: 14px;
+  }
+}
+
+@media (max-width: 350px) {
+  .brand img {
+    display: none;
+  }
+}
+/* High contrast mode of Windows takes the colors of the plates away. */
+@media (forced-colors: active) {
+  .button,
+  .tabs button,
+  .play {
+    border: 2px solid ButtonText;
+    clip-path: none;
+  }
+  .tabs button[aria-selected="true"] {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .word path {
+    fill: CanvasText;
+    opacity: 1;
+  }
+  .scene {
+    display: none;
+  }
+}
+@media print {
+  html {
+    background: #fff;
+    color: #000;
+  }
+  .bar,
+  .scene,
+  .tabs,
+  .caption .play,
+  video {
+    display: none !important;
+  }
+}
+
+/* The page for an address that does not exist. */
+.lost .bar .button {
+  margin-left: auto;
+}
+.lost main {
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+}
+.lost .lead {
+  margin: 24px 0 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition: none !important;
+  }
+}
+
+/* One moment at the start: the pieces of the mask fly together and the eyes light up, as in the app. */
+@media (prefers-reduced-motion: no-preference) {
+  .piece {
+    animation: fly 1100ms calc(120ms + var(--i) * 45ms) var(--out) backwards;
+  }
+  .eyes {
+    animation: light 520ms 1150ms linear backwards;
+  }
+  h1 span {
+    animation: wipe 900ms 260ms var(--out) backwards;
+  }
+  h1 span:nth-child(2) {
+    animation-delay: 360ms;
+  }
+  h1 span:nth-child(3) {
+    animation-delay: 460ms;
+  }
+  .js .panel:not([hidden]) video {
+    animation: wipe-in 620ms var(--out);
+  }
+}
+@keyframes fly {
+  from {
+    opacity: 0;
+    translate: var(--x) var(--y);
+    rotate: var(--r);
+    scale: 0.4;
+  }
+}
+@keyframes light {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  14%,
+  46%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes wipe {
+  from {
+    clip-path: polygon(-10% -10%, -10% -10%, -20% 110%, -20% 110%);
+    translate: -40px;
+  }
+  to {
+    clip-path: polygon(-10% -10%, 120% -10%, 110% 110%, -20% 110%);
+  }
+}
+@keyframes wipe-in {
+  from {
+    clip-path: polygon(0 0, 0 0, -20% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* The rest of the motion belongs to the scroll of the person: nothing here plays by itself.
+   Only small parts move, by transform and opacity. A picture as large as the screen never changes its size:
+   without a graphics card that alone brings the page down to 11 frames per second. */
+@supports (animation-timeline: view()) and (animation-range: entry) {
+  @media (prefers-reduced-motion: no-preference) {
+    .bar::before {
+      animation: shade linear both;
+      animation-timeline: scroll();
+      animation-range: 0 300px;
+    }
+    .window {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    .wall {
+      animation: approach linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+      transform-origin: 50% 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 860px) {
+    .enemy,
+    .answer {
+      animation: slam ease-out both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+  }
+
+  /* The scene of the match stays on the screen while the person scrolls through it. */
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1101px) and (min-height: 640px) {
+    .hero {
+      height: 170vh;
+      view-timeline: --hero;
+      view-timeline-inset: 0px;
+    }
+    .match {
+      height: 380vh;
+      view-timeline: --match;
+      view-timeline-inset: 0px;
+    }
+    .hero-stage,
+    .match-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    /* The whole scene has to fit in a low window, with the source of the numbers. */
+    .match .wrap {
+      padding-block: 88px 16px;
+    }
+    .match h2 {
+      font-size: clamp(40px, min(5.4vw, 8vh), 92px);
+    }
+    .versus .strip {
+      height: clamp(150px, 30vh, 360px);
+    }
+    .own .strip img {
+      object-position: 50% 62%;
+    }
+    .hero-copy {
+      animation: leave linear both;
+      animation-timeline: --hero;
+      animation-range: contain 25% contain 100%;
+    }
+    /* Only the buttons leave the order of the keyboard. The title stays for screen readers. */
+    .hero-copy .buttons {
+      animation: hide linear forwards;
+      animation-timeline: --hero;
+      animation-range: contain 25% contain 100%;
+    }
+    .piece {
+      will-change: transform;
+      animation:
+        fly 1100ms calc(120ms + var(--i) * 45ms) var(--out) backwards,
+        burst ease-in forwards;
+      animation-timeline: auto, --hero;
+      animation-range:
+        normal,
+        contain 10% exit 50%;
+    }
+    .eyes {
+      animation:
+        light 520ms 1150ms linear backwards,
+        fade linear forwards;
+      animation-timeline: auto, --hero;
+      animation-range:
+        normal,
+        contain 10% contain 60%;
+    }
+    .match h2 span,
+    .own .strip,
+    .enemy,
+    .answer,
+    .source {
+      animation: appear ease-out both;
+      animation-timeline: --match;
+    }
+    .match h2 span:nth-child(1) {
+      animation-name: enter;
+      animation-range: entry 60% contain 4%;
+    }
+    .match h2 span:nth-child(2) {
+      animation-name: enter;
+      animation-range: contain 16% contain 24%;
+    }
+    .match h2 span:nth-child(3) {
+      animation-name: enter;
+      animation-range: contain 54% contain 62%;
+    }
+    .own .strip {
+      z-index: 2;
+      animation-name: take-place;
+      animation-timing-function: linear;
+      animation-range: entry 30% contain 20%;
+    }
+    .enemy {
+      --drop: -100vh;
+      animation-name: slam;
+      animation-range: contain calc(20% + var(--i) * 5%) contain calc(28% + var(--i) * 5%);
+    }
+    .enemy:nth-child(even) {
+      --drop: 100vh;
+    }
+    .answer {
+      animation-name: land;
+      animation-range: contain calc(60% + var(--i) * 6%) contain calc(68% + var(--i) * 6%);
+    }
+    .source {
+      animation-range: contain 88% contain 94%;
+    }
+  }
+}
+@keyframes shade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(16vh);
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(-14vw);
+  }
+}
+@keyframes hide {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes burst {
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.9);
+  }
+}
+@keyframes approach {
+  from {
+    transform: scale(1.35);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* The cards come from outside of the screen instead of fading: a fading group costs a long first frame. */
+@keyframes take-place {
+  0% {
+    transform: translate(170%, 100vh) scale(1.8);
+  }
+  30%,
+  60% {
+    transform: translate(150%, 34%) scale(1.8);
+  }
+}
+@keyframes slam {
+  from {
+    transform: translateY(var(--drop, 60px));
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-50px) rotate(-5deg) scale(1.5);
+  }
+}
