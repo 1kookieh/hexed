@@ -9,6 +9,7 @@
 <a href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
 <a href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
 
+<a href="https://hexedcompanion.vercel.app"><img src="docs/images/readme/website.svg" alt="Website of Hexed" height="40"></a>
 <a href="docs/GUIDE.md"><img src="docs/images/readme/guide.svg" alt="Player guide" height="40"></a>
 <a href="docs/GUIDE.md#troubleshooting"><img src="docs/images/readme/troubleshooting.svg" alt="Troubleshooting" height="40"></a>
 <a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new in each version" height="40"></a>

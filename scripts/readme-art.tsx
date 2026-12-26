@@ -65,6 +65,7 @@ await Promise.all([
     detail: "Required by the shop mod",
     ink: "#3ddc97",
   }),
+  button("website", { icon: "heroes", title: "Website", ink: "#ff5a36" }),
   button("guide", { icon: "builds", title: "Player guide", ink: "#ffb52e" }),
   button("troubleshooting", { icon: "shield", title: "Troubleshooting", ink: "#4fb3ff" }),
   button("whats-new", { icon: "items", title: "What's new", ink: "#b66dff" }),
