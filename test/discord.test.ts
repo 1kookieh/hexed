@@ -177,7 +177,9 @@ describe("discord presence", () => {
 
   it("gives the last of two fast changes, after the gap", async () => {
     const server = await fake();
-    const discord = client({ pipe: server.pipe });
+    // Longer than a busy computer takes to deliver the first one: else the second change leaves at once.
+    const windowMs = 600;
+    const discord = client({ pipe: server.pipe, windowMs });
     // From before the first one is sent: a slow computer may take long to deliver it.
     const start = performance.now();
     discord.show(activity);
@@ -186,9 +188,9 @@ describe("discord presence", () => {
     discord.show({ ...activity, state: "third" });
     expect(server.activities()).toHaveLength(1);
     await until(() => expect(server.activities()).toHaveLength(2));
-    await sleep(GAP * 3);
+    await sleep(windowMs + GAP);
     expect(server.activities().map((shown) => shown.state)).toEqual(["Playing Haze", "third"]);
-    expect((server.messages.filter((m) => m.opcode === 1).at(-1)?.at ?? 0) - start).toBeGreaterThanOrEqual(GAP);
+    expect((server.messages.filter((m) => m.opcode === 1).at(-1)?.at ?? 0) - start).toBeGreaterThanOrEqual(windowMs);
   });
 
   it("sends the changes at once until the limit, and then the last one when the window allows it", async () => {
@@ -372,7 +374,7 @@ describe("discord presence", () => {
 
   it("does not search again before its time, and never after null", async () => {
     const pipe = vi.fn((n: number) => `\\\\?\\pipe\\hexed-test-none-${n}`);
-    const discord = client({ pipe, retryMs: 150 });
+    const discord = client({ pipe, retryMs: 800 });
     discord.show(activity);
     await until(() => expect(pipe).toHaveBeenCalledTimes(10));
     await sleep(50);
@@ -380,7 +382,7 @@ describe("discord presence", () => {
     await sleep(50);
     expect(pipe).toHaveBeenCalledTimes(10);
     discord.show(null);
-    await sleep(200);
+    await sleep(900);
     expect(pipe).toHaveBeenCalledTimes(10);
   });
 
