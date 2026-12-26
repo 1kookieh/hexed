@@ -7,7 +7,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 ### Patch Changes
 
 - Discord: show your own hero in the Hideout. A bot could take its place, and in the Hideout of a friend a change of hero was not seen.
-- Discord: count the friend who invited you. Whoever accepted an invitation could show as "Playing Solo".
+- Discord: count the friend who invited you. Whoever accepted an invitation could show as "Playing Solo". With the shop mod, the size of a party of three or more is also right for the ones who were invited. Not tested in the game yet.
 - The Broker left the game, so his items left the heroes, the match, Items and Settings. Your past matches still show them.
 
 ## 2.0.2 - 2026-12-26

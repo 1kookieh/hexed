@@ -175,6 +175,35 @@ describe("presenceAfter", () => {
     expect(run([SHARED("Invalid (-1)")], run(HIDEOUT)).party).toBe(1);
   });
 
+  it("believes the mod, which sees the whole party", () => {
+    const SIZE = (n: number): string => `[PanoramaScript] [Hexed] party n=${n}`;
+    // Invited to a party of four, and the first one in its Hideout.
+    const arrival = [JOIN(ME), SHARED("NoServer (1)"), MAP("dl_hideout"), PLAYERS(1, 2), SHARED("Connected (5)")];
+    const four = run([SIZE(1), ...arrival, SIZE(4)], run(HIDEOUT), 20);
+    expect(four.party).toBe(4);
+    // The game may say it before the mod or after it.
+    expect(run([SIZE(5), JOIN(OTHER)], four, 40).party).toBe(5);
+    expect(run([JOIN(OTHER), SIZE(5)], four, 40).party).toBe(5);
+    expect(run([LEFT(FRIEND), SIZE(3)], four, 40).party).toBe(3);
+    expect(run([PLAYERS(2), PLAYERS(6), NO_LOBBY], four, 40).party).toBe(4);
+    expect(run([LEFT(ME), SIZE(1)], four, 40).party).toBe(1);
+    // When the mod cannot tell, the lines of the game count again.
+    const unread = "[PanoramaScript] [Hexed] party unread list=true own=false size=0";
+    expect(run([unread], four, 40).party).toBe(4);
+    expect(run([unread, NO_LOBBY], four, 40).party).toBe(1);
+    // One leaves during the match. The size stays until the end of it.
+    const match = run([LOBBY, MAP("start"), LEFT(FRIEND), SIZE(3)], four, 50);
+    expect(match).toMatchObject({ place: "match", party: 4 });
+    expect(run([MAP("dl_hideout"), PLAYERS(1)], match, 60).party).toBe(3);
+    for (const line of [
+      "somebody: [Hexed] party n=6",
+      "[Hexed] party n=0",
+      "[Hexed] party n=12",
+      "[Hexed] party n=2 x",
+    ])
+      expect(run([line], four, 40)).toBe(four);
+  });
+
   it("counts nobody twice", () => {
     const base = run(HIDEOUT);
     expect(run([JOIN(FRIEND), JOIN(FRIEND)], base).party).toBe(2);

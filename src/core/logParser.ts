@@ -9,6 +9,8 @@ export type LogEvent =
   /** Somebody came into the party of the local player, or left it. */
   | { type: "party"; joined: boolean; accountId: number }
   | { type: "party-closed" }
+  /** How many are in the party, as the mod counts them on the screen. Null when it cannot tell. */
+  | { type: "party-size"; size: number | null }
   /** Heroes as the mod wrote them: IDs, or names in the client's language. */
   | { type: "team"; me: string; enemies: string[]; laneEnemies: string[]; total: number }
   | { type: "want-match" }
@@ -28,6 +30,9 @@ function parseMod(message: string): LogEvent | null {
   if (message === "want match") return { type: "want-match" };
   const done = /^done (?:(ok)|failed(?:: (.*))?)$/.exec(message);
   if (done) return { type: "import-done", ok: done[1] === "ok", reason: done[2] ?? "" };
+  const size = /^party n=([1-6])$/.exec(message)?.[1];
+  if (size) return { type: "party-size", size: Number(size) };
+  if (message.startsWith("party unread ")) return { type: "party-size", size: null };
   if (!message.startsWith("team ")) return null;
   const fields = new Map(
     message

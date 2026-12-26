@@ -307,7 +307,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   function applyLine(line: string, fallback: number): number {
     const event = parseLogLine(line);
     const at = lineTime(line, now()) ?? fallback;
-    if (!event) return at;
+    if (!event || event.type === "party-size") return at; // Only Discord needs the size.
     if (event.type === "mod-loaded") modVersion = event.version;
     else if (event.type === "team") team = event;
     else if (event.type === "party-closed") party = allies = [];

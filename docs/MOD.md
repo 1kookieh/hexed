@@ -8,6 +8,8 @@ Lines with the prefix `[Hexed]`:
 |---|---|
 | `[Hexed] v<version> loaded` | mod active |
 | `[Hexed] team me=<hero> allies=<a,b> enemies=<c,d> n=<total>` | roster, repeated on change |
+| `[Hexed] party n=<size>` | size of the party, on each change |
+| `[Hexed] party unread list=<bool> own=<bool> size=<n>` | the panel of the party is not as expected; the app goes back to the lines of the game |
 | `[Hexed] want match` | store open, ready to paste |
 | `[Hexed] done ok` | build saved (one of the two builds of a match, when the hero has two styles) |
 | `[Hexed] done failed: <reason>` | failed and cleared what it had opened |
@@ -16,6 +18,9 @@ From app to mod: build code in the clipboard.
 
 ## Roster
 Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's own team is the one that contains `LocalPlayer`, whichever panel it is in. Translate the hero name using the files in `game/citadel/resource/localization/citadel_gc_hero_names/`. Do not log player names. At the start, the scoreboard may briefly show the previous team or the Hideout bot: accept a roster only after a match is detected and consecutive readings are equal.
+
+## Party
+`CitadelParty` in `hud.vxml` has the player in `LocalPlayer` and the others in `PartyMembersList`. Each place has the class `PartyMember`, with `Empty` when it is free and `Invited` while the invitation waits. The script counts the filled ones and writes only the number. The list never has the player (`FACTS.md`, P8). While there is a count, no line of the game changes the size. Tested with a fake Panorama, not in the game.
 
 ## Store events
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.

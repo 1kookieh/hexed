@@ -104,7 +104,10 @@ function game(
   );
   const shop = new Panel("Shop").add(store);
   const draftScreen = new Panel("ItemDraft");
-  new Panel("Hud").add(draftScreen, clock, top, shop, queue);
+  const members = new Panel("PartyMembersList");
+  const self = new Panel("LocalPlayer");
+  const party = new Panel("CitadelParty").add(new Panel("", "PartyList").add(members, self));
+  new Panel("Hud").add(draftScreen, clock, top, shop, queue, party);
 
   let draft: string | null = null;
   let before = "";
@@ -176,7 +179,16 @@ function game(
     queue,
     clock,
     draftScreen,
-    events: (): LogEvent[] => lines.flatMap((line) => parseLogLine(line) ?? []),
+    members,
+    self,
+    /** Without the party, which has a test of its own. */
+    events: (): LogEvent[] =>
+      lines.flatMap((line) => parseLogLine(line) ?? []).filter(({ type }) => type !== "party-size"),
+    sizes: () =>
+      lines.flatMap((line) => {
+        const event = parseLogLine(line);
+        return event?.type === "party-size" ? [event.size] : [];
+      }),
     openShop: (on: boolean) => (on ? shop.classes.add("gShopOpen") : shop.classes.delete("gShopOpen")),
     copy: (text: string) => (clipboard = text),
     run(seconds: number) {
@@ -399,6 +411,33 @@ const tagOf = (card: Panel): string[] | null => {
     panel.visible ? [...(panel.text ? [panel.text] : []), ...panel.children.flatMap(texts)] : [];
   return tag?.visible ? texts(tag) : null;
 };
+
+test("counts the party on the screen, without free places, invitations or names", () => {
+  const hud = game();
+  hud.run(3);
+  // The panel is there, and the player is not in it yet.
+  expect(hud.sizes()).toEqual([null]);
+  hud.self.classes.add("PartyMember");
+  const place = (state = "") => new Panel("", `PartyMember ${state}`).add(label("secret player"));
+  const [friend, invited] = [place(), place("Invited")];
+  hud.members.add(friend, invited, place("Empty"), place("Empty"), place("Empty"));
+  hud.run(3);
+  invited.classes.delete("Invited");
+  hud.run(3);
+  // A place that is drawn again for an instant.
+  friend.classes.add("Empty");
+  hud.run(0.5);
+  friend.classes.delete("Empty");
+  hud.run(3);
+  hud.members.children = [];
+  hud.run(3);
+  expect(hud.sizes()).toEqual([null, 2, 3, 1]);
+  hud.members.add(...Array.from({ length: 6 }, () => place()));
+  hud.run(3);
+  expect(hud.sizes()).toEqual([null, 2, 3, 1, null]);
+  expect(hud.lines.filter((line) => line.includes("party unread"))).toHaveLength(2);
+  expect(hud.lines.join()).not.toMatch(/secret|error/);
+});
 
 test("the cards of the Broker get the grade, the picks and the wins, and lose them with the window", () => {
   const hud = game({ labels: true });

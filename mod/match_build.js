@@ -78,6 +78,24 @@
     poll();
   }
 
+  // ---- Party
+
+  const PARTY_MAX = 6;
+  let party = { seen: "", said: "" };
+  /** How many are in the party. The player has a place of their own, and the others are in the list with the free places. */
+  function readParty() {
+    const panel = hudPanel("CitadelParty");
+    const list = panel && panel.FindChildTraverse("PartyMembersList");
+    const own = panel && panel.FindChildTraverse("LocalPlayer");
+    const isIn = (place) => place.BHasClass("PartyMember") && !place.BHasClass("Empty") && !place.BHasClass("Invited");
+    const size = list && own && isIn(own) ? 1 + children(list).filter(isIn).length : 0;
+    // What is missing goes to the log, because only the real game shows whether this reading is right.
+    const line = size > 0 && size <= PARTY_MAX ? `n=${size}` : `unread list=${!!list} own=${!!own} size=${size}`;
+    // Two equal readings: the panel is drawn piece by piece.
+    if (line === party.seen && line !== party.said) log(`party ${(party.said = line)}`);
+    party.seen = line;
+  }
+
   // ---- Teams
 
   // Text of the hero label, in the language of the client: the last label of the row. The one before it has
@@ -552,6 +570,7 @@
     later(TICK_S, tick);
     if (!isOwner()) return;
     safely(markOffers)();
+    safely(readParty)();
     if (busySince && Date.now() - busySince < IMPORT_MS) return;
     if (busySince) finish("it took too long");
     const clock = readClock();

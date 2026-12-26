@@ -32,6 +32,8 @@ export interface Presence {
   joined: readonly number[];
   /** Somebody else is in the party, and the log never said who: the ones who were there before the player. */
   hasStranger: boolean;
+  /** The size that the mod counts on the screen. It goes before the lines of the game. Null without the mod. */
+  counted: number | null;
 }
 
 export type MatchMode = "standard" | "ranked" | "brawl";
@@ -86,6 +88,7 @@ export const openPresence = (at: number): Presence => ({
   clocked: false,
   joined: [],
   hasStranger: false,
+  counted: null,
 });
 
 /** The same object when nothing changes, so that the caller can compare by identity. */
@@ -133,6 +136,12 @@ function onParty(presence: Presence, event: Extract<LogEvent, { type: "party" }>
 
 /** `at` is the time of the line, and `me` the account of the player. */
 export function presenceAfter(presence: Presence, line: string, at: number, me: number | null): Presence {
+  const next = afterLine(presence, line, at, me);
+  // The mod writes only a change, so no line of the game may move the size away. It stays during a match.
+  return next.counted === null || next.place === "match" ? next : change(next, { party: next.counted });
+}
+
+function afterLine(presence: Presence, line: string, at: number, me: number | null): Presence {
   const text = line.replace(TIME, "").trimEnd();
   const { place } = presence;
 
@@ -200,6 +209,8 @@ export function presenceAfter(presence: Presence, line: string, at: number, me: 
     }
     case "clock-started":
       return place === "match" && !presence.clocked ? { ...presence, since: at, clocked: true } : presence;
+    case "party-size":
+      return change(presence, { counted: event.size });
     case "party":
     case "party-closed": {
       const next = event.type === "party" ? onParty(presence, event, me) : alone(presence);
