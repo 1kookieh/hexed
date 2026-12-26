@@ -105,7 +105,7 @@ function game(
   const shop = new Panel("Shop").add(store);
   const draftScreen = new Panel("ItemDraft");
   const members = new Panel("PartyMembersList");
-  const self = new Panel("LocalPlayer");
+  const self = new Panel("LocalPlayer", "PartyMember");
   const party = new Panel("CitadelParty").add(new Panel("", "PartyList").add(members, self));
   new Panel("Hud").add(draftScreen, clock, top, shop, queue, party);
 
@@ -415,21 +415,22 @@ const tagOf = (card: Panel): string[] | null => {
 test("counts the party on the screen, without free places, invitations or names", () => {
   const hud = game();
   hud.run(3);
-  // The panel is there, and the player is not in it yet.
+  // The panel is there, and the game has not filled it yet. That is not a party of one.
   expect(hud.sizes()).toEqual([null]);
-  hud.self.classes.add("PartyMember");
-  const place = (state = "") => new Panel("", `PartyMember ${state}`).add(label("secret player"));
+  hud.self.classes.add("FullMember");
+  const place = (state = "FullMember") => new Panel("", `PartyMember ${state}`).add(label("secret player"));
   const [friend, invited] = [place(), place("Invited")];
   hud.members.add(friend, invited, place("Empty"), place("Empty"), place("Empty"));
   hud.run(3);
-  invited.classes.delete("Invited");
+  const turn = (panel: Panel, state: string) => (panel.classes = new Set(["PartyMember", state]));
+  turn(invited, "FullMember");
   hud.run(3);
   // A place that is drawn again for an instant.
-  friend.classes.add("Empty");
+  turn(friend, "Empty");
   hud.run(0.5);
-  friend.classes.delete("Empty");
+  turn(friend, "FullMember");
   hud.run(3);
-  hud.members.children = [];
+  for (const other of [friend, invited]) turn(other, "Empty");
   hud.run(3);
   expect(hud.sizes()).toEqual([null, 2, 3, 1]);
   hud.members.add(...Array.from({ length: 6 }, () => place()));

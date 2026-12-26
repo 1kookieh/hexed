@@ -20,7 +20,7 @@ From app to mod: build code in the clipboard.
 Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's own team is the one that contains `LocalPlayer`, whichever panel it is in. Translate the hero name using the files in `game/citadel/resource/localization/citadel_gc_hero_names/`. Do not log player names. At the start, the scoreboard may briefly show the previous team or the Hideout bot: accept a roster only after a match is detected and consecutive readings are equal.
 
 ## Party
-`CitadelParty` in `hud.vxml` has the player in `LocalPlayer` and the others in `PartyMembersList`. Each place has the class `PartyMember`, with `Empty` when it is free and `Invited` while the invitation waits. The script counts the filled ones and writes only the number. The list never has the player (`FACTS.md`, P8). While there is a count, no line of the game changes the size. Tested with a fake Panorama, not in the game.
+`CitadelParty` in `hud.vxml` has the player in `LocalPlayer` and the others in `PartyMembersList`. The game fills both at once and gives each place `FullMember`, `Invited` or `Empty`. The script counts `FullMember` and writes only the number. `PartyMember` alone says nothing: the player has it before the list is filled. The list never has the player (`FACTS.md`, P8). While there is a count, no line of the game changes the size. Tested with a fake Panorama, not in the game.
 
 ## Store events
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.

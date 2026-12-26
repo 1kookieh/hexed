@@ -87,7 +87,8 @@
     const panel = hudPanel("CitadelParty");
     const list = panel && panel.FindChildTraverse("PartyMembersList");
     const own = panel && panel.FindChildTraverse("LocalPlayer");
-    const isIn = (place) => place.BHasClass("PartyMember") && !place.BHasClass("Empty") && !place.BHasClass("Invited");
+    // The game gives it to the player together with the list. Before that the list is empty, and is not a party of one.
+    const isIn = (place) => place.BHasClass("FullMember");
     const size = list && own && isIn(own) ? 1 + children(list).filter(isIn).length : 0;
     // What is missing goes to the log, because only the real game shows whether this reading is right.
     const line = size > 0 && size <= PARTY_MAX ? `n=${size}` : `unread list=${!!list} own=${!!own} size=${size}`;
