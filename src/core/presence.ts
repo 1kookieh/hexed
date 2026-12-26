@@ -30,6 +30,8 @@ export interface Presence {
   clocked: boolean;
   /** Who was seen coming into the party, so that nobody is counted twice. */
   joined: readonly number[];
+  /** Somebody else is in the party, and the log never said who: the ones who were there before the player. */
+  hasStranger: boolean;
 }
 
 export type MatchMode = "standard" | "ranked" | "brawl";
@@ -64,7 +66,8 @@ const CAMERA = /^(?:\[Client\])? ?VMDL Camera Pose Success! "(models\/heroes[\w/
 const PLAYERS = /^\[Client\] Players: (\d+) \(\d+ bots\) \/ \d+ humans/;
 const QUEUE = /^\[GCClient\] Send msg \d+ \(k_EMsgClientToGC(Start|Stop)Matchmaking\)/;
 const BROADCAST = /^(?:\[\w+\] )*Playing Broadcast/;
-const NO_LOBBY = /^\[Hideout\] Hideout Lobby Connection State: NoLobby \(0\)/;
+/** The Hideout that a party shares: 0 is none, and -1 is a match or a game that still opens. */
+const SHARED = /^\[Hideout\] Hideout Lobby Connection State: \w+ \((-?\d+)\)/;
 
 /** The game has just opened. */
 export const openPresence = (at: number): Presence => ({
@@ -82,6 +85,7 @@ export const openPresence = (at: number): Presence => ({
   bots: [],
   clocked: false,
   joined: [],
+  hasStranger: false,
 });
 
 /** The same object when nothing changes, so that the caller can compare by identity. */
@@ -91,7 +95,11 @@ function change(presence: Presence, next: Partial<Presence>): Presence {
 }
 
 const alone = (presence: Presence): Presence =>
-  change(presence, { party: 1, joined: presence.joined.length ? [] : presence.joined });
+  change(presence, { party: 1, joined: presence.joined.length ? [] : presence.joined, hasStranger: false });
+
+/** The player and everybody known to be with them. The count of the Hideout misses who has not loaded it yet. */
+const known = ({ joined, hasStranger }: Presence): number =>
+  Math.min(1 + joined.length + Number(hasStranger), PARTY_MAX);
 
 /** Arrives somewhere that is not a match, unless it is there already. */
 function go(presence: Presence, place: Place, at: number): Presence {
@@ -110,16 +118,17 @@ function onMap(presence: Presence, map: string, at: number): Presence {
 
 function onParty(presence: Presence, event: Extract<LogEvent, { type: "party" }>, me: number | null): Presence {
   const { accountId, joined } = event;
-  // My own arrival says nothing about how many were there: the count of the Hideout does.
-  if (accountId === me) return joined ? presence : alone(presence);
+  // Nobody joins an empty party. The count of the Hideout says whether there were more.
+  if (accountId === me) return joined ? { ...alone(presence), party: 2, hasStranger: true } : alone(presence);
   if (joined) {
     if (presence.joined.includes(accountId)) return presence;
     const party = Math.min(presence.party + 1, PARTY_MAX);
     return { ...presence, party, joined: [...presence.joined, accountId] };
   }
-  const known = presence.joined.includes(accountId);
-  const rest = known ? presence.joined.filter((id) => id !== accountId) : presence.joined;
-  return change(presence, { party: Math.max(presence.party - 1, 1), joined: rest });
+  const left = presence.joined.includes(accountId)
+    ? { ...presence, joined: presence.joined.filter((id) => id !== accountId) }
+    : change(presence, { hasStranger: false });
+  return change(left, { party: Math.max(presence.party - 1, known(left)) });
 }
 
 /** `at` is the time of the line, and `me` the account of the player. */
@@ -161,8 +170,7 @@ export function presenceAfter(presence: Presence, line: string, at: number, me: 
   if (players) {
     if (place === "match" || presence.map !== "dl_hideout") return presence;
     // After a match each one comes back at their own pace: who is still loading did not leave the party.
-    const known = 1 + presence.joined.length;
-    return change(presence, { party: Math.min(Math.max(Number(players), known), PARTY_MAX) });
+    return change(presence, { party: Math.min(Math.max(Number(players), known(presence)), PARTY_MAX) });
   }
 
   const queue = QUEUE.exec(text)?.[1];
@@ -174,7 +182,13 @@ export function presenceAfter(presence: Presence, line: string, at: number, me: 
   }
 
   if (BROADCAST.test(text)) return go(presence, "watching", at);
-  if (NO_LOBBY.test(text)) return place === "hideout" ? alone(presence) : presence;
+  const shared = SHARED.exec(text)?.[1];
+  if (shared === "0") return place === "hideout" ? alone(presence) : presence;
+  if (Number(shared) > 0 && place !== "match") {
+    // Only a party of two or more has one.
+    const next = change(presence, { hasStranger: presence.hasStranger || presence.joined.length === 0 });
+    return change(next, { party: Math.max(presence.party, known(next)) });
+  }
 
   const event = parseLogLine(line);
   switch (event?.type) {
@@ -190,7 +204,7 @@ export function presenceAfter(presence: Presence, line: string, at: number, me: 
     case "party-closed": {
       const next = event.type === "party" ? onParty(presence, event, me) : alone(presence);
       // The size stays during a match, but who left has to count again when they come back.
-      return place === "match" ? change(presence, { joined: next.joined }) : next;
+      return place === "match" ? change(presence, { joined: next.joined, hasStranger: next.hasStranger }) : next;
     }
     default:
       return presence;

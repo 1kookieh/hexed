@@ -20,6 +20,7 @@ const STOP = "[GCClient] Send msg 9012 (k_EMsgClientToGCStopMatchmaking), 10 byt
 const CLOCK = "OnGameStateChanged: GameInProgress (7)";
 const LOBBY = "Lobby 111 for Match 900001 created";
 const NO_LOBBY = "[Hideout] Hideout Lobby Connection State: NoLobby (0)";
+const SHARED = (state: string): string => `[Hideout] Hideout Lobby Connection State: ${state}`;
 const CLOSED = "[SOCache] CGCSOCacheUnsubscribedJob(owner=<Party:555>)";
 const JOIN = (id: number): string =>
   `CMsgGCToClientPartyEvent: { party_id: 555 event: k_eJoinedParty initiator_account_id: ${id} }`;
@@ -148,6 +149,30 @@ describe("presenceAfter", () => {
     expect(presence).toMatchObject({ place: "hideout", since: 1, party: 2, heroClass: "hero_viper" });
     expect(run([JOIN(OTHER)], presence).party).toBe(3);
     expect(run([JOIN(ME)], presence).party).toBe(2);
+  });
+
+  it("counts the friend who invited, also when the player loads the Hideout first", () => {
+    const invited = [JOIN(ME), SHARED("NoServer (1)"), SHARED("TryingToConnect (4)")];
+    const first = [...invited, MAP("dl_hideout"), PLAYERS(1, 2), SHARED("Connected (5)")];
+    const pair = run(first, run(HIDEOUT), 20);
+    expect(pair.party).toBe(2);
+    // The rest of the session of that friend: a match, and back in the Hideout before the other.
+    const match = run([LOBBY, SHARED("Invalid (-1)"), MAP("start"), PLAYERS(5), CLOCK], pair, 30);
+    expect(match).toMatchObject({ place: "match", party: 2 });
+    expect(run([MAP("dl_hideout"), PLAYERS(1, 2), SHARED("Connected (5)")], match, 40).party).toBe(2);
+    expect(run([JOIN(OTHER)], pair, 30).party).toBe(3);
+    expect(run([JOIN(OTHER), LEFT(OTHER)], pair, 30).party).toBe(2);
+    for (const line of [LEFT(FRIEND), LEFT(ME), CLOSED, NO_LOBBY]) {
+      expect(run([line], pair, 30)).toMatchObject({ party: 1, hasStranger: false });
+    }
+    // Who left during the match is not counted after it.
+    expect(run([LEFT(FRIEND), MAP("dl_hideout"), PLAYERS(1)], match, 40).party).toBe(1);
+  });
+
+  it("knows a party by its Hideout alone, and who made it counts only the friend", () => {
+    expect(run([SHARED("Connected (5)")], run(HIDEOUT)).party).toBe(2);
+    expect(run([JOIN(FRIEND), SHARED("NoServer (1)"), SHARED("Connected (5)")], run(HIDEOUT)).party).toBe(2);
+    expect(run([SHARED("Invalid (-1)")], run(HIDEOUT)).party).toBe(1);
   });
 
   it("counts nobody twice", () => {
