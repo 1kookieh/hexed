@@ -64,14 +64,21 @@ Each item is a decision of the owner. The state below was read with the GitHub A
 
 ## Windows signature for an individual in Brazil
 
-Hexed has no Windows signature. This table lists the options. It was prepared on 2026-12-24 from the sources in the last column. Re-check each source before you act: the availability in Brazil was not verified.
+Hexed has no Windows signature, so SmartScreen stops the first launch of a file that was downloaded in a browser. The updates that the app installs by itself are not stopped. Read again from the sources on 2026-12-26.
 
-| Option | What it says | Points to check | Source |
-|---|---|---|---|
-| Microsoft Store | Microsoft signs an MSIX again, free. An individual account has no fee | Availability in Brazil not verified. Policies 10.2.2, 10.2.8 and 10.2.9 need review: Hexed changes files of Steam, and no clause found names it | https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options |
-| OV certificate | About US$150 to 300 a year. The key is in hardware | SmartScreen reputation still has to grow. EV no longer skips it | Price and rules to confirm with the seller |
-| Azure Artifact Signing | For individuals only in the USA and Canada | Brazil is not on the list | Microsoft documentation, to re-check |
-| SignPath Foundation | Free for open source | The terms say the project "may not contain any proprietary, non open-source component". Since the mod is made from the game of the player, the project has no file of Valve any more. The old one is still in the history up to 1.5.0, so ask SignPath first | https://signpath.org/terms |
-| Certum Open Source | Terms not checked for this text | Availability in Brazil not verified | Seller's page, to re-check |
+| Option | Cost | Warning | Points to check | Source |
+|---|---|---|---|---|
+| Microsoft Store, MSIX | Free, also the account of an individual. Asks for an ID and a selfie | None, from the first download. Microsoft signs the package | The policies do not name an app that changes the files of a game, so only the review tells. `EXE` in the Store needs a certificate of our own | [options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options), [account](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account), [policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) |
+| Certum Open Source, in the cloud | EUR 49 in the shop, before the tax | Stays until the reputation grows. Shows a publisher | Only for individuals. The certificate has the legal name of the owner after "Open Source Developer". No country list was found | [shop](https://shop.certum.eu/open-source-code-signing-on-simplysign.html), [documents](https://support.certum.eu/en/code-signing-required-documents/) |
+| OV certificate | US$150 to 300 a year. The key is in hardware or in the cloud of the seller | Same as above | Price to confirm with the seller | [options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) |
+| EV certificate | US$400 or more a year | Same as OV since 2024 | Not worth it for this | [options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) |
+| Azure Artifact Signing | US$9.99 a month | Same as OV | Individuals only in the USA and Canada | [options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) |
+| SignPath Foundation | Free for open source | Same as OV. The publisher is SignPath Foundation | Asks for a "verifiable reputation" of the project, which a new repository does not have. No proprietary part: a file of Valve is in the history up to 1.5.0 | [terms](https://signpath.org/terms) |
 
-Recommendation (a decision of the owner): keep the Ed25519 signature now. Later, buy an OV certificate or publish in the Store.
+Reputation takes "several weeks and hundreds of clean installs", says [Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). Without a signature it starts from zero with each version. There is no form to ask for it for the computers of consumers.
+
+Recommendation (a decision of the owner): the Store, beside the downloads of GitHub. The Store build needs three changes, none of them made or tested yet:
+
+1. No updater of our own. The Store updates the app.
+2. "Start with Windows" through a startup task of the package, not through the registry, which is private to a package.
+3. Windows removes a package without running our uninstaller, so the app has to say to use "Undo all game changes" first.
