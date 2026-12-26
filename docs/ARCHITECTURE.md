@@ -52,7 +52,7 @@ idle -> found -> roster -> calculating -> ready -> imported -> ended
 The Profile screen and the summary on Match read three player endpoints through the client, with a cache of 5 minutes (see `API.md`, "Player profile"). `src/core/profile.ts` makes the list and the rank, and `src/core/record.ts` the numbers of the matches that the filters leave. The screens use `record.ts` directly, so it imports nothing that needs Node. The account ID goes only to deadlock-api. The answers stay in the disk cache under `cache/`, as every other API answer.
 
 ## Lobby flow
-The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src/core/lobby.ts`, and the handler is in `src/main/index.ts`.
+The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src/core/lobby.ts`, and the handler is in `src/main/lookups.ts`.
 - **In a match**, the players come from one live query of the broadcast for each match (`liveRoster` in `src/data/live.ts`). It is the same query that gives the teams without the mod, and it runs with the mod too. Timing (`src/main/orchestrator.ts`):
   - without the mod: from 30 s after the match is found;
   - with the mod: from 45 s after the clock. The clock is the start of the match, or 120 s after it is found when the log has no clock line.

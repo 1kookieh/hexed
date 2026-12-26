@@ -3,43 +3,34 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
 import type { Action, BackupRow } from "../core/contract.ts";
-import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
 import { isActive } from "../core/matchState.ts";
-import { boardOf } from "../core/board.ts";
-import { lobbyOf } from "../core/lobby.ts";
-import { namedLike, playersOf } from "../core/players.ts";
-import { profileOf } from "../core/profile.ts";
 import { insightsOf } from "../core/insights.ts";
 import { itemText, withGameWords } from "../core/itemText.ts";
 import { matchHeroBuild } from "../core/present.ts";
 import { type Mark, markOf } from "../core/rising.ts";
 import { basesOf } from "../core/style.ts";
-import type { Assets, BaseBuild, BaseResult, MatchBuild } from "../core/types.ts";
+import type { BaseBuild, BaseResult, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
 import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
-import { ApiError, createClient, type Memory } from "../data/client.ts";
+import { createClient, type Memory } from "../data/client.ts";
 import { liveMode, liveRoster } from "../data/live.ts";
 import { computeMatch } from "../data/matchups.ts";
 import { cleanCache } from "../data/cleanup.ts";
-import type { Crowd } from "../core/crowd.ts";
-import crowdSample from "../core/crowd.json";
 import type { Pool } from "../core/pool.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
-import { readLabels, writeLabels } from "../data/brokerLabels.ts";
-import { loadBroker, loadCommunity, loadMarks, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
+import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
-import { restoreSettings, type SettingsContext, shrinkLaunchCopies } from "../game/gameSettings.ts";
-import { loadHeroNames, readHeroNames } from "../game/heroNames.ts";
-import { labelsOf, labelWords, loadGameWords, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
-import { installMod, listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
+import { restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
+import { loadHeroNames } from "../game/heroNames.ts";
+import { loadGameWords } from "../game/offerNames.ts";
+import { listMods, ModOutdatedError, removeMod, repairMod } from "../game/mod.ts";
 import {
   APP_ID,
   buildCacheFile,
@@ -56,7 +47,6 @@ import { type AppEnv, assertSandboxed, resolveEnv } from "./env.ts";
 import { DIAGNOSIS_LINES, diagnosisOf } from "./diagnosis.ts";
 import { registerIpc } from "./ipc.ts";
 import { openLog } from "./log.ts";
-import { loadRecord } from "../data/player.ts";
 import { PAGES_SCHEME, servePage } from "./pages.ts";
 import { createOrchestrator } from "./orchestrator.ts";
 import { historyRows, screenState, viewOf } from "./screen.ts";
@@ -69,6 +59,8 @@ import { wipeData } from "./wipe.ts";
 import { createAnnouncer } from "./announce.ts";
 import { createDiscord } from "./discord.ts";
 import { createTeller } from "./presence.ts";
+import { createLookups } from "./lookups.ts";
+import { openShopMod } from "./shopMod.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
@@ -133,11 +125,6 @@ function startupOf(env: AppEnv): (on: boolean) => void {
     if (env.real) app.setLoginItemSettings({ name: STARTUP_NAME, openAtLogin: on, path: program, args: ["--hidden"] });
   };
 }
-const modWith = (labels: BrokerLabels | null): ModSource => ({
-  script: modScript,
-  version: app.getVersion(),
-  labels,
-});
 
 const firstLanguage = (): { language: LanguageCode; installer: string } => ({
   language: languageFor(app.getPreferredSystemLanguages()),
@@ -257,48 +244,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   await cleanUp().catch((error: unknown) => log(`cleanup: ${String(error)}`));
   setInterval(quietlyClean, CLEAN_EVERY_MS).unref();
 
-  const labelsFile = join(env.dataDir, "broker.json");
-  const savedLabels = await readLabels(labelsFile);
-  // The names and the numbers are the same in every language.
-  let mod = modWith(savedLabels && { ...savedLabels, words: labelWords() });
-  let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
-  /** The items of the event with the names that the game gives them. */
-  async function eventAssets(): Promise<Assets | null> {
-    const { assets } = orchestrator.state;
-    const citadel = orchestrator.installation?.citadel;
-    if (!assets?.offers || !citadel) return assets;
-    if (offerNames?.offers !== assets.offers)
-      offerNames = { offers: assets.offers, names: await loadOfferNames(citadel, assets.offers, spoken().game) };
-    return withNames(assets, offerNames.names);
-  }
-  /** What the mod shows in the window of the Broker. It changes with the daily run, and ends with the event. */
-  async function refreshLabels(request: { minBadge: number; now: number }): Promise<void> {
-    const assets = await eventAssets();
-    const citadel = orchestrator.installation?.citadel;
-    if (!assets || !citadel || !settings.value.modWanted) return;
-    const isOn = settings.value.brokerLabels;
-    const marks = isOn ? await loadMarks(daily, assets, request) : null;
-    if (isOn && !marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
-    const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
-    if (useMod(modWith(labels))) await writeLabels(labelsFile, labels);
-  }
-  /** False when the mod is already like this. A new one goes in when the game is closed. */
-  function useMod(next: ModSource): boolean {
-    if (isDeepStrictEqual(next, mod)) return false;
-    mod = next;
-    orchestrator.modChanged();
-    return true;
-  }
-  /** Call it inside "exclusive". */
-  async function putMod(context: SettingsContext): Promise<string> {
-    const { file, lineAdded, others } = await installMod(context, mod);
-    // The first installation is the one that knows: later ones find the line already there.
-    if (lineAdded) await settings.update({ addonsLineAdded: true });
-    const placed = t("Mod installed as {file}.", { file });
-    if (others === 0) return placed;
-    return `${placed} ${plural(others, "It does not touch your other mod.", "It does not touch your other {n} mods.")}`;
-  }
-
+  const shopMod = await openShopMod({
+    dataDir: env.dataDir,
+    script: modScript,
+    version: app.getVersion(),
+    settings,
+    daily,
+    orchestrator: () => orchestrator,
+  });
   let windows: Windows | null = null;
   const announce = createAnnouncer({
     now: () => env.now(),
@@ -378,7 +331,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       },
       async meta(request) {
         const meta = await loadMeta(daily, request);
-        await refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
+        await shopMod.refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
         // Nothing waits for them.
         void loadSpans(daily, request.now).then(
           (next) => {
@@ -402,7 +355,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       ),
     async repairMod(installation) {
       try {
-        const { lineAdded } = await repairMod({ installation, backups, processes }, mod);
+        const { lineAdded } = await repairMod({ installation, backups, processes }, shopMod.source);
         if (lineAdded) await settings.update({ addonsLineAdded: true });
       } catch (error) {
         if (!(error instanceof ModOutdatedError)) throw error;
@@ -477,7 +430,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   async function act(action: Action): Promise<string> {
     switch (action.type) {
       case "setup": {
-        const context = { orchestrator, settings, processes, backups, locate: find, installMod: putMod, setStartup };
+        const context = {
+          orchestrator,
+          settings,
+          processes,
+          backups,
+          locate: find,
+          installMod: shopMod.putMod,
+          setStartup,
+        };
         await runSetup(context, action.steps);
         // An older failure of a step that was not chosen now is not the answer.
         const failed = orchestrator.state.setup.steps.filter(
@@ -504,7 +465,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.brokerLabels !== undefined) {
           const { minBadge } = orchestrator.state.bases ?? settings.value;
           const request = { minBadge, now: Math.floor(env.now() / 1000) };
-          void refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
+          void shopMod.refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));
         }
         return t("Saved.");
       case "restart":
@@ -568,7 +529,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const context = { installation, backups, processes };
         return orchestrator.exclusive(async () => {
           if (action.install) {
-            const text = await putMod(context);
+            const text = await shopMod.putMod(context);
             await settings.update({ modWanted: true });
             return text;
           }
@@ -698,6 +659,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   windows = shown;
   app.on("second-instance", () => shown.open());
 
+  const lookups = createLookups({
+    api,
+    others,
+    crowd: () => published.crowd(),
+    state: () => orchestrator.state,
+    myAccount: () => orchestrator.installation?.accountId,
+    log,
+  });
   registerIpc(
     {
       state: screen,
@@ -720,7 +689,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return heroPage(heroId, { assets, meta, community, bases: views, marks });
       },
       async broker(request) {
-        const assets = await eventAssets();
+        const assets = await shopMod.eventAssets();
         if (!assets) return null;
         return loadBroker(api, assets, { ...request, now: Math.floor(env.now() / 1000) }).catch((error: unknown) => {
           log(`broker: ${String(error)}`);
@@ -765,86 +734,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           insights = { key, value: insightsOf(assets, { meta, bases: bases?.results ?? [], pool }) };
         return insights.value;
       },
-      async profile({ accountId: other, refresh = false }) {
-        const { assets } = orchestrator.state;
-        const me = orchestrator.installation?.accountId;
-        const accountId = other ?? me;
-        if (!assets || !accountId) return null;
-        const source = accountId === me ? api : others;
-        // Without the matches there is no profile. The rank and the name are extras.
-        const missing = (error: unknown): null => {
-          log(`profile: ${error instanceof ApiError ? error.kind : "failed"}`);
-          return null;
-        };
-        const isMe = accountId === me;
-        const [record, seasons, people, crowd] = await Promise.all([
-          loadRecord(source, accountId, { isMe, refresh, onError: missing }),
-          api.seasons().catch(missing),
-          // Steam knows a new picture at once, and the service only when somebody asks it to look again.
-          source
-            .profiles([accountId], { live: isMe, fresh: isMe && refresh })
-            .catch(() => source.profiles([accountId]))
-            .catch(missing),
-          published.crowd(),
-        ]);
-        const person = record?.isHidden ? null : people?.get(accountId);
-        return (
-          record &&
-          profileOf(assets, {
-            ...{ person: person ? { name: person.name, image: person.image } : null, seasons: seasons ?? [] },
-            crowd: crowd ?? (crowdSample as Crowd),
-            ...record,
-          })
-        );
-      },
-      async board({ matchId, accountId = orchestrator.installation?.accountId ?? 0 }) {
-        const { assets } = orchestrator.state;
-        if (!assets) return null;
-        const missing = (error: unknown): null => {
-          log(`board: ${error instanceof ApiError ? error.kind : "failed"}`);
-          return null;
-        };
-        const match = await others.endedMatch(matchId).catch(missing);
-        if (!match) return null;
-        const ids = match.players.flatMap((player) => player.accountId ?? []);
-        // Names and ranks are extras: the numbers show up without them.
-        const [people, badges] = await Promise.all([
-          others.profiles(ids).catch(missing),
-          others.badges(ids).catch(missing),
-        ]);
-        return boardOf(assets, match, { accountId, people, badges });
-      },
-      async players(text) {
-        const { assets } = orchestrator.state;
-        if (!assets) return null;
-        // The text of the search stays out of the log.
-        const missing = (error: unknown): null => {
-          log(`players: ${error instanceof ApiError ? error.kind : "failed"}`);
-          return null;
-        };
-        const found = await others.findPlayers(text).catch(missing);
-        if (!found) return null;
-        const named = namedLike(text, found);
-        // Without the ranks there is no order, so the search did not work.
-        const badges = await others.badges(named.map(({ accountId }) => accountId)).catch(missing);
-        return badges && playersOf(assets, named, badges);
-      },
-      async lobby() {
-        const { assets, players, party, allies } = orchestrator.state;
-        const me = orchestrator.installation?.accountId;
-        if (!assets || !me || (!players && party.length === 0)) return null;
-        const ids = players ? players.flatMap(({ accountId }) => accountId ?? []) : [...party, ...allies];
-        // Names and ranks are extras: the heroes show up without them.
-        const missing = (error: unknown): null => {
-          log(`lobby: ${error instanceof ApiError ? error.kind : "failed"}`);
-          return null;
-        };
-        const [people, badges] = await Promise.all([
-          others.profiles(ids).catch(missing),
-          others.badges(ids).catch(missing),
-        ]);
-        return lobbyOf(assets, { me, players, party, allies, people, badges });
-      },
+      ...lookups,
       async plan({ heroId, enemies }) {
         const { assets } = orchestrator.state;
         const others = [...new Set(enemies)].filter((id) => id !== heroId);
