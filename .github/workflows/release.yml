@@ -74,4 +74,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Release ${GITHUB_REF_NAME#v}" release/*.exe release/*.blockmap release/latest.yml --notes ""
+        # The page shows the text after "#". The names stay, because the installed copies ask for them.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Release $version" --notes "" \
+            "release/Hexed-$version-setup.exe#Installer for Windows (recommended)" \
+            "release/Hexed-$version-portable.exe#Portable version for Windows" \
+            "release/Hexed-$version-setup.exe.blockmap#Used by automatic updates: changed parts" \
+            "release/latest.yml#Used by automatic updates: version"

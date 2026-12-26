@@ -2,22 +2,19 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
-
-### Minor Changes
-
-- Settings, App: uninstall Hexed. The uninstaller can also undo the changes in the game and delete your data.
-- Report a bug or suggest an idea from the bottom right of every screen. The form opens on GitHub in your browser, and Hexed sends nothing by itself.
-- First launch: choose the language.
-- Show the version at the bottom left of every screen. When the builds were updated, and "Update now", are in Settings, Builds.
-- Shop mod: use the number after your last mod in the addons folder: `pak01` when it is the first, `pak46` after 45 mods. The one that an older version put at `pak99` moves there when Hexed starts with the game closed.
-- Shop mod: name Deadlock Mod Manager as a requirement, with a link to it.
+## 2.0.1 - 2026-12-26
 
 ### Patch Changes
 
-- Fix "Not everything could be undone" when you uninstall after Deadlock was removed, or while `gameinfo.gi` is missing.
-- Profile: show your heroes above the matches, and center them when they do not fill the row.
-- Brighten the right side of the icon, which faded into a dark taskbar and made the mask look off center.
+- Fix the uninstall when Deadlock was removed or `gameinfo.gi` is missing.
+- Add "Uninstall" to Settings, App.
+- Add "Report a bug" and "Suggest an idea" to the bottom right of every screen. They open a form on GitHub.
+- Add the language to the first launch.
+- Show the version at the bottom left. The time of the last builds is in Settings, Builds.
+- Profile: show your heroes above the matches, and center them.
+- Shop mod: use the number after your last mod, such as `pak46` after 45. One at `pak99` moves when Hexed starts with the game closed.
+- Shop mod: say that it requires Deadlock Mod Manager.
+- Brighten the right side of the icon, which looked off center on a dark taskbar.
 
 ## 2.0.0 - 2026-12-26
 

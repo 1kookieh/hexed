@@ -24,12 +24,13 @@ const show = (program: string, ...args: string[]): void =>
   void execFileSync(program, args, { cwd: PROJECT, stdio: "inherit" });
 const gh = (...args: string[]): string => run("gh", ...args, "--repo", REPO);
 
-/** What the changelog says about a version. */
+/** What the changelog says about a version, below the two downloads. */
 function notesOf(version: string): string {
   const parts = readFileSync(join(PROJECT, "CHANGELOG.md"), "utf8").split(/^## /m);
   const own = parts.find((part) => part.startsWith(`${version} `));
   if (!own) throw new Error(`CHANGELOG.md has no part for ${version}`);
-  return own.slice(own.indexOf("\n")).trim();
+  const file = `https://github.com/${REPO}/releases/download/v${version}/Hexed-${version}`;
+  return `**[Download the installer](${file}-setup.exe)** or the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
 }
 
 /** Null when the tag has no release. A draft only shows up in the list. */
@@ -109,7 +110,7 @@ async function release(key: string): Promise<void> {
   );
   // It checks who built the files before it asks for the passphrase.
   show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
-  gh("release", "upload", tag, join(folder, PROOF_FILE), "--clobber");
+  gh("release", "upload", tag, `${join(folder, PROOF_FILE)}#Used by automatic updates: signature`, "--clobber");
   gh("release", "edit", tag, "--draft=false", "--latest", "--title", `Release ${version}`, "--notes", notes);
   pointReadme(version);
   console.log(`${tag} is public. Hexed installs it when it opens, and within 6 hours when it is already open.`);
