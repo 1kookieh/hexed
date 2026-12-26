@@ -91,11 +91,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.setup li .setup-risk {
+.setup li .setup-needs {
   margin-top: 3px;
   color: var(--bone);
 }
-.setup [data-state="failed"] p:not(.setup-risk) {
+/* Above the label, which covers the row. */
+.setup-needs .link {
+  position: relative;
+  z-index: 1;
+}
+.setup [data-state="failed"] p:not(.setup-needs) {
   color: var(--bad);
 }
 .setup li :is(.button, select) {

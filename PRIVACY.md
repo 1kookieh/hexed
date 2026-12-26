@@ -67,7 +67,7 @@ In Settings, open "Backups and data":
 - Undo everything that Hexed changed in the game.
 - Delete my data. This deletes what Hexed keeps on this computer, including the backups of game files, and closes the app. Undo the game changes first.
 
-The uninstaller asks the same two questions: undo the changes in the game, and delete the data.
+The uninstaller, also from Settings, App, asks the same two questions: undo the changes in the game, and delete the data.
 
 ## 6. Your rights (LGPD)
 

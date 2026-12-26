@@ -186,6 +186,8 @@ export interface AppState {
   hasApiKey: boolean;
   /** Something of Hexed is in Steam or in the game. */
   hasChanges: boolean;
+  /** This copy came from the installer, so Windows can take it out. */
+  isInstalled: boolean;
   /** "chosen" tells that the player picked the game folder by hand. */
   folders: { game: string | null; chosen: boolean; data: string };
 }
@@ -222,10 +224,12 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("undo") }),
   /** Deletes what the app wrote in its folder, and closes it. */
   z.object({ type: z.literal("delete-data") }),
+  /** Closes the app and opens the uninstaller, which asks before it deletes anything. */
+  z.object({ type: z.literal("uninstall") }),
   /** Writes the report that "diagnosis" showed last to a file that the player chooses. */
   z.object({ type: z.literal("save-diagnosis") }),
   /** The address never comes from the screen. */
-  z.object({ type: z.literal("open-link"), to: z.enum(["privacy", "api-privacy"]) }),
+  z.object({ type: z.literal("open-link"), to: z.enum(["privacy", "api-privacy", "bug", "idea", "mod-manager"]) }),
   z.object({ type: z.literal("pause"), paused: z.boolean() }),
   z.object({ type: z.literal("dismiss"), id: z.string().max(40) }),
   z.object({ type: z.literal("window"), step: z.enum(["minimize", "maximize", "close"]) }),

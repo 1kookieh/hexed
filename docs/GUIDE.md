@@ -14,14 +14,14 @@ How to use Hexed, how it makes the builds, and what to do when something does no
 ## First launch
 
 1. Close Deadlock and open Hexed.
-2. Choose what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. The mod is off by default.
+2. Choose the language, and what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. The mod is off by default.
 3. Click **Make these changes** and start the game.
 
 Hexed keeps a backup of each game file that it changes. **Settings, Backups and data** restores them, and can also undo every change in the game.
 
 ## With and without the shop mod
 
-The shop mod is optional and off by default. Hexed installs and removes it: in the first setup, or in Settings, Game. It leaves the files of other mods as they are, so it works beside a manager such as [Deadlock Mod Manager](https://deadlockmods.app).
+The shop mod is optional and off by default. Hexed installs and removes it: in the first setup, or in Settings, Game. It requires [Deadlock Mod Manager](https://deadlockmods.app). Hexed takes the number after your last mod in the addons folder, and leaves the files of other mods as they are.
 
 |                     | With the mod                       | Without the mod                                                |
 | ------------------- | ---------------------------------- | -------------------------------------------------------------- |
@@ -102,6 +102,6 @@ See the [privacy policy](../PRIVACY.md) ([português](../PRIVACY.pt-BR.md)), the
 | The build is different from yesterday | The base follows what high-rank players buy, and is calculated once a day.                                           |
 | The window flickers or stays black    | In Settings, App, turn off Hardware acceleration.                                                                    |
 | You want the original game files back | In Settings, Backups and data, open Backups and choose Restore.                                                      |
-| You want to remove Hexed              | In Settings, Backups and data, undo the changes in the game, then uninstall. The uninstaller also offers both steps. |
+| You want to remove Hexed              | In Settings, App, choose Uninstall. It asks whether to undo the changes in the game and to delete your data.         |
 
-For anything else, [open an issue](https://github.com/1kookieh/hexed/issues/new/choose).
+For anything else, use **Report a bug** at the bottom right of the app, or [open an issue](https://github.com/1kookieh/hexed/issues/new/choose).

@@ -174,7 +174,7 @@ export function openSample(): Bridge {
         { file: "pak01_dir.vpk", changes: ["Looks"], state: "on" },
         { file: "pak02_dir.vpk", changes: ["Interface", "Sounds"], state: "rival" },
         { file: ".disabled/pak03_dir.vpk", changes: ["Interface", "Looks"], state: "off" },
-        { file: "pak99_dir.vpk", changes: ["Interface"], state: "ours" },
+        { file: "pak04_dir.vpk", changes: ["Interface"], state: "ours" },
       ]),
     diagnosis: () =>
       Promise.resolve(

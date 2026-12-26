@@ -1,13 +1,13 @@
 import { useState } from "react";
-import type { Action, SetupStep, SetupStepId } from "../../core/contract.ts";
-import { t } from "../../core/text.ts";
+import type { Action, Settings, SetupStep, SetupStepId } from "../../core/contract.ts";
+import { LANGUAGE_CODES, LANGUAGES, t } from "../../core/text.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
 import { Icon, Wordmark } from "../design/icons.tsx";
 import { Answer, Button, tint } from "../design/ui.tsx";
 import { Scenarios } from "../App.tsx";
 import "./setup.css";
 
-const STEPS: Record<SetupStepId, { name: string; text: string; risk?: string }> = {
+const STEPS: Record<SetupStepId, { name: string; text: string; needs?: string }> = {
   account: { name: t("Find the game"), text: t("Your Steam account and the folder of Deadlock.") },
   log: {
     name: t("Read your matches"),
@@ -20,9 +20,7 @@ const STEPS: Record<SetupStepId, { name: string; text: string; risk?: string }> 
     text: t(
       "Puts one file in the addons folder, and a line in gameinfo.gi so that the game reads that folder. The shop then takes the build of each match by itself.",
     ),
-    risk: t(
-      "Valve has no published rules on mods. Using one may put your account at risk. Without it, you paste the build in the shop.",
-    ),
+    needs: t("Requires Deadlock Mod Manager."),
   },
   builds: {
     name: t("Install the builds"),
@@ -52,6 +50,11 @@ export function Setup() {
     void run(action);
   };
   const isBusy = busy || running;
+  /** The texts are made when the app starts, so it starts again, and this page comes back. */
+  const speakIn = async (language: Settings["language"]): Promise<void> => {
+    setAsked("settings");
+    if (await run({ type: "settings", settings: { language } })) await run({ type: "restart" });
+  };
   const ran = steps.some(({ state }) => state !== "pending");
   const left = steps.filter(({ id, state }) => chosen.includes(id) && (state === "pending" || state === "failed"));
   const account = steps.find(({ id }) => id === "account");
@@ -91,6 +94,24 @@ export function Setup() {
         </header>
         <div className="setup-list">
           <ol>
+            <li>
+              <Icon name="globe" size={22} />
+              <h2>
+                <label htmlFor="setup-language">{t("Language")}</label>
+              </h2>
+              <select
+                id="setup-language"
+                value={settings.language}
+                disabled={isBusy}
+                onChange={({ target }) => void speakIn(target.value as Settings["language"])}
+              >
+                {LANGUAGE_CODES.map((code) => (
+                  <option key={code} value={code} lang={code}>
+                    {LANGUAGES[code].name}
+                  </option>
+                ))}
+              </select>
+            </li>
             {account && (
               <li data-state={found}>
                 {found === "pending" ? <Icon name="folder" size={22} /> : <Mark state={found} />}
@@ -137,7 +158,7 @@ export function Setup() {
             {steps.map(({ id, state, text }) => {
               if (id === "account") return null;
               const isOpen = state === "pending" || state === "failed";
-              const { name, risk } = STEPS[id];
+              const { name, needs } = STEPS[id];
               return (
                 <li key={id} data-state={state}>
                   {isOpen ? (
@@ -156,7 +177,14 @@ export function Setup() {
                   <div>
                     <h2>{isOpen ? <label htmlFor={`setup-${id}`}>{name}</label> : name}</h2>
                     <p>{((state === "failed" || state === "waiting") && text) || STEPS[id].text}</p>
-                    {risk && state !== "done" && <p className="setup-risk">{risk}</p>}
+                    {needs && state !== "done" && (
+                      <p className="setup-needs">
+                        {needs}{" "}
+                        <button className="link" onClick={() => act({ type: "open-link", to: "mod-manager" })}>
+                          {t("Get the manager")}
+                        </button>
+                      </p>
+                    )}
                   </div>
                 </li>
               );

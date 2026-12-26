@@ -8,7 +8,6 @@ import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Face, Picture, tint } from "./design/ui.tsx";
 import { list, plural, t } from "../core/text.ts";
-import { when } from "./format.ts";
 import { themeOf } from "./look.ts";
 import { Hero } from "./screens/Hero.tsx";
 import { Heroes } from "./screens/Heroes.tsx";
@@ -124,21 +123,49 @@ export function App() {
       {isSnowing && <Snow />}
       <Settings part={part} onClose={() => (location.hash = screen)} />
       <footer>
-        <p id="progress">
-          {updating
-            ? plural(
-                updating.total,
-                "Calculating today's builds: {done} of {total} hero.",
-                "Calculating today's builds: {done} of {total} heroes.",
-                { done: updating.done, total: updating.total },
-              )
-            : data.at
-              ? t("Builds updated {when}.", { when: when(data.at) })
-              : t("No builds yet.")}
-          {data.offline && ` ${t("Some heroes still wait for new data.")}`}
+        <p>
+          <b>Hexed {state.update.version}</b>{" "}
+          <span id="progress">
+            {updating
+              ? plural(
+                  updating.total,
+                  "Calculating today's builds: {done} of {total} hero.",
+                  "Calculating today's builds: {done} of {total} heroes.",
+                  { done: updating.done, total: updating.total },
+                )
+              : !data.at && t("No builds yet.")}
+            {data.offline && ` ${t("Some heroes still wait for new data.")}`}
+          </span>
         </p>
         {bridge.scenario && <Scenarios />}
+        <Feedback />
       </footer>
+    </div>
+  );
+}
+
+/** On every screen. Each one opens its form in the browser, and the app sends nothing by itself. */
+function Feedback() {
+  const { run, result } = useAction();
+  return (
+    <div className="feedback">
+      {result && !result.ok && <Answer result={result} />}
+      <button
+        type="button"
+        title={t("Opens a form on GitHub")}
+        onClick={() => void run({ type: "open-link", to: "bug" })}
+      >
+        <Icon name="search" size={16} />
+        {t("Report a bug")}
+      </button>
+      <button
+        type="button"
+        title={t("Opens a form on GitHub")}
+        onClick={() => void run({ type: "open-link", to: "idea" })}
+      >
+        <Icon name="planner" size={16} />
+        {t("Suggest an idea")}
+      </button>
     </div>
   );
 }

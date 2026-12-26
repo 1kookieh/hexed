@@ -143,10 +143,29 @@ function Ranks() {
 }
 
 function Builds() {
-  const { settings } = useAppState();
+  const { settings, data, updating } = useAppState();
   return (
     <>
       <Ranks />
+      <Line
+        name={t("Daily update")}
+        text={
+          data.at
+            ? t("Builds are updated every day after 04:00. Last update: {when}.", { when: when(data.at) })
+            : t("Builds are updated every day after 04:00. No update has run yet.")
+        }
+      >
+        {(run, busy) => (
+          <Button busy={busy || updating !== null} onClick={() => run({ type: "update-bases" })}>
+            {updating
+              ? plural(updating.total, "{done} of {total} hero", "{done} of {total} heroes", {
+                  done: updating.done,
+                  total: updating.total,
+                })
+              : t("Update now")}
+          </Button>
+        )}
+      </Line>
       <Toggle
         name={t("Select Hexed builds by default")}
         text={t("Applies only to heroes with no build selected in the game.")}
@@ -203,7 +222,7 @@ const MOD = {
   active: t("Active. The match build is added when you open the shop."),
   installed: t("Installed. The match build is added when you open the shop."),
   missing: `${t("Adds each match build to the shop automatically. Without it, you paste the build yourself.")} ${t(
-    "Valve has no published rules on mods. Using one may put your account at risk.",
+    "Requires Deadlock Mod Manager.",
   )}`,
 };
 const MOD_STATE: Record<ModRow["state"], string> = {
@@ -259,13 +278,20 @@ function Game() {
         onDone={changed}
       >
         {(run, busy) => (
-          <Button
-            busy={busy}
-            disabled={gameOpen || !folders.game}
-            onClick={() => run({ type: "mod", install: mod === "missing" })}
-          >
-            {mod === "missing" ? t("Install the mod") : t("Remove the mod")}
-          </Button>
+          <div className="sure">
+            {mod === "missing" && (
+              <Button kind="quiet" onClick={() => run({ type: "open-link", to: "mod-manager" })}>
+                {t("Get the manager")}
+              </Button>
+            )}
+            <Button
+              busy={busy}
+              disabled={gameOpen || !folders.game}
+              onClick={() => run({ type: "mod", install: mod === "missing" })}
+            >
+              {mod === "missing" ? t("Install the mod") : t("Remove the mod")}
+            </Button>
+          </div>
         )}
       </Line>
       {hasBroker && mod !== "missing" && (
@@ -423,6 +449,34 @@ const SCREENS: Record<Values["startScreen"], string> = {
   profile: t("Profile"),
 };
 
+/** The uninstaller asks about the changes in the game and about the data. */
+function Uninstall() {
+  const { isInstalled } = useAppState();
+  return (
+    <Line
+      name={t("Uninstall Hexed")}
+      text={
+        isInstalled
+          ? t("Closes Hexed and opens the uninstaller. It can also undo the game changes and delete your data.")
+          : t("This is the portable version. Undo the game changes in Backups and data, then delete the file of Hexed.")
+      }
+    >
+      {(run, busy) =>
+        isInstalled ? (
+          <Sure
+            busy={busy}
+            label={t("Uninstall")}
+            sure={t("Yes, uninstall")}
+            onSure={() => run({ type: "uninstall" })}
+          />
+        ) : (
+          <Button onClick={() => (location.hash = "settings-care")}>{t("Backups and data")}</Button>
+        )
+      }
+    </Line>
+  );
+}
+
 function App() {
   const { settings, update } = useAppState();
   const first = useChoice(settings.startScreen, (startScreen) => change({ startScreen }));
@@ -466,6 +520,7 @@ function App() {
         set={(closeToTray) => change({ closeToTray })}
       />
       <Graphics />
+      <Uninstall />
     </>
   );
 }
@@ -592,30 +647,11 @@ function Report() {
 
 /** What a player needs now and then: things to do, and not options. */
 function Care() {
-  const { hasApiKey, data, updating, gameOpen, folders } = useAppState();
+  const { hasApiKey, data, gameOpen, folders } = useAppState();
   const [changes, setChanges] = useState(0);
   const backups = useLoaded(() => bridge.backups(), `${data.at} ${changes}`);
   return (
     <>
-      <Line
-        name={t("Daily update")}
-        text={
-          data.at
-            ? t("Builds are updated every day after 04:00. Last update: {when}.", { when: when(data.at) })
-            : t("Builds are updated every day after 04:00. No update has run yet.")
-        }
-      >
-        {(run, busy) => (
-          <Button busy={busy || updating !== null} onClick={() => run({ type: "update-bases" })}>
-            {updating
-              ? plural(updating.total, "{done} of {total} hero", "{done} of {total} heroes", {
-                  done: updating.done,
-                  total: updating.total,
-                })
-              : t("Update now")}
-          </Button>
-        )}
-      </Line>
       <Line name={t("API key")} text={t("Optional, from deadlock-api.com.")}>
         {(run, busy) => <ApiKey hasKey={hasApiKey} busy={busy} onSave={(key) => run({ type: "api-key", key })} />}
       </Line>

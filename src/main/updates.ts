@@ -69,8 +69,8 @@ async function downloadProof(version: string): Promise<Buffer> {
 }
 
 /** The uninstaller sits next to the program only when the installer put it there. */
-export const isInstalled = (): boolean =>
-  existsSync(join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`));
+export const uninstaller = (): string => join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`);
+export const isInstalled = (): boolean => existsSync(uninstaller());
 
 export function createUpdates(deps: {
   isOn(): boolean;

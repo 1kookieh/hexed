@@ -2,6 +2,23 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## Next version
+
+### Minor Changes
+
+- Settings, App: uninstall Hexed. The uninstaller can also undo the changes in the game and delete your data.
+- Report a bug or suggest an idea from the bottom right of every screen. The form opens on GitHub in your browser, and Hexed sends nothing by itself.
+- First launch: choose the language.
+- Show the version at the bottom left of every screen. When the builds were updated, and "Update now", are in Settings, Builds.
+- Shop mod: use the number after your last mod in the addons folder: `pak01` when it is the first, `pak46` after 45 mods. The one that an older version put at `pak99` moves there when Hexed starts with the game closed.
+- Shop mod: name Deadlock Mod Manager as a requirement, with a link to it.
+
+### Patch Changes
+
+- Fix "Not everything could be undone" when you uninstall after Deadlock was removed, or while `gameinfo.gi` is missing.
+- Profile: show your heroes above the matches, and center them when they do not fill the row.
+- Brighten the right side of the icon, which faded into a dark taskbar and made the mask look off center.
+
 ## 2.0.0 - 2026-12-26
 
 ### Major Changes

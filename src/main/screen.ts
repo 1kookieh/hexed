@@ -192,6 +192,7 @@ export interface ScreenContext {
   dataDir: string;
   update: UpdateView;
   needsRestart: boolean;
+  isInstalled: boolean;
   /** Missing until the numbers of the last days are here. */
   marks?: ReadonlyMap<BaseBuild, Mark>;
 }
@@ -247,6 +248,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     ranks: rankRows(assets),
     hasApiKey: settings.apiKey !== null,
     hasChanges: hasChanges(settings),
+    isInstalled: context.isInstalled,
     folders: {
       game: core.installation?.citadel ?? settings.gameDir,
       chosen: settings.gameDir !== null,

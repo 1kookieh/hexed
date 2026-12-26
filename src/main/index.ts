@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { tmpdir, userInfo } from "node:os";
+import { release, tmpdir, userInfo, version } from "node:os";
 import { dirname, join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
@@ -54,7 +54,7 @@ import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, withoutTexts, writeBases } from "./store.ts";
 import { hasChanges, undoAll } from "./undo.ts";
 import { uninstall } from "./uninstall.ts";
-import { createUpdates, isInstalled } from "./updates.ts";
+import { createUpdates, isInstalled, uninstaller } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
 import { createAnnouncer } from "./announce.ts";
 import { createDiscord } from "./discord.ts";
@@ -79,7 +79,14 @@ const CLEAN_EVERY_MS = 24 * 3_600_000;
 const LINKS = {
   privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
   "api-privacy": "https://deadlock-api.com/data-privacy",
+  idea: "https://github.com/1kookieh/hexed/issues/new?template=idea.yml",
+  "mod-manager": "https://deadlockmods.app",
 } as const;
+/** The form with the two versions already written. The player reads it all before sending. */
+const bugLink = (): string => {
+  const known = { template: "bug.yml", version: app.getVersion(), windows: `${version()} (${release()})` };
+  return `https://github.com/1kookieh/hexed/issues/new?${new URLSearchParams(known).toString()}`;
+};
 /** The "Hexed" application of Discord. The ID is public, as in every app with Rich Presence. */
 const DISCORD_ID = "1586149864956366951";
 /** The name of the entry in the Run key of Windows, since the first version. The uninstaller deletes it too. */
@@ -97,12 +104,18 @@ const processesOf = (env: AppEnv): Processes =>
           ),
       };
 
-async function findIn(env: AppEnv, chosenDir: string | null, accountId: number | null): Promise<Installation> {
+async function findIn(
+  env: AppEnv,
+  chosenDir: string | null,
+  accountId: number | null,
+  { withoutGame = false } = {},
+): Promise<Installation> {
   const gameDir = env.gameDir ?? chosenDir;
   const installation = await locate({
     ...(env.steamRoot ? { steamRoot: env.steamRoot } : {}),
     ...(gameDir ? { gameDir } : {}),
     ...(accountId ? { accountId } : {}),
+    withoutGame,
   });
   // A sandbox can still point to the real library through libraryfolders.vdf or a link.
   if (!env.real) {
@@ -147,7 +160,7 @@ async function runUninstall(env: AppEnv): Promise<void> {
     },
     undo: async () => {
       const { problems } = await undoAll({
-        installation: await findIn(env, gameDir, accountId),
+        installation: await findIn(env, gameDir, accountId, { withoutGame: true }),
         settings,
         backups: createBackups(join(env.dataDir, "backups"), env.now),
         processes: processesOf(env),
@@ -200,6 +213,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const cacheDir = join(env.dataDir, "cache");
   /** The data goes away after the last write. */
   let isWiping = false;
+  let isLeaving = false;
+  const canUninstall = env.real && isInstalled();
   const budget = openBudget(join(cacheDir, "budget.json"), env.now, () => isWiping);
   const memory: Memory = new Map();
   const published = openPublished({ version: PUBLISHED_VERSION, now: env.now });
@@ -408,6 +423,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       dataDir: env.dataDir,
       update: updates.view,
       needsRestart: settings.value.hardwareAcceleration !== hardwareAcceleration,
+      isInstalled: canUninstall,
       marks: marksNow(),
     });
 
@@ -625,6 +641,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         isWiping = true;
         app.quit();
         return "";
+      case "uninstall":
+        if (!canUninstall) throw new Error(t("This copy has no uninstaller. Delete its file."));
+        isLeaving = true;
+        app.quit();
+        return "";
       case "save-diagnosis": {
         const { canceled, filePath } = await dialog.showSaveDialog(shown.main, {
           title: t("Save report"),
@@ -635,7 +656,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return t("Report saved.");
       }
       case "open-link":
-        await shell.openExternal(LINKS[action.to]);
+        await shell.openExternal(action.to === "bug" ? bugLink() : LINKS[action.to]);
         return t("The page is open in your browser.");
       case "pause":
         await orchestrator.setPaused(action.paused);
@@ -818,6 +839,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       .then(() => settings.settled())
       .then(async () => {
         await forgetPictures();
+        if (isLeaving) {
+          // Last of all: from here on, the uninstaller is the one that writes the settings. An update would bring the app back.
+          const problem = await shell.openPath(uninstaller());
+          if (!problem) return;
+          log(`uninstall: ${problem}`);
+          app.relaunch();
+          return;
+        }
         if (!isWiping) return updates.finish();
         log.close();
         await session.defaultSession.clearStorageData();
