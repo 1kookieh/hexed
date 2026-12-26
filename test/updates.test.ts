@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeProof, readProof, isNewer } from "../src/main/updateProof.ts";
 
 const fake = vi.hoisted(() => ({
@@ -94,6 +94,8 @@ beforeEach(() => {
   fake.folder = mkdtempSync(join(tmpdir(), "hexed-update-"));
   writeFileSync(join(fake.folder, "Uninstall Hexed.exe"), "");
 });
+
+afterEach(() => rmSync(fake.folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
 
 const settled = (updates: ReturnType<typeof createUpdates>) =>
   vi.waitFor(() => expect(updates.view.status).not.toBe("downloading"), { interval: 1 });

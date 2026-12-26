@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import type { Assets, Item } from "../src/core/types.ts";
 import { readLabels, writeLabels } from "../src/data/brokerLabels.ts";
 import { labelsOf, loadGameWords, loadOfferNames, withNames } from "../src/game/offerNames.ts";
@@ -20,6 +20,7 @@ const assets: Assets = {
 
 test("event names come from the folder of the game that has them, in every language", async () => {
   const citadel = await mkdtemp(join(tmpdir(), "hexed-names-"));
+  onTestFinished(() => rm(citadel, { recursive: true, force: true }));
   for (const [folder, language, text] of [
     ["citadel_other", "english", '"upgrade_x" "X"'],
     ["citadel_event", "english", '\t"upgrade_snow_day"\t\t"Snow Day"\n"upgrade_snow_day_desc" "Text"'],
@@ -55,6 +56,7 @@ test("event names come from the folder of the game that has them, in every langu
 
 test("the words of the event come in the own language, and in English where it has none", async () => {
   const citadel = await mkdtemp(join(tmpdir(), "hexed-words-"));
+  onTestFinished(() => rm(citadel, { recursive: true, force: true }));
   for (const [folder, language, text] of [
     ["citadel_other", "english", '"upgrade_x" "X"\n"Secret_label" "Other"'],
     [
