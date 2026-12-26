@@ -22,8 +22,12 @@ describe("website", () => {
     expect(asked.filter((name) => !existsSync(join(SITE, name)))).toEqual([]);
   });
 
-  it("downloads one version only", () => {
-    const versions = [...page.matchAll(/releases\/download\/v([\d.]+)\/Hexed-([\d.]+)-/g)].flatMap((m) => [m[1], m[2]]);
+  it("downloads one version only, the one of the README", () => {
+    const readme = readFileSync(join(SITE, "..", "README.md"), "utf8");
+    const versions = [...(page + readme).matchAll(/releases\/download\/v([\d.]+)\/Hexed-([\d.]+)-/g)].flatMap((m) => [
+      m[1],
+      m[2],
+    ]);
     expect(new Set(versions).size).toBe(1);
   });
 });
