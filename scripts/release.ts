@@ -7,7 +7,7 @@
  * from the draft that is already there.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,6 +63,21 @@ async function finished(workflow: string, commit: string, event: { branch: strin
   throw new Error(`${workflow} did not start for ${commit}`);
 }
 
+/** The buttons of the README download the files of the new version, once they exist. */
+function pointReadme(version: string): boolean {
+  const file = join(PROJECT, "README.md");
+  const text = readFileSync(file, "utf8");
+  const links = text.replace(
+    /releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g,
+    `releases/download/v${version}/Hexed-${version}-`,
+  );
+  if (links === text) return false;
+  writeFileSync(file, links);
+  show("git", "commit", "--quiet", "-m", `Point the README to ${version}`, "--", "README.md");
+  show("git", "push", "origin", "main");
+  return true;
+}
+
 async function release(key: string): Promise<void> {
   // Before the first push: a tag that is out never moves.
   if (!existsSync(key)) throw new Error("There is no key in that place");
@@ -72,6 +87,8 @@ async function release(key: string): Promise<void> {
   const tag = `v${version}`;
   const notes = notesOf(version);
   const before = releaseOf(tag);
+  // The last step can still be missing after an error.
+  if (before && !before.isDraft && pointReadme(version)) return console.log(`The README has the files of ${tag} now.`);
   if (before && !before.isDraft) throw new Error(`${tag} is already public. Give package.json a new version first`);
   if (!before) {
     if (run("git", "status", "--porcelain")) throw new Error("Commit the changes first");
@@ -94,6 +111,7 @@ async function release(key: string): Promise<void> {
   show(process.execPath, "--import", "tsx", "scripts/release-key.ts", "sign", key, folder);
   gh("release", "upload", tag, join(folder, PROOF_FILE), "--clobber");
   gh("release", "edit", tag, "--draft=false", "--latest", "--title", `Release ${version}`, "--notes", notes);
+  pointReadme(version);
   console.log(`${tag} is public. Hexed installs it when it opens, and within 6 hours when it is already open.`);
 }
 

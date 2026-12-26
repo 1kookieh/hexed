@@ -6,6 +6,7 @@
 
 [![Downloads][downloads-status]][releases-url]
 [![GitHub Release][release-status]][latest-url]
+[![Windows][windows-status]](#installation)
 [![Checks][checks-status]][checks-url]
 [![GitHub Issues][issues-status]][issues-url]
 [![License][license-status]](LICENSE)
@@ -13,15 +14,15 @@
 
 A Windows app that puts a high-rank build for every Deadlock hero in the game, and adjusts it to the enemy team of each match.
 
-[Download][latest-url]
-·
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.0/Hexed-2.0.0-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.0.0/Hexed-2.0.0-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+<a href="CHANGELOG.md"><img src="docs/images/readme/whats-new.svg" alt="What's new" height="56"></a>
+
 [Player Guide](docs/GUIDE.md)
 ·
 [Report Bug](https://github.com/1kookieh/hexed/issues/new?template=bug.yml)
 ·
 [Request Feature](https://github.com/1kookieh/hexed/issues/new?template=idea.yml)
-
-[![Windows][windows-status]][latest-url]
 
 <img src="docs/images/match.webp" alt="The build of Seven for a match, with the items changed for the enemy team" width="820">
 
