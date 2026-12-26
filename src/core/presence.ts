@@ -12,16 +12,20 @@ export interface Presence {
   hideoutAt: number | null;
   /** Hero of the Hideout, as in the log: "hero_viper". */
   heroClass: string | null;
+  /** The model that the camera follows in a Hideout, when it was named after "heroClass". */
+  heroModel: string | null;
   matchId: string | null;
   party: number;
   /** When the game opened: a queue from the menu goes back to this time. */
   openedAt: number;
   /** The last map named. A count of players is about the party only in the Hideout. */
   map: string | null;
-  /** The Hideout loaded on this computer and its first hero, the player's own, has not come yet. */
+  /** The Hideout loaded on this computer and the hero of the player has not come yet. */
   awaitsHero: boolean;
   /** The number of the player in that Hideout. It stays when they change their hero, and each bot has its own. */
   heroSlot: string | null;
+  /** The numbers of the bots there. Their heroes may load before the one of the player. */
+  bots: readonly string[];
   /** The clock of this match already started. */
   clocked: boolean;
   /** Who was seen coming into the party, so that nobody is counted twice. */
@@ -44,6 +48,7 @@ export interface PresenceHero {
   name: string;
   image: string | null;
   hideout?: string | undefined;
+  model?: string | undefined;
 }
 
 const PARTY_MAX = 6;
@@ -53,6 +58,9 @@ const BRAWL_MAX = 4;
 const TIME = /^\uFEFF?(?:\d\d\/\d\d \d\d:\d\d:\d\d )?/;
 const MAP = /^(?:\[Client\] Map: "([^"]*)"|\[(?:Client|Server)\] Created physics for (\S+))/;
 const HERO = /^\[Server\] Loaded hero (\d+)\/(hero_\w+)/;
+const BOT = /^Created bot (\d+)\/hero_/;
+/** Follows a line about the same model without a time of its own, so it may start with a space. */
+const CAMERA = /^(?:\[Client\])? ?VMDL Camera Pose Success! "(models\/heroes[\w/]+)\.vmdl"/;
 const PLAYERS = /^\[Client\] Players: (\d+) \(\d+ bots\) \/ \d+ humans/;
 const QUEUE = /^\[GCClient\] Send msg \d+ \(k_EMsgClientToGC(Start|Stop)Matchmaking\)/;
 const BROADCAST = /^(?:\[\w+\] )*Playing Broadcast/;
@@ -64,12 +72,14 @@ export const openPresence = (at: number): Presence => ({
   since: at,
   hideoutAt: null,
   heroClass: null,
+  heroModel: null,
   matchId: null,
   party: 1,
   openedAt: at,
   map: null,
   awaitsHero: false,
   heroSlot: null,
+  bots: [],
   clocked: false,
   joined: [],
 });
@@ -119,18 +129,32 @@ export function presenceAfter(presence: Presence, line: string, at: number, me: 
 
   const map = MAP.exec(text);
   if (map) {
-    const next = onMap(presence, map[1] ?? map[2] ?? "", at);
-    // Only a Hideout of this computer has a server here: at a friend's, the hero of before stays.
-    return text.startsWith("[Server]") && map[2] === "dl_hideout" ? change(next, { awaitsHero: true }) : next;
+    // A map that begins to load: the number is of the Hideout before.
+    const before = map[1] === undefined ? presence : change(presence, { heroSlot: null });
+    const next = onMap(before, map[1] ?? map[2] ?? "", at);
+    // Only a Hideout of this computer has a server here: at a friend's, only the camera tells the hero.
+    const isOwn = text.startsWith("[Server]") && map[2] === "dl_hideout";
+    return isOwn ? change(next, { awaitsHero: true, bots: next.bots.length ? [] : next.bots }) : next;
   }
+
+  const bot = BOT.exec(text)?.[1];
+  if (bot) return presence.bots.includes(bot) ? presence : { ...presence, bots: [...presence.bots, bot] };
 
   const hero = HERO.exec(text);
   if (hero) {
     const [, heroSlot = "", heroClass = ""] = hero;
-    // The first one is the player, the others are bots and friends. Other maps load heroes too.
-    const isMine = presence.awaitsHero || heroSlot === presence.heroSlot;
+    // The first one that is not a bot is the player, the others are friends. Other maps load heroes too.
+    const isMine = presence.awaitsHero ? !presence.bots.includes(heroSlot) : heroSlot === presence.heroSlot;
     if (!isMine || presence.map !== "dl_hideout") return presence;
-    return change(presence, { heroClass, heroSlot, awaitsHero: false });
+    return change(presence, { heroClass, heroSlot, heroModel: null, awaitsHero: false });
+  }
+
+  // In a match the camera also follows the others. In a Hideout it leaves the player only for an instant, and in the own
+  // one the lines above are enough.
+  const heroModel = CAMERA.exec(text)?.[1];
+  if (heroModel) {
+    const counts = presence.map === "dl_hideout" && presence.heroSlot === null;
+    return counts ? change(presence, { heroModel }) : presence;
   }
 
   const players = PLAYERS.exec(text)?.[1];
@@ -201,9 +225,14 @@ export function activityOf(
   presence: Presence,
   facts: { heroes: readonly PresenceHero[]; matchHeroId: number | null; mode: MatchMode | null },
 ): Activity {
-  const { place, since, heroClass } = presence;
+  const { place, since, heroClass, heroModel } = presence;
   const { heroes, matchHeroId, mode } = facts;
-  const hero = heroes.find((known) => (place === "match" ? known.id === matchHeroId : known.className === heroClass));
+  // A model that nobody has, as a new skin, says that the hero before may be wrong: no hero is better.
+  const hasModels = heroModel !== null && heroes.some(({ model }) => model);
+  const hero = heroes.find((known) => {
+    if (place === "match") return known.id === matchHeroId;
+    return hasModels ? known.model === heroModel : known.className === heroClass;
+  });
   const activity: Activity = { details: detailsOf(place, hero, mode), since };
   if (place === "hideout" || place === "queue" || place === "match") {
     const max = mode === "brawl" ? BRAWL_MAX : PARTY_MAX;

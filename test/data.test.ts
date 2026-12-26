@@ -466,3 +466,32 @@ test("the own picture is asked from Steam again, and the one of other people is 
   await api.profiles([78]);
   expect(asked.map(({ searchParams }) => searchParams.get("refresh"))).toEqual(["true", null]);
 });
+
+test("heroes kept by a version that left the models out are asked again, once and only with network", async () => {
+  const viper = { id: 1, class_name: "hero_viper", name: "Vyper" };
+  const hero_select = "https://x/assets/models/heroes_staging/viper/viper/hero_select.glb";
+  let heroes: object[] | null = [viper];
+  let asked = 0;
+  const load = async () => {
+    const client = createClient({
+      cacheDir: folder,
+      now: () => clock,
+      sleep: async () => undefined,
+      fetch: (input) => {
+        const isHeroes = new URL(String(input)).pathname.endsWith("/heroes");
+        if (isHeroes) asked++;
+        if (!heroes) return Promise.reject(new TypeError("offline"));
+        return Promise.resolve(Response.json(isHeroes ? heroes : []));
+      },
+    });
+    return (await createApi(client).assets()).assets.heroes[0];
+  };
+  await load();
+  heroes = null;
+  expect(await load()).toMatchObject({ className: "hero_viper" });
+  heroes = [{ ...viper, models: { hero_select } }];
+  asked = 0;
+  expect(await load()).toMatchObject({ model: "models/heroes_staging/viper/viper" });
+  expect(await load()).toMatchObject({ model: "models/heroes_staging/viper/viper" });
+  expect(asked).toBe(1);
+});

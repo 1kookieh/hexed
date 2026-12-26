@@ -32,6 +32,8 @@ export interface Hero {
   levels?: Level[];
   /** What the game says of a player who is in the Hideout with this hero, as in "Gambling In The Hideout". */
   hideout?: string;
+  /** Path of the model in the game, as console.log names it: "models/heroes_staging/archer/archer". */
+  model?: string;
 }
 
 export interface Item {

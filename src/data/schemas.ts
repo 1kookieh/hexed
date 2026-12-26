@@ -28,6 +28,7 @@ export const heroSchema = z.array(
       .record(z.string(), z.object({ required_gold: z.number(), bonus_currencies: z.array(z.string()).nullish() }))
       .nullish(),
     hideout_rich_presence: text,
+    models: z.object({ hero_select: text }).nullish(),
   }),
 );
 

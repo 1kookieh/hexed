@@ -188,15 +188,21 @@ export function createApi(client: Client) {
 
     async assets(fresh = false): Promise<{ assets: Assets; at: number; stale: boolean }> {
       const language = spoken().game;
+      const heroRequest = {
+        path: "/v1/assets/heroes",
+        params: { only_active: true, language },
+        schema: heroSchema,
+        variant: "levels", // The same as in 1.9, for a first start without network after an update.
+        ttlMs: ASSETS_TTL,
+        fresh,
+      };
       const [heroes, items, ranks] = await Promise.all([
-        client.get({
-          path: "/v1/assets/heroes",
-          params: { only_active: true, language },
-          schema: heroSchema,
-          variant: "levels", // The same as in 1.9, for a first start without network after an update.
-          ttlMs: ASSETS_TTL,
-          fresh,
-        }),
+        client.get(heroRequest).then((known) =>
+          // Kept by a version before 2.0.3, which left the models out. Without network, they stay as they are.
+          fresh || known.stale || known.data.some(({ models }) => models)
+            ? known
+            : client.get({ ...heroRequest, ttlMs: 0, fresh: true }),
+        ),
         client.get({
           path: "/v1/assets/items",
           params: { language },

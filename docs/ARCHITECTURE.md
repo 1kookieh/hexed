@@ -73,7 +73,8 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
 
 - Shown only while `deadlock.exe` runs, Hexed is not paused and the setting is on. Otherwise the activity is cleared and the pipe is closed.
 - The times come from the lines of the log, so the clock is right when Hexed starts in the middle of a game.
-- In the Hideout, the first `[Server] Loaded hero <number>/<hero>` after the map loads is the player. A change of hero writes the line again with the same number, while bots and friends have their own. At the Hideout of a friend no such line is expected, so the hero of before would stay. That log was not read yet.
+- In the Hideout, the first `[Server] Loaded hero <number>/<hero>` after the map loads whose number is not in a `Created bot <number>/` line is the player. A change of hero writes the line again with the same number, while bots and friends have their own.
+- In the Hideout of a friend, `VMDL Camera Pose Success! "models/<path>.vmdl"` names the model that the camera follows. No other line there has the hero of the player. The path is matched with `models.hero_select` of the API. When the player comes back to life, the camera goes to a bot and back in less than a second. In a match it follows the others too, so it does not count there.
 - A change is sent at once. Discord takes 5 updates in 20 seconds: from the sixth on, the last one waits until it is allowed.
 - The hero of a match is the one of the match state. The kind of match is asked once, after the live roster answered and only while Discord is open, and a failure only leaves "Deadlock" in its place.
 - The application of Discord is `DISCORD_ID` in `src/main/index.ts`, a public number. Outside the installed app, nothing is opened.

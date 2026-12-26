@@ -11,6 +11,9 @@ const SERVER_MAP = "[Server] Created physics for dl_hideout";
 const CLIENT_MAP = "[Client] Created physics for dl_hideout";
 /** The number is the one of the player in that Hideout. The bots have their own. */
 const HERO = (name: string, slot = 359): string => `[Server] Loaded hero ${slot}/${name}`;
+const BOT = (slot: number): string => `Created bot ${slot}/hero_inferno/hero_inferno at location 1.0 -8.0 -3.5`;
+const CAMERA = (model: string): string =>
+  ` VMDL Camera Pose Success! "models/${model}.vmdl" has loaded camera poses from vmdl:  "near_" Poses: 3`;
 const PLAYERS = (n: number, bots = 0): string => `[Client] Players: ${n} (${bots} bots) / 31 humans`;
 const START = "[GCClient] Send msg 9010 (k_EMsgClientToGCStartMatchmaking), 30 bytes";
 const STOP = "[GCClient] Send msg 9012 (k_EMsgClientToGCStopMatchmaking), 10 bytes";
@@ -97,6 +100,32 @@ describe("presenceAfter", () => {
     expect(again.heroClass).toBe("hero_orion");
     expect(run([HERO("hero_atlas", 359)], again, 30).heroClass).toBe("hero_orion");
     expect(run([HERO("hero_nano", 401)], again, 30).heroClass).toBe("hero_nano");
+  });
+
+  it("does not take a bot that loads before the player", () => {
+    // As the game wrote it on 2026-12-26.
+    const bots = [BOT(352), BOT(354), HERO("hero_inferno", 352), HERO("hero_atlas", 354)];
+    const own = run([MAP("dl_hideout"), SERVER_MAP, ...bots]);
+    expect(own.heroClass).toBeNull();
+    const seven = run([HERO("hero_gigawatt", 357)], own, 20);
+    expect(seven).toMatchObject({ heroClass: "hero_gigawatt", heroSlot: "357" });
+    // The numbers change when the Hideout loads again.
+    expect(run([SERVER_MAP, BOT(357), HERO("hero_haze", 352)], seven, 30).heroClass).toBe("hero_haze");
+  });
+
+  it("follows the camera in the Hideout of a friend, and not in a match", () => {
+    const there = run([MAP("dl_hideout"), CLIENT_MAP, CAMERA("heroes_wip/ivy/ivy")], run(HIDEOUT), 20);
+    expect(there.heroModel).toBe("models/heroes_wip/ivy/ivy");
+    const back = run([CAMERA("heroes_wip/inferno/inferno"), CAMERA("heroes_wip/ivy/ivy")], there, 30);
+    expect(back).toEqual(there);
+    expect(run([LOBBY, MAP("start"), CAMERA("heroes_staging/viper/viper")], there, 40).heroModel).toBe(there.heroModel);
+    const stamped = `12/26 14:09:23 [Client]${CAMERA("heroes_staging/nano/nano_v2/nano")}`;
+    expect(presenceAfter(there, stamped, 50, ME).heroModel).toBe("models/heroes_staging/nano/nano_v2/nano");
+    // At home the server says it, and the camera that goes to a bot changes nothing.
+    const home = run(HIDEOUT);
+    expect(run([CAMERA("heroes_wip/inferno/inferno")], home, 50)).toBe(home);
+    // At home again, the line of the server counts.
+    expect(run([SERVER_MAP, HERO("hero_haze")], there, 60)).toMatchObject({ heroClass: "hero_haze", heroModel: null });
   });
 
   it("takes the hero only from the Hideout", () => {
@@ -190,7 +219,7 @@ describe("presenceAfter", () => {
   it("ignores chat that imitates the game", () => {
     const base = run([JOIN(OTHER), SERVER_MAP], run(HIDEOUT));
     const lines = [MAP("hero_testing"), HERO("hero_atlas"), LOBBY, START, "Playing Broadcast", PLAYERS(6)];
-    lines.push(JOIN(FRIEND), CLOSED, NO_LOBBY);
+    lines.push(JOIN(FRIEND), CLOSED, NO_LOBBY, BOT(1), CAMERA("heroes_wip/ivy/ivy"));
     for (const line of lines) expect(presenceAfter(base, `12/24 20:00:00 somebody: ${line}`, 99, ME)).toBe(base);
   });
 
@@ -211,10 +240,9 @@ describe("presenceAfter", () => {
   });
 });
 
-const HEROES: PresenceHero[] = [
-  { id: 1, className: "hero_viper", name: "Vyper", image: "https://x/viper.png", hideout: "Coiled Up" },
-  { id: 2, className: "hero_atlas", name: "Abrams", image: null },
-];
+const VYPER = { id: 1, className: "hero_viper", name: "Vyper", image: "https://x/viper.png", hideout: "Coiled Up" };
+const ABRAMS = { id: 2, className: "hero_atlas", name: "Abrams", image: null };
+const HEROES: PresenceHero[] = [VYPER, ABRAMS];
 
 describe("activityOf", () => {
   const at = (place: Presence["place"], more: Partial<Presence> = {}): Presence => ({
@@ -240,6 +268,17 @@ describe("activityOf", () => {
     expect(activityOf(at("watching"), facts)).toEqual({ details: "Spectating a Match", since: 5 });
     expect(activityOf(at("sandbox"), facts)).toEqual({ details: "Sandbox Mode", since: 5 });
     expect(activityOf(at("tutorial"), facts)).toEqual({ details: "Tutorial", since: 5 });
+  });
+
+  it("knows the hero by the model that the camera follows", () => {
+    const heroes = [{ ...VYPER, model: "models/heroes_staging/viper/viper" }, ABRAMS];
+    const followed = at("hideout", { heroClass: "hero_atlas", heroModel: "models/heroes_staging/viper/viper" });
+    expect(activityOf(followed, { ...facts, heroes })).toMatchObject({ details: "Coiled Up", picture });
+    // A skin with a model of its own: better no hero than the one of before.
+    const skin = at("hideout", { heroModel: "models/heroes_wip/new/new" });
+    expect(activityOf(skin, { ...facts, heroes })).toEqual({ details: "Relaxing In The Hideout", since: 5, ...solo });
+    // Heroes from before the API told the models.
+    expect(activityOf(skin, facts).details).toBe("Coiled Up");
   });
 
   it("does without a hero it does not know", () => {

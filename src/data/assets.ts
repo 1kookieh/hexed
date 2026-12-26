@@ -98,6 +98,9 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       image: entry.shop_image_webp ?? entry.shop_image ?? null,
     });
   }
+  // The address ends in the path of the model in the game, without its extension, and the name of the picture.
+  const modelOf = (hero: RawHero): string | undefined =>
+    /\/(models\/heroes[\w/]+)\/hero_select\.\w+$/.exec(hero.models?.hero_select ?? "")?.[1];
   const playable = heroes
     .filter((hero) => hero.player_selectable !== false && !hero.disabled)
     .map((hero): Hero => ({
@@ -115,6 +118,7 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       abilities: [1, 2, 3, 4].flatMap((slot) => byClass.get(hero.items?.[`signature${slot}`] ?? "")?.id ?? []),
       levels: levelTable(hero.level_info ?? {}),
       ...(hero.hideout_rich_presence ? { hideout: hero.hideout_rich_presence } : {}),
+      ...(modelOf(hero) ? { model: modelOf(hero) } : {}),
     }));
   const used = new Set(playable.flatMap((hero) => hero.abilities));
   const abilities = raw
