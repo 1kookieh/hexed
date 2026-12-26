@@ -294,6 +294,12 @@ export const SEARCH_LENGTH = { min: 2, max: 80 };
 
 // ---- Broker
 
+/**
+ * The Broker is in the game. Valve took him out on 2026-12-25, so the app shows nothing of him and asks for nothing.
+ * What the mod already has stays in it: the game never opens his window. When he comes back, this is all to change.
+ */
+export const BROKER_IS_OPEN: boolean = false;
+
 /** Picks of all heroes together below which an item gets no grade. */
 export const BROKER_MIN_PICKS = 50;
 /** Win rate that an item gains in its grade for each time that players take it over the usual share of its tier. */

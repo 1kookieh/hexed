@@ -1,6 +1,7 @@
 /** The mod of the shop as this app wants it: its script, and what it shows in the window of the Broker. */
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { BROKER_IS_OPEN } from "../core/config.ts";
 import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
 import { plural, spoken, t } from "../core/text.ts";
 import type { Assets } from "../core/types.ts";
@@ -57,8 +58,9 @@ export async function openShopMod({
     return withNames(assets, offerNames.names);
   }
 
-  /** What the mod shows in the window of the Broker. It changes with the daily run, and ends with the event. */
+  /** What the mod shows in the window of the Broker. It changes with the daily run while he is in the game. */
   async function refreshLabels(request: { minBadge: number; now: number }): Promise<void> {
+    if (!BROKER_IS_OPEN) return;
     const assets = await eventAssets();
     const citadel = orchestrator().installation?.citadel;
     if (!assets || !citadel || !settings.value.modWanted) return;

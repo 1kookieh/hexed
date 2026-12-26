@@ -4,7 +4,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { API_SHARE, BADGE_ORACLE } from "../src/core/config.ts";
+import { API_SHARE, BADGE_ORACLE, BROKER_IS_OPEN } from "../src/core/config.ts";
 import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
 import { markOf } from "../src/core/rising.ts";
 import { PUBLISHED_VERSION } from "../src/core/saved.ts";
@@ -150,7 +150,7 @@ const state: AppState = {
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en")),
-  hasBroker: (assets.offers?.length ?? 0) > 0,
+  hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,
   notices: [],
   rankChange: null,
   settings: {

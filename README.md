@@ -61,7 +61,6 @@ When a match starts, Hexed reads the enemy team and makes a copy of your build w
 
 Hexed also has:
 
-- **Broker** - Pick rate, win rate and grade of the Broker items during the Christmas event, in the app and in the game.
 - **Discord Rich Presence** - Your hero, party size and elapsed time on your Discord profile.
 - **12 languages** - The [full list](#translation) is below.
 
@@ -73,7 +72,7 @@ The player guide explains [how the builds are made](docs/GUIDE.md#how-the-base-b
 <table>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/build.webp" alt="The gun build of Haze, from the early game to Hyper Late"><br>A base build, with the options and the sell order of each phase.</td>
-    <td width="50%" valign="top"><img src="docs/images/broker.webp" alt="Broker items by grade"><br>Broker items of the Christmas event, by grade.</td>
+    <td width="50%" valign="top"><img src="docs/images/item-tiers.webp" alt="The tier list of the items"><br>Items by grade, for all heroes or for one.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/heroes.webp" alt="The heroes, sorted by matches"><br>Heroes. Each page has the builds, matchups and most played community builds.</td>

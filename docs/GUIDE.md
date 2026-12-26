@@ -29,7 +29,6 @@ The shop mod is optional. Hexed installs it in the first setup, unless you unche
 | ------------------- | ---------------------------------- | -------------------------------------------------------------- |
 | Base builds         | Installed while the game is closed | Installed while the game is closed                             |
 | Build for the match | Arrives when you open the shop     | Copied to the clipboard. Edit a build in the shop and paste it |
-| Broker statistics   | In the app and under each item     | In the app                                                     |
 
 ## Your selected build
 

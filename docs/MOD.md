@@ -21,6 +21,8 @@ Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.
 
 ## Broker labels
+While `BROKER_IS_OPEN` is false, nothing new is asked for and the mod keeps the labels that it has.
+
 During an event, the script writes a grade from S to F, the share of the picks and the win rate under the name of each item that the Broker offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
 
 - The Broker uses the screen of the Street Brawl draft: the panel `ItemDraft` of `hud.vxml`, with one card of class `DraftOption` per item and the name in `ItemName`. Until 1.6.0 the script looked for the cards of `popup_christmas_broker` in `PopupManager`, and the game does not open that popup, so no label ever showed up (seen in a real match on 2026-12-24).

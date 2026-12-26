@@ -2,7 +2,7 @@
 import type { AppState, HeroRow, HistoryRow, MatchView, Notice, SetupStep, UpdateView } from "../core/contract.ts";
 import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
-import { BADGE_ORACLE } from "../core/config.ts";
+import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
@@ -238,7 +238,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     rankChange: rankChange(core, settings),
     updating: core.updating,
     heroes: heroRows(core, assets, context),
-    hasBroker: (assets.offers?.length ?? 0) > 0,
+    hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,
     notices: notices(core, settings),
     settings: chosenSchema.parse(settings),
     ranks: rankRows(assets),
