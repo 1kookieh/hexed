@@ -2,9 +2,9 @@
 
 One entry per completed phase or visible app change, the most recent at the top.
 
-## Next version
+## 1.9.7 - 2026-12-25
 
-- Discord: when you change your hero in the Hideout, your profile shows the new one right away. Before, it kept the hero that you had when the Hideout loaded. Tested with the log of a real session, and not yet in the game.
+- Discord: when you change your hero in the Hideout, your profile shows the new one right away. Before, it kept the hero that you had when the Hideout loaded. Discord takes five changes in 20 seconds: with more, the last one waits a little. Tested with the log of a real session, and not yet in the game.
 
 ## 1.9.6 - 2026-12-25
 
