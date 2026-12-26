@@ -2,13 +2,13 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
+## 2.0.3 - 2026-12-26
 
 ### Patch Changes
 
-- Discord: show your own hero in the Hideout. A bot could take its place, and in the Hideout of a friend a change of hero was not seen.
-- Discord: count the friend who invited you. Whoever accepted an invitation could show as "Playing Solo". With the shop mod, the size of a party of three or more is also right for the ones who were invited. Not tested in the game yet.
-- The Broker left the game, so his items left the heroes, the match, Items and Settings. Your past matches still show them.
+- Fix the hero on Discord in the Hideout. A bot could take the place of your hero, and in the Hideout of a friend a change of hero was not seen.
+- Fix the party size on Discord for a player who was invited, who could show as "Playing Solo". With the shop mod, Hexed counts the party that the game shows. Not tested in a real party yet.
+- Remove the Broker, who left the game, from the heroes, the match, Items and Settings. Your past matches still show his items.
 
 ## 2.0.2 - 2026-12-26
 
