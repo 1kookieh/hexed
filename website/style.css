@@ -405,7 +405,11 @@ h1 span {
 .match h2 {
   position: relative;
   z-index: 3;
-  font-size: clamp(40px, min(5.4vw, 10vh), 92px);
+  font-size: clamp(40px, min(5.4vw, 9vh), 88px);
+}
+.match .lead {
+  max-width: 44em;
+  margin-top: 14px;
 }
 /* Accents above and below the capitals, and letters as tall as the line. */
 :root:not(:lang(en)) :is(h1, h2, h3) {
@@ -430,7 +434,7 @@ h1 span {
   --slant: 24px;
   position: relative;
   overflow: hidden;
-  height: clamp(170px, 34vh, 360px);
+  height: clamp(160px, 27vh, 340px);
   background: var(--hue);
   clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
 }
@@ -558,15 +562,9 @@ h1 span {
 .play {
   min-width: 150px;
 }
-.more {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin: 64px 0 40px;
-}
-.more p {
-  margin-top: 10px;
-  color: var(--dim);
+.also {
+  max-width: 46em;
+  margin: 56px 0 24px;
 }
 
 .heroes {
@@ -634,12 +632,13 @@ h1 span {
   max-width: 40em;
 }
 .links {
+  margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
   gap: 28px;
   font-weight: 600;
 }
-.links a:hover {
+.safety .links a:hover {
   color: #b3160a;
 }
 .safety :focus-visible {
@@ -691,6 +690,60 @@ h1 span {
 /* The art of this section is bright, and text runs over it. */
 .install::after {
   background: linear-gradient(#000, #0008 22%, #0009 45%, #000d 62%, #000);
+}
+
+.questions {
+  padding-block: 40px clamp(70px, 9vw, 130px);
+}
+.questions .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 32px clamp(32px, 6vw, 110px);
+}
+.questions details {
+  border-top: 2px solid #fff3;
+}
+.questions details:last-child {
+  border-bottom: 2px solid #fff3;
+}
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 72px;
+  padding-block: 14px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+.questions summary:hover {
+  color: #ff8a66;
+}
+/* A plus that turns into a minus. */
+.questions summary::after {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background:
+    linear-gradient(var(--red), var(--red)) center / 100% 4px no-repeat,
+    linear-gradient(var(--red), var(--red)) center / 4px 100% no-repeat;
+}
+.questions [open] summary::after {
+  background-size:
+    100% 4px,
+    4px 0;
+}
+.questions details p {
+  max-width: 40em;
+  padding-bottom: 26px;
+  color: #e4dfec;
 }
 
 footer {
@@ -747,7 +800,7 @@ footer p {
   .versus,
   .safety .wrap,
   .notes,
-  .more,
+  .questions .wrap,
   .install ol {
     grid-template-columns: minmax(0, 1fr);
   }

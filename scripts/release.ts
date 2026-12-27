@@ -73,10 +73,9 @@ function pointDownloads(version: string): boolean {
   ];
   for (const name of files) {
     const text = readFileSync(join(PROJECT, name), "utf8");
-    const links = text.replace(
-      /releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g,
-      `releases/download/v${version}/Hexed-${version}-`,
-    );
+    const links = text
+      .replace(/releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g, `releases/download/v${version}/Hexed-${version}-`)
+      .replace(/(class="version">)[\d.]+/g, `$1${version}`);
     if (links !== text) writeFileSync(join(PROJECT, name), links);
   }
   // Asks Git, not the loop: an earlier try may have stopped after it wrote the files, or before the push.

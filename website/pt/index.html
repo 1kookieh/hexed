@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/pt/" />
     <meta property="og:title" content="Hexed: builds de Deadlock ajustadas a cada partida" />
     <meta
@@ -73,8 +74,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="Principal">
-          <a href="#match">Como funciona</a><a href="#app">O app</a><a href="#heroes">Heróis</a
-          ><a href="#safety">Segurança</a>
+          <a href="#match">Como funciona</a><a href="#app">Telas</a><a href="#safety">Segurança</a
+          ><a href="#install">Instalar</a><a href="#questions">Perguntas</a>
         </nav>
         <details class="pick">
           <summary aria-label="Idioma: Português (Brasil)">
@@ -148,8 +149,9 @@
                 <span>Builds de alto rank,</span> <span>ajustadas a</span> <span>cada partida</span>
               </h1>
               <p class="lead">
-                O Hexed coloca uma build de cada herói de Deadlock em Meus guias. Quando a partida começa, ele faz uma
-                cópia que responde ao time inimigo.
+                O Hexed é um app gratuito de Windows para Deadlock. Ele coloca em Meus guias uma build de cada herói,
+                feita com partidas de alto rank. Quando a partida começa, faz uma cópia com itens escolhidos contra os
+                seis inimigos.
               </p>
               <p class="buttons">
                 <a
@@ -158,7 +160,10 @@
                   >Baixar para Windows</a
                 ><a class="button big quiet" href="#match">Ver como funciona</a>
               </p>
-              <p class="small">Gratuito e de código aberto. Windows 10 ou 11, com Deadlock na Steam.</p>
+              <p class="small">
+                Gratuito e de código aberto. Versão <span class="version">2.0.3</span> para Windows 10 ou 11, com
+                Deadlock na Steam.
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -352,9 +357,13 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2>
-              <span>Você escolhe o Sete.</span> <span>Chegam seis inimigos.</span> <span>Quatro itens mudam.</span>
-            </h2>
+            <div class="match-copy">
+              <h2><span>Sete contra seis inimigos:</span> <span>quatro itens mudam</span></h2>
+              <p class="lead">
+                O Hexed compara o que os jogadores compram contra cada inimigo com o que compram normalmente. Depois, a
+                build fica igual até o fim da partida.
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="Seu herói">
                 <li class="strip" style="--hue: #cc861e">
@@ -422,161 +431,25 @@
               </li>
             </ul>
             <p class="small source">
-              Uma build real do Hexed. Partidas de Oráculo para cima, de 26 de novembro a 25 de dezembro.
+              Uma build real do Hexed, com partidas do rank Oráculo para cima, de 26 de novembro a 25 de dezembro de
+              2026. Os números mostram o que os jogadores compram. Não provam que um item vence partidas.
             </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>Veja funcionando</h2>
-          <div class="tabs" role="tablist" aria-label="Telas do app">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Partida</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planejador</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Tier lists</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Itens</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Histórico</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vídeo da tela de partida: o time inimigo carrega e a build do Sete aparece, fase por fase"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">
-                  O time inimigo, sua rota e cada item que mudou, com o motivo e o número de partidas por trás dele.
-                </p>
-                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
-                  Reproduzir vídeo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vídeo do planejador: seis inimigos e o Sete são escolhidos, e a build para esse confronto aparece"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  Escolha seis inimigos e seu herói antes de entrar na fila. Copie a build para o jogo com um botão.
-                </p>
-                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
-                  Reproduzir vídeo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vídeo da tier list de heróis, de S a B"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">Heróis por atualização e rank, pela taxa de vitória das partidas de alto rank.</p>
-                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
-                  Reproduzir vídeo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vídeo da lista de itens e da tier list de itens"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  Todos os itens, os heróis que usam cada um e a fase em que compram. Os itens também têm tier list.
-                </p>
-                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
-                  Reproduzir vídeo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vídeo do histórico: um placar, as compras de um jogador e a vantagem de almas"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  O placar de cada partida, o que cada jogador comprou e quando, e a vantagem de almas ao longo do
-                  tempo.
-                </p>
-                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
-                  Reproduzir vídeo
-                </button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>Lobby</h3>
-              <p>O rank, o herói e os amigos da Steam dos 12 jogadores da sua partida.</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>Seu herói, o tamanho do grupo e o tempo de jogo no seu perfil.</p>
-            </li>
-            <li>
-              <h3>12 idiomas</h3>
-              <p>Português, inglês, dois tipos de espanhol e mais oito.</p>
-            </li>
-          </ul>
-          <p class="small">Os vídeos mostram o app em inglês, com nomes de jogadores inventados.</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>Uma build para cada herói</h2>
-          <p class="lead">Feita com as partidas de jogadores de alto rank e recalculada todos os dias.</p>
+          <p class="lead">
+            Cada uma segue o que até 500 jogadores que dominam o herói compram, em partidas do rank Oráculo para cima
+            quando há o bastante. As builds são recalculadas todos os dias.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >Como as builds são feitas</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -720,32 +593,174 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Telas do app</h2>
+          <div class="tabs" role="tablist" aria-label="Telas do app">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Partida</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planejador</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Tier lists</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Itens</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Histórico</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo da tela de partida: o time inimigo carrega e a build do Sete aparece, fase por fase"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">
+                  O time inimigo, sua rota e cada item que mudou, com o motivo e o número de partidas por trás dele.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo do planejador: seis inimigos e o Sete são escolhidos, e a build para esse confronto aparece"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  Escolha seis inimigos e seu herói antes de entrar na fila. Copie a build para o jogo com um botão.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo da tier list de heróis, de S a B"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">Heróis por atualização e rank, pela taxa de vitória das partidas de alto rank.</p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo da lista de itens e da tier list de itens"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  Todos os itens, os heróis que usam cada um e a fase em que compram. Os itens também têm tier list.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo do histórico: um placar, as compras de um jogador e a vantagem de almas"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  O placar de cada partida, o que cada jogador comprou e quando, e a vantagem de almas ao longo do
+                  tempo.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            O app também mostra o rank, o herói e os amigos da Steam dos 12 jogadores da sua partida, e coloca seu herói
+            e seu grupo no seu perfil do Discord. Ele tem os mesmos 12 idiomas desta página.
+          </p>
+          <p class="small">Os vídeos mostram o app em inglês, com nomes de jogadores inventados.</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>O que ele muda</h2>
             <ul role="list">
-              <li>Adiciona as builds dele em Meus guias. As que você criou ficam como estão.</li>
-              <li>Adiciona uma opção de inicialização ao Deadlock na Steam, para saber quando a partida começa.</li>
-              <li>Instala o mod da loja e inicia com o Windows, a menos que você desmarque.</li>
-              <li>Guarda um backup de cada arquivo do jogo que altera, e pode desfazer tudo.</li>
+              <li>Meus guias recebe as builds do Hexed. As que você criou ficam como estão.</li>
+              <li>
+                O Deadlock recebe uma opção de inicialização na Steam, para o Hexed saber quando a partida começa.
+              </li>
+              <li>
+                O mod da loja e o início com o Windows são opcionais. Você pode desmarcar os dois na primeira
+                configuração.
+              </li>
+              <li>Cada arquivo do jogo que muda tem um backup, e as Configurações podem desfazer tudo.</li>
             </ul>
           </div>
           <div class="never">
             <h2>O que ele nunca faz</h2>
             <ul role="list">
-              <li>Nunca lê nem escreve na memória do jogo.</li>
-              <li>Nunca injeta código no jogo.</li>
-              <li>Nunca aperta teclas nem mexe no mouse.</li>
-              <li>Nunca pede uma conta. Não tem anúncios nem rastreamento.</li>
+              <li>Ler ou escrever na memória do jogo</li>
+              <li>Injetar código no jogo</li>
+              <li>Apertar teclas ou mexer no mouse</li>
+              <li>Pedir uma conta, mostrar anúncios ou rastrear você</li>
             </ul>
           </div>
           <p class="shares">
             As estatísticas vêm da deadlock-api. Para consultá-las, o Hexed envia o número da sua conta Steam, os
-            jogadores da sua partida e o que você pesquisa. A política de privacidade tem a lista completa.
+            jogadores da sua partida e o que você pesquisa. Ele também busca fotos de perfil na Steam, e versões novas e
+            as builds do dia no GitHub.
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.pt-BR.md">Política de privacidade</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">Política de segurança</a
             ><a href="https://github.com/1kookieh/hexed">Código-fonte</a>
           </p>
         </div>
@@ -754,15 +769,15 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>Pronto antes da próxima partida</h2>
+          <h2>Instale em três passos</h2>
           <ol role="list">
             <li>
               <h3>Feche o Deadlock e abra o Hexed</h3>
-              <p>Você precisa do Windows 10 ou 11 e do Deadlock na Steam.</p>
+              <p>O jogo lê as builds quando abre. Você precisa do Windows 10 ou 11 e do Deadlock na Steam.</p>
             </li>
             <li>
               <h3>Escolha o que ele pode mudar</h3>
-              <p>Depois clique em <strong>Fazer estas mudanças</strong>.</p>
+              <p>Tudo vem marcado. Desmarque o que não quiser e clique em <strong>Fazer estas mudanças</strong>.</p>
             </li>
             <li>
               <h3>Abra o jogo</h3>
@@ -773,7 +788,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >Baixar o instalador</a
+              >Baixar para Windows</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -782,7 +797,8 @@
           </p>
           <p class="small which">
             O instalador se atualiza sozinho enquanto o Deadlock está fechado. A versão portátil avisa quando sai uma
-            versão nova.
+            versão nova. Algumas partes foram testadas fora do jogo e ainda não em uma partida real: o
+            <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">histórico de versões</a> diz quais.
           </p>
           <div class="notes">
             <div>
@@ -807,6 +823,53 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>Perguntas</h2>
+          <div>
+            <details>
+              <summary>O Hexed é gratuito?</summary>
+              <p>Sim. É software livre, com código público. Não tem anúncios, conta nem versão paga.</p>
+            </details>
+            <details>
+              <summary>Minha conta corre risco?</summary>
+              <p>
+                O Hexed não toca na memória do jogo nem envia teclas. O mod da loja é opcional, e a Valve não publicou
+                regras sobre mods, então usar o mod é por sua conta e risco. O Hexed funciona sem ele.
+              </p>
+            </details>
+            <details>
+              <summary>Ele substitui as builds que eu fiz?</summary>
+              <p>
+                Não. Ele só altera ou remove as builds que criou. Se outra build estiver selecionada no seu herói, ela
+                continua selecionada.
+              </p>
+            </details>
+            <details>
+              <summary>A build muda durante a partida?</summary>
+              <p>
+                Não. O Hexed faz a build uma vez, no começo da partida. As builds em Meus guias mudam uma vez por dia,
+                porque seguem o que os jogadores de alto rank compram.
+              </p>
+            </details>
+            <details>
+              <summary>E se um herói tiver poucas partidas?</summary>
+              <p>
+                O Hexed usa o rank logo abaixo, ou um período maior. O app mostra o rank, o período e o número de
+                partidas de cada build.
+              </p>
+            </details>
+            <details>
+              <summary>Como eu removo?</summary>
+              <p>
+                Em Configurações, App, escolha Desinstalar. Ele pergunta se deve desfazer as mudanças no jogo e apagar
+                seus dados.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -819,11 +882,9 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          Algumas partes foram testadas fora do jogo e ainda não em uma partida real: o
-          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">histórico de versões</a> diz quais. O Hexed
-          é um projeto de fãs, sem vínculo com a Valve. Deadlock, Steam e a arte dos heróis e itens pertencem à Valve.
-          Os dados das partidas vêm da <a href="https://deadlock-api.com">deadlock-api</a>. O Hexed é software livre sob
-          a <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
+          O Hexed é um projeto de fãs, sem vínculo com a Valve. Deadlock, Steam e a arte dos heróis e itens pertencem à
+          Valve. Os dados das partidas vêm da <a href="https://deadlock-api.com">deadlock-api</a>. O Hexed é software
+          livre sob a <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
         </p>
       </div>
     </footer>

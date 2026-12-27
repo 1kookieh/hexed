@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/" />
     <meta property="og:title" content="Hexed: Deadlock builds, adjusted to every match" />
     <meta
@@ -77,8 +78,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="Main">
-          <a href="#match">How it works</a><a href="#app">The app</a><a href="#heroes">Heroes</a
-          ><a href="#safety">Safety</a>
+          <a href="#match">How it works</a><a href="#app">Screens</a><a href="#safety">Safety</a
+          ><a href="#install">Install</a><a href="#questions">Questions</a>
         </nav>
         <details class="pick">
           <summary aria-label="Language: English">
@@ -152,8 +153,8 @@
             <div class="hero-copy">
               <h1><span>High-rank builds,</span> <span>adjusted to</span> <span>every match</span></h1>
               <p class="lead">
-                Hexed puts a build for every Deadlock hero in My Builds. When a match starts, it makes a copy that
-                answers the enemy team.
+                Hexed is a free Windows app for Deadlock. It puts a build from high-rank matches for every hero in My
+                Builds. When a match starts, it makes a copy with items chosen against the six enemies.
               </p>
               <p class="buttons">
                 <a
@@ -162,7 +163,10 @@
                   >Download for Windows</a
                 ><a class="button big quiet" href="#match">See how it works</a>
               </p>
-              <p class="small">Free and open source. Windows 10 or 11, with Deadlock on Steam.</p>
+              <p class="small">
+                Free and open source. Version <span class="version">2.0.3</span> for Windows 10 or 11, with Deadlock on
+                Steam.
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -356,7 +360,13 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2><span>You pick Seven.</span> <span>Six enemies arrive.</span> <span>Four items change.</span></h2>
+            <div class="match-copy">
+              <h2><span>Seven against six enemies:</span> <span>four items change</span></h2>
+              <p class="lead">
+                Hexed compares what players buy against each enemy with what they buy in general. The build then stays
+                the same until the match ends.
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="Your hero">
                 <li class="strip" style="--hue: #cc861e">
@@ -417,151 +427,25 @@
               </li>
             </ul>
             <p class="small source">
-              A real build from Hexed. Matches of Oracle and above, from November 26 to December 25.
+              A real build from Hexed, with matches of Oracle rank or higher from November 26 to December 25, 2026. The
+              numbers show what players buy. They do not prove that an item wins matches.
             </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>See it running</h2>
-          <div class="tabs" role="tablist" aria-label="Screens of the app">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Match</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planner</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Tier lists</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Items</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Match history</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Video of the match screen: the enemy team loads and the build of Seven appears, phase by phase"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">
-                  The enemy team, your lane, and each item that changed, with the reason and the number of matches
-                  behind it.
-                </p>
-                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Video of the planner: six enemies and Seven are chosen, and the build for that match-up appears"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  Pick six enemies and your hero before you queue. Copy the build to the game with one button.
-                </p>
-                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Video of the hero tier list, from S to B"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">Heroes by patch and rank, from the win rate of high-rank matches.</p>
-                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Video of the item list and the item tier list"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  Every item, the heroes that build it and the phase they buy it in. Items have a tier list too.
-                </p>
-                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Video of the history: a scoreboard, the purchases of a player and the soul lead"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  The scoreboard of each match, what every player bought and when, and the soul lead over time.
-                </p>
-                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>Lobby</h3>
-              <p>The rank, hero and Steam friends of the 12 players in your match.</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>Your hero, party size and elapsed time on your profile.</p>
-            </li>
-            <li>
-              <h3>12 languages</h3>
-              <p>English, Portuguese, two kinds of Spanish and eight more.</p>
-            </li>
-          </ul>
-          <p class="small">Player names in the videos are invented.</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>A build for every hero</h2>
-          <p class="lead">Made from the matches of high-rank players and calculated again every day.</p>
+          <p class="lead">
+            Each one follows what up to 500 players who know the hero buy, in matches of Oracle rank or higher when
+            there are enough of them. The builds are calculated again every day.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >How the builds are made</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -703,32 +587,159 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Screens of the app</h2>
+          <div class="tabs" role="tablist" aria-label="Screens of the app">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Match</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planner</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Tier lists</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Items</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Match history</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Video of the match screen: the enemy team loads and the build of Seven appears, phase by phase"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">
+                  The enemy team, your lane, and each item that changed, with the reason and the number of matches
+                  behind it.
+                </p>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Video of the planner: six enemies and Seven are chosen, and the build for that match-up appears"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  Pick six enemies and your hero before you queue. Copy the build to the game with one button.
+                </p>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Video of the hero tier list, from S to B"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">Heroes by patch and rank, from the win rate of high-rank matches.</p>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Video of the item list and the item tier list"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  Every item, the heroes that build it and the phase they buy it in. Items have a tier list too.
+                </p>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Video of the history: a scoreboard, the purchases of a player and the soul lead"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  The scoreboard of each match, what every player bought and when, and the soul lead over time.
+                </p>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            The app also shows the rank, hero and Steam friends of the 12 players in your match, and puts your hero and
+            party on your Discord profile. It has the same 12 languages as this page.
+          </p>
+          <p class="small">Player names in the videos are invented.</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>What it changes</h2>
             <ul role="list">
-              <li>It adds its builds to My Builds. The ones you made stay as they are.</li>
-              <li>It adds a launch option to Deadlock in Steam, to know when a match starts.</li>
-              <li>It installs the shop mod and starts with Windows, unless you uncheck them.</li>
-              <li>It keeps a backup of each game file that it changes, and can undo everything.</li>
+              <li>My Builds gets the builds of Hexed. The ones you made stay as they are.</li>
+              <li>Deadlock gets a launch option in Steam, so that Hexed knows when a match starts.</li>
+              <li>The shop mod and the start with Windows are optional. You can uncheck them in the first setup.</li>
+              <li>Each game file that changes has a backup, and Settings can undo everything.</li>
             </ul>
           </div>
           <div class="never">
             <h2>What it never does</h2>
             <ul role="list">
-              <li>It never reads or writes the memory of the game.</li>
-              <li>It never injects code into the game.</li>
-              <li>It never presses keys or moves the mouse.</li>
-              <li>It never asks for an account. It has no ads and no tracking.</li>
+              <li>Read or write the memory of the game</li>
+              <li>Inject code into the game</li>
+              <li>Press keys or move the mouse</li>
+              <li>Ask for an account, show ads or track you</li>
             </ul>
           </div>
           <p class="shares">
-            The statistics come from deadlock-api. To ask for them, Hexed sends your Steam account number, the players
-            of your match and what you search for. The privacy policy has the full list.
+            The statistics come from deadlock-api. To get them, Hexed sends your Steam account number, the players of
+            your match and what you search for. It also asks Steam for profile pictures, and GitHub for new versions and
+            the builds of the day.
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.md">Privacy policy</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">Security policy</a
             ><a href="https://github.com/1kookieh/hexed">Source code</a>
           </p>
         </div>
@@ -737,15 +748,17 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>Ready before your next match</h2>
+          <h2>Install in three steps</h2>
           <ol role="list">
             <li>
               <h3>Close Deadlock and open Hexed</h3>
-              <p>You need Windows 10 or 11, and Deadlock on Steam.</p>
+              <p>The game reads the builds when it opens. You need Windows 10 or 11, and Deadlock on Steam.</p>
             </li>
             <li>
               <h3>Choose what it may change</h3>
-              <p>Then click <strong>Make these changes</strong>.</p>
+              <p>
+                Everything is checked. Uncheck what you do not want, then click <strong>Make these changes</strong>.
+              </p>
             </li>
             <li>
               <h3>Start the game</h3>
@@ -756,7 +769,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >Download the installer</a
+              >Download for Windows</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -765,7 +778,8 @@
           </p>
           <p class="small which">
             The installer updates itself while Deadlock is closed. The portable version tells you when a new version is
-            out.
+            out. Some parts were tested outside the game, and not yet in a live match: the
+            <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">changelog</a> names them.
           </p>
           <div class="notes">
             <div>
@@ -790,6 +804,53 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>Questions</h2>
+          <div>
+            <details>
+              <summary>Is Hexed free?</summary>
+              <p>Yes. It is free software with public code. It has no ads, no account and no paid version.</p>
+            </details>
+            <details>
+              <summary>Is my account at risk?</summary>
+              <p>
+                Hexed does not touch the memory of the game and does not send keys. The shop mod is optional, and Valve
+                has no published rules about mods, so using it is at the risk of your account. Hexed works without it.
+              </p>
+            </details>
+            <details>
+              <summary>Does it replace the builds I made?</summary>
+              <p>
+                No. It only changes or removes the builds that it created. If another build is selected for your hero,
+                it stays selected.
+              </p>
+            </details>
+            <details>
+              <summary>Does the build change during the match?</summary>
+              <p>
+                No. Hexed makes it once, when the match starts. The builds in My Builds change once a day, because they
+                follow what high-rank players buy.
+              </p>
+            </details>
+            <details>
+              <summary>What if there are few matches of a hero?</summary>
+              <p>
+                Hexed uses the next rank below, or a longer period. The app shows the rank, the period and the number of
+                matches of each build.
+              </p>
+            </details>
+            <details>
+              <summary>How do I remove it?</summary>
+              <p>
+                In Settings, App, choose Uninstall. It asks whether to undo the changes in the game and to delete your
+                data.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -802,11 +863,9 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          Some parts were tested outside the game, and not yet in a live match: the
-          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">changelog</a> names them. Hexed is a fan
-          project and is not affiliated with Valve. Deadlock, Steam and the art of the heroes and items belong to Valve.
-          Match data comes from <a href="https://deadlock-api.com">deadlock-api</a>. Hexed is free software under the
-          <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
+          Hexed is a fan project and is not affiliated with Valve. Deadlock, Steam and the art of the heroes and items
+          belong to Valve. Match data comes from <a href="https://deadlock-api.com">deadlock-api</a>. Hexed is free
+          software under the <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
         </p>
       </div>
     </footer>

@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/ko/" />
     <meta property="og:title" content="Hexed: 매치마다 맞춰지는 Deadlock 빌드" />
     <meta
@@ -73,7 +74,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="주 메뉴">
-          <a href="#match">작동 방식</a><a href="#app">앱</a><a href="#heroes">영웅</a><a href="#safety">안전</a>
+          <a href="#match">작동 방식</a><a href="#app">화면</a><a href="#safety">안전</a><a href="#install">설치</a
+          ><a href="#questions">질문</a>
         </nav>
         <details class="pick">
           <summary aria-label="언어: 한국어">
@@ -147,7 +149,8 @@
             <div class="hero-copy">
               <h1 style="--fit: 0.85"><span>상위 랭크 빌드를</span> <span>매치마다</span> <span>맞춤으로</span></h1>
               <p class="lead">
-                Hexed는 모든 Deadlock 영웅의 빌드를 내 빌드에 넣어요. 매치가 시작되면 적 팀에 대응하는 사본을 만들어요.
+                Hexed는 Deadlock용 무료 Windows 앱이에요. 상위 랭크 매치로 만든 빌드를 영웅마다 내 빌드에 넣어요. 매치가
+                시작되면 적 여섯 명에 맞춰 고른 아이템으로 사본을 만들어요.
               </p>
               <p class="buttons">
                 <a
@@ -156,7 +159,9 @@
                   >Windows용 다운로드</a
                 ><a class="button big quiet" href="#match">작동 방식 보기</a>
               </p>
-              <p class="small">무료 오픈 소스. Windows 10 또는 11, Steam의 Deadlock 필요.</p>
+              <p class="small">
+                무료 오픈 소스. 버전 <span class="version">2.0.3</span>, Windows 10 또는 11과 Steam의 Deadlock 필요.
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -350,7 +355,13 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2><span>세븐을 고르면</span> <span>적 여섯 명이 오고</span> <span>아이템 네 개가 바뀌어요.</span></h2>
+            <div class="match-copy">
+              <h2><span>세븐 대 적 여섯 명:</span> <span>아이템 네 개가 바뀌어요</span></h2>
+              <p class="lead">
+                Hexed는 플레이어가 각 적을 상대로 사는 아이템과 평소에 사는 아이템을 비교해요. 그 뒤 빌드는 매치가 끝날
+                때까지 바뀌지 않아요.
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="내 영웅">
                 <li class="strip" style="--hue: #cc861e">
@@ -422,147 +433,26 @@
                 </p>
               </li>
             </ul>
-            <p class="small source">Hexed의 실제 빌드예요. 예지자 이상 매치, 11월 26일부터 12월 25일까지.</p>
+            <p class="small source">
+              Hexed의 실제 빌드예요. 2026년 11월 26일부터 12월 25일까지 예지자 이상 매치를 썼어요. 숫자는 플레이어가
+              무엇을 사는지 보여 줄 뿐, 아이템이 승리를 만든다는 증거는 아니에요.
+            </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>실제 화면</h2>
-          <div class="tabs" role="tablist" aria-label="앱 화면">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">매치</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">플래너</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">티어 리스트</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">아이템</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">매치 기록</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="매치 화면 영상: 적 팀을 불러오고 세븐의 빌드가 단계별로 나타남"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">적 팀과 내 라인, 바뀐 아이템마다 그 이유와 근거가 된 매치 수를 보여 줘요.</p>
-                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="플래너 영상: 적 여섯 명과 세븐을 고르면 그 상대에 맞는 빌드가 나타남"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  대기열에 들어가기 전에 적 여섯 명과 내 영웅을 고르세요. 버튼 하나로 빌드를 게임에 복사해요.
-                </p>
-                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="영웅 티어 리스트 영상, S부터 B까지"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">상위 랭크 매치의 승률로 정한 패치별, 랭크별 영웅 순위예요.</p>
-                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="아이템 목록과 아이템 티어 리스트 영상"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  모든 아이템과 그 아이템을 쓰는 영웅, 구매 시기를 보여 줘요. 아이템 티어 리스트도 있어요.
-                </p>
-                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="매치 기록 영상: 점수판, 한 플레이어의 구매 내역, 영혼 격차"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  매치마다 점수판, 각 플레이어가 언제 무엇을 샀는지, 시간에 따른 영혼 격차를 보여 줘요.
-                </p>
-                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>로비</h3>
-              <p>매치에 있는 12명의 랭크, 영웅, Steam 친구.</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>내 영웅, 파티 인원, 경과 시간을 프로필에 표시해요.</p>
-            </li>
-            <li>
-              <h3>12개 언어</h3>
-              <p>한국어, 영어, 포르투갈어, 스페인어 두 종류, 그 밖의 7개 언어.</p>
-            </li>
-          </ul>
-          <p class="small">영상의 앱은 영어이고, 플레이어 이름은 지어낸 것이에요.</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>모든 영웅의 빌드</h2>
-          <p class="lead">상위 랭크 플레이어의 매치로 만들고 매일 다시 계산해요.</p>
+          <p class="lead">
+            각 빌드는 영웅에 익숙한 플레이어 최대 500명의 구매를 따르고, 매치가 충분하면 예지자 이상을 써요. 빌드는 매일
+            다시 계산해요.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >빌드를 만드는 방법</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -726,32 +616,155 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>앱 화면</h2>
+          <div class="tabs" role="tablist" aria-label="앱 화면">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">매치</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">플래너</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">티어 리스트</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">아이템</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">매치 기록</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="매치 화면 영상: 적 팀을 불러오고 세븐의 빌드가 단계별로 나타남"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">적 팀과 내 라인, 바뀐 아이템마다 그 이유와 근거가 된 매치 수를 보여 줘요.</p>
+                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="플래너 영상: 적 여섯 명과 세븐을 고르면 그 상대에 맞는 빌드가 나타남"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  대기열에 들어가기 전에 적 여섯 명과 내 영웅을 고르세요. 버튼 하나로 빌드를 게임에 복사해요.
+                </p>
+                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="영웅 티어 리스트 영상, S부터 B까지"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">상위 랭크 매치의 승률로 정한 패치별, 랭크별 영웅 순위예요.</p>
+                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="아이템 목록과 아이템 티어 리스트 영상"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  모든 아이템과 그 아이템을 쓰는 영웅, 구매 시기를 보여 줘요. 아이템 티어 리스트도 있어요.
+                </p>
+                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="매치 기록 영상: 점수판, 한 플레이어의 구매 내역, 영혼 격차"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  매치마다 점수판, 각 플레이어가 언제 무엇을 샀는지, 시간에 따른 영혼 격차를 보여 줘요.
+                </p>
+                <button type="button" class="play" data-play="영상 재생" data-pause="영상 멈춤">영상 재생</button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            앱은 매치에 있는 12명의 랭크, 영웅, Steam 친구도 보여 주고, 내 영웅과 파티를 Discord 프로필에 표시해요. 이
+            페이지와 같은 12개 언어를 지원해요.
+          </p>
+          <p class="small">영상의 앱은 영어이고, 플레이어 이름은 지어낸 것이에요.</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>바꾸는 것</h2>
             <ul role="list">
-              <li>내 빌드에 Hexed의 빌드를 추가해요. 직접 만든 빌드는 그대로 남아요.</li>
-              <li>매치가 언제 시작되는지 알 수 있도록 Steam의 Deadlock에 시작 옵션을 추가해요.</li>
-              <li>선택을 해제하지 않으면 상점 Mod를 설치하고 Windows와 함께 시작해요.</li>
-              <li>바꾸는 게임 파일마다 백업을 남기고, 모두 되돌릴 수 있어요.</li>
+              <li>내 빌드에 Hexed의 빌드가 들어가요. 직접 만든 빌드는 그대로 남아요.</li>
+              <li>Hexed가 매치 시작을 알 수 있도록 Steam의 Deadlock에 시작 옵션이 추가돼요.</li>
+              <li>상점 Mod와 Windows 시작 시 실행은 선택 사항이에요. 첫 설정에서 해제할 수 있어요.</li>
+              <li>바뀌는 게임 파일마다 백업이 있고, 설정에서 모두 되돌릴 수 있어요.</li>
             </ul>
           </div>
           <div class="never">
             <h2>절대 하지 않는 것</h2>
             <ul role="list">
-              <li>게임 메모리를 읽거나 쓰지 않아요.</li>
-              <li>게임에 코드를 주입하지 않아요.</li>
-              <li>키를 누르거나 마우스를 움직이지 않아요.</li>
-              <li>계정을 요구하지 않아요. 광고도 추적도 없어요.</li>
+              <li>게임 메모리 읽기 또는 쓰기</li>
+              <li>게임에 코드 주입</li>
+              <li>키 누르기 또는 마우스 움직이기</li>
+              <li>계정 요구, 광고 표시, 추적</li>
             </ul>
           </div>
           <p class="shares">
-            통계는 deadlock-api에서 가져와요. 이를 요청하기 위해 Hexed는 내 Steam 계정 번호, 매치의 플레이어, 검색한
-            내용을 보내요. 전체 목록은 개인정보 처리방침에 있어요.
+            통계는 deadlock-api에서 가져와요. 이를 위해 Hexed는 내 Steam 계정 번호, 매치의 플레이어, 검색한 내용을
+            보내요. 프로필 사진은 Steam에, 새 버전과 오늘의 빌드는 GitHub에 요청해요.
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.md">개인정보 처리방침</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">보안 정책</a
             ><a href="https://github.com/1kookieh/hexed">소스 코드</a>
           </p>
         </div>
@@ -760,15 +773,15 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>다음 매치 전에 준비 끝</h2>
+          <h2>세 단계로 설치</h2>
           <ol role="list">
             <li>
               <h3>Deadlock을 닫고 Hexed 열기</h3>
-              <p>Windows 10 또는 11과 Steam의 Deadlock이 필요해요.</p>
+              <p>게임은 열릴 때 빌드를 읽어요. Windows 10 또는 11과 Steam의 Deadlock이 필요해요.</p>
             </li>
             <li>
               <h3>바꿀 수 있는 항목 고르기</h3>
-              <p>그런 다음 <strong>이 변경 내용 적용</strong>을 클릭하세요.</p>
+              <p>모두 선택되어 있어요. 원하지 않는 항목을 해제하고 <strong>이 변경 내용 적용</strong>을 클릭하세요.</p>
             </li>
             <li>
               <h3>게임 시작하기</h3>
@@ -779,7 +792,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >설치 프로그램 다운로드</a
+              >Windows용 다운로드</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -787,7 +800,9 @@
             >
           </p>
           <p class="small which">
-            설치 버전은 Deadlock이 닫혀 있을 때 스스로 업데이트돼요. 포터블 버전은 새 버전이 나오면 알려 줘요.
+            설치 버전은 Deadlock이 닫혀 있을 때 스스로 업데이트돼요. 포터블 버전은 새 버전이 나오면 알려 줘요. 일부
+            기능은 게임 밖에서만 테스트했고 실제 매치에서는 아직 테스트하지 않았어요. 해당 항목은
+            <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">변경 기록</a>에 있어요.
           </p>
           <div class="notes">
             <div>
@@ -811,6 +826,44 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>질문</h2>
+          <div>
+            <details>
+              <summary>Hexed는 무료인가요?</summary>
+              <p>네. 코드가 공개된 자유 소프트웨어예요. 광고도, 계정도, 유료 버전도 없어요.</p>
+            </details>
+            <details>
+              <summary>내 계정에 위험이 있나요?</summary>
+              <p>
+                Hexed는 게임 메모리를 건드리지 않고 키를 보내지 않아요. 상점 Mod는 선택 사항이고, Valve가 Mod에 관한
+                규칙을 공개하지 않았으므로 사용에 따른 계정 위험은 본인에게 있어요. Hexed는 Mod 없이도 작동해요.
+              </p>
+            </details>
+            <details>
+              <summary>내가 만든 빌드를 바꾸나요?</summary>
+              <p>아니요. Hexed가 만든 빌드만 바꾸거나 지워요. 영웅에 다른 빌드가 선택되어 있으면 그대로 유지돼요.</p>
+            </details>
+            <details>
+              <summary>매치 중에 빌드가 바뀌나요?</summary>
+              <p>
+                아니요. Hexed는 매치가 시작될 때 한 번만 만들어요. 내 빌드의 빌드는 상위 랭크 플레이어의 구매를 따르므로
+                하루에 한 번 바뀌어요.
+              </p>
+            </details>
+            <details>
+              <summary>영웅의 매치가 적으면 어떻게 되나요?</summary>
+              <p>Hexed는 한 단계 낮은 랭크나 더 긴 기간을 써요. 앱은 빌드마다 랭크, 기간, 매치 수를 보여 줘요.</p>
+            </details>
+            <details>
+              <summary>어떻게 제거하나요?</summary>
+              <p>설정의 앱에서 제거를 선택하세요. 게임의 변경 사항을 되돌리고 데이터를 지울지 물어봐요.</p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -823,10 +876,8 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          일부 기능은 게임 밖에서만 테스트했고 실제 매치에서는 아직 테스트하지 않았어요. 해당 항목은
-          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">변경 기록</a>에 있어요. Hexed는 팬
-          프로젝트이며 Valve와 관련이 없어요. Deadlock, Steam, 영웅과 아이템 아트는 Valve의 소유예요. 매치 데이터는
-          <a href="https://deadlock-api.com">deadlock-api</a>에서 가져와요. Hexed는
+          Hexed는 팬 프로젝트이며 Valve와 관련이 없어요. Deadlock, Steam, 영웅과 아이템 아트는 Valve의 소유예요. 매치
+          데이터는 <a href="https://deadlock-api.com">deadlock-api</a>에서 가져와요. Hexed는
           <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a> 라이선스의 자유 소프트웨어예요.
         </p>
       </div>

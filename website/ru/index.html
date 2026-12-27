@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/ru/" />
     <meta property="og:title" content="Hexed: сборки для Deadlock под каждый матч" />
     <meta
@@ -73,8 +74,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="Главное меню">
-          <a href="#match">Как это работает</a><a href="#app">Приложение</a><a href="#heroes">Герои</a
-          ><a href="#safety">Безопасность</a>
+          <a href="#match">Как это работает</a><a href="#app">Экраны</a><a href="#safety">Безопасность</a
+          ><a href="#install">Установка</a><a href="#questions">Вопросы</a>
         </nav>
         <details class="pick">
           <summary aria-label="Язык: Русский">
@@ -146,8 +147,9 @@
             <div class="hero-copy">
               <h1 style="--fit: 0.58"><span>Сборки высоких рангов</span> <span>под каждый</span> <span>матч</span></h1>
               <p class="lead">
-                Hexed добавляет сборку для каждого героя Deadlock в «Мои сборки». Когда начинается матч, он делает
-                копию, которая отвечает вражеской команде.
+                Hexed — бесплатное приложение для Windows и Deadlock. Оно добавляет в «Мои сборки» сборку для каждого
+                героя по матчам высоких рангов. Когда начинается матч, оно делает копию с предметами, подобранными
+                против шести врагов.
               </p>
               <p class="buttons">
                 <a
@@ -156,7 +158,10 @@
                   >Скачать для Windows</a
                 ><a class="button big quiet" href="#match">Как это работает</a>
               </p>
-              <p class="small">Бесплатно, с открытым кодом. Windows 10 или 11 и Deadlock в Steam.</p>
+              <p class="small">
+                Бесплатно, с открытым кодом. Версия <span class="version">2.0.3</span> для Windows 10 или 11, нужен
+                Deadlock в Steam.
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -350,9 +355,13 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2>
-              <span>Вы берёте Семь.</span> <span>Приходят шесть врагов.</span> <span>Меняются четыре предмета.</span>
-            </h2>
+            <div class="match-copy">
+              <h2><span>Семь против шести врагов:</span> <span>меняются четыре предмета</span></h2>
+              <p class="lead">
+                Hexed сравнивает, что игроки покупают против каждого врага и что они покупают обычно. Затем сборка не
+                меняется до конца матча.
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="Ваш герой">
                 <li class="strip" style="--hue: #cc861e">
@@ -429,161 +438,25 @@
               </li>
             </ul>
             <p class="small source">
-              Настоящая сборка из Hexed. Матчи ранга «Оракул» и выше, с 26 ноября по 25 декабря.
+              Настоящая сборка из Hexed: матчи ранга «Оракул» и выше с 26 ноября по 25 декабря 2026 года. Числа
+              показывают, что покупают игроки. Они не доказывают, что предмет выигрывает матчи.
             </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>Приложение в работе</h2>
-          <div class="tabs" role="tablist" aria-label="Экраны приложения">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Матч</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Планировщик</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Тир-листы</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Предметы</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">История матчей</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Видео экрана матча: загружается вражеская команда и поэтапно появляется сборка героя Семь"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">
-                  Вражеская команда, ваша линия и каждый изменённый предмет с причиной и числом матчей, на которых она
-                  основана.
-                </p>
-                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
-                  Смотреть видео
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Видео планировщика: выбраны шесть врагов и Семь, появляется сборка для этого матча"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  Выберите шесть врагов и своего героя до поиска матча. Скопируйте сборку в игру одной кнопкой.
-                </p>
-                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
-                  Смотреть видео
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Видео тир-листа героев, от S до B"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">Герои по патчам и рангам, по доле побед в матчах высоких рангов.</p>
-                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
-                  Смотреть видео
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Видео списка предметов и их тир-листа"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  Все предметы, герои, которые их берут, и этап покупки. У предметов тоже есть тир-лист.
-                </p>
-                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
-                  Смотреть видео
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Видео истории: таблица счёта, покупки игрока и преимущество по душам"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  Таблица счёта каждого матча, что и когда купил каждый игрок и преимущество по душам во времени.
-                </p>
-                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
-                  Смотреть видео
-                </button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>Лобби</h3>
-              <p>Ранг, герой и друзья из Steam всех 12 игроков вашего матча.</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>Ваш герой, размер группы и время игры в вашем профиле.</p>
-            </li>
-            <li>
-              <h3>12 языков</h3>
-              <p>Русский, английский, португальский, два варианта испанского и ещё семь.</p>
-            </li>
-          </ul>
-          <p class="small">В видео приложение на английском, имена игроков вымышлены.</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>Сборка для каждого героя</h2>
-          <p class="lead">На основе матчей игроков высоких рангов, с пересчётом каждый день.</p>
+          <p class="lead">
+            Каждая следует покупкам до 500 игроков, хорошо знающих героя, в матчах ранга «Оракул» и выше, когда их
+            достаточно. Сборки пересчитываются каждый день.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >Как создаются сборки</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -761,32 +634,168 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Экраны приложения</h2>
+          <div class="tabs" role="tablist" aria-label="Экраны приложения">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Матч</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Планировщик</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Тир-листы</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Предметы</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">История матчей</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Видео экрана матча: загружается вражеская команда и поэтапно появляется сборка героя Семь"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">
+                  Вражеская команда, ваша линия и каждый изменённый предмет с причиной и числом матчей, на которых она
+                  основана.
+                </p>
+                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
+                  Смотреть видео
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Видео планировщика: выбраны шесть врагов и Семь, появляется сборка для этого матча"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  Выберите шесть врагов и своего героя до поиска матча. Скопируйте сборку в игру одной кнопкой.
+                </p>
+                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
+                  Смотреть видео
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Видео тир-листа героев, от S до B"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">Герои по патчам и рангам, по доле побед в матчах высоких рангов.</p>
+                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
+                  Смотреть видео
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Видео списка предметов и их тир-листа"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  Все предметы, герои, которые их берут, и этап покупки. У предметов тоже есть тир-лист.
+                </p>
+                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
+                  Смотреть видео
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Видео истории: таблица счёта, покупки игрока и преимущество по душам"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  Таблица счёта каждого матча, что и когда купил каждый игрок и преимущество по душам во времени.
+                </p>
+                <button type="button" class="play" data-play="Смотреть видео" data-pause="Остановить видео">
+                  Смотреть видео
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            Приложение также показывает ранг, героя и друзей из Steam всех 12 игроков вашего матча и выводит вашего
+            героя и группу в профиль Discord. В нём те же 12 языков, что и на этой странице.
+          </p>
+          <p class="small">В видео приложение на английском, имена игроков вымышлены.</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>Что он меняет</h2>
             <ul role="list">
-              <li>Добавляет свои сборки в «Мои сборки». Созданные вами остаются как есть.</li>
-              <li>Добавляет Deadlock параметр запуска в Steam, чтобы знать, когда начинается матч.</li>
-              <li>Устанавливает мод магазина и запускается вместе с Windows, если вы не снимете эти отметки.</li>
-              <li>Хранит копию каждого файла игры, который меняет, и может всё отменить.</li>
+              <li>В «Мои сборки» попадают сборки Hexed. Созданные вами остаются как есть.</li>
+              <li>Deadlock получает параметр запуска в Steam, чтобы Hexed знал, когда начинается матч.</li>
+              <li>Мод магазина и запуск вместе с Windows необязательны. Их можно отключить при первой настройке.</li>
+              <li>У каждого изменённого файла игры есть копия, а в Настройках можно отменить всё.</li>
             </ul>
           </div>
           <div class="never">
             <h2>Чего он никогда не делает</h2>
             <ul role="list">
-              <li>Никогда не читает и не меняет память игры.</li>
-              <li>Никогда не внедряет код в игру.</li>
-              <li>Никогда не нажимает клавиши и не двигает мышь.</li>
-              <li>Никогда не требует аккаунта. В нём нет рекламы и слежки.</li>
+              <li>Читать или менять память игры</li>
+              <li>Внедрять код в игру</li>
+              <li>Нажимать клавиши или двигать мышь</li>
+              <li>Требовать аккаунт, показывать рекламу или следить за вами</li>
             </ul>
           </div>
           <p class="shares">
-            Статистика берётся из deadlock-api. Чтобы её запросить, Hexed отправляет номер вашего аккаунта Steam,
-            игроков вашего матча и то, что вы ищете. Полный список есть в политике конфиденциальности.
+            Статистика берётся из deadlock-api. Чтобы её получить, Hexed отправляет номер вашего аккаунта Steam, игроков
+            вашего матча и то, что вы ищете. Он также запрашивает аватары у Steam, а новые версии и сборки дня у GitHub.
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.md">Политика конфиденциальности</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">Политика безопасности</a
             ><a href="https://github.com/1kookieh/hexed">Исходный код</a>
           </p>
         </div>
@@ -795,15 +804,15 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>Готово до следующего матча</h2>
+          <h2>Установка в три шага</h2>
           <ol role="list">
             <li>
               <h3>Закройте Deadlock и откройте Hexed</h3>
-              <p>Нужны Windows 10 или 11 и Deadlock в Steam.</p>
+              <p>Игра читает сборки при запуске. Нужны Windows 10 или 11 и Deadlock в Steam.</p>
             </li>
             <li>
               <h3>Выберите, что он может менять</h3>
-              <p>Затем нажмите <strong>Внести эти изменения</strong>.</p>
+              <p>Всё уже отмечено. Снимите лишнее и нажмите <strong>Внести эти изменения</strong>.</p>
             </li>
             <li>
               <h3>Запустите игру</h3>
@@ -814,7 +823,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >Скачать установщик</a
+              >Скачать для Windows</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -823,6 +832,8 @@
           </p>
           <p class="small which">
             Установленная версия обновляется сама, пока Deadlock закрыт. Портативная версия сообщает о выходе новой.
+            Некоторые части проверены вне игры, но ещё не в настоящем матче: они указаны в
+            <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">списке изменений</a>.
           </p>
           <div class="notes">
             <div>
@@ -846,6 +857,53 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>Вопросы</h2>
+          <div>
+            <details>
+              <summary>Hexed бесплатный?</summary>
+              <p>Да. Это свободная программа с открытым кодом. В ней нет рекламы, аккаунта и платной версии.</p>
+            </details>
+            <details>
+              <summary>Есть ли риск для моего аккаунта?</summary>
+              <p>
+                Hexed не трогает память игры и не отправляет нажатия клавиш. Мод магазина необязателен, а Valve не
+                публиковала правил о модах, поэтому с ним вы рискуете своим аккаунтом. Hexed работает и без него.
+              </p>
+            </details>
+            <details>
+              <summary>Заменяет ли он мои сборки?</summary>
+              <p>
+                Нет. Он меняет и удаляет только те сборки, которые создал сам. Если для героя выбрана другая сборка, она
+                остаётся выбранной.
+              </p>
+            </details>
+            <details>
+              <summary>Меняется ли сборка во время матча?</summary>
+              <p>
+                Нет. Hexed делает её один раз, в начале матча. Сборки в «Мои сборки» меняются раз в день, потому что
+                следуют покупкам игроков высоких рангов.
+              </p>
+            </details>
+            <details>
+              <summary>Что, если у героя мало матчей?</summary>
+              <p>
+                Hexed берёт следующий ранг ниже или более длинный период. Приложение показывает ранг, период и число
+                матчей каждой сборки.
+              </p>
+            </details>
+            <details>
+              <summary>Как его удалить?</summary>
+              <p>
+                В разделе «Настройки», «Приложение» выберите «Удалить». Он спросит, отменить ли изменения в игре и
+                удалить ли ваши данные.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -858,11 +916,9 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          Некоторые части проверены вне игры, но ещё не в настоящем матче: они указаны в
-          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">списке изменений</a>. Hexed создан фанатами
-          и не связан с Valve. Deadlock, Steam и изображения героев и предметов принадлежат Valve. Данные матчей берутся
-          из <a href="https://deadlock-api.com">deadlock-api</a>. Hexed — свободная программа под лицензией
-          <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
+          Hexed создан фанатами и не связан с Valve. Deadlock, Steam и изображения героев и предметов принадлежат Valve.
+          Данные матчей берутся из <a href="https://deadlock-api.com">deadlock-api</a>. Hexed — свободная программа под
+          лицензией <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
         </p>
       </div>
     </footer>

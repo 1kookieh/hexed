@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/ja/" />
     <meta property="og:title" content="Hexed：マッチごとに調整されるDeadlockのビルド" />
     <meta
@@ -73,7 +74,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="メインメニュー">
-          <a href="#match">仕組み</a><a href="#app">アプリ</a><a href="#heroes">ヒーロー</a><a href="#safety">安全性</a>
+          <a href="#match">仕組み</a><a href="#app">画面</a><a href="#safety">安全性</a
+          ><a href="#install">インストール</a><a href="#questions">質問</a>
         </nav>
         <details class="pick">
           <summary aria-label="言語: 日本語">
@@ -147,7 +149,7 @@
             <div class="hero-copy">
               <h1><span>高ランクビルドを</span> <span>マッチごとに</span> <span>調整</span></h1>
               <p class="lead">
-                HexedはDeadlockの全ヒーローのビルドをマイビルドに追加します。マッチが始まると、敵チームに対応したコピーを作ります。
+                HexedはDeadlock用の無料Windowsアプリです。高ランクのマッチから作ったビルドを、ヒーローごとにマイビルドへ追加します。マッチが始まると、敵6人に合わせて選んだアイテムでコピーを作ります。
               </p>
               <p class="buttons">
                 <a
@@ -156,7 +158,10 @@
                   >Windows版をダウンロード</a
                 ><a class="button big quiet" href="#match">仕組みを見る</a>
               </p>
-              <p class="small">無料のオープンソース。Windows 10または11と、SteamのDeadlockが必要です。</p>
+              <p class="small">
+                無料のオープンソース。バージョン<span class="version">2.0.3</span>、Windows
+                10または11とSteamのDeadlockが必要です。
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -350,7 +355,12 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2><span>セブンを選ぶ。</span> <span>敵6人が現れる。</span> <span>アイテム4つが変わる。</span></h2>
+            <div class="match-copy">
+              <h2><span>セブン対敵6人：</span> <span>アイテム4つが変わる</span></h2>
+              <p class="lead">
+                Hexedは、各敵に対してプレイヤーが買う物と、普段買う物を比べます。その後、ビルドはマッチが終わるまで変わりません。
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="自分のヒーロー">
                 <li class="strip" style="--hue: #cc861e">
@@ -422,149 +432,24 @@
                 </p>
               </li>
             </ul>
-            <p class="small source">Hexedの実際のビルドです。オラクル以上のマッチ、11月26日から12月25日まで。</p>
+            <p class="small source">
+              Hexedの実際のビルドです。2026年11月26日から12月25日までの、オラクル以上のマッチを使っています。数字はプレイヤーが何を買うかを示すもので、アイテムが勝利につながる証明ではありません。
+            </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>実際の画面</h2>
-          <div class="tabs" role="tablist" aria-label="アプリの画面">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">マッチ</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">プランナー</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">ティアリスト</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">アイテム</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">マッチ履歴</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="マッチ画面の動画：敵チームが読み込まれ、セブンのビルドが段階ごとに表示される"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">
-                  敵チーム、自分のレーン、変更された各アイテムと、その理由と根拠になったマッチ数を表示します。
-                </p>
-                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="プランナーの動画：敵6人とセブンを選ぶと、その対戦用のビルドが表示される"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  待機列に入る前に、敵6人と自分のヒーローを選べます。ボタン1つでビルドをゲームにコピーできます。
-                </p>
-                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="ヒーローのティアリストの動画、SからBまで"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">高ランクのマッチの勝率による、パッチ別、ランク別のヒーロー一覧です。</p>
-                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="アイテム一覧とアイテムのティアリストの動画"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  全アイテムと、それを使うヒーロー、購入する段階。アイテムのティアリストもあります。
-                </p>
-                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="履歴の動画：スコアボード、プレイヤーの購入品、ソウル差"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  各マッチのスコアボード、各プレイヤーがいつ何を買ったか、時間ごとのソウル差を表示します。
-                </p>
-                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>ロビー</h3>
-              <p>マッチにいる12人のランク、ヒーロー、Steamのフレンド。</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>ヒーロー、パーティーの人数、経過時間をプロフィールに表示します。</p>
-            </li>
-            <li>
-              <h3>12の言語</h3>
-              <p>日本語、英語、ポルトガル語、2種類のスペイン語、ほか7言語。</p>
-            </li>
-          </ul>
-          <p class="small">動画のアプリは英語版で、プレイヤー名は架空のものです。</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>全ヒーローのビルド</h2>
-          <p class="lead">高ランクプレイヤーのマッチから作り、毎日計算し直します。</p>
+          <p class="lead">
+            各ビルドは、そのヒーローに慣れた最大500人のプレイヤーの購入に基づき、マッチが十分にある場合はオラクル以上を使います。ビルドは毎日計算し直します。
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >ビルドの作り方</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -741,31 +626,155 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>アプリの画面</h2>
+          <div class="tabs" role="tablist" aria-label="アプリの画面">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">マッチ</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">プランナー</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">ティアリスト</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">アイテム</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">マッチ履歴</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="マッチ画面の動画：敵チームが読み込まれ、セブンのビルドが段階ごとに表示される"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">
+                  敵チーム、自分のレーン、変更された各アイテムと、その理由と根拠になったマッチ数を表示します。
+                </p>
+                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="プランナーの動画：敵6人とセブンを選ぶと、その対戦用のビルドが表示される"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  待機列に入る前に、敵6人と自分のヒーローを選べます。ボタン1つでビルドをゲームにコピーできます。
+                </p>
+                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="ヒーローのティアリストの動画、SからBまで"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">高ランクのマッチの勝率による、パッチ別、ランク別のヒーロー一覧です。</p>
+                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="アイテム一覧とアイテムのティアリストの動画"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  全アイテムと、それを使うヒーロー、購入する段階。アイテムのティアリストもあります。
+                </p>
+                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="履歴の動画：スコアボード、プレイヤーの購入品、ソウル差"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  各マッチのスコアボード、各プレイヤーがいつ何を買ったか、時間ごとのソウル差を表示します。
+                </p>
+                <button type="button" class="play" data-play="動画を再生" data-pause="動画を停止">動画を再生</button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            アプリは、マッチにいる12人のランク、ヒーロー、Steamのフレンドも表示し、自分のヒーローとパーティーをDiscordのプロフィールに表示します。このページと同じ12言語に対応しています。
+          </p>
+          <p class="small">動画のアプリは英語版で、プレイヤー名は架空のものです。</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>変更すること</h2>
             <ul role="list">
-              <li>マイビルドにHexedのビルドを追加します。自分で作ったビルドはそのまま残ります。</li>
-              <li>マッチの開始を知るために、SteamのDeadlockに起動オプションを追加します。</li>
-              <li>チェックを外さない限り、ショップModをインストールし、Windowsと同時に起動します。</li>
-              <li>変更するゲームファイルごとにバックアップを残し、すべて元に戻せます。</li>
+              <li>マイビルドにHexedのビルドが加わります。自分で作ったビルドはそのまま残ります。</li>
+              <li>Hexedがマッチの開始を知るために、SteamのDeadlockに起動オプションが加わります。</li>
+              <li>ショップModとWindows起動時の実行は任意です。最初の設定でチェックを外せます。</li>
+              <li>変更されるゲームファイルごとにバックアップがあり、設定からすべて元に戻せます。</li>
             </ul>
           </div>
           <div class="never">
             <h2>絶対にしないこと</h2>
             <ul role="list">
-              <li>ゲームのメモリを読み書きしません。</li>
-              <li>ゲームにコードを注入しません。</li>
-              <li>キーを押したり、マウスを動かしたりしません。</li>
-              <li>アカウントを求めません。広告も追跡もありません。</li>
+              <li>ゲームのメモリの読み書き</li>
+              <li>ゲームへのコードの注入</li>
+              <li>キー入力やマウスの操作</li>
+              <li>アカウントの要求、広告の表示、追跡</li>
             </ul>
           </div>
           <p class="shares">
-            統計はdeadlock-apiから取得します。そのために、HexedはSteamのアカウント番号、マッチのプレイヤー、検索した内容を送信します。全項目はプライバシーポリシーにあります。
+            統計はdeadlock-apiから取得します。そのために、HexedはSteamのアカウント番号、マッチのプレイヤー、検索した内容を送信します。プロフィール画像はSteamに、新しいバージョンと当日のビルドはGitHubに要求します。
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.md">プライバシーポリシー</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">セキュリティポリシー</a
             ><a href="https://github.com/1kookieh/hexed">ソースコード</a>
           </p>
         </div>
@@ -774,15 +783,17 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>次のマッチの前に準備完了</h2>
+          <h2>3ステップでインストール</h2>
           <ol role="list">
             <li>
               <h3>Deadlockを閉じてHexedを開く</h3>
-              <p>Windows 10または11と、SteamのDeadlockが必要です。</p>
+              <p>ゲームは起動時にビルドを読み込みます。Windows 10または11と、SteamのDeadlockが必要です。</p>
             </li>
             <li>
               <h3>変更してよい項目を選ぶ</h3>
-              <p>次に<strong>これらの変更を適用</strong>をクリックします。</p>
+              <p>
+                すべてにチェックが入っています。不要な項目を外し、<strong>これらの変更を適用</strong>をクリックします。
+              </p>
             </li>
             <li>
               <h3>ゲームを起動する</h3>
@@ -793,7 +804,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >インストーラーをダウンロード</a
+              >Windows版をダウンロード</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -801,7 +812,10 @@
             >
           </p>
           <p class="small which">
-            インストール版は、Deadlockを閉じている間に自動で更新されます。ポータブル版は、新しいバージョンが出ると知らせます。
+            インストール版は、Deadlockを閉じている間に自動で更新されます。ポータブル版は、新しいバージョンが出ると知らせます。一部の機能はゲーム外でテスト済みですが、実際のマッチではまだテストしていません。該当する項目は<a
+              href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md"
+              >変更履歴</a
+            >にあります。
           </p>
           <div class="notes">
             <div>
@@ -825,6 +839,48 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>質問</h2>
+          <div>
+            <details>
+              <summary>Hexedは無料ですか？</summary>
+              <p>はい。コードを公開しているフリーソフトウェアです。広告、アカウント、有料版はありません。</p>
+            </details>
+            <details>
+              <summary>アカウントに危険はありますか？</summary>
+              <p>
+                Hexedはゲームのメモリに触れず、キー入力も送りません。ショップModは任意です。ValveはModに関する規則を公開していないため、使用によるアカウントのリスクは自己責任です。HexedはModなしでも動きます。
+              </p>
+            </details>
+            <details>
+              <summary>自分で作ったビルドは置き換えられますか？</summary>
+              <p>
+                いいえ。Hexedが作ったビルドだけを変更または削除します。ヒーローに別のビルドを選んでいる場合、その選択は変わりません。
+              </p>
+            </details>
+            <details>
+              <summary>マッチ中にビルドは変わりますか？</summary>
+              <p>
+                いいえ。Hexedはマッチの開始時に一度だけ作ります。マイビルドのビルドは高ランクプレイヤーの購入に基づくため、1日に1回変わります。
+              </p>
+            </details>
+            <details>
+              <summary>マッチが少ないヒーローの場合は？</summary>
+              <p>
+                Hexedは1つ下のランクか、より長い期間を使います。アプリは各ビルドのランク、期間、マッチ数を表示します。
+              </p>
+            </details>
+            <details>
+              <summary>削除するには？</summary>
+              <p>
+                設定のアプリで「アンインストール」を選びます。ゲームの変更を元に戻すか、データを削除するかを確認します。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -837,10 +893,7 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          一部の機能はゲーム外でテスト済みですが、実際のマッチではまだテストしていません。該当する項目は<a
-            href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md"
-            >変更履歴</a
-          >にあります。Hexedはファンによるプロジェクトで、Valveとは関係ありません。Deadlock、Steam、ヒーローとアイテムのアートはValveに帰属します。マッチデータは<a
+          Hexedはファンによるプロジェクトで、Valveとは関係ありません。Deadlock、Steam、ヒーローとアイテムのアートはValveに帰属します。マッチデータは<a
             href="https://deadlock-api.com"
             >deadlock-api</a
           >から取得しています。Hexedは<a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a

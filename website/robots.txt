@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hexedcompanion.vercel.app/sitemap.xml

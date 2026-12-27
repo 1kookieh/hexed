@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/tr/" />
     <meta property="og:title" content="Hexed: Her maça göre ayarlanan Deadlock planları" />
     <meta
@@ -73,8 +74,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="Ana menü">
-          <a href="#match">Nasıl çalışır</a><a href="#app">Uygulama</a><a href="#heroes">Kahramanlar</a
-          ><a href="#safety">Güvenlik</a>
+          <a href="#match">Nasıl çalışır</a><a href="#app">Ekranlar</a><a href="#safety">Güvenlik</a
+          ><a href="#install">Kurulum</a><a href="#questions">Sorular</a>
         </nav>
         <details class="pick">
           <summary aria-label="Dil: Türkçe">
@@ -150,8 +151,8 @@
                 <span>Yüksek kademe planlar,</span> <span>her maça göre</span> <span>ayarlanır</span>
               </h1>
               <p class="lead">
-                Hexed, her Deadlock kahramanı için Planlarım'a bir plan ekler. Maç başlayınca düşman takıma karşılık
-                veren bir kopya hazırlar.
+                Hexed, Deadlock için ücretsiz bir Windows uygulamasıdır. Yüksek kademe maçlardan her kahraman için bir
+                planı Planlarım'a ekler. Maç başlayınca altı düşmana karşı seçilmiş eşyalarla bir kopya hazırlar.
               </p>
               <p class="buttons">
                 <a
@@ -160,7 +161,10 @@
                   >Windows için indir</a
                 ><a class="button big quiet" href="#match">Nasıl çalıştığını gör</a>
               </p>
-              <p class="small">Ücretsiz ve açık kaynak. Windows 10 veya 11, Steam'de Deadlock ile.</p>
+              <p class="small">
+                Ücretsiz ve açık kaynak. Sürüm <span class="version">2.0.3</span>, Windows 10 veya 11 ve Steam'de
+                Deadlock için.
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -354,9 +358,13 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2>
-              <span>Yedi'yi seçiyorsun.</span> <span>Altı düşman geliyor.</span> <span>Dört eşya değişiyor.</span>
-            </h2>
+            <div class="match-copy">
+              <h2><span>Yedi altı düşmana karşı:</span> <span>dört eşya değişir</span></h2>
+              <p class="lead">
+                Hexed, oyuncuların her düşmana karşı satın aldıklarını genelde aldıklarıyla karşılaştırır. Sonra plan
+                maç bitene kadar aynı kalır.
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="Kahramanın">
                 <li class="strip" style="--hue: #cc861e">
@@ -428,157 +436,26 @@
                 </p>
               </li>
             </ul>
-            <p class="small source">Hexed'den gerçek bir plan. Kâhin ve üstü maçlar, 26 Kasım - 25 Aralık.</p>
+            <p class="small source">
+              Hexed'den gerçek bir plan: Kâhin ve üstü maçlar, 26 Kasım - 25 Aralık 2026. Sayılar oyuncuların ne satın
+              aldığını gösterir. Bir eşyanın maç kazandırdığını kanıtlamaz.
+            </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>Çalışırken gör</h2>
-          <div class="tabs" role="tablist" aria-label="Uygulamanın ekranları">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Maç</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planlayıcı</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Kademe listeleri</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Eşyalar</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Maç geçmişi</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Maç ekranının videosu: düşman takım yüklenir ve Yedi'nin planı evre evre görünür"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">Düşman takım, koridorun ve değişen her eşya; nedeni ve dayandığı maç sayısıyla.</p>
-                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
-                  Videoyu oynat
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Planlayıcının videosu: altı düşman ve Yedi seçilir, bu eşleşmenin planı görünür"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  Sıraya girmeden önce altı düşmanı ve kahramanını seç. Planı tek düğmeyle oyuna kopyala.
-                </p>
-                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
-                  Videoyu oynat
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Kahraman kademe listesinin videosu, S'den B'ye"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">Yamaya ve kademeye göre kahramanlar, yüksek kademe maçların kazanma oranından.</p>
-                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
-                  Videoyu oynat
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Eşya listesinin ve eşya kademe listesinin videosu"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  Her eşya, onu kullanan kahramanlar ve satın aldıkları evre. Eşyaların da kademe listesi var.
-                </p>
-                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
-                  Videoyu oynat
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Geçmişin videosu: skor tablosu, bir oyuncunun satın aldıkları ve ruh üstünlüğü"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  Her maçın skor tablosu, her oyuncunun neyi ne zaman aldığı ve zaman içindeki ruh üstünlüğü.
-                </p>
-                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
-                  Videoyu oynat
-                </button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>Lobi</h3>
-              <p>Maçındaki 12 oyuncunun kademesi, kahramanı ve Steam arkadaşları.</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>Kahramanın, grup büyüklüğün ve geçen süre profilinde.</p>
-            </li>
-            <li>
-              <h3>12 dil</h3>
-              <p>Türkçe, İngilizce, Portekizce, iki tür İspanyolca ve yedi dil daha.</p>
-            </li>
-          </ul>
-          <p class="small">Videolar uygulamayı İngilizce ve uydurma oyuncu adlarıyla gösterir.</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>Her kahraman için bir plan</h2>
-          <p class="lead">Yüksek kademe oyuncuların maçlarından yapılır ve her gün yeniden hesaplanır.</p>
+          <p class="lead">
+            Her plan, kahramanı iyi bilen en fazla 500 oyuncunun satın aldıklarını izler; yeterli maç varsa Kâhin ve
+            üstü kullanılır. Planlar her gün yeniden hesaplanır.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >Planlar nasıl yapılır</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -734,32 +611,168 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Uygulamanın ekranları</h2>
+          <div class="tabs" role="tablist" aria-label="Uygulamanın ekranları">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Maç</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planlayıcı</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Kademe listeleri</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Eşyalar</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Maç geçmişi</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Maç ekranının videosu: düşman takım yüklenir ve Yedi'nin planı evre evre görünür"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">Düşman takım, koridorun ve değişen her eşya; nedeni ve dayandığı maç sayısıyla.</p>
+                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
+                  Videoyu oynat
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Planlayıcının videosu: altı düşman ve Yedi seçilir, bu eşleşmenin planı görünür"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  Sıraya girmeden önce altı düşmanı ve kahramanını seç. Planı tek düğmeyle oyuna kopyala.
+                </p>
+                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
+                  Videoyu oynat
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Kahraman kademe listesinin videosu, S'den B'ye"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">Yamaya ve kademeye göre kahramanlar, yüksek kademe maçların kazanma oranından.</p>
+                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
+                  Videoyu oynat
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Eşya listesinin ve eşya kademe listesinin videosu"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  Her eşya, onu kullanan kahramanlar ve satın aldıkları evre. Eşyaların da kademe listesi var.
+                </p>
+                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
+                  Videoyu oynat
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Geçmişin videosu: skor tablosu, bir oyuncunun satın aldıkları ve ruh üstünlüğü"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  Her maçın skor tablosu, her oyuncunun neyi ne zaman aldığı ve zaman içindeki ruh üstünlüğü.
+                </p>
+                <button type="button" class="play" data-play="Videoyu oynat" data-pause="Videoyu duraklat">
+                  Videoyu oynat
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            Uygulama ayrıca maçındaki 12 oyuncunun kademesini, kahramanını ve Steam arkadaşlarını gösterir; kahramanını
+            ve grubunu Discord profiline ekler. Bu sayfadaki 12 dilin aynısı uygulamada da var.
+          </p>
+          <p class="small">Videolar uygulamayı İngilizce ve uydurma oyuncu adlarıyla gösterir.</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>Neleri değiştirir</h2>
             <ul role="list">
-              <li>Planlarını Planlarım'a ekler. Senin yaptıkların olduğu gibi kalır.</li>
-              <li>Maçın ne zaman başladığını bilmek için Steam'de Deadlock'a bir başlatma seçeneği ekler.</li>
-              <li>İşaretini kaldırmazsan mağaza modunu kurar ve Windows ile başlar.</li>
-              <li>Değiştirdiği her oyun dosyasının yedeğini tutar ve her şeyi geri alabilir.</li>
+              <li>Planlarım'a Hexed'in planları eklenir. Senin yaptıkların olduğu gibi kalır.</li>
+              <li>
+                Hexed'in maçın ne zaman başladığını bilmesi için Steam'de Deadlock'a bir başlatma seçeneği eklenir.
+              </li>
+              <li>Mağaza modu ve Windows ile başlama isteğe bağlıdır. İlk kurulumda işaretlerini kaldırabilirsin.</li>
+              <li>Değişen her oyun dosyasının yedeği vardır ve Ayarlar her şeyi geri alabilir.</li>
             </ul>
           </div>
           <div class="never">
             <h2>Asla yapmadıkları</h2>
             <ul role="list">
-              <li>Oyunun belleğini asla okumaz veya yazmaz.</li>
-              <li>Oyuna asla kod enjekte etmez.</li>
-              <li>Asla tuşlara basmaz veya fareyi oynatmaz.</li>
-              <li>Asla hesap istemez. Reklam ve izleme yoktur.</li>
+              <li>Oyunun belleğini okumak veya yazmak</li>
+              <li>Oyuna kod enjekte etmek</li>
+              <li>Tuşlara basmak veya fareyi oynatmak</li>
+              <li>Hesap istemek, reklam göstermek veya seni izlemek</li>
             </ul>
           </div>
           <p class="shares">
-            İstatistikler deadlock-api'den gelir. Hexed bunları istemek için Steam hesap numaranı, maçındaki oyuncuları
-            ve aradıklarını gönderir. Tam liste gizlilik politikasındadır.
+            İstatistikler deadlock-api'den gelir. Hexed bunları almak için Steam hesap numaranı, maçındaki oyuncuları ve
+            aradıklarını gönderir. Ayrıca profil resimlerini Steam'den, yeni sürümleri ve günün planlarını GitHub'dan
+            ister.
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.md">Gizlilik politikası</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">Güvenlik politikası</a
             ><a href="https://github.com/1kookieh/hexed">Kaynak kodu</a>
           </p>
         </div>
@@ -768,15 +781,18 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>Sonraki maçından önce hazır</h2>
+          <h2>Üç adımda kurulum</h2>
           <ol role="list">
             <li>
               <h3>Deadlock'u kapat ve Hexed'i aç</h3>
-              <p>Windows 10 veya 11 ve Steam'de Deadlock gerekir.</p>
+              <p>Oyun planları açılırken okur. Windows 10 veya 11 ve Steam'de Deadlock gerekir.</p>
             </li>
             <li>
               <h3>Neleri değiştirebileceğini seç</h3>
-              <p>Sonra <strong>Bu değişiklikleri yap</strong> düğmesine tıkla.</p>
+              <p>
+                Hepsi işaretlidir. İstemediklerinin işaretini kaldır ve <strong>Bu değişiklikleri yap</strong> düğmesine
+                tıkla.
+              </p>
             </li>
             <li>
               <h3>Oyunu başlat</h3>
@@ -787,7 +803,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >Yükleyiciyi indir</a
+              >Windows için indir</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -796,6 +812,8 @@
           </p>
           <p class="small which">
             Kurulan sürüm, Deadlock kapalıyken kendini günceller. Taşınabilir sürüm, yeni sürüm çıkınca haber verir.
+            Bazı bölümler oyun dışında denendi, ama henüz gerçek bir maçta denenmedi:
+            <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">değişiklik günlüğü</a> bunları belirtir.
           </p>
           <div class="notes">
             <div>
@@ -819,6 +837,53 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>Sorular</h2>
+          <div>
+            <details>
+              <summary>Hexed ücretsiz mi?</summary>
+              <p>Evet. Kodu herkese açık özgür yazılımdır. Reklamı, hesabı veya ücretli sürümü yoktur.</p>
+            </details>
+            <details>
+              <summary>Hesabım risk altında mı?</summary>
+              <p>
+                Hexed oyunun belleğine dokunmaz ve tuş göndermez. Mağaza modu isteğe bağlıdır; Valve modlar hakkında
+                kural yayımlamadı, bu yüzden kullanmanın riski hesabına aittir. Hexed onsuz da çalışır.
+              </p>
+            </details>
+            <details>
+              <summary>Yaptığım planların yerini alır mı?</summary>
+              <p>
+                Hayır. Yalnızca kendi oluşturduğu planları değiştirir veya kaldırır. Kahramanın için başka bir plan
+                seçiliyse seçili kalır.
+              </p>
+            </details>
+            <details>
+              <summary>Plan maç sırasında değişir mi?</summary>
+              <p>
+                Hayır. Hexed planı bir kez, maç başlarken yapar. Planlarım'daki planlar günde bir kez değişir, çünkü
+                yüksek kademe oyuncuların aldıklarını izler.
+              </p>
+            </details>
+            <details>
+              <summary>Bir kahramanın az maçı varsa ne olur?</summary>
+              <p>
+                Hexed bir alt kademeyi veya daha uzun bir süreyi kullanır. Uygulama her planın kademesini, süresini ve
+                maç sayısını gösterir.
+              </p>
+            </details>
+            <details>
+              <summary>Nasıl kaldırırım?</summary>
+              <p>
+                Ayarlar, Uygulama bölümünde Kaldır'ı seç. Oyundaki değişiklikleri geri almayı ve verilerini silmeyi
+                isteyip istemediğini sorar.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -831,8 +896,6 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          Bazı bölümler oyun dışında denendi, ama henüz gerçek bir maçta denenmedi:
-          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">değişiklik günlüğü</a> bunları belirtir.
           Hexed bir hayran projesidir ve Valve ile bağlantısı yoktur. Deadlock, Steam ve kahraman ile eşya görselleri
           Valve'a aittir. Maç verileri <a href="https://deadlock-api.com">deadlock-api</a>'den gelir. Hexed,
           <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a> lisanslı özgür yazılımdır.

@@ -28,6 +28,7 @@
     <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hexed" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/fr/" />
     <meta property="og:title" content="Hexed : des builds Deadlock adaptés à chaque partie" />
     <meta
@@ -73,8 +74,8 @@
             <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
         ></a>
         <nav aria-label="Principal">
-          <a href="#match">Fonctionnement</a><a href="#app">L’application</a><a href="#heroes">Occultistes</a
-          ><a href="#safety">Sécurité</a>
+          <a href="#match">Fonctionnement</a><a href="#app">Écrans</a><a href="#safety">Sécurité</a
+          ><a href="#install">Installer</a><a href="#questions">Questions</a>
         </nav>
         <details class="pick">
           <summary aria-label="Langue: Français">
@@ -148,8 +149,9 @@
                 <span>Des builds de haut rang,</span> <span>adaptés à</span> <span>chaque partie</span>
               </h1>
               <p class="lead">
-                Hexed place un build pour chaque occultiste de Deadlock dans Mes builds. Quand une partie commence, il
-                en fait une copie qui répond à l’équipe ennemie.
+                Hexed est une application Windows gratuite pour Deadlock. Elle place dans Mes builds un build pour
+                chaque occultiste, tiré de parties de haut rang. Quand une partie commence, elle en fait une copie avec
+                des objets choisis contre les six ennemis.
               </p>
               <p class="buttons">
                 <a
@@ -158,7 +160,10 @@
                   >Télécharger pour Windows</a
                 ><a class="button big quiet" href="#match">Voir le fonctionnement</a>
               </p>
-              <p class="small">Gratuit et open source. Windows 10 ou 11, avec Deadlock sur Steam.</p>
+              <p class="small">
+                Gratuit et open source. Version <span class="version">2.0.3</span> pour Windows 10 ou 11, avec Deadlock
+                sur Steam.
+              </p>
             </div>
             <div class="mask" aria-hidden="true">
               <svg class="eyes" viewBox="14 14 484 484">
@@ -352,9 +357,13 @@
         <div class="match-stage">
           <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
-            <h2>
-              <span>Tu choisis Seven.</span> <span>Six ennemis arrivent.</span> <span>Quatre objets changent.</span>
-            </h2>
+            <div class="match-copy">
+              <h2><span>Seven contre six ennemis :</span> <span>quatre objets changent</span></h2>
+              <p class="lead">
+                Hexed compare ce que les joueurs achètent contre chaque ennemi avec ce qu’ils achètent d’habitude.
+                Ensuite, le build ne change plus jusqu’à la fin de la partie.
+              </p>
+            </div>
             <div class="versus">
               <ul role="list" class="own" aria-label="Ton occultiste">
                 <li class="strip" style="--hue: #cc861e">
@@ -417,166 +426,25 @@
               </li>
             </ul>
             <p class="small source">
-              Un vrai build de Hexed. Parties de rang Oracle et plus, du 26 novembre au 25 décembre.
+              Un vrai build de Hexed, avec des parties de rang Oracle ou plus, du 26 novembre au 25 décembre 2026. Les
+              chiffres montrent ce que les joueurs achètent. Ils ne prouvent pas qu’un objet fait gagner.
             </p>
           </div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
-        <div class="wrap">
-          <h2>L’application en action</h2>
-          <div class="tabs" role="tablist" aria-label="Écrans de l’application">
-            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Partie</button
-            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planificateur</button
-            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Paliers</button
-            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Objets</button
-            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Historique</button>
-          </div>
-          <div class="window">
-            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
-              <video
-                src="/media/match.mp4"
-                poster="/media/match.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vidéo de l’écran de partie : l’équipe ennemie se charge et le build de Seven apparaît, phase par phase"
-                aria-describedby="about-match"
-              ></video>
-              <div class="caption">
-                <p id="about-match">
-                  L’équipe ennemie, ta ligne et chaque objet changé, avec la raison et le nombre de parties qui
-                  l’appuie.
-                </p>
-                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
-                  Lire la vidéo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
-              <video
-                src="/media/planner.mp4"
-                poster="/media/planner.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vidéo du planificateur : six ennemis et Seven sont choisis, et le build pour cet affrontement apparaît"
-                aria-describedby="about-planner"
-              ></video>
-              <div class="caption">
-                <p id="about-planner">
-                  Choisis six ennemis et ton occultiste avant de lancer la recherche. Copie le build dans le jeu avec un
-                  bouton.
-                </p>
-                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
-                  Lire la vidéo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
-              <video
-                src="/media/tiers.mp4"
-                poster="/media/tiers.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vidéo des paliers des occultistes, de S à B"
-                aria-describedby="about-tiers"
-              ></video>
-              <div class="caption">
-                <p id="about-tiers">
-                  Les occultistes par patch et par rang, selon le taux de victoire des parties de haut rang.
-                </p>
-                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
-                  Lire la vidéo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-              <video
-                src="/media/items.mp4"
-                poster="/media/items.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vidéo de la liste des objets et de leurs paliers"
-                aria-describedby="about-items"
-              ></video>
-              <div class="caption">
-                <p id="about-items">
-                  Tous les objets, les occultistes qui les prennent et la phase où ils les achètent. Les objets ont
-                  aussi leurs paliers.
-                </p>
-                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
-                  Lire la vidéo
-                </button>
-              </div>
-            </div>
-            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-              <video
-                src="/media/history.mp4"
-                poster="/media/history.webp"
-                width="1600"
-                height="1000"
-                controls
-                muted
-                loop
-                playsinline
-                preload="none"
-                aria-label="Vidéo de l’historique : un tableau des scores, les achats d’un joueur et l’avance en âmes"
-                aria-describedby="about-history"
-              ></video>
-              <div class="caption">
-                <p id="about-history">
-                  Le tableau des scores de chaque partie, ce que chaque joueur a acheté et quand, et l’avance en âmes au
-                  fil du temps.
-                </p>
-                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
-                  Lire la vidéo
-                </button>
-              </div>
-            </div>
-          </div>
-          <ul role="list" class="more">
-            <li>
-              <h3>Salon</h3>
-              <p>Le rang, l’occultiste et les amis Steam des 12 joueurs de ta partie.</p>
-            </li>
-            <li>
-              <h3>Discord</h3>
-              <p>Ton occultiste, la taille du groupe et le temps écoulé sur ton profil.</p>
-            </li>
-            <li>
-              <h3>12 langues</h3>
-              <p>Français, anglais, portugais, deux variantes d’espagnol et sept autres.</p>
-            </li>
-          </ul>
-          <p class="small">Les vidéos montrent l’application en anglais, avec des noms de joueurs inventés.</p>
         </div>
       </section>
 
       <section class="heroes" id="heroes">
         <div class="wrap">
           <h2>Un build pour chaque occultiste</h2>
-          <p class="lead">Fait à partir des parties de joueurs de haut rang et recalculé chaque jour.</p>
+          <p class="lead">
+            Chacun suit ce qu’achètent jusqu’à 500 joueurs qui maîtrisent l’occultiste, dans des parties de rang Oracle
+            ou plus quand il y en a assez. Les builds sont recalculés chaque jour.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#how-the-base-build-is-made"
+              >Comment les builds sont faits</a
+            >
+          </p>
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
@@ -723,32 +591,179 @@
         </ul>
       </section>
 
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Écrans de l’application</h2>
+          <div class="tabs" role="tablist" aria-label="Écrans de l’application">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Partie</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planificateur</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Paliers</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Objets</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Historique</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vidéo de l’écran de partie : l’équipe ennemie se charge et le build de Seven apparaît, phase par phase"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">
+                  L’équipe ennemie, ta ligne et chaque objet changé, avec la raison et le nombre de parties qui
+                  l’appuie.
+                </p>
+                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
+                  Lire la vidéo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vidéo du planificateur : six ennemis et Seven sont choisis, et le build pour cet affrontement apparaît"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  Choisis six ennemis et ton occultiste avant de lancer la recherche. Copie le build dans le jeu avec un
+                  bouton.
+                </p>
+                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
+                  Lire la vidéo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vidéo des paliers des occultistes, de S à B"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">
+                  Les occultistes par patch et par rang, selon le taux de victoire des parties de haut rang.
+                </p>
+                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
+                  Lire la vidéo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vidéo de la liste des objets et de leurs paliers"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  Tous les objets, les occultistes qui les prennent et la phase où ils les achètent. Les objets ont
+                  aussi leurs paliers.
+                </p>
+                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
+                  Lire la vidéo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vidéo de l’historique : un tableau des scores, les achats d’un joueur et l’avance en âmes"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  Le tableau des scores de chaque partie, ce que chaque joueur a acheté et quand, et l’avance en âmes au
+                  fil du temps.
+                </p>
+                <button type="button" class="play" data-play="Lire la vidéo" data-pause="Mettre en pause">
+                  Lire la vidéo
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="lead also">
+            L’application montre aussi le rang, l’occultiste et les amis Steam des 12 joueurs de ta partie, et affiche
+            ton occultiste et ton groupe sur ton profil Discord. Elle a les mêmes 12 langues que cette page.
+          </p>
+          <p class="small">Les vidéos montrent l’application en anglais, avec des noms de joueurs inventés.</p>
+        </div>
+      </section>
+
       <section class="safety" id="safety">
         <div class="wrap">
           <div>
             <h2>Ce qu’il change</h2>
             <ul role="list">
-              <li>Il ajoute ses builds dans Mes builds. Ceux que tu as créés restent tels quels.</li>
-              <li>Il ajoute une option de lancement à Deadlock dans Steam, pour savoir quand une partie commence.</li>
-              <li>Il installe le mod de la boutique et démarre avec Windows, sauf si tu décoches ces options.</li>
-              <li>Il garde une sauvegarde de chaque fichier du jeu qu’il modifie et peut tout annuler.</li>
+              <li>Mes builds reçoit les builds de Hexed. Ceux que tu as créés restent tels quels.</li>
+              <li>
+                Deadlock reçoit une option de lancement dans Steam, pour que Hexed sache quand une partie commence.
+              </li>
+              <li>
+                Le mod de la boutique et le démarrage avec Windows sont facultatifs. Tu peux les décocher à la première
+                configuration.
+              </li>
+              <li>Chaque fichier du jeu modifié a une sauvegarde, et les Paramètres peuvent tout annuler.</li>
             </ul>
           </div>
           <div class="never">
             <h2>Ce qu’il ne fait jamais</h2>
             <ul role="list">
-              <li>Il ne lit et n’écrit jamais dans la mémoire du jeu.</li>
-              <li>Il n’injecte jamais de code dans le jeu.</li>
-              <li>Il n’appuie jamais sur des touches et ne bouge jamais la souris.</li>
-              <li>Il ne demande jamais de compte. Il n’a ni publicité ni pistage.</li>
+              <li>Lire ou écrire dans la mémoire du jeu</li>
+              <li>Injecter du code dans le jeu</li>
+              <li>Appuyer sur des touches ou bouger la souris</li>
+              <li>Demander un compte, afficher des pubs ou te pister</li>
             </ul>
           </div>
           <p class="shares">
-            Les statistiques viennent de deadlock-api. Pour les demander, Hexed envoie ton numéro de compte Steam, les
-            joueurs de ta partie et ce que tu recherches. La politique de confidentialité contient la liste complète.
+            Les statistiques viennent de deadlock-api. Pour les obtenir, Hexed envoie ton numéro de compte Steam, les
+            joueurs de ta partie et ce que tu recherches. Il demande aussi les photos de profil à Steam, et les
+            nouvelles versions et les builds du jour à GitHub.
           </p>
           <p class="links">
             <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.md">Politique de confidentialité</a
+            ><a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md">Politique de sécurité</a
             ><a href="https://github.com/1kookieh/hexed">Code source</a>
           </p>
         </div>
@@ -757,15 +772,18 @@
       <section class="install" id="install">
         <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
-          <h2>Prêt avant ta prochaine partie</h2>
+          <h2>L’installation en trois étapes</h2>
           <ol role="list">
             <li>
               <h3>Ferme Deadlock et ouvre Hexed</h3>
-              <p>Il te faut Windows 10 ou 11, et Deadlock sur Steam.</p>
+              <p>Le jeu lit les builds à son ouverture. Il te faut Windows 10 ou 11, et Deadlock sur Steam.</p>
             </li>
             <li>
               <h3>Choisis ce qu’il peut changer</h3>
-              <p>Puis clique sur <strong>Appliquer ces modifications</strong>.</p>
+              <p>
+                Tout est coché. Décoche ce que tu ne veux pas, puis clique sur
+                <strong>Appliquer ces modifications</strong>.
+              </p>
             </li>
             <li>
               <h3>Lance le jeu</h3>
@@ -776,7 +794,7 @@
             <a
               class="button big"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
-              >Télécharger l’installateur</a
+              >Télécharger pour Windows</a
             ><a
               class="button big quiet"
               href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
@@ -785,7 +803,10 @@
           </p>
           <p class="small which">
             La version installée se met à jour toute seule quand Deadlock est fermé. La version portable te prévient
-            quand une nouvelle version sort.
+            quand une nouvelle version sort. Certaines parties ont été testées hors du jeu, mais pas encore dans une
+            vraie partie : le
+            <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">journal des modifications</a> dit
+            lesquelles.
           </p>
           <div class="notes">
             <div>
@@ -810,6 +831,54 @@
           </div>
         </div>
       </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>Questions</h2>
+          <div>
+            <details>
+              <summary>Hexed est-il gratuit ?</summary>
+              <p>Oui. C’est un logiciel libre au code public. Il n’a ni publicité, ni compte, ni version payante.</p>
+            </details>
+            <details>
+              <summary>Mon compte est-il en danger ?</summary>
+              <p>
+                Hexed ne touche pas à la mémoire du jeu et n’envoie pas de touches. Le mod de la boutique est
+                facultatif, et Valve n’a publié aucune règle sur les mods : l’utiliser est un risque pour ton compte.
+                Hexed fonctionne sans lui.
+              </p>
+            </details>
+            <details>
+              <summary>Remplace-t-il les builds que j’ai faits ?</summary>
+              <p>
+                Non. Il ne modifie ou ne supprime que les builds qu’il a créés. Si un autre build est sélectionné pour
+                ton occultiste, il le reste.
+              </p>
+            </details>
+            <details>
+              <summary>Le build change-t-il pendant la partie ?</summary>
+              <p>
+                Non. Hexed le fait une seule fois, au début de la partie. Ceux de Mes builds changent une fois par jour,
+                car ils suivent ce qu’achètent les joueurs de haut rang.
+              </p>
+            </details>
+            <details>
+              <summary>Et si un occultiste a peu de parties ?</summary>
+              <p>
+                Hexed utilise le rang juste en dessous, ou une période plus longue. L’application montre le rang, la
+                période et le nombre de parties de chaque build.
+              </p>
+            </details>
+            <details>
+              <summary>Comment le supprimer ?</summary>
+              <p>
+                Dans Paramètres, Application, choisis Désinstaller. Il demande s’il faut annuler les changements dans le
+                jeu et supprimer tes données.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -822,10 +891,8 @@
           ><a href="https://github.com/1kookieh/hexed">GitHub</a>
         </nav>
         <p>
-          Certaines parties ont été testées hors du jeu, mais pas encore dans une vraie partie : le
-          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">journal des modifications</a> dit
-          lesquelles. Hexed est un projet de fans, sans lien avec Valve. Deadlock, Steam et les illustrations des
-          occultistes et des objets appartiennent à Valve. Les données des parties viennent de
+          Hexed est un projet de fans, sans lien avec Valve. Deadlock, Steam et les illustrations des occultistes et des
+          objets appartiennent à Valve. Les données des parties viennent de
           <a href="https://deadlock-api.com">deadlock-api</a>. Hexed est un logiciel libre sous
           <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
         </p>

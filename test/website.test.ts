@@ -14,7 +14,7 @@ describe("website", () => {
   it("only has what a page is made of", () => {
     // How Vercel puts it online.
     const settings = "vercel.json";
-    const kinds = [".html", ".css", ".js", ".svg", ".webp", ".png", ".jpg", ".mp4", ".woff2", ".txt"];
+    const kinds = [".html", ".css", ".js", ".svg", ".webp", ".png", ".jpg", ".mp4", ".woff2", ".txt", ".xml"];
     expect(
       files.map((file) => file.name).filter((name) => name !== settings && !kinds.includes(extname(name))),
     ).toEqual([]);
@@ -36,6 +36,9 @@ describe("website", () => {
       m[1],
       m[2],
     ]);
+    const shown = [...page.matchAll(/class="version">([\d.]+)</g)].map((match) => match[1]);
+    expect(shown).toHaveLength(LANGUAGE_CODES.length);
+    versions.push(...shown);
     expect(new Set(versions).size).toBe(1);
   });
 
