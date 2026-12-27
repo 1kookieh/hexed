@@ -14,6 +14,19 @@
     />
     <meta name="theme-color" content="#000000" />
     <link rel="canonical" href="https://hexedcompanion.vercel.app/" />
+    <link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hexedcompanion.vercel.app/" />
     <meta property="og:title" content="Hexed: Deadlock builds, adjusted to every match" />
@@ -29,19 +42,20 @@
       content="The red mask of Hexed beside the words: High-rank builds, adjusted to every match"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="touch-icon.png" />
-    <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css" />
-    <script src="main.js" defer></script>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/touch-icon.png" />
+    <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/lang.js"></script>
+    <script src="/main.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#content">Skip to the content</a>
     <header class="bar">
       <div class="wrap">
         <a class="brand" href="#top"
-          ><img src="icon.svg" alt="" width="46" height="46" /><svg
+          ><img src="/icon.svg" alt="" width="46" height="46" /><svg
             class="word"
             viewBox="-2 -21 429 122"
             role="img"
@@ -66,6 +80,65 @@
           <a href="#match">How it works</a><a href="#app">The app</a><a href="#heroes">Heroes</a
           ><a href="#safety">Safety</a>
         </nav>
+        <details class="pick">
+          <summary aria-label="Language: English">
+            <img src="/flags/us.svg" alt="" width="24" height="16" /><span>EN</span>
+          </summary>
+          <ul role="list">
+            <li>
+              <a href="/" lang="en" hreflang="en" aria-current="page"
+                ><img src="/flags/us.svg" alt="" width="24" height="16" />English</a
+              >
+            </li>
+            <li>
+              <a href="/pt/" lang="pt-BR" hreflang="pt-BR"
+                ><img src="/flags/br.svg" alt="" width="24" height="16" />Português (Brasil)</a
+              >
+            </li>
+            <li>
+              <a href="/es-419/" lang="es-419" hreflang="es-419"
+                ><img src="/flags/mx.svg" alt="" width="24" height="16" />Español (Latinoamérica)</a
+              >
+            </li>
+            <li>
+              <a href="/es/" lang="es-ES" hreflang="es-ES"
+                ><img src="/flags/es.svg" alt="" width="24" height="16" />Español (España)</a
+              >
+            </li>
+            <li>
+              <a href="/fr/" lang="fr" hreflang="fr"
+                ><img src="/flags/fr.svg" alt="" width="24" height="16" />Français</a
+              >
+            </li>
+            <li>
+              <a href="/de/" lang="de" hreflang="de"
+                ><img src="/flags/de.svg" alt="" width="24" height="16" />Deutsch</a
+              >
+            </li>
+            <li>
+              <a href="/pl/" lang="pl" hreflang="pl"><img src="/flags/pl.svg" alt="" width="24" height="16" />Polski</a>
+            </li>
+            <li>
+              <a href="/tr/" lang="tr" hreflang="tr"><img src="/flags/tr.svg" alt="" width="24" height="16" />Türkçe</a>
+            </li>
+            <li>
+              <a href="/ru/" lang="ru" hreflang="ru"
+                ><img src="/flags/ru.svg" alt="" width="24" height="16" />Русский</a
+              >
+            </li>
+            <li>
+              <a href="/zh-cn/" lang="zh-CN" hreflang="zh-CN"
+                ><img src="/flags/cn.svg" alt="" width="24" height="16" />简体中文</a
+              >
+            </li>
+            <li>
+              <a href="/ko/" lang="ko" hreflang="ko"><img src="/flags/kr.svg" alt="" width="24" height="16" />한국어</a>
+            </li>
+            <li>
+              <a href="/ja/" lang="ja" hreflang="ja"><img src="/flags/jp.svg" alt="" width="24" height="16" />日本語</a>
+            </li>
+          </ul>
+        </details>
         <a class="button" href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
           >Download</a
         >
@@ -74,7 +147,7 @@
     <main id="content">
       <section class="hero" id="top">
         <div class="hero-stage">
-          <img class="scene" src="art/wraith-bg.webp" alt="" width="1920" height="1084" fetchpriority="high" />
+          <img class="scene" src="/art/wraith-bg.webp" alt="" width="1920" height="1084" fetchpriority="high" />
           <div class="wrap">
             <div class="hero-copy">
               <h1><span>High-rank builds,</span> <span>adjusted to</span> <span>every match</span></h1>
@@ -281,39 +354,39 @@
 
       <section class="match" id="match">
         <div class="match-stage">
-          <img class="scene" src="art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+          <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
           <div class="wrap">
             <h2><span>You pick Seven.</span> <span>Six enemies arrive.</span> <span>Four items change.</span></h2>
             <div class="versus">
               <ul role="list" class="own" aria-label="Your hero">
                 <li class="strip" style="--hue: #cc861e">
-                  <img src="art/seven.webp" alt="" width="280" height="380" loading="lazy" /><span>Seven</span>
+                  <img src="/art/seven.webp" alt="" width="280" height="380" loading="lazy" /><span>Seven</span>
                 </li>
               </ul>
               <ul role="list" class="enemies" aria-label="Enemy team">
                 <li class="strip enemy" style="--hue: #a2c7e5; --i: 0">
-                  <img src="art/vindicta.webp" alt="" width="280" height="380" loading="lazy" /><span>Vindicta</span>
+                  <img src="/art/vindicta.webp" alt="" width="280" height="380" loading="lazy" /><span>Vindicta</span>
                 </li>
                 <li class="strip enemy" style="--hue: #c93c26; --i: 1">
-                  <img src="art/infernus.webp" alt="" width="280" height="380" loading="lazy" /><span>Infernus</span>
+                  <img src="/art/infernus.webp" alt="" width="280" height="380" loading="lazy" /><span>Infernus</span>
                 </li>
                 <li class="strip enemy" style="--hue: #4174bb; --i: 2">
-                  <img src="art/lash.webp" alt="" width="280" height="380" loading="lazy" /><span>Lash</span>
+                  <img src="/art/lash.webp" alt="" width="280" height="380" loading="lazy" /><span>Lash</span>
                 </li>
                 <li class="strip enemy" style="--hue: #bd3599; --i: 3">
-                  <img src="art/venator.webp" alt="" width="280" height="380" loading="lazy" /><span>Venator</span>
+                  <img src="/art/venator.webp" alt="" width="280" height="380" loading="lazy" /><span>Venator</span>
                 </li>
                 <li class="strip enemy" style="--hue: #9d2c2b; --i: 4">
-                  <img src="art/drifter.webp" alt="" width="280" height="380" loading="lazy" /><span>Drifter</span>
+                  <img src="/art/drifter.webp" alt="" width="280" height="380" loading="lazy" /><span>Drifter</span>
                 </li>
                 <li class="strip enemy" style="--hue: #d9f334; --i: 5">
-                  <img src="art/graves.webp" alt="" width="280" height="380" loading="lazy" /><span>Graves</span>
+                  <img src="/art/graves.webp" alt="" width="280" height="380" loading="lazy" /><span>Graves</span>
                 </li>
               </ul>
             </div>
             <ul role="list" class="answers" aria-label="Items changed for this team">
               <li class="answer" style="--i: 0">
-                <img src="art/item-counterspell.webp" alt="" width="200" height="200" loading="lazy" />
+                <img src="/art/item-counterspell.webp" alt="" width="200" height="200" loading="lazy" />
                 <h3>Counterspell</h3>
                 <p class="phase">Mid game</p>
                 <p>
@@ -322,19 +395,19 @@
                 </p>
               </li>
               <li class="answer" style="--i: 1">
-                <img src="art/item-lightning_scroll.webp" alt="" width="200" height="200" loading="lazy" />
+                <img src="/art/item-lightning_scroll.webp" alt="" width="200" height="200" loading="lazy" />
                 <h3>Lightning Scroll</h3>
                 <p class="phase">Late game</p>
                 <p>Mostly against Graves and Vindicta. Bought 1.3x as often against this team (18,200 matches).</p>
               </li>
               <li class="answer" style="--i: 2">
-                <img src="art/item-debuff_remover.webp" alt="" width="200" height="200" loading="lazy" />
+                <img src="/art/item-debuff_remover.webp" alt="" width="200" height="200" loading="lazy" />
                 <h3>Dispel Magic</h3>
                 <p class="phase">Hyper Late</p>
                 <p>Mostly against Infernus and Drifter. Bought 1.9x as often against this team (18,200 matches).</p>
               </li>
               <li class="answer" style="--i: 3">
-                <img src="art/item-plated_armor.webp" alt="" width="200" height="200" loading="lazy" />
+                <img src="/art/item-plated_armor.webp" alt="" width="200" height="200" loading="lazy" />
                 <h3>Plated Armor</h3>
                 <p class="phase">Hyper Late</p>
                 <p>
@@ -351,7 +424,7 @@
       </section>
 
       <section class="app" id="app">
-        <img class="scene" src="art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
           <h2>See it running</h2>
           <div class="tabs" role="tablist" aria-label="Screens of the app">
@@ -364,8 +437,8 @@
           <div class="window">
             <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
               <video
-                src="media/match.mp4"
-                poster="media/match.webp"
+                src="/media/match.mp4"
+                poster="/media/match.webp"
                 width="1600"
                 height="1000"
                 controls
@@ -381,13 +454,13 @@
                   The enemy team, your lane, and each item that changed, with the reason and the number of matches
                   behind it.
                 </p>
-                <button type="button" class="play">Play</button>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
               </div>
             </div>
             <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
               <video
-                src="media/planner.mp4"
-                poster="media/planner.webp"
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
                 width="1600"
                 height="1000"
                 controls
@@ -402,13 +475,13 @@
                 <p id="about-planner">
                   Pick six enemies and your hero before you queue. Copy the build to the game with one button.
                 </p>
-                <button type="button" class="play">Play</button>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
               </div>
             </div>
             <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
               <video
-                src="media/tiers.mp4"
-                poster="media/tiers.webp"
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
                 width="1600"
                 height="1000"
                 controls
@@ -421,13 +494,13 @@
               ></video>
               <div class="caption">
                 <p id="about-tiers">Heroes by patch and rank, from the win rate of high-rank matches.</p>
-                <button type="button" class="play">Play</button>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
               </div>
             </div>
             <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
               <video
-                src="media/items.mp4"
-                poster="media/items.webp"
+                src="/media/items.mp4"
+                poster="/media/items.webp"
                 width="1600"
                 height="1000"
                 controls
@@ -442,13 +515,13 @@
                 <p id="about-items">
                   Every item, the heroes that build it and the phase they buy it in. Items have a tier list too.
                 </p>
-                <button type="button" class="play">Play</button>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
               </div>
             </div>
             <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
               <video
-                src="media/history.mp4"
-                poster="media/history.webp"
+                src="/media/history.mp4"
+                poster="/media/history.webp"
                 width="1600"
                 height="1000"
                 controls
@@ -463,7 +536,7 @@
                 <p id="about-history">
                   The scoreboard of each match, what every player bought and when, and the soul lead over time.
                 </p>
-                <button type="button" class="play">Play</button>
+                <button type="button" class="play" data-play="Play video" data-pause="Pause video">Play video</button>
               </div>
             </div>
           </div>
@@ -492,140 +565,140 @@
         </div>
         <ul role="list" class="wall">
           <li class="strip" style="--hue: #2092ae">
-            <img src="art/abrams.webp" alt="" width="280" height="380" loading="lazy" /><span>Abrams</span>
+            <img src="/art/abrams.webp" alt="" width="280" height="380" loading="lazy" /><span>Abrams</span>
           </li>
           <li class="strip" style="--hue: #ff3333">
-            <img src="art/apollo.webp" alt="" width="280" height="380" loading="lazy" /><span>Apollo</span>
+            <img src="/art/apollo.webp" alt="" width="280" height="380" loading="lazy" /><span>Apollo</span>
           </li>
           <li class="strip" style="--hue: #895672">
-            <img src="art/baba.webp" alt="" width="280" height="380" loading="lazy" /><span>Baba</span>
+            <img src="/art/baba.webp" alt="" width="280" height="380" loading="lazy" /><span>Baba</span>
           </li>
           <li class="strip" style="--hue: #9f4734">
-            <img src="art/bebop.webp" alt="" width="280" height="380" loading="lazy" /><span>Bebop</span>
+            <img src="/art/bebop.webp" alt="" width="280" height="380" loading="lazy" /><span>Bebop</span>
           </li>
           <li class="strip" style="--hue: #d4ad0e">
-            <img src="art/billy.webp" alt="" width="280" height="380" loading="lazy" /><span>Billy</span>
+            <img src="/art/billy.webp" alt="" width="280" height="380" loading="lazy" /><span>Billy</span>
           </li>
           <li class="strip" style="--hue: #572798">
-            <img src="art/calico.webp" alt="" width="280" height="380" loading="lazy" /><span>Calico</span>
+            <img src="/art/calico.webp" alt="" width="280" height="380" loading="lazy" /><span>Calico</span>
           </li>
           <li class="strip" style="--hue: #bba9e1">
-            <img src="art/celeste.webp" alt="" width="280" height="380" loading="lazy" /><span>Celeste</span>
+            <img src="/art/celeste.webp" alt="" width="280" height="380" loading="lazy" /><span>Celeste</span>
           </li>
           <li class="strip" style="--hue: #ce8d2a">
-            <img src="art/deadman-danny.webp" alt="" width="280" height="380" loading="lazy" /><span
+            <img src="/art/deadman-danny.webp" alt="" width="280" height="380" loading="lazy" /><span
               >Deadman Danny</span
             >
           </li>
           <li class="strip" style="--hue: #9d2c2b">
-            <img src="art/drifter.webp" alt="" width="280" height="380" loading="lazy" /><span>Drifter</span>
+            <img src="/art/drifter.webp" alt="" width="280" height="380" loading="lazy" /><span>Drifter</span>
           </li>
           <li class="strip" style="--hue: #d0b945">
-            <img src="art/dynamo.webp" alt="" width="280" height="380" loading="lazy" /><span>Dynamo</span>
+            <img src="/art/dynamo.webp" alt="" width="280" height="380" loading="lazy" /><span>Dynamo</span>
           </li>
           <li class="strip" style="--hue: #d9f334">
-            <img src="art/graves.webp" alt="" width="280" height="380" loading="lazy" /><span>Graves</span>
+            <img src="/art/graves.webp" alt="" width="280" height="380" loading="lazy" /><span>Graves</span>
           </li>
           <li class="strip" style="--hue: #5eb083">
-            <img src="art/grey-talon.webp" alt="" width="280" height="380" loading="lazy" /><span>Grey Talon</span>
+            <img src="/art/grey-talon.webp" alt="" width="280" height="380" loading="lazy" /><span>Grey Talon</span>
           </li>
           <li class="strip" style="--hue: #ac6133">
-            <img src="art/haze.webp" alt="" width="280" height="380" loading="lazy" /><span>Haze</span>
+            <img src="/art/haze.webp" alt="" width="280" height="380" loading="lazy" /><span>Haze</span>
           </li>
           <li class="strip" style="--hue: #a35a1b">
-            <img src="art/holliday.webp" alt="" width="280" height="380" loading="lazy" /><span>Holliday</span>
+            <img src="/art/holliday.webp" alt="" width="280" height="380" loading="lazy" /><span>Holliday</span>
           </li>
           <li class="strip" style="--hue: #c93c26">
-            <img src="art/infernus.webp" alt="" width="280" height="380" loading="lazy" /><span>Infernus</span>
+            <img src="/art/infernus.webp" alt="" width="280" height="380" loading="lazy" /><span>Infernus</span>
           </li>
           <li class="strip" style="--hue: #9d8ca9">
-            <img src="art/ivy.webp" alt="" width="280" height="380" loading="lazy" /><span>Ivy</span>
+            <img src="/art/ivy.webp" alt="" width="280" height="380" loading="lazy" /><span>Ivy</span>
           </li>
           <li class="strip" style="--hue: #74abbc">
-            <img src="art/kelvin.webp" alt="" width="280" height="380" loading="lazy" /><span>Kelvin</span>
+            <img src="/art/kelvin.webp" alt="" width="280" height="380" loading="lazy" /><span>Kelvin</span>
           </li>
           <li class="strip" style="--hue: #218440">
-            <img src="art/lady-geist.webp" alt="" width="280" height="380" loading="lazy" /><span>Lady Geist</span>
+            <img src="/art/lady-geist.webp" alt="" width="280" height="380" loading="lazy" /><span>Lady Geist</span>
           </li>
           <li class="strip" style="--hue: #4174bb">
-            <img src="art/lash.webp" alt="" width="280" height="380" loading="lazy" /><span>Lash</span>
+            <img src="/art/lash.webp" alt="" width="280" height="380" loading="lazy" /><span>Lash</span>
           </li>
           <li class="strip" style="--hue: #23549d">
-            <img src="art/mcginnis.webp" alt="" width="280" height="380" loading="lazy" /><span>McGinnis</span>
+            <img src="/art/mcginnis.webp" alt="" width="280" height="380" loading="lazy" /><span>McGinnis</span>
           </li>
           <li class="strip" style="--hue: #a9171e">
-            <img src="art/mina.webp" alt="" width="280" height="380" loading="lazy" /><span>Mina</span>
+            <img src="/art/mina.webp" alt="" width="280" height="380" loading="lazy" /><span>Mina</span>
           </li>
           <li class="strip" style="--hue: #6a2e68">
-            <img src="art/mirage.webp" alt="" width="280" height="380" loading="lazy" /><span>Mirage</span>
+            <img src="/art/mirage.webp" alt="" width="280" height="380" loading="lazy" /><span>Mirage</span>
           </li>
           <li class="strip" style="--hue: #c58428">
-            <img src="art/mo-and-krill.webp" alt="" width="280" height="380" loading="lazy" /><span
+            <img src="/art/mo-and-krill.webp" alt="" width="280" height="380" loading="lazy" /><span
               >Mo &amp; Krill</span
             >
           </li>
           <li class="strip" style="--hue: #55c9ba">
-            <img src="art/nurse-harrow.webp" alt="" width="280" height="380" loading="lazy" /><span>Nurse Harrow</span>
+            <img src="/art/nurse-harrow.webp" alt="" width="280" height="380" loading="lazy" /><span>Nurse Harrow</span>
           </li>
           <li class="strip" style="--hue: #258f63">
-            <img src="art/paige.webp" alt="" width="280" height="380" loading="lazy" /><span>Paige</span>
+            <img src="/art/paige.webp" alt="" width="280" height="380" loading="lazy" /><span>Paige</span>
           </li>
           <li class="strip" style="--hue: #983952">
-            <img src="art/paradox.webp" alt="" width="280" height="380" loading="lazy" /><span>Paradox</span>
+            <img src="/art/paradox.webp" alt="" width="280" height="380" loading="lazy" /><span>Paradox</span>
           </li>
           <li class="strip" style="--hue: #858617">
-            <img src="art/pocket.webp" alt="" width="280" height="380" loading="lazy" /><span>Pocket</span>
+            <img src="/art/pocket.webp" alt="" width="280" height="380" loading="lazy" /><span>Pocket</span>
           </li>
           <li class="strip" style="--hue: #733033">
-            <img src="art/rat-king.webp" alt="" width="280" height="380" loading="lazy" /><span>Rat King</span>
+            <img src="/art/rat-king.webp" alt="" width="280" height="380" loading="lazy" /><span>Rat King</span>
           </li>
           <li class="strip" style="--hue: #5383d1">
-            <img src="art/rem.webp" alt="" width="280" height="380" loading="lazy" /><span>Rem</span>
+            <img src="/art/rem.webp" alt="" width="280" height="380" loading="lazy" /><span>Rem</span>
           </li>
           <li class="strip" style="--hue: #cc861e">
-            <img src="art/seven.webp" alt="" width="280" height="380" loading="lazy" /><span>Seven</span>
+            <img src="/art/seven.webp" alt="" width="280" height="380" loading="lazy" /><span>Seven</span>
           </li>
           <li class="strip" style="--hue: #e52a68">
-            <img src="art/shiv.webp" alt="" width="280" height="380" loading="lazy" /><span>Shiv</span>
+            <img src="/art/shiv.webp" alt="" width="280" height="380" loading="lazy" /><span>Shiv</span>
           </li>
           <li class="strip" style="--hue: #bfbc9f">
-            <img src="art/silver.webp" alt="" width="280" height="380" loading="lazy" /><span>Silver</span>
+            <img src="/art/silver.webp" alt="" width="280" height="380" loading="lazy" /><span>Silver</span>
           </li>
           <li class="strip" style="--hue: #6b6b6b">
-            <img src="art/sinclair.webp" alt="" width="280" height="380" loading="lazy" /><span>Sinclair</span>
+            <img src="/art/sinclair.webp" alt="" width="280" height="380" loading="lazy" /><span>Sinclair</span>
           </li>
           <li class="strip" style="--hue: #aa9e7e">
-            <img src="art/solomon.webp" alt="" width="280" height="380" loading="lazy" /><span>Solomon</span>
+            <img src="/art/solomon.webp" alt="" width="280" height="380" loading="lazy" /><span>Solomon</span>
           </li>
           <li class="strip" style="--hue: #b77528">
-            <img src="art/the-doorman.webp" alt="" width="280" height="380" loading="lazy" /><span>The Doorman</span>
+            <img src="/art/the-doorman.webp" alt="" width="280" height="380" loading="lazy" /><span>The Doorman</span>
           </li>
           <li class="strip" style="--hue: #bd3599">
-            <img src="art/venator.webp" alt="" width="280" height="380" loading="lazy" /><span>Venator</span>
+            <img src="/art/venator.webp" alt="" width="280" height="380" loading="lazy" /><span>Venator</span>
           </li>
           <li class="strip" style="--hue: #658b6f">
-            <img src="art/victor.webp" alt="" width="280" height="380" loading="lazy" /><span>Victor</span>
+            <img src="/art/victor.webp" alt="" width="280" height="380" loading="lazy" /><span>Victor</span>
           </li>
           <li class="strip" style="--hue: #a2c7e5">
-            <img src="art/vindicta.webp" alt="" width="280" height="380" loading="lazy" /><span>Vindicta</span>
+            <img src="/art/vindicta.webp" alt="" width="280" height="380" loading="lazy" /><span>Vindicta</span>
           </li>
           <li class="strip" style="--hue: #653cbc">
-            <img src="art/violet.webp" alt="" width="280" height="380" loading="lazy" /><span>Violet</span>
+            <img src="/art/violet.webp" alt="" width="280" height="380" loading="lazy" /><span>Violet</span>
           </li>
           <li class="strip" style="--hue: #319826">
-            <img src="art/viscous.webp" alt="" width="280" height="380" loading="lazy" /><span>Viscous</span>
+            <img src="/art/viscous.webp" alt="" width="280" height="380" loading="lazy" /><span>Viscous</span>
           </li>
           <li class="strip" style="--hue: #a7ad00">
-            <img src="art/vyper.webp" alt="" width="280" height="380" loading="lazy" /><span>Vyper</span>
+            <img src="/art/vyper.webp" alt="" width="280" height="380" loading="lazy" /><span>Vyper</span>
           </li>
           <li class="strip" style="--hue: #4d68a3">
-            <img src="art/warden.webp" alt="" width="280" height="380" loading="lazy" /><span>Warden</span>
+            <img src="/art/warden.webp" alt="" width="280" height="380" loading="lazy" /><span>Warden</span>
           </li>
           <li class="strip" style="--hue: #944d78">
-            <img src="art/wraith.webp" alt="" width="280" height="380" loading="lazy" /><span>Wraith</span>
+            <img src="/art/wraith.webp" alt="" width="280" height="380" loading="lazy" /><span>Wraith</span>
           </li>
           <li class="strip" style="--hue: #625789">
-            <img src="art/yamato.webp" alt="" width="280" height="380" loading="lazy" /><span>Yamato</span>
+            <img src="/art/yamato.webp" alt="" width="280" height="380" loading="lazy" /><span>Yamato</span>
           </li>
         </ul>
       </section>
@@ -662,7 +735,7 @@
       </section>
 
       <section class="install" id="install">
-        <img class="scene" src="art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
         <div class="wrap">
           <h2>Ready before your next match</h2>
           <ol role="list">

@@ -1,10 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { LANGUAGE_CODES } from "../src/core/text.ts";
 
 const SITE = join(import.meta.dirname, "..", "website");
-const page = ["index.html", "404.html"].map((name) => readFileSync(join(SITE, name), "utf8")).join("\n");
 const files = readdirSync(SITE, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+const pages = files
+  .filter(({ name }) => name.endsWith(".html"))
+  .map(({ name, parentPath }) => readFileSync(join(parentPath, name), "utf8"));
+const page = pages.join("\n");
 
 describe("website", () => {
   it("only has what a page is made of", () => {
@@ -33,5 +37,14 @@ describe("website", () => {
       m[2],
     ]);
     expect(new Set(versions).size).toBe(1);
+  });
+
+  it("has a page for each language of the app, and each page leads to all of them", () => {
+    const home = pages.filter((text) => text.includes('class="pick"'));
+    expect(home).toHaveLength(LANGUAGE_CODES.length);
+    for (const text of home) {
+      const menu = [...text.matchAll(/<a\s[^>]*hreflang="([^"]+)"/g)].map((match) => match[1]);
+      expect(menu).toEqual(LANGUAGE_CODES.map((code) => (code === "es" ? "es-ES" : code)));
+    }
   });
 });

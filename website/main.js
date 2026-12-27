@@ -42,7 +42,7 @@ for (const panel of panels) {
   const video = panel.querySelector("video");
   const button = panel.querySelector(".play");
   video.controls = false;
-  const show = () => (button.textContent = video.paused ? "Play video" : "Pause video");
+  const show = () => (button.textContent = video.paused ? button.dataset.play : button.dataset.pause);
   video.addEventListener("play", show);
   video.addEventListener("pause", show);
   button.addEventListener("click", () => {
@@ -62,6 +62,26 @@ new IntersectionObserver(
   },
   { threshold: 0.35 },
 ).observe(document.querySelector(".window"));
+
+/** The menu of languages. The choice is kept, so the page does not follow the browser against it. */
+const pick = document.querySelector(".pick");
+pick.addEventListener("click", ({ target }) => {
+  const link = target.closest("a");
+  if (!link) return;
+  try {
+    localStorage.setItem("language", link.pathname.split("/")[1] || "en");
+  } catch {
+    // Without storage the link still opens the page.
+  }
+});
+document.addEventListener("click", ({ target }) => {
+  if (!pick.contains(target)) pick.open = false;
+});
+document.addEventListener("keydown", ({ key }) => {
+  if (key !== "Escape" || !pick.open) return;
+  pick.open = false;
+  pick.querySelector("summary").focus();
+});
 
 /** The download starts by itself. The page goes on to the steps, and to the warning that Windows may show. */
 for (const link of document.querySelectorAll('.bar a[href$=".exe"], .hero a[href$=".exe"]')) {

@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Hexed: builds de Deadlock ajustadas a cada partida</title>
+    <meta
+      name="description"
+      content="App gratuito para Windows que coloca uma build de alto rank de cada herói de Deadlock em Meus guias e ajusta ao time inimigo de cada partida."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="https://hexedcompanion.vercel.app/pt/" />
+    <link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hexedcompanion.vercel.app/pt/" />
+    <meta property="og:title" content="Hexed: builds de Deadlock ajustadas a cada partida" />
+    <meta
+      property="og:description"
+      content="Uma build de alto rank de cada herói em Meus guias, ajustada ao time inimigo de cada partida. Gratuito e de código aberto."
+    />
+    <meta property="og:image" content="https://hexedcompanion.vercel.app/media/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A máscara vermelha do Hexed" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/touch-icon.png" />
+    <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/main.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Pular para o conteúdo</a>
+    <header class="bar">
+      <div class="wrap">
+        <a class="brand" href="#top"
+          ><img src="/icon.svg" alt="" width="46" height="46" /><svg
+            class="word"
+            viewBox="-2 -21 429 122"
+            role="img"
+            aria-label="Hexed"
+          >
+            <path
+              d="M0 -20L14 2L26 8L26 92L13 100L0 88ZM87 0L111 0L111 100L87 100ZM168 0L195 0L209 31L209 50L197 50ZM268 0L292 0L292 100L268 100ZM349 0L373 0L373 100L349 100Z"
+              opacity="1"
+            />
+            <path
+              d="M48 0L74 0L74 88L61 100L48 92ZM111 0L153 0L144 22L111 22ZM168 100L195 100L209 69L209 50L197 50ZM250 0L223 0L209 31L209 50L221 50ZM292 0L334 0L325 22L292 22ZM373 0L399 2L425 -20L425 30L400 36L392 24L373 24Z"
+              opacity="0.74"
+            />
+            <path
+              d="M26 38L37 46L48 38L48 60L37 68L26 60ZM111 78L144 78L153 100L111 100ZM250 100L223 100L209 69L209 50L221 50ZM292 78L325 78L334 100L292 100ZM425 30L425 66L400 64L400 36Z"
+              opacity="0.52"
+            />
+            <path d="M425 66L395 100L373 100L373 76L391 76L400 64Z" opacity="0.34" />
+            <path d="M117 34L149 46L142 64L117 56ZM330 34L298 46L298 68L323 56Z" class="eye" /></svg
+        ></a>
+        <nav aria-label="Principal">
+          <a href="#match">Como funciona</a><a href="#app">O app</a><a href="#heroes">Heróis</a
+          ><a href="#safety">Segurança</a>
+        </nav>
+        <details class="pick">
+          <summary aria-label="Idioma: Português (Brasil)">
+            <img src="/flags/br.svg" alt="" width="24" height="16" /><span>PT</span>
+          </summary>
+          <ul role="list">
+            <li>
+              <a href="/" lang="en" hreflang="en"><img src="/flags/us.svg" alt="" width="24" height="16" />English</a>
+            </li>
+            <li>
+              <a href="/pt/" lang="pt-BR" hreflang="pt-BR" aria-current="page"
+                ><img src="/flags/br.svg" alt="" width="24" height="16" />Português (Brasil)</a
+              >
+            </li>
+            <li>
+              <a href="/es-419/" lang="es-419" hreflang="es-419"
+                ><img src="/flags/mx.svg" alt="" width="24" height="16" />Español (Latinoamérica)</a
+              >
+            </li>
+            <li>
+              <a href="/es/" lang="es-ES" hreflang="es-ES"
+                ><img src="/flags/es.svg" alt="" width="24" height="16" />Español (España)</a
+              >
+            </li>
+            <li>
+              <a href="/fr/" lang="fr" hreflang="fr"
+                ><img src="/flags/fr.svg" alt="" width="24" height="16" />Français</a
+              >
+            </li>
+            <li>
+              <a href="/de/" lang="de" hreflang="de"
+                ><img src="/flags/de.svg" alt="" width="24" height="16" />Deutsch</a
+              >
+            </li>
+            <li>
+              <a href="/pl/" lang="pl" hreflang="pl"><img src="/flags/pl.svg" alt="" width="24" height="16" />Polski</a>
+            </li>
+            <li>
+              <a href="/tr/" lang="tr" hreflang="tr"><img src="/flags/tr.svg" alt="" width="24" height="16" />Türkçe</a>
+            </li>
+            <li>
+              <a href="/ru/" lang="ru" hreflang="ru"
+                ><img src="/flags/ru.svg" alt="" width="24" height="16" />Русский</a
+              >
+            </li>
+            <li>
+              <a href="/zh-cn/" lang="zh-CN" hreflang="zh-CN"
+                ><img src="/flags/cn.svg" alt="" width="24" height="16" />简体中文</a
+              >
+            </li>
+            <li>
+              <a href="/ko/" lang="ko" hreflang="ko"><img src="/flags/kr.svg" alt="" width="24" height="16" />한국어</a>
+            </li>
+            <li>
+              <a href="/ja/" lang="ja" hreflang="ja"><img src="/flags/jp.svg" alt="" width="24" height="16" />日本語</a>
+            </li>
+          </ul>
+        </details>
+        <a class="button" href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
+          >Baixar</a
+        >
+      </div>
+    </header>
+    <main id="content">
+      <section class="hero" id="top">
+        <div class="hero-stage">
+          <img class="scene" src="/art/wraith-bg.webp" alt="" width="1920" height="1084" fetchpriority="high" />
+          <div class="wrap">
+            <div class="hero-copy">
+              <h1 style="--fit: 0.85">
+                <span>Builds de alto rank,</span> <span>ajustadas a</span> <span>cada partida</span>
+              </h1>
+              <p class="lead">
+                O Hexed coloca uma build de cada herói de Deadlock em Meus guias. Quando a partida começa, ele faz uma
+                cópia que responde ao time inimigo.
+              </p>
+              <p class="buttons">
+                <a
+                  class="button big"
+                  href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
+                  >Baixar para Windows</a
+                ><a class="button big quiet" href="#match">Ver como funciona</a>
+              </p>
+              <p class="small">Gratuito e de código aberto. Windows 10 ou 11, com Deadlock na Steam.</p>
+            </div>
+            <div class="mask" aria-hidden="true">
+              <svg class="eyes" viewBox="14 14 484 484">
+                <defs>
+                  <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="#fff" />
+                    <stop offset="1" stop-color="#ffe29a" />
+                  </linearGradient>
+                  <clipPath id="edge">
+                    <path
+                      d="M256 100L310 130C365 133 414 80 442 24C470 122 452 198 397 246L376 344L320 435L256 488L192 435L136 344L115 246C60 198 42 122 70 24C98 80 147 133 202 130Z"
+                    />
+                  </clipPath>
+                </defs>
+                <path
+                  d="M144 252L163 318L228 360L222 292ZM368 252L290 292L284 360L349 318ZM256 138L238 180L256 256L274 180Z"
+                  fill="#3d0312"
+                  stroke="#3d0312"
+                  stroke-width="16"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M144 252L163 318L228 360L222 292ZM368 252L290 292L284 360L349 318ZM256 138L238 180L256 256L274 180Z"
+                  fill="url(#light)"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -102%; --y: -65%; --r: 30deg; --i: 0; transform-origin: 14% 27%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="70,24 20,60 20,220 115,250 158,214 108,160 86,90"
+                  fill="#ff7a45"
+                  stroke="#ff7a45"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -93%; --y: -110%; --r: -39deg; --i: 1; transform-origin: 24% 19%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="70,24 86,90 108,160 158,214 202,130 190,90 100,50"
+                  fill="#ff4a2b"
+                  stroke="#ff4a2b"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -51%; --y: -56%; --r: 48deg; --i: 2; transform-origin: 38% 37%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="158,214 202,130 256,100 256,138 238,180 222,292 144,252 115,246"
+                  fill="#f0291f"
+                  stroke="#f0291f"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -9%; --y: 21%; --r: -57deg; --i: 3; transform-origin: 47% 57%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="238,180 256,256 256,372 228,360 222,292"
+                  fill="#ff6236"
+                  stroke="#ff6236"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -79%; --y: 47%; --r: 66deg; --i: 4; transform-origin: 28% 63%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="115,246 144,252 163,318 192,435 136,344"
+                  fill="#ff5a33"
+                  stroke="#ff5a33"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -55%; --y: 103%; --r: -75deg; --i: 5; transform-origin: 37% 74%"
+              >
+                <polygon clip-path="url(#edge)" points="163,318 228,360 192,435" fill="#e3231f" stroke="#e3231f" />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: -14%; --y: 93%; --r: 84deg; --i: 6; transform-origin: 45% 83%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="228,360 256,372 256,488 192,435"
+                  fill="#f23a24"
+                  stroke="#f23a24"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 129%; --y: -82%; --r: -93deg; --i: 7; transform-origin: 86% 27%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="442,24 492,60 492,220 397,250 354,214 404,160 426,90"
+                  fill="#e8202a"
+                  stroke="#e8202a"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 113%; --y: -133%; --r: 102deg; --i: 8; transform-origin: 76% 19%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="442,24 426,90 404,160 354,214 310,130 322,90 412,50"
+                  fill="#cf1826"
+                  stroke="#cf1826"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 34%; --y: -37%; --r: -111deg; --i: 9; transform-origin: 62% 37%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="354,214 310,130 256,100 256,138 274,180 290,292 368,252 397,246"
+                  fill="#b91326"
+                  stroke="#b91326"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 12%; --y: 27%; --r: 120deg; --i: 10; transform-origin: 53% 57%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="274,180 256,256 256,372 284,360 290,292"
+                  fill="#d81c28"
+                  stroke="#d81c28"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 95%; --y: 57%; --r: -129deg; --i: 11; transform-origin: 72% 63%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="397,246 368,252 349,318 320,435 376,344"
+                  fill="#cb1726"
+                  stroke="#cb1726"
+                />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 36%; --y: 68%; --r: 138deg; --i: 12; transform-origin: 63% 74%"
+              >
+                <polygon clip-path="url(#edge)" points="349,318 284,360 320,435" fill="#a90f22" stroke="#a90f22" />
+              </svg>
+              <svg
+                class="piece"
+                viewBox="14 14 484 484"
+                style="--x: 17%; --y: 117%; --r: -147deg; --i: 13; transform-origin: 55% 83%"
+              >
+                <polygon
+                  clip-path="url(#edge)"
+                  points="284,360 256,372 256,488 320,435"
+                  fill="#bd1425"
+                  stroke="#bd1425"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="match" id="match">
+        <div class="match-stage">
+          <img class="scene" src="/art/seven-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+          <div class="wrap">
+            <h2>
+              <span>Você escolhe o Sete.</span> <span>Chegam seis inimigos.</span> <span>Quatro itens mudam.</span>
+            </h2>
+            <div class="versus">
+              <ul role="list" class="own" aria-label="Seu herói">
+                <li class="strip" style="--hue: #cc861e">
+                  <img src="/art/seven.webp" alt="" width="280" height="380" loading="lazy" /><span>Sete</span>
+                </li>
+              </ul>
+              <ul role="list" class="enemies" aria-label="Time inimigo">
+                <li class="strip enemy" style="--hue: #a2c7e5; --i: 0">
+                  <img src="/art/vindicta.webp" alt="" width="280" height="380" loading="lazy" /><span>Vindicta</span>
+                </li>
+                <li class="strip enemy" style="--hue: #c93c26; --i: 1">
+                  <img src="/art/infernus.webp" alt="" width="280" height="380" loading="lazy" /><span>Infernus</span>
+                </li>
+                <li class="strip enemy" style="--hue: #4174bb; --i: 2">
+                  <img src="/art/lash.webp" alt="" width="280" height="380" loading="lazy" /><span>Chico</span>
+                </li>
+                <li class="strip enemy" style="--hue: #bd3599; --i: 3">
+                  <img src="/art/venator.webp" alt="" width="280" height="380" loading="lazy" /><span>Venador</span>
+                </li>
+                <li class="strip enemy" style="--hue: #9d2c2b; --i: 4">
+                  <img src="/art/drifter.webp" alt="" width="280" height="380" loading="lazy" /><span
+                    style="--fit: 0.94"
+                    >Andarilho</span
+                  >
+                </li>
+                <li class="strip enemy" style="--hue: #d9f334; --i: 5">
+                  <img src="/art/graves.webp" alt="" width="280" height="380" loading="lazy" /><span>Mortícia</span>
+                </li>
+              </ul>
+            </div>
+            <ul role="list" class="answers" aria-label="Itens trocados para este time">
+              <li class="answer" style="--i: 0">
+                <img src="/art/item-counterspell.webp" alt="" width="200" height="200" loading="lazy" />
+                <h3>Contrafeitiço</h3>
+                <p class="phase">Meio de jogo</p>
+                <p>
+                  Principalmente contra Chico e Venador. Comprado 1,4x o normal contra este time (208.283 partidas,
+                  algumas de outros heróis).
+                </p>
+              </li>
+              <li class="answer" style="--i: 1">
+                <img src="/art/item-lightning_scroll.webp" alt="" width="200" height="200" loading="lazy" />
+                <h3>Pergaminho Elétrico</h3>
+                <p class="phase">Fim de jogo</p>
+                <p>
+                  Principalmente contra Mortícia e Vindicta. Comprado 1,3x o normal contra este time (18.200 partidas).
+                </p>
+              </li>
+              <li class="answer" style="--i: 2">
+                <img src="/art/item-debuff_remover.webp" alt="" width="200" height="200" loading="lazy" />
+                <h3>Dissipador de Magias</h3>
+                <p class="phase">Hyper Late</p>
+                <p>
+                  Principalmente contra Infernus e Andarilho. Comprado 1,9x o normal contra este time (18.200 partidas).
+                </p>
+              </li>
+              <li class="answer" style="--i: 3">
+                <img src="/art/item-plated_armor.webp" alt="" width="200" height="200" loading="lazy" />
+                <h3>Armadura de Placas</h3>
+                <p class="phase">Hyper Late</p>
+                <p>
+                  Principalmente contra Infernus e Vindicta. Comprado 1,6x o normal contra este time (190.363 partidas,
+                  algumas de outros heróis).
+                </p>
+              </li>
+            </ul>
+            <p class="small source">
+              Uma build real do Hexed. Partidas de Oráculo para cima, de 26 de novembro a 25 de dezembro.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="app" id="app">
+        <img class="scene" src="/art/calico-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Veja funcionando</h2>
+          <div class="tabs" role="tablist" aria-label="Telas do app">
+            <button type="button" role="tab" id="tab-match" aria-controls="panel-match">Partida</button
+            ><button type="button" role="tab" id="tab-planner" aria-controls="panel-planner">Planejador</button
+            ><button type="button" role="tab" id="tab-tiers" aria-controls="panel-tiers">Tier lists</button
+            ><button type="button" role="tab" id="tab-items" aria-controls="panel-items">Itens</button
+            ><button type="button" role="tab" id="tab-history" aria-controls="panel-history">Histórico</button>
+          </div>
+          <div class="window">
+            <div class="panel" role="tabpanel" id="panel-match" aria-labelledby="tab-match">
+              <video
+                src="/media/match.mp4"
+                poster="/media/match.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo da tela de partida: o time inimigo carrega e a build do Sete aparece, fase por fase"
+                aria-describedby="about-match"
+              ></video>
+              <div class="caption">
+                <p id="about-match">
+                  O time inimigo, sua rota e cada item que mudou, com o motivo e o número de partidas por trás dele.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-planner" aria-labelledby="tab-planner">
+              <video
+                src="/media/planner.mp4"
+                poster="/media/planner.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo do planejador: seis inimigos e o Sete são escolhidos, e a build para esse confronto aparece"
+                aria-describedby="about-planner"
+              ></video>
+              <div class="caption">
+                <p id="about-planner">
+                  Escolha seis inimigos e seu herói antes de entrar na fila. Copie a build para o jogo com um botão.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers">
+              <video
+                src="/media/tiers.mp4"
+                poster="/media/tiers.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo da tier list de heróis, de S a B"
+                aria-describedby="about-tiers"
+              ></video>
+              <div class="caption">
+                <p id="about-tiers">Heróis por atualização e rank, pela taxa de vitória das partidas de alto rank.</p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+              <video
+                src="/media/items.mp4"
+                poster="/media/items.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo da lista de itens e da tier list de itens"
+                aria-describedby="about-items"
+              ></video>
+              <div class="caption">
+                <p id="about-items">
+                  Todos os itens, os heróis que usam cada um e a fase em que compram. Os itens também têm tier list.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+              <video
+                src="/media/history.mp4"
+                poster="/media/history.webp"
+                width="1600"
+                height="1000"
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-label="Vídeo do histórico: um placar, as compras de um jogador e a vantagem de almas"
+                aria-describedby="about-history"
+              ></video>
+              <div class="caption">
+                <p id="about-history">
+                  O placar de cada partida, o que cada jogador comprou e quando, e a vantagem de almas ao longo do
+                  tempo.
+                </p>
+                <button type="button" class="play" data-play="Reproduzir vídeo" data-pause="Pausar vídeo">
+                  Reproduzir vídeo
+                </button>
+              </div>
+            </div>
+          </div>
+          <ul role="list" class="more">
+            <li>
+              <h3>Lobby</h3>
+              <p>O rank, o herói e os amigos da Steam dos 12 jogadores da sua partida.</p>
+            </li>
+            <li>
+              <h3>Discord</h3>
+              <p>Seu herói, o tamanho do grupo e o tempo de jogo no seu perfil.</p>
+            </li>
+            <li>
+              <h3>12 idiomas</h3>
+              <p>Português, inglês, dois tipos de espanhol e mais oito.</p>
+            </li>
+          </ul>
+          <p class="small">Os vídeos mostram o app em inglês, com nomes de jogadores inventados.</p>
+        </div>
+      </section>
+
+      <section class="heroes" id="heroes">
+        <div class="wrap">
+          <h2>Uma build para cada herói</h2>
+          <p class="lead">Feita com as partidas de jogadores de alto rank e recalculada todos os dias.</p>
+        </div>
+        <ul role="list" class="wall">
+          <li class="strip" style="--hue: #2092ae">
+            <img src="/art/abrams.webp" alt="" width="280" height="380" loading="lazy" /><span>Abrams</span>
+          </li>
+          <li class="strip" style="--hue: #ff3333">
+            <img src="/art/apollo.webp" alt="" width="280" height="380" loading="lazy" /><span>Apollo</span>
+          </li>
+          <li class="strip" style="--hue: #895672">
+            <img src="/art/baba.webp" alt="" width="280" height="380" loading="lazy" /><span>Baba</span>
+          </li>
+          <li class="strip" style="--hue: #9f4734">
+            <img src="/art/bebop.webp" alt="" width="280" height="380" loading="lazy" /><span>Bebop</span>
+          </li>
+          <li class="strip" style="--hue: #d4ad0e">
+            <img src="/art/billy.webp" alt="" width="280" height="380" loading="lazy" /><span>Billy</span>
+          </li>
+          <li class="strip" style="--hue: #572798">
+            <img src="/art/calico.webp" alt="" width="280" height="380" loading="lazy" /><span>Calico</span>
+          </li>
+          <li class="strip" style="--hue: #bba9e1">
+            <img src="/art/celeste.webp" alt="" width="280" height="380" loading="lazy" /><span>Celeste</span>
+          </li>
+          <li class="strip" style="--hue: #ce8d2a">
+            <img src="/art/deadman-danny.webp" alt="" width="280" height="380" loading="lazy" /><span
+              >Danny Defunto</span
+            >
+          </li>
+          <li class="strip" style="--hue: #9d2c2b">
+            <img src="/art/drifter.webp" alt="" width="280" height="380" loading="lazy" /><span style="--fit: 0.94"
+              >Andarilho</span
+            >
+          </li>
+          <li class="strip" style="--hue: #d0b945">
+            <img src="/art/dynamo.webp" alt="" width="280" height="380" loading="lazy" /><span>Dínamo</span>
+          </li>
+          <li class="strip" style="--hue: #d9f334">
+            <img src="/art/graves.webp" alt="" width="280" height="380" loading="lazy" /><span>Mortícia</span>
+          </li>
+          <li class="strip" style="--hue: #5eb083">
+            <img src="/art/grey-talon.webp" alt="" width="280" height="380" loading="lazy" /><span>Garra Cinza</span>
+          </li>
+          <li class="strip" style="--hue: #ac6133">
+            <img src="/art/haze.webp" alt="" width="280" height="380" loading="lazy" /><span>Bruma</span>
+          </li>
+          <li class="strip" style="--hue: #a35a1b">
+            <img src="/art/holliday.webp" alt="" width="280" height="380" loading="lazy" /><span>Holliday</span>
+          </li>
+          <li class="strip" style="--hue: #c93c26">
+            <img src="/art/infernus.webp" alt="" width="280" height="380" loading="lazy" /><span>Infernus</span>
+          </li>
+          <li class="strip" style="--hue: #9d8ca9">
+            <img src="/art/ivy.webp" alt="" width="280" height="380" loading="lazy" /><span>Hera</span>
+          </li>
+          <li class="strip" style="--hue: #74abbc">
+            <img src="/art/kelvin.webp" alt="" width="280" height="380" loading="lazy" /><span>Kelvin</span>
+          </li>
+          <li class="strip" style="--hue: #218440">
+            <img src="/art/lady-geist.webp" alt="" width="280" height="380" loading="lazy" /><span>Lady Geist</span>
+          </li>
+          <li class="strip" style="--hue: #4174bb">
+            <img src="/art/lash.webp" alt="" width="280" height="380" loading="lazy" /><span>Chico</span>
+          </li>
+          <li class="strip" style="--hue: #23549d">
+            <img src="/art/mcginnis.webp" alt="" width="280" height="380" loading="lazy" /><span>McGinnis</span>
+          </li>
+          <li class="strip" style="--hue: #a9171e">
+            <img src="/art/mina.webp" alt="" width="280" height="380" loading="lazy" /><span>Mina</span>
+          </li>
+          <li class="strip" style="--hue: #6a2e68">
+            <img src="/art/mirage.webp" alt="" width="280" height="380" loading="lazy" /><span>Miragem</span>
+          </li>
+          <li class="strip" style="--hue: #c58428">
+            <img src="/art/mo-and-krill.webp" alt="" width="280" height="380" loading="lazy" /><span>Mo e Krill</span>
+          </li>
+          <li class="strip" style="--hue: #55c9ba">
+            <img src="/art/nurse-harrow.webp" alt="" width="280" height="380" loading="lazy" /><span style="--fit: 0.85"
+              >Enfermeira Harrow</span
+            >
+          </li>
+          <li class="strip" style="--hue: #258f63">
+            <img src="/art/paige.webp" alt="" width="280" height="380" loading="lazy" /><span>Gina</span>
+          </li>
+          <li class="strip" style="--hue: #983952">
+            <img src="/art/paradox.webp" alt="" width="280" height="380" loading="lazy" /><span>Paradoxa</span>
+          </li>
+          <li class="strip" style="--hue: #858617">
+            <img src="/art/pocket.webp" alt="" width="280" height="380" loading="lazy" /><span>Mala</span>
+          </li>
+          <li class="strip" style="--hue: #733033">
+            <img src="/art/rat-king.webp" alt="" width="280" height="380" loading="lazy" /><span>Rato Rei</span>
+          </li>
+          <li class="strip" style="--hue: #5383d1">
+            <img src="/art/rem.webp" alt="" width="280" height="380" loading="lazy" /><span>Rem</span>
+          </li>
+          <li class="strip" style="--hue: #cc861e">
+            <img src="/art/seven.webp" alt="" width="280" height="380" loading="lazy" /><span>Sete</span>
+          </li>
+          <li class="strip" style="--hue: #e52a68">
+            <img src="/art/shiv.webp" alt="" width="280" height="380" loading="lazy" /><span>Navalha</span>
+          </li>
+          <li class="strip" style="--hue: #bfbc9f">
+            <img src="/art/silver.webp" alt="" width="280" height="380" loading="lazy" /><span>Prata</span>
+          </li>
+          <li class="strip" style="--hue: #6b6b6b">
+            <img src="/art/sinclair.webp" alt="" width="280" height="380" loading="lazy" /><span>Sinclair</span>
+          </li>
+          <li class="strip" style="--hue: #aa9e7e">
+            <img src="/art/solomon.webp" alt="" width="280" height="380" loading="lazy" /><span>Salomão</span>
+          </li>
+          <li class="strip" style="--hue: #b77528">
+            <img src="/art/the-doorman.webp" alt="" width="280" height="380" loading="lazy" /><span>Porteiro</span>
+          </li>
+          <li class="strip" style="--hue: #bd3599">
+            <img src="/art/venator.webp" alt="" width="280" height="380" loading="lazy" /><span>Venador</span>
+          </li>
+          <li class="strip" style="--hue: #658b6f">
+            <img src="/art/victor.webp" alt="" width="280" height="380" loading="lazy" /><span>Victor</span>
+          </li>
+          <li class="strip" style="--hue: #a2c7e5">
+            <img src="/art/vindicta.webp" alt="" width="280" height="380" loading="lazy" /><span>Vindicta</span>
+          </li>
+          <li class="strip" style="--hue: #653cbc">
+            <img src="/art/violet.webp" alt="" width="280" height="380" loading="lazy" /><span>Violeta</span>
+          </li>
+          <li class="strip" style="--hue: #319826">
+            <img src="/art/viscous.webp" alt="" width="280" height="380" loading="lazy" /><span>Viscoso</span>
+          </li>
+          <li class="strip" style="--hue: #a7ad00">
+            <img src="/art/vyper.webp" alt="" width="280" height="380" loading="lazy" /><span>Víbora</span>
+          </li>
+          <li class="strip" style="--hue: #4d68a3">
+            <img src="/art/warden.webp" alt="" width="280" height="380" loading="lazy" /><span>Guarda</span>
+          </li>
+          <li class="strip" style="--hue: #944d78">
+            <img src="/art/wraith.webp" alt="" width="280" height="380" loading="lazy" /><span>Espectra</span>
+          </li>
+          <li class="strip" style="--hue: #625789">
+            <img src="/art/yamato.webp" alt="" width="280" height="380" loading="lazy" /><span>Yamato</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="safety" id="safety">
+        <div class="wrap">
+          <div>
+            <h2>O que ele muda</h2>
+            <ul role="list">
+              <li>Adiciona as builds dele em Meus guias. As que você criou ficam como estão.</li>
+              <li>Adiciona uma opção de inicialização ao Deadlock na Steam, para saber quando a partida começa.</li>
+              <li>Instala o mod da loja e inicia com o Windows, a menos que você desmarque.</li>
+              <li>Guarda um backup de cada arquivo do jogo que altera, e pode desfazer tudo.</li>
+            </ul>
+          </div>
+          <div class="never">
+            <h2>O que ele nunca faz</h2>
+            <ul role="list">
+              <li>Nunca lê nem escreve na memória do jogo.</li>
+              <li>Nunca injeta código no jogo.</li>
+              <li>Nunca aperta teclas nem mexe no mouse.</li>
+              <li>Nunca pede uma conta. Não tem anúncios nem rastreamento.</li>
+            </ul>
+          </div>
+          <p class="shares">
+            As estatísticas vêm da deadlock-api. Para consultá-las, o Hexed envia o número da sua conta Steam, os
+            jogadores da sua partida e o que você pesquisa. A política de privacidade tem a lista completa.
+          </p>
+          <p class="links">
+            <a href="https://github.com/1kookieh/hexed/blob/main/PRIVACY.pt-BR.md">Política de privacidade</a
+            ><a href="https://github.com/1kookieh/hexed">Código-fonte</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="install" id="install">
+        <img class="scene" src="/art/infernus-bg.webp" alt="" width="1920" height="1084" loading="lazy" />
+        <div class="wrap">
+          <h2>Pronto antes da próxima partida</h2>
+          <ol role="list">
+            <li>
+              <h3>Feche o Deadlock e abra o Hexed</h3>
+              <p>Você precisa do Windows 10 ou 11 e do Deadlock na Steam.</p>
+            </li>
+            <li>
+              <h3>Escolha o que ele pode mudar</h3>
+              <p>Depois clique em <strong>Fazer estas mudanças</strong>.</p>
+            </li>
+            <li>
+              <h3>Abra o jogo</h3>
+              <p>As builds estão em <strong>Meus guias</strong>.</p>
+            </li>
+          </ol>
+          <p class="buttons">
+            <a
+              class="button big"
+              href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-setup.exe"
+              >Baixar o instalador</a
+            ><a
+              class="button big quiet"
+              href="https://github.com/1kookieh/hexed/releases/download/v2.0.3/Hexed-2.0.3-portable.exe"
+              >Versão portátil</a
+            >
+          </p>
+          <p class="small which">
+            O instalador se atualiza sozinho enquanto o Deadlock está fechado. A versão portátil avisa quando sai uma
+            versão nova.
+          </p>
+          <div class="notes">
+            <div>
+              <h3>Se o Windows mostrar um aviso</h3>
+              <p>
+                O instalador não tem certificado de assinatura de código do Windows, então o SmartScreen pode barrar a
+                primeira abertura. Escolha <strong>Mais informações</strong> e depois
+                <strong>Executar assim mesmo</strong>. Antes, você pode
+                <a href="https://github.com/1kookieh/hexed/blob/main/SECURITY.md#how-to-check-a-download"
+                  >conferir o arquivo baixado</a
+                >.
+              </p>
+            </div>
+            <div>
+              <h3>Sobre o mod da loja</h3>
+              <p>
+                Com ele, a build chega quando você abre a loja. Sem ele, você cola a build lá. Ele precisa do
+                <a href="https://deadlockmods.app">Deadlock Mod Manager</a>. A Valve não publicou regras sobre mods,
+                então o risco para a sua conta é seu.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <nav aria-label="Ajuda">
+          <a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md">Guia do jogador</a
+          ><a href="https://github.com/1kookieh/hexed/blob/main/docs/GUIDE.md#troubleshooting">Solução de problemas</a
+          ><a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">Novidades</a
+          ><a href="https://github.com/1kookieh/hexed/issues/new?template=bug.yml">Relatar um erro</a
+          ><a href="https://github.com/1kookieh/hexed/issues/new?template=idea.yml">Sugerir uma ideia</a
+          ><a href="https://github.com/1kookieh/hexed">GitHub</a>
+        </nav>
+        <p>
+          Algumas partes foram testadas fora do jogo e ainda não em uma partida real: o
+          <a href="https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md">histórico de versões</a> diz quais. O Hexed
+          é um projeto de fãs, sem vínculo com a Valve. Deadlock, Steam e a arte dos heróis e itens pertencem à Valve.
+          Os dados das partidas vêm da <a href="https://deadlock-api.com">deadlock-api</a>. O Hexed é software livre sob
+          a <a href="https://github.com/1kookieh/hexed/blob/main/LICENSE">GPL-3.0</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

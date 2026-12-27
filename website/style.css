@@ -4,12 +4,36 @@
   src: url("fonts/big-shoulders.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Big Shoulders";
+  src: url("fonts/big-shoulders-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: "Outfit";
   src: url("fonts/outfit.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/outfit-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 :root {
   --wall: #000;
@@ -20,6 +44,19 @@
   --cut: 14px;
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --gap: clamp(20px, 4vw, 56px);
+  /* After the fonts of the page, the ones of the system for Cyrillic, Chinese, Korean and Japanese. */
+  --title:
+    "Big Shoulders", "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", "Microsoft YaHei UI", "PingFang SC",
+    sans-serif;
+  --text: "Outfit", system-ui, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+:root:lang(ko) {
+  --title: "Big Shoulders", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --text: "Outfit", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+:root:lang(ja) {
+  --title: "Big Shoulders", "Yu Gothic UI", "Hiragino Sans", sans-serif;
+  --text: "Outfit", "Yu Gothic UI", "Hiragino Sans", sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -28,10 +65,7 @@ html {
   background: var(--wall);
   color: var(--bone);
   color-scheme: dark;
-  font:
-    400 18px/1.55 "Outfit",
-    system-ui,
-    sans-serif;
+  font: 400 18px/1.55 var(--text);
   scroll-behavior: smooth;
   scroll-padding-top: 76px;
   scrollbar-color: #57506e #000;
@@ -62,7 +96,8 @@ h2,
 h3,
 .strip span,
 .phase {
-  font-family: "Big Shoulders", "Arial Narrow", sans-serif;
+  font-family: var(--title);
+  font-stretch: condensed;
   font-weight: 800;
   line-height: 0.94;
   text-transform: uppercase;
@@ -127,10 +162,7 @@ section {
   border: 0;
   background: var(--red);
   color: #000;
-  font:
-    600 17px/1 "Outfit",
-    system-ui,
-    sans-serif;
+  font: 600 17px/1 var(--text);
   text-decoration: none;
   cursor: pointer;
   clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
@@ -202,6 +234,7 @@ section {
 .bar nav a {
   padding: 10px 0;
   text-decoration: none;
+  white-space: nowrap;
 }
 .brand {
   display: flex;
@@ -215,6 +248,64 @@ section {
 }
 .word .eye {
   fill: var(--red);
+}
+
+.pick {
+  position: relative;
+}
+.pick,
+.bar .button {
+  flex: none;
+  white-space: nowrap;
+}
+.pick summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 6px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.pick summary::-webkit-details-marker {
+  display: none;
+}
+.pick summary:hover {
+  color: #ff8a66;
+}
+.pick img {
+  width: 24px;
+  height: 16px;
+}
+.pick ul {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6px);
+  right: 0;
+  overflow: auto;
+  width: max-content;
+  max-height: calc(100vh - 100px);
+  background: var(--raised);
+}
+.pick li a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 0 24px 0 18px;
+  text-decoration: none;
+}
+.pick li a:hover {
+  background: #3d3752;
+  color: var(--bone);
+}
+.pick li a:focus-visible {
+  outline-offset: -3px;
+}
+.pick [aria-current] {
+  background: var(--bone);
+  color: #000;
 }
 
 /* Art of the game: the color of every section comes from it. */
@@ -263,7 +354,8 @@ section {
   padding-block: 96px 40px;
 }
 h1 {
-  font-size: clamp(54px, 7.4vw, 132px);
+  /* "--fit" is below 1 where the words of a language are longer than the plate or the column. */
+  font-size: calc(clamp(54px, 7.4vw, 132px) * var(--fit, 1));
   line-height: 0.88;
 }
 h1 span {
@@ -314,6 +406,13 @@ h1 span {
   position: relative;
   z-index: 3;
   font-size: clamp(40px, min(5.4vw, 10vh), 92px);
+}
+/* Accents above and below the capitals, and letters as tall as the line. */
+:root:not(:lang(en)) :is(h1, h2, h3) {
+  line-height: 1.02;
+}
+:root:is(:lang(zh), :lang(ja), :lang(ko)) :is(h1, h2, h3) {
+  line-height: 1.16;
 }
 .match h2 span {
   display: inline-block;
@@ -368,7 +467,7 @@ h1 span {
   z-index: 1;
   bottom: 14px;
   left: 20px;
-  font-size: clamp(20px, 2vw, 32px);
+  font-size: calc(clamp(20px, 2vw, 32px) * var(--fit, 1));
 }
 .answers {
   display: grid;
@@ -496,7 +595,7 @@ h1 span {
   right: 18px;
   bottom: 10px;
   left: 24px;
-  font-size: clamp(16px, 1.5vw, 24px);
+  font-size: calc(clamp(14px, 1.5vw, 24px) * var(--fit, 1));
 }
 .wall img {
   transform-origin: 50% 100%;
@@ -536,6 +635,7 @@ h1 span {
 }
 .links {
   display: flex;
+  flex-wrap: wrap;
   gap: 28px;
   font-weight: 600;
 }
@@ -566,9 +666,7 @@ h1 span {
   content: counter(step);
   display: block;
   margin-bottom: 10px;
-  font:
-    800 clamp(80px, 9vw, 150px) / 0.8 "Big Shoulders",
-    sans-serif;
+  font: 800 clamp(80px, 9vw, 150px) / 0.8 var(--title);
 }
 .which {
   margin-top: 18px;
@@ -619,13 +717,15 @@ footer p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 1100px) {
   .bar nav {
     display: none;
   }
-  .bar .button {
+  .pick {
     margin-left: auto;
   }
+}
+@media (max-width: 860px) {
   .hero-stage {
     align-items: end;
   }
@@ -642,7 +742,7 @@ footer p {
     width: min(62vw, 38vh);
   }
   h1 {
-    font-size: clamp(40px, 13.4vw, 110px);
+    font-size: calc(clamp(40px, 13.4vw, 110px) * var(--fit, 1));
   }
   .versus,
   .safety .wrap,
@@ -675,6 +775,9 @@ footer p {
   .wall .strip {
     height: 34vw;
   }
+  .wall .strip span {
+    font-size: calc(clamp(15px, 4.2vw, 24px) * var(--fit, 1));
+  }
   .install ol li {
     display: grid;
     grid-template-columns: 64px 1fr;
@@ -686,6 +789,34 @@ footer p {
   }
 }
 @media (max-width: 560px) {
+  .bar .wrap {
+    gap: 12px;
+  }
+  .bar .button {
+    padding: 0 22px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand img {
+    width: 38px;
+    height: 38px;
+  }
+  .word {
+    width: 92px;
+  }
+  .pick {
+    position: static;
+  }
+  .pick ul {
+    top: 100%;
+    right: auto;
+    left: var(--gap);
+  }
+  /* The flag alone. The name of the language is in the label. */
+  .pick summary span {
+    display: none;
+  }
   .app::after {
     background: linear-gradient(#000, #0004 22%, #0008 45%, #000a 66%, #000);
   }
@@ -710,7 +841,7 @@ footer p {
 }
 
 @media (max-width: 350px) {
-  .brand img {
+  .brand .word {
     display: none;
   }
 }

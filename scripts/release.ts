@@ -7,7 +7,7 @@
  * from the draft that is already there.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,7 +66,11 @@ async function finished(workflow: string, commit: string, event: { branch: strin
 
 /** The buttons of the README and of the site download the files of the new version, once they exist. False: nothing to do. */
 function pointDownloads(version: string): boolean {
-  const files = ["README.md", "website/index.html", "website/404.html"];
+  const pages = readdirSync(join(PROJECT, "website"), { recursive: true, encoding: "utf8" });
+  const files = [
+    "README.md",
+    ...pages.filter((name) => name.endsWith(".html")).map((name) => `website/${name.replaceAll("\\", "/")}`),
+  ];
   for (const name of files) {
     const text = readFileSync(join(PROJECT, name), "utf8");
     const links = text.replace(
