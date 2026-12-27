@@ -81,15 +81,21 @@ describe("the job that signs", () => {
   });
 });
 
-it("writes the new version in the README and in every page", () => {
+it("writes the new version in the README, in every page and in the addresses of the downloads", () => {
   mkdirSync(join(folder, "website/pt"), { recursive: true });
   const page = (version: string): string =>
     `<a href="https://github.com/1kookieh/hexed/releases/download/v${version}/Hexed-${version}-setup.exe"></a><b class="version">${version}</b>`;
-  for (const name of ["README.md", "website/index.html", "website/pt/index.html"])
+  for (const name of ["README.md", "website/vercel.json", "website/index.html", "website/pt/index.html"])
     writeFileSync(join(folder, name), page("2.0.3"));
-  expect(writeDownloads("2.1.0", folder).sort()).toEqual(["README.md", "website/index.html", "website/pt/index.html"]);
+  expect(writeDownloads("2.1.0", folder).sort()).toEqual([
+    "README.md",
+    "website/index.html",
+    "website/pt/index.html",
+    "website/vercel.json",
+  ]);
   expect(readFileSync(join(folder, "README.md"), "utf8")).toBe(page("2.1.0"));
   expect(readFileSync(join(folder, "website/pt/index.html"), "utf8")).toBe(page("2.1.0"));
+  expect(readFileSync(join(folder, "website/vercel.json"), "utf8")).toBe(page("2.1.0"));
 });
 
 it("publish.yml gives the key to one step only, after the approval, and writes nothing there", () => {

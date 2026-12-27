@@ -11,6 +11,7 @@ const pages = files
 const page = pages.join("\n");
 
 describe("website", () => {
+  const vercel = readFileSync(join(SITE, "vercel.json"), "utf8");
   it("only has what a page is made of", () => {
     // How Vercel puts it online.
     const settings = "vercel.json";
@@ -27,12 +28,22 @@ describe("website", () => {
       ...[...styles.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1] ?? ""),
     ];
     expect(asked.length).toBeGreaterThan(50);
-    expect(asked.filter((name) => !existsSync(join(SITE, name)))).toEqual([]);
+    expect(asked.filter((name) => !name.startsWith("/download/") && !existsSync(join(SITE, name)))).toEqual([]);
+  });
+
+  it("gives each download an address of its own, which leads to the file of the release", () => {
+    const links = new Set([...page.matchAll(/href="([^"]+\.exe)"/g)].map((match) => match[1] ?? ""));
+    expect([...links].sort()).toEqual(["/download/Hexed-portable.exe", "/download/Hexed-setup.exe"]);
+    const { redirects } = JSON.parse(vercel) as { redirects: { source: string; destination: string }[] };
+    for (const kind of ["portable", "setup"])
+      expect(redirects.find(({ source }) => source === `/download/Hexed-${kind}.exe`)?.destination).toMatch(
+        new RegExp(`/releases/download/v([\\d.]+)/Hexed-\\1-${kind}\\.exe$`),
+      );
   });
 
   it("downloads one version only, the one of the README", () => {
     const readme = readFileSync(join(SITE, "..", "README.md"), "utf8");
-    const versions = [...(page + readme).matchAll(/releases\/download\/v([\d.]+)\/Hexed-([\d.]+)-/g)].flatMap((m) => [
+    const versions = [...(vercel + readme).matchAll(/releases\/download\/v([\d.]+)\/Hexed-([\d.]+)-/g)].flatMap((m) => [
       m[1],
       m[2],
     ]);

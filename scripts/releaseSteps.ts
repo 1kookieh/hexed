@@ -23,11 +23,15 @@ export function notesOf(version: string, project = PROJECT): string {
   return `**[Download the installer](${file}-setup.exe)** or the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
 }
 
-/** Writes the version in the buttons of the README and of the site. Returns the files that can change. */
+/**
+ * Writes the version in the buttons of the README, in the pages, and in the addresses of the site that lead to the
+ * files (`website/vercel.json`). Returns the files that can change.
+ */
 export function writeDownloads(version: string, project = PROJECT): string[] {
   const pages = readdirSync(join(project, "website"), { recursive: true, encoding: "utf8" });
   const files = [
     "README.md",
+    "website/vercel.json",
     ...pages.filter((name) => name.endsWith(".html")).map((name) => `website/${name.replaceAll("\\", "/")}`),
   ];
   for (const name of files) {
