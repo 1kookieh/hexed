@@ -4,7 +4,7 @@ import type { Insights } from "../../core/insights.ts";
 import { rankHeroes, rankItems } from "../../core/rank.ts";
 import { bridge, remembered, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Answer, Button, Empty, Face, Picture, tint, useItemTip } from "../design/ui.tsx";
+import { Answer, Button, Empty, Face, Picture, Source, tint, useItemTip } from "../design/ui.tsx";
 import { plural, t, times } from "../../core/text.ts";
 import type { ItemView } from "../../core/view.ts";
 import { count, points } from "../format.ts";
@@ -64,6 +64,7 @@ export function Planner() {
         <Button kind="quiet" disabled={!me && enemies.length === 0} onClick={() => change({ me: null, enemies: [] })}>
           {t("Clear")}
         </Button>
+        <Source scope={data.scope} />
       </header>
 
       <div className={`board ${isComplete ? "complete" : ""}`} ref={teams}>
@@ -237,12 +238,11 @@ function Rankings({
   // Less than half of the last digit shows as 0.0, which is no gain.
   const best = ranked.filter(({ change }) => change >= 0.0005).slice(0, SHOWN);
   const items = useMemo(() => rankItems(insights, enemies).slice(0, SHOWN), [insights, enemies]);
-  const scope = insights.scope ?? "";
   return (
     <div className="rankings">
       <section>
         <h2>{t("Best heroes against them")}</h2>
-        <p className="dim">{t("Change of the usual win rate, in points. {scope}", { scope })}</p>
+        <p className="dim">{t("Change of the usual win rate, in points.")}</p>
         {best.length === 0 ? (
           <p>{ranked.length === 0 ? t("No data for this team yet.") : t("Nothing special against this team.")}</p>
         ) : (
@@ -269,9 +269,7 @@ function Rankings({
       </section>
       <section>
         <h2>{t("What everybody buys against them")}</h2>
-        <p className="dim">
-          {t("Compared with usual, across all heroes.")} {scope}
-        </p>
+        <p className="dim">{t("Compared with usual, across all heroes.")}</p>
         {items.length === 0 ? (
           <p>{t("Nothing special against this team.")}</p>
         ) : (

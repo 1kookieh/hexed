@@ -74,6 +74,10 @@ export interface CoreState {
   bases: BasesFile | null;
   /** Progress of the daily calculation while it runs. */
   updating: { done: number; total: number } | null;
+  /** The last rank whose published builds were asked for. */
+  checkedRank: number;
+  /** The rank that the screens speak of: the chosen one, but the last one while the chosen one loads. */
+  shownRank: number;
   assets: Assets | null;
   /** Numbers of every hero, for the screens. Null until they arrive. */
   meta: Meta | null;
@@ -142,7 +146,6 @@ export interface Orchestrator {
   /** Style that the match build of the hero starts from. During a match with the hero, the build is made again. */
   setStyle(heroId: number, style: StyleKey): Promise<void>;
   rebuildMatch(): void;
-  updateBases(): void;
   enableInstall(): Promise<void>;
   removeBuilds(): Promise<void>;
   restoreBackup(id: string): Promise<void>;
@@ -209,9 +212,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   /** The chosen folder that the last search started from. */
   let usedGameDir = settings.value.gameDir;
   /** What the last call of settingsChanged saw. */
-  let { keepSelected: usedKeep } = settings.value;
+  let { keepSelected: usedKeep, minBadge: usedRank } = settings.value;
   let installStatus: InstallStatus = "pending";
-  let basesWanted = false;
   let progress = { done: 0, total: 0 };
   let lentFor = 0;
   let lentAt = 0;
@@ -238,6 +240,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       .finally(() => {
         jobs.delete(name);
         dirty = true;
+        // The numbers of a rank come right after its builds, and then the screens. A round can be two seconds away.
+        if (stopping || (name !== "bases" && name !== "meta")) return;
+        startNumbers(now());
+        publish();
       });
     jobs.set(name, job);
     dirty = true;
@@ -436,8 +442,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   const dayOf = (at: number): string => basesDay(at - (settings.value.dailyDelay ?? 0) * 60_000);
   let publishedCheck = { at: -Infinity, minBadge: -1 };
   function basesDue(t: number): boolean {
-    if (!bases || basesWanted || bases.todo.length > 0) return true;
-    if (t - publishedCheck.at > PUBLISHED_CHECK_MS || publishedCheck.minBadge !== settings.value.minBadge) return true;
+    if (!bases || bases.todo.length > 0) return true;
+    const { minBadge } = settings.value;
+    // The builds of another rank did not come. A failed download looks the same as a rank without builds.
+    const wait = bases.minBadge === minBadge ? PUBLISHED_CHECK_MS : RETRY_MS.bases;
+    if (t - publishedCheck.at > wait || publishedCheck.minBadge !== minBadge) return true;
     if (bases.published && bases.rules === BASE_RULES) return t - bases.updatedAt > PUBLISHED_KEEP_MS;
     return bases.rules !== BASE_RULES || bases.day !== dayOf(t);
   }
@@ -445,19 +454,25 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   /** Rounds in a row that brought nothing new. The API can be broken all day, and each round costs something. */
   let stalled = 0;
 
+  /** When the heroes and items were asked for. */
+  let assetsAt = -Infinity;
+  async function freshAssets(): Promise<Assets> {
+    const fresh = await data.assets(true);
+    assetsAt = fresh.at;
+    return (assets = fresh.assets);
+  }
+
   /** Takes the bases of the project. False when this computer has to calculate its own. */
-  async function takePublished(): Promise<boolean> {
-    const { minBadge } = settings.value;
+  async function takePublished(minBadge: number): Promise<boolean> {
     const ready = await data.published(minBadge);
-    publishedCheck = { at: now(), minBadge };
     if (!ready || ready.results.every((entry) => !("build" in entry))) return false;
     if (bases?.published && bases.updatedAt === ready.at && bases.minBadge === minBadge) return true;
     // Own bases of today are as good, unless some are missing.
     const isOwnNewer = bases && !bases.published && bases.day === dayOf(now()) && bases.updatedAt >= ready.at;
     const isDone = bases?.rules === BASE_RULES && bases.todo.length === 0 && bases.minBadge === minBadge;
     if (isOwnNewer && isDone) return true;
-    const list = (await data.assets(true)).assets;
-    assets = list;
+    // Another rank comes from the same run, so the heroes and items are here already.
+    const list = assets && assetsAt >= ready.at ? assets : await freshAssets();
     const before = bases?.minBadge === minBadge ? bases.results : [];
     const results = mergeBases(before, ready.results, itemsById(list));
     const taken: BasesFile = {
@@ -465,8 +480,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       ...{ day: dayOf(ready.at), updatedAt: ready.at, minBadge, results },
     };
     bases = taken;
-    basesWanted = false;
     stalled = 0;
+    waitUntil.delete("meta"); // The wait after a failure was for the numbers of the last ones.
     installDue = true;
     await deps.bases.save(taken);
     return true;
@@ -474,21 +489,23 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   async function updateBases(): Promise<void> {
     const day = dayOf(now());
-    if (await takePublished()) return;
-    if (bases && !basesWanted && bases.todo.length === 0 && bases.rules === BASE_RULES) {
+    const asked = settings.value.minBadge;
+    const isTaken = await takePublished(asked);
+    publishedCheck = { at: now(), minBadge: asked }; // Not after an error, which has to be tried again.
+    if (isTaken) return;
+    if (bases && bases.todo.length === 0 && bases.rules === BASE_RULES) {
       const isFresh = bases.published ? now() - bases.updatedAt <= PUBLISHED_KEEP_MS : bases.day === day;
       if (isFresh) return; // It only looked for newer ones.
     }
     // The hourly limit or the network stopped today's run halfway: only what is missing.
-    const sameRun = bases?.rules === BASE_RULES && bases.day === day && !basesWanted;
+    const sameRun = bases?.rules === BASE_RULES && bases.day === day;
     // A rank below Oracle was a choice up to 1.6.0. Nothing more is asked about it.
     const resumes = bases !== null && sameRun && bases.todo.length > 0 && bases.minBadge >= BADGE_ORACLE;
     // Another rank costs the statistics of every hero, so it waits for the next run, and a run keeps its rank to the end.
     const minBadge = resumes && bases ? bases.minBadge : settings.value.minBadge;
     const sameRank = bases?.minBadge === minBadge;
     // New heroes and items arrive here: the app can stay open for weeks.
-    const list = resumes && assets ? assets : (await data.assets(true)).assets;
-    assets = list;
+    const list = resumes && assets ? assets : await freshAssets();
     // The limit of the API can end halfway: the heroes that the player used last come first.
     const played = deps.history.list().map(({ build }) => build.heroId);
     const place = (id: number): number => (played.includes(id) ? played.indexOf(id) : Infinity);
@@ -496,24 +513,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       (a, b) => Math.min(place(a), 1e9) - Math.min(place(b), 1e9),
     );
     progress = { done: 0, total: heroIds.length };
-    const wanted = basesWanted;
-    basesWanted = false;
-    let results: BaseResult[];
-    try {
-      results = await data.bases(list, {
-        minBadge,
-        now: Math.floor(now() / 1000),
-        heroIds,
-        fresh: true,
-        onHero() {
-          progress.done++;
-          dirty = true;
-        },
-      });
-    } catch (error) {
-      basesWanted ||= wanted; // The bases of today still look valid, so nothing else would try again.
-      throw error;
-    }
+    const results = await data.bases(list, {
+      minBadge,
+      now: Math.floor(now() / 1000),
+      heroIds,
+      fresh: true,
+      onHero() {
+        progress.done++;
+        dirty = true;
+      },
+    });
     const t = now();
     const isOld = (entry: BaseResult): boolean =>
       entry.temporary === true || ("build" in entry && entry.build.sample.until * 1000 < t - MAX_DATA_AGE_MS);
@@ -528,6 +537,24 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     installDue = true;
     await deps.bases.save(bases);
     if (todo.length > 0) throw new Error(`${todo.length} heroes are waiting for new data`);
+  }
+
+  /** The rank of the builds on the screen, after each run, which left these numbers in the cache. */
+  const metaKeyNow = (): string => `${bases?.updatedAt ?? 0} ${(bases ?? settings.value).minBadge}`;
+
+  /** The builds of the chosen rank, and then the numbers of the heroes. */
+  function startNumbers(t: number): void {
+    if (!assets || settings.value.paused) return;
+    const active = isActive(match) && match.matchId !== null;
+    if (!active && basesDue(t)) start("bases", RETRY_MS.bases * 2 ** Math.min(stalled, 2), updateBases);
+    const metaKey = metaKeyNow();
+    // During a match only when there is nothing to show.
+    if (metaFor === metaKey || (active && meta)) return;
+    const { minBadge } = bases ?? settings.value;
+    start("meta", RETRY_MS.meta, async () => {
+      meta = await data.meta({ minBadge, now: Math.floor(now() / 1000) });
+      metaFor = metaKey;
+    });
   }
 
   const targetOf = (place: Installation): InstallTarget => ({
@@ -730,17 +757,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       }
     }
 
-    if (assets) {
-      if (!active && basesDue(t)) start("bases", RETRY_MS.bases * 2 ** Math.min(stalled, 2), updateBases);
-      const { minBadge } = bases ?? settings.value; // The rank of the builds on the screen.
-      // After each run, which left these numbers in the cache. During a match only when there is nothing to show.
-      const metaKey = `${bases?.updatedAt ?? 0} ${minBadge}`;
-      if (metaFor !== metaKey && (!active || !meta))
-        start("meta", RETRY_MS.meta, async () => {
-          meta = await data.meta({ minBadge, now: Math.floor(now() / 1000) });
-          metaFor = metaKey;
-        });
-    }
+    startNumbers(t);
     const { autoInstall, cloudStrikes, modWanted } = settings.value;
     if (modWanted && modDue && installation && gameRunning === false && t >= settleUntil) {
       const place = installation;
@@ -777,7 +794,18 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     }
   }
 
+  let shownRank = settings.value.minBadge;
+  /** False also after a failure: the numbers of the last rank then have to say whose they are. */
+  function isRankLoading(): boolean {
+    const { minBadge } = settings.value;
+    const waits = (name: string): boolean => now() < (waitUntil.get(name) ?? 0);
+    if (!bases || !assets || settings.value.paused || isActive(match)) return false;
+    if (publishedCheck.minBadge !== minBadge) return !waits("bases");
+    return bases.minBadge === minBadge && metaFor !== metaKeyNow() && !waits("meta");
+  }
+
   function snapshot(): CoreState {
+    if (!isRankLoading()) shownRank = settings.value.minBadge;
     return {
       paused: settings.value.paused,
       gameRunning: gameRunning === true,
@@ -791,6 +819,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       players: isActive(match) ? players : null,
       bases,
       updating: jobs.has("bases") ? progress : null,
+      checkedRank: publishedCheck.minBadge,
+      shownRank,
       assets,
       meta,
       metaKey: metaFor,
@@ -891,11 +921,6 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       waitUntil.delete(`match ${match.matchId}`);
       dispatch({ type: "rebuild" }, now());
     },
-    updateBases() {
-      waitUntil.delete("bases");
-      basesWanted = true;
-      dirty = true;
-    },
     async enableInstall() {
       const lost = settings.value.cloudStrikes > 0;
       await settings.update({ autoInstall: true, cloudStrikes: 0, ...(lost ? { installedCount: 0 } : {}) });
@@ -924,8 +949,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       modDue = true;
     },
     settingsChanged() {
-      const { gameDir, keepSelected } = settings.value;
+      const { gameDir, keepSelected, minBadge } = settings.value;
       if (gameDir !== usedGameDir) forgetPlace();
+      if (minBadge !== usedRank) {
+        usedRank = minBadge;
+        // The wait after a failure was for the last rank. A run that the API stopped keeps it.
+        if (bases?.todo.length === 0) waitUntil.delete("bases");
+        startNumbers(now());
+      }
       if (keepSelected !== usedKeep) installDue = true;
       usedKeep = keepSelected;
       dirty = true;

@@ -25,6 +25,7 @@ import type {
   Hero,
   MatchBuild,
   Sample,
+  Scope,
   Step,
   StyleKey,
 } from "./types.ts";
@@ -123,14 +124,18 @@ export function rankText(assets: Pick<Assets, "ranks">, badge: number): string {
   return assets.ranks.some((rank) => rank.tier > tier) ? `${name}+` : name;
 }
 
+/** Rank and period of a number: "Oracle+, Nov 26 to Dec 23". "shown" is a rank that the screen already says. */
+export const scopeText = (assets: Pick<Assets, "ranks">, scope: Scope, shown?: number): string =>
+  scope.minBadge === shown ? period(scope) : `${rankText(assets, scope.minBadge)}, ${period(scope)}`;
+
 /** "56.0% win rate in 12,223 matches, Oracle+, Nov 26 to Dec 23" */
-export function sampleText(assets: Pick<Assets, "ranks">, sample: Sample): string {
+export function sampleText(assets: Pick<Assets, "ranks">, sample: Sample, shown?: number): string {
   const wins = rate(sample);
   const result =
     wins === null
       ? t("No data")
       : plural(sample.matches, "{wins} win rate in 1 match", "{wins} win rate in {n} matches", { wins: percent(wins) });
-  return `${result}, ${rankText(assets, sample.minBadge)}, ${period(sample)}`;
+  return `${result}, ${scopeText(assets, sample, shown)}`;
 }
 
 const nameOf = (list: readonly { id: number; name: string }[], id: number, kind: string): string =>

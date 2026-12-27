@@ -10,11 +10,12 @@ import { markOf } from "../src/core/rising.ts";
 import { PUBLISHED_VERSION } from "../src/core/saved.ts";
 import { basesOf } from "../src/core/style.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
+import { scopeText } from "../src/core/present.ts";
 import { insightsOf } from "../src/core/insights.ts";
 import { lobbyOf } from "../src/core/lobby.ts";
 import { playersOf } from "../src/core/players.ts";
 import { type PlayedMatch, profileOf } from "../src/core/profile.ts";
-import { type BuildView, buildView, heroPage, heroView, scopeText } from "../src/core/view.ts";
+import { type BuildView, buildView, heroPage, heroView } from "../src/core/view.ts";
 import { createApi } from "../src/data/api.ts";
 import { openBudget } from "../src/data/budget.ts";
 import { createClient } from "../src/data/client.ts";
@@ -129,7 +130,7 @@ const state: AppState = {
     at: now * 1000,
     offline: false,
     key: "",
-    scope: own ? scopeText(assets, own) : null,
+    scope: own ? scopeText(assets, own, minBadge) : null,
   },
   updating: null,
   heroes: assets.heroes
@@ -241,12 +242,13 @@ for (const badge of [minBadge, 111])
     taken[`${heroId} ${badge}`] = await loadBroker(api, assets, { heroId, minBadge: badge, now });
 await save("broker.json", taken);
 const tiers: Record<string, unknown> = {};
-for (const heroId of graded) tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now });
+for (const heroId of graded)
+  tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now, shown: minBadge });
 await save("tiers.json", tiers);
 for (const heroId of wanted) {
   const used = basesFor(heroId).flatMap(({ source }) => source.buildId ?? []);
   const community = await loadCommunity(api, { heroId, minBadge, now, bases: used });
-  const bases = basesFor(heroId).map((base) => unsigned(buildView(base, assets)));
+  const bases = basesFor(heroId).map((base) => unsigned(buildView(base, assets, minBadge)));
   for (const { buildId, name, author, categories } of community)
     names[buildId] = {
       name,
@@ -260,7 +262,10 @@ for (const heroId of wanted) {
     categories: build.categories.map((group, index) => ({ ...group, name: `Group ${index + 1}` })),
   }));
   const standing = basesFor(heroId).map(({ style }) => marks.get(`${heroId} ${style.key}`) ?? null);
-  await save(`hero-${heroId}.json`, heroPage(heroId, { assets, meta, bases, marks: standing, community: anonymous }));
+  await save(
+    `hero-${heroId}.json`,
+    heroPage(heroId, { assets, meta, bases, marks: standing, community: anonymous, shown: minBadge }),
+  );
 }
 // The real names stay on this computer: git ignores the file, and the web prototype leaves it out.
 await save("names.local.json", names);

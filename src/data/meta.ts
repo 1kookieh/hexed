@@ -38,7 +38,7 @@ export async function loadMeta(api: Api, request: { minBadge: number; now: numbe
 export async function loadTiers(
   api: Api,
   assets: Assets,
-  request: { heroId: number | null; minBadge: number; now: number; patch?: number | null },
+  request: { heroId: number | null; minBadge: number; now: number; patch?: number | null; shown?: number },
 ): Promise<TierList | null> {
   const { minBadge, now, patch } = request;
   const patches = patch ? await api.patches() : [];
@@ -50,7 +50,7 @@ export async function loadTiers(
   const [, [heroes, items, power]] = await orShorter(period, (each) =>
     Promise.all([api.heroStats(each), api.itemStats(each), api.itemPower(each)]),
   );
-  return tierList(assets, { heroes, items, power }, request.heroId);
+  return tierList(assets, { heroes, items, power }, request.heroId, request.shown);
 }
 
 const brokerPeriod = (minBadge: number, now: number): Period => {

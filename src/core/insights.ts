@@ -8,7 +8,7 @@ import { pooledLift } from "./heroData.ts";
 import type { Pool } from "./pool.ts";
 import { allOf } from "./style.ts";
 import { type Assets, type BaseResult, type Meta, type Step, STEPS } from "./types.ts";
-import { type ItemView, scopeText } from "./view.ts";
+import type { ItemView } from "./view.ts";
 
 export interface ItemRow {
   item: ItemView;
@@ -31,8 +31,6 @@ export interface Duel {
 export interface Insights {
   items: ItemRow[];
   duels: { heroId: number; winRate: number; list: Duel[] }[];
-  /** Rank and period of the numbers. */
-  scope: string | null;
 }
 
 export function insightsOf(
@@ -52,7 +50,6 @@ export function insightsOf(
       }
     }
   }
-  const own = meta?.heroes.values().next().value;
   return {
     items: assets.items
       .map(({ id, name, tier, slot, image, cost, counter }): ItemRow => ({
@@ -77,6 +74,5 @@ export function insightsOf(
             return { enemyId, winRate, change: winRate - wins / matches, matches: result.matches };
           }),
       })),
-    scope: own ? scopeText(assets, own) : null,
   };
 }

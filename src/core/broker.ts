@@ -12,7 +12,8 @@ import {
 } from "./config.ts";
 import { type Grade, gradesOf, rateError } from "./tiers.ts";
 import type { Assets, ItemStat, Scope } from "./types.ts";
-import { type ItemView, scopeText } from "./view.ts";
+import { period } from "./present.ts";
+import type { ItemView } from "./view.ts";
 
 type Stats = ReadonlyMap<number, ItemStat>;
 
@@ -30,6 +31,7 @@ export interface OfferView {
 }
 
 export interface BrokerView {
+  /** The days of the numbers. Their rank is the one that was asked for. */
   scope: string;
   /** All the items that somebody took, the most picked first. */
   tiers: { tier: number; matches: number; offers: OfferView[] }[];
@@ -109,7 +111,7 @@ export function brokerView(assets: Assets, stats: Stats, scope: Scope, all?: Sta
       if (known.length >= MIN_GRADED_GROUP) known.forEach((offer, index) => (offer.grade = grades[index] ?? null));
       return { tier, matches, offers: offers.sort((a, b) => b.matches - a.matches || a.item.id - b.item.id) };
     });
-  return tiers.length > 0 ? { scope: scopeText(assets, scope), tiers } : null;
+  return tiers.length > 0 ? { scope: period(scope), tiers } : null;
 }
 
 /** What the mod writes on one card: the grade, and the percent of picks and of wins. Wins need enough picks. */

@@ -15,7 +15,7 @@ import type { SlotType } from "../../core/types.ts";
 import type { AbilityView, BuildView, HeroView, ItemView } from "../../core/view.ts";
 import { plural, t } from "../../core/text.ts";
 import type { ItemStat, ItemText } from "../../core/itemText.ts";
-import { bridge, useAppState, useLoaded } from "../bridge.ts";
+import { bridge, useAppState, useChoice, useLoaded } from "../bridge.ts";
 import { count, picture } from "../format.ts";
 import { Icon, type IconName } from "./icons.tsx";
 
@@ -146,7 +146,50 @@ export function Choice<Key extends string>({
   );
 }
 
-/** A box to choose one hero, or none for all of them. */
+interface Pictured {
+  value: number | null;
+  name: string;
+  mark: ReactNode;
+}
+
+/** A box to choose one of a few things that have a picture. */
+function PictureSelect({
+  label,
+  className = "",
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  className?: string;
+  options: Pictured[];
+  value: number | null;
+  onChange(value: number | null): void;
+}) {
+  const inside = (option: Pictured | undefined): ReactNode => (
+    <>
+      {option?.mark}
+      <span>{option?.name}</span>
+    </>
+  );
+  return (
+    <select
+      className={`picture-select ${className}`}
+      aria-label={label}
+      value={value ?? ""}
+      onChange={({ target }) => onChange(Number(target.value) || null)}
+    >
+      <button type="button">{inside(options.find((option) => option.value === value) ?? options[0])}</button>
+      {options.map((option) => (
+        <option key={option.value} value={option.value ?? ""}>
+          {inside(option)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** One hero, or none for all of them. */
 export function HeroSelect({
   heroes,
   value,
@@ -156,29 +199,77 @@ export function HeroSelect({
   value: number | null;
   onChange(heroId: number | null): void;
 }) {
-  const inside = (hero: (typeof heroes)[number] | undefined): ReactNode => (
-    <>
-      <span className="hero-mark" style={tint(hero?.art?.color)}>
-        {hero ? <Picture src={hero.image} /> : <Icon name="heroes" size={26} />}
+  const all = {
+    value: null,
+    name: t("All heroes"),
+    mark: (
+      <span className="hero-mark">
+        <Icon name="heroes" size={26} />
       </span>
-      <span>{hero?.name ?? t("All heroes")}</span>
-    </>
-  );
+    ),
+  };
+  const options = heroes.map(({ id, name, image, art }) => ({
+    value: id,
+    name,
+    mark: (
+      <span className="hero-mark" style={tint(art?.color)}>
+        <Picture src={image} />
+      </span>
+    ),
+  }));
+  return <PictureSelect label={t("Hero")} options={[all, ...options]} value={value} onChange={onChange} />;
+}
+
+/** One rank and every one above it. */
+export function RankSelect({ value, onChange }: { value: number; onChange(badge: number): void }) {
+  const options = useAppState().ranks.map(({ badge, name, image }) => ({
+    value: badge,
+    name,
+    mark: <Picture src={image} className="rank-mark" />,
+  }));
   return (
-    <select
-      className="hero-select"
-      aria-label={t("Hero")}
-      value={value ?? ""}
-      onChange={({ target }) => onChange(Number(target.value) || null)}
-    >
-      <button type="button">{inside(heroes.find(({ id }) => id === value))}</button>
-      <option value="">{inside(undefined)}</option>
-      {heroes.map((hero) => (
-        <option key={hero.id} value={hero.id}>
-          {inside(hero)}
-        </option>
-      ))}
-    </select>
+    <PictureSelect
+      label={t("Minimum rank")}
+      className="rank-select"
+      options={options}
+      value={value}
+      onChange={(badge) => badge && onChange(badge)}
+    />
+  );
+}
+
+/** The rank of the app: the one of the numbers on every screen, and of the builds in the game. */
+export function OwnRank() {
+  const { value, choose } = useChoice(useAppState().settings.minBadge, (minBadge) => ({
+    type: "settings",
+    settings: { minBadge },
+  }));
+  return <RankSelect value={value} onChange={choose} />;
+}
+
+/**
+ * Where the numbers of a screen come from: their days, and the box that chooses their rank. "scope" also names the rank
+ * when it is not the chosen one. A screen with a rank of its own gives its box.
+ */
+export function Source({
+  scope,
+  isOld = false,
+  children,
+}: {
+  scope: string | null | undefined;
+  /** The days of other numbers, which only keep their place while the new ones load. */
+  isOld?: boolean;
+  children?: ReactNode;
+}) {
+  const { rankChange } = useAppState();
+  const change = children ? null : rankChange;
+  return (
+    <div className="source">
+      <p className={isOld && !change ? "old" : undefined} role="status">
+        {change ?? scope}
+      </p>
+      {children || <OwnRank />}
+    </div>
   );
 }
 

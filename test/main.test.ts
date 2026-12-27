@@ -12,6 +12,7 @@ import { createBackups } from "../src/game/files.ts";
 import { buildCacheFile, consoleLogFile, type Installation } from "../src/game/steam.ts";
 import { loadHeroNames, parseHeroNames } from "../src/game/heroNames.ts";
 import { createLease } from "../src/main/clipboard.ts";
+import { rankChange } from "../src/main/screen.ts";
 import { assertSandboxed, resolveEnv } from "../src/main/env.ts";
 import { createOrchestrator, type CoreState, type DataPort, type Orchestrator } from "../src/main/orchestrator.ts";
 import {
@@ -712,7 +713,7 @@ test("a second style that is only late stays installed, and one that is really g
   await settings.update({ minBadge: 91 });
   changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
   orchestrator.settingsChanged();
-  orchestrator.updateBases();
+  time += 24 * 3_600_000;
   await rounds(40);
   expect(state.bases).toMatchObject({ minBadge: 91, todo: [1] });
   expect(await names()).toHaveLength(20);
@@ -737,21 +738,6 @@ test("a hero that never gets its data is asked for less and less, and progress b
   // Six hours in rounds of 30 minutes would be 12 more.
   expect((runs.at(-1) ?? 0) - 1).toBeLessThanOrEqual(5);
   expect((runs.at(-1) ?? 0) - 1).toBeGreaterThanOrEqual(3);
-});
-
-test("an update asked for by the player is tried again when it fails", async () => {
-  await launch();
-  await rounds(10);
-  expect(calls.bases).toBe(1);
-  changeBases = () => {
-    throw new Error("broken");
-  };
-  await orchestrator.updateBases();
-  await rounds(4);
-  changeBases = (results) => results;
-  time += 31 * 60_000;
-  await rounds(4);
-  expect(calls.bases).toBe(3);
 });
 
 /** Somebody else signs in to Steam. */
@@ -1079,11 +1065,87 @@ test("the bases of the project come first, and the app calculates nothing with t
   await rounds(5);
   expect(first).toBeDefined();
   expect(state.bases?.updatedAt).toBe(published?.at);
-  // Another rank is ready at once.
+  // Another rank is ready at once, and goes to the game by itself.
+  await orchestrator.enableInstall();
+  await rounds(20);
+  expect(state.install).toBe("installed");
+  baseItem = 200;
+  published = { at: time, results: assets.heroes.map(({ id }) => ({ heroId: id, build: baseOf(id, 200) })) };
   await settings.update({ minBadge: 91 });
-  await rounds(3);
-  expect(state.bases?.minBadge).toBe(91);
+  const before = await readFile(buildCacheFile(place));
+  orchestrator.settingsChanged();
+  await orchestrator.settle();
+  expect(state.bases?.minBadge).toBe(91); // It did not wait for a round.
+  expect(rankChange(state, settings.value)).toBeNull();
+  await rounds(20);
   expect(calls.bases).toBeUndefined();
+  expect(rankChange(state, settings.value)).toBeNull();
+  expect((await readFile(buildCacheFile(place))).equals(before)).toBe(false);
+});
+
+test("a new rank that could not be downloaded is tried again within the hour, or at the next choice", async () => {
+  published = PROJECT(time);
+  await launch();
+  await rounds(5);
+  const choose = async (minBadge: number): Promise<void> => {
+    await settings.update({ minBadge });
+    orchestrator.settingsChanged();
+    await rounds(3);
+  };
+  // The builds of another day came, and the list of heroes and items did not.
+  time += 24 * 3_600_000;
+  published = PROJECT(time);
+  const assetsOf = data.assets;
+  data.assets = () => Promise.reject(new Error("504"));
+  try {
+    await choose(91);
+    expect(state.bases?.minBadge).toBe(81);
+    // The numbers on the screen are of another rank than the box, so they say whose they are.
+    expect([rankChange(state, settings.value), state.shownRank]).toEqual([null, 91]);
+  } finally {
+    data.assets = assetsOf;
+  }
+  // Another setting does not end the wait after a failure, and another rank does.
+  orchestrator.settingsChanged();
+  await rounds(3);
+  expect(state.bases?.minBadge).toBe(81);
+  await choose(101);
+  expect(state.bases?.minBadge).toBe(101);
+  // Without an answer of the project, which looks the same as a rank without builds.
+  published = null;
+  await choose(111);
+  published = PROJECT(time);
+  await rounds(3);
+  expect(state.bases?.minBadge).toBe(101);
+  time += 31 * 60_000;
+  await rounds(3);
+  expect(state.bases?.minBadge).toBe(111);
+});
+
+test("while a rank loads, the screens speak of the last one", async () => {
+  published = PROJECT(time);
+  await launch();
+  await rounds(5);
+  const seen: unknown[] = [];
+  const { published: answer, meta } = data;
+  let come = (_: typeof published): void => undefined;
+  data.published = () => new Promise((done) => (come = done));
+  data.meta = () => Promise.resolve({ heroes: new Map(), against: new Map() });
+  try {
+    await settings.update({ minBadge: 91 });
+    orchestrator.settingsChanged();
+    await orchestrator.tick();
+    seen.push([state.shownRank, state.bases?.minBadge, rankChange(state, settings.value)]);
+    come(published);
+    await orchestrator.settle();
+    seen.push([state.shownRank, state.bases?.minBadge, state.metaKey.endsWith(" 91")]);
+  } finally {
+    Object.assign(data, { published: answer, meta });
+  }
+  expect(seen).toEqual([
+    [81, 81, null],
+    [91, 91, true],
+  ]);
 });
 
 test("without new bases of the project for too long, the app calculates its own", async () => {
@@ -1109,6 +1171,21 @@ test("the bases of the project finish a run that the limit of the API stopped", 
   time += 3 * 3_600_000;
   await rounds(3);
   expect(state.bases).toMatchObject({ published: true, todo: [] });
+});
+
+test("a new rank says what it waits for: the end of a match, or the next day", async () => {
+  await launch();
+  await rounds(5);
+  await settings.update({ minBadge: 91 });
+  await rounds(3);
+  // The project has no bases of this rank.
+  expect(state.bases?.minBadge).toBe(81);
+  expect(rankChange(state, { minBadge: 91 })).toContain("next daily update");
+  expect(rankChange(state, { minBadge: 81 })).toBeNull();
+  expect(rankChange({ ...state, checkedRank: 81 }, { minBadge: 91 })).toBeNull();
+  expect(rankChange({ ...state, match: { ...state.match, status: "imported" } }, { minBadge: 91 })).toContain(
+    "match ends",
+  );
 });
 
 test("a new rank asks for nothing until the next daily run", async () => {

@@ -4,7 +4,7 @@ import { LANGUAGE_CODES, LANGUAGES, plural, t } from "../../core/text.ts";
 import { bridge, useAction, useAppState, useChoice, useLoaded } from "../bridge.ts";
 import { Guard } from "../design/Guard.tsx";
 import { Icon } from "../design/icons.tsx";
-import { Button, Choice, Picture, Switch } from "../design/ui.tsx";
+import { Button, Choice, OwnRank, Switch } from "../design/ui.tsx";
 import { when } from "../format.ts";
 import { themeOf } from "../look.ts";
 import "./settings.css";
@@ -117,55 +117,17 @@ function Part({ id, name, children }: { id: string; name: string; children: Reac
   );
 }
 
-/** Another rank asks the API for every hero again, so it counts from the next update on. */
-function Ranks() {
-  const { settings, ranks, rankChange } = useAppState();
-  const { value, choose } = useChoice(settings.minBadge, (minBadge) => change({ minBadge }));
-  return (
-    <div className="line ranks">
-      <h3>{t("Minimum rank")}</h3>
-      {!rankChange && <p>{t("Builds are based on matches from this rank and above.")}</p>}
-      <p className="answer" role="status">
-        {rankChange}
-      </p>
-      <ul className="marked" aria-label={t("Minimum rank")}>
-        {ranks.map(({ badge, name, image }) => (
-          <li key={badge}>
-            <button aria-pressed={badge === value} onClick={() => badge !== value && choose(badge)}>
-              <Picture src={image} />
-              {name}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function Builds() {
-  const { settings, data, updating } = useAppState();
+  const { settings, rankChange } = useAppState();
   return (
     <>
-      <Ranks />
-      <Line
-        name={t("Daily update")}
-        text={
-          data.at
-            ? t("Builds are updated every day after 04:00. Last update: {when}.", { when: when(data.at) })
-            : t("Builds are updated every day after 04:00. No update has run yet.")
-        }
-      >
-        {(run, busy) => (
-          <Button busy={busy || updating !== null} onClick={() => run({ type: "update-bases" })}>
-            {updating
-              ? plural(updating.total, "{done} of {total} hero", "{done} of {total} heroes", {
-                  done: updating.done,
-                  total: updating.total,
-                })
-              : t("Update now")}
-          </Button>
-        )}
-      </Line>
+      <div className="line">
+        <h3>{t("Minimum rank")}</h3>
+        <div className="control">
+          <OwnRank />
+        </div>
+        <p role="status">{rankChange ?? t("Builds are based on matches from this rank and above.")}</p>
+      </div>
       <Toggle
         name={t("Select Hexed builds by default")}
         text={t("Applies only to heroes with no build selected in the game.")}

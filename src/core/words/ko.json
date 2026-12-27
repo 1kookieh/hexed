@@ -75,7 +75,6 @@
   "This build was deleted by its author.": "이 빌드는 작성자가 삭제했어요.",
   "Saved. Your next match uses this build.": "저장했어요. 다음 경기에서 이 빌드를 사용해요.",
   "Calculating again.": "다시 계산하는 중이에요.",
-  "Updating the builds.": "빌드를 업데이트하는 중이에요.",
   "Deadlock was not found yet.": "아직 Deadlock을 찾지 못했어요.",
   "Mod removed.": "Mod를 삭제했어요.",
   "Hexed builds removed.": "Hexed 빌드를 삭제했어요.",
@@ -213,11 +212,10 @@
   "Close": "닫기",
   "Most picked": "가장 많이 선택",
   "Best results": "최고 결과",
-  "Rank of the players": "플레이어 랭크",
   "Broker items for {name}": "{name}의 브로커 아이템",
-  "He offers three at random and you keep one. {scope}": "브로커가 세 개를 무작위로 보여 주면 하나를 고를 수 있어요. {scope}",
+  "He offers three at random and you keep one.": "브로커가 세 개를 무작위로 보여 주면 하나를 고를 수 있어요.",
   "Order of the items": "아이템 순서",
-  "Loading this rank.": "이 랭크를 불러오는 중이에요.",
+  "This rank loads when the match ends.": "이 랭크는 경기가 끝나면 불러와요.",
   "Tier {tier}": "티어 {tier}",
   "at {minutes} min": "{minutes}분 시점",
   "picked": "선택",
@@ -296,7 +294,7 @@
   "No build uses it today, but it can still show up against some teams.": "오늘은 어떤 빌드도 이것을 쓰지 않지만, 일부 팀을 상대할 때 나올 수 있어요.",
   "{style}, {phase}": "{style}, {phase}",
   "Against each enemy": "적별로",
-  "How often it is bought against each hero, compared with usual. {scope}": "각 영웅을 상대로 평소와 비교해 얼마나 자주 구매하는지예요. {scope}",
+  "How often it is bought against each hero, compared with usual.": "각 영웅을 상대로 평소와 비교해 얼마나 자주 구매하는지예요.",
   "Bought about as often against everyone.": "모든 상대에게 거의 비슷하게 구매해요.",
   "Bought more": "더 많이 구매",
   "Bought less": "덜 구매",
@@ -386,7 +384,7 @@
   "Find a hero": "영웅 찾기",
   "Find a hero to pick": "선택할 영웅 찾기",
   "Best heroes against them": "이들을 상대로 한 최고의 영웅",
-  "Change of the usual win rate, in points. {scope}": "평소 승률 대비 변화(%p). {scope}",
+  "Change of the usual win rate, in points.": "평소 승률 대비 변화(%p).",
   "No data for this team yet.": "이 팀에 대한 데이터가 아직 없어요.",
   "What everybody buys against them": "모두가 이들을 상대로 사는 아이템",
   "Compared with usual, across all heroes.": "평소와 비교, 모든 영웅 기준.",
@@ -425,10 +423,6 @@
   "Minimum rank": "최소 랭크",
   "Builds are based on matches from this rank and above.": "이 랭크 이상의 경기를 바탕으로 빌드를 만들어요.",
   "Select Hexed builds by default": "기본으로 Hexed 빌드 선택",
-  "Daily update": "매일 업데이트",
-  "Builds are updated every day after 04:00. Last update: {when}.": "빌드는 매일 04:00 이후에 업데이트돼요. 마지막 업데이트: {when}.",
-  "Builds are updated every day after 04:00. No update has run yet.": "빌드는 매일 04:00 이후에 업데이트돼요. 아직 업데이트한 적이 없어요.",
-  "Update now": "지금 업데이트",
   "Notify when the build is ready": "빌드가 준비되면 알림",
   "Copy match builds automatically": "경기 빌드 자동 복사",
   "Without the shop mod, each build is copied to the clipboard for you to paste in the shop.": "상점 Mod가 없으면 상점에 붙여넣을 수 있도록 각 빌드를 클립보드에 복사해요.",
@@ -600,9 +594,6 @@
   },
   "{n} losses": {
     "other": "{n}패"
-  },
-  "{done} of {total} heroes": {
-    "other": "영웅 {done}/{total}명"
   },
   "{n} files": {
     "other": "파일 {n}개"

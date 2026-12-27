@@ -8,9 +8,8 @@ import {
   itemNote,
   mainsText,
   matchName,
-  period,
-  rankText,
   sampleText,
+  scopeText,
   sellIn,
   phaseText,
   teamText,
@@ -29,7 +28,6 @@ import type {
   SlotType,
   Step,
   Style,
-  Scope,
   Rise,
 } from "./types.ts";
 import { HERO_MEASURES, PHASES, STEPS } from "./types.ts";
@@ -142,7 +140,8 @@ export function heroView(assets: Assets, id: number): HeroView {
 
 const isMatch = (build: BaseBuild | MatchBuild): build is MatchBuild => "matchId" in build;
 
-export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildView {
+/** "shown" is the rank that the screen of this build already says. */
+export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?: number): BuildView {
   const match = isMatch(build) ? build : null;
   const base = match ? match.base : (build as BaseBuild);
   const content: BuildContent & Pick<BaseBuild, "abilityOrder"> = { ...build, abilityOrder: base.abilityOrder };
@@ -216,17 +215,13 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets): BuildV
       later: swap.later,
       reason: teamText(swap.team, assets.heroes),
     })),
-    sample: sampleText(assets, base.sample),
+    sample: sampleText(assets, base.sample, shown),
     source: origin + people,
-    scope: match ? t("Numbers against the enemies: {scope}", { scope: scopeText(assets, match.scope) }) : null,
+    scope: match ? t("Numbers against the enemies: {scope}", { scope: scopeText(assets, match.scope, shown) }) : null,
     missing: base.missing.map((name) => missingText(name)),
-    ...(match?.others ? { others: match.others.map((other) => buildView(other, assets)) } : {}),
+    ...(match?.others ? { others: match.others.map((other) => buildView(other, assets, shown)) } : {}),
   };
 }
-
-/** Rank and period of a number. */
-export const scopeText = (assets: Assets, scope: Scope): string =>
-  `${rankText(assets, scope.minBadge)}, ${period(scope)}`;
 
 /** Names that the game translates: "#Citadel_HeroBuilds_EarlyGame" becomes "Early game". */
 function groupName(name: string): string {
@@ -235,7 +230,7 @@ function groupName(name: string): string {
   return stepTitle(step === "Mid" ? "mid" : step === "Late" ? "late" : "early");
 }
 
-function communityView(build: CommunityBuild, assets: Assets): CommunityView {
+function communityView(build: CommunityBuild, assets: Assets, shown: number | undefined): CommunityView {
   const items = new Map(assets.items.map((item) => [item.id, item]));
   const { result } = build;
   return {
@@ -245,7 +240,7 @@ function communityView(build: CommunityBuild, assets: Assets): CommunityView {
     result: {
       winRate: result.wins / result.matches,
       matches: result.matches,
-      scope: scopeText(assets, result),
+      scope: scopeText(assets, result, shown),
     },
     ...(build.rise ? { rise: build.rise } : {}),
     groups: build.categories
@@ -272,6 +267,8 @@ export function heroPage(
     marks: readonly (Mark | null)[];
     meta: Meta | null;
     community: readonly CommunityBuild[];
+    /** The rank that the screen already says. */
+    shown?: number;
   },
 ): HeroPage {
   const { assets, meta } = data;
@@ -301,7 +298,7 @@ export function heroPage(
           }))
           .sort((a, b) => b.winRate - a.winRate || a.hero.id - b.hero.id)
       : [],
-    community: data.community.map((build) => communityView(build, assets)),
+    community: data.community.map((build) => communityView(build, assets, data.shown)),
     scope: own ? scopeText(assets, own) : null,
   };
 }

@@ -4,10 +4,10 @@ import type { ItemRow } from "../../core/insights.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Choice, Empty, Face, ItemWords, Picture, useItemText } from "../design/ui.tsx";
+import { Choice, Empty, Face, ItemWords, Picture, Source, useItemText } from "../design/ui.tsx";
 import { plural, t, times } from "../../core/text.ts";
 import { count } from "../format.ts";
-import { Filters, ItemTiers } from "./Tiers.tsx";
+import { ItemTiers } from "./Tiers.tsx";
 import "./items.css";
 
 const SLOTS = { all: t("All"), weapon: t("Weapon"), vitality: t("Vitality"), spirit: t("Spirit") };
@@ -87,10 +87,11 @@ export function Items() {
         </label>
       </header>
       {view === "list" && (
-        <Filters>
+        <div className="filters">
           {kinds}
           <Choice options={SORTS} value={sort} onChange={(next) => change({ sort: next })} label={t("Order")} />
-        </Filters>
+          <Source scope={data.scope} />
+        </div>
       )}
       {view !== "list" ? (
         <ItemTiers key={view} broker={view === "broker"} accepts={accepts} kinds={kinds} nothing={nothing} />
@@ -132,7 +133,7 @@ export function Items() {
               </li>
             ))}
           </ul>
-          <Detail key={row.item.id} row={row} scope={insights.scope} />
+          <Detail key={row.item.id} row={row} />
         </div>
       )}
     </div>
@@ -151,7 +152,7 @@ const Loading = () => (
   </div>
 );
 
-function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
+function Detail({ row }: { row: ItemRow }) {
   const { heroes } = useAppState();
   const { item, counter, usedBy, against } = row;
   const text = useItemText(item.id);
@@ -198,9 +199,7 @@ function Detail({ row, scope }: { row: ItemRow; scope: string | null }) {
       </section>
       <section>
         <h3>{t("Against each enemy")}</h3>
-        <p className="dim">
-          {t("How often it is bought against each hero, compared with usual. {scope}", { scope: scope ?? "" })}
-        </p>
+        <p className="dim">{t("How often it is bought against each hero, compared with usual.")}</p>
         {more.length + less.length === 0 ? (
           <p>{t("Bought about as often against everyone.")}</p>
         ) : (

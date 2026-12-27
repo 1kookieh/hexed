@@ -4,7 +4,7 @@ import type { Mark } from "../../core/rising.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
-import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture } from "../design/ui.tsx";
+import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture, Source } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
 import { Drawing, Flame, NAMES, share, why } from "../design/Marks.tsx";
 import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
@@ -41,7 +41,7 @@ export function Hero({ heroId }: { heroId: number }) {
     <article className="hero">
       <Banner
         row={row}
-        scope={page?.scope ?? null}
+        scope={data.scope}
         hasTop={top.length > 0}
         places={{
           wins: nth(({ numbers }) => numbers?.winRate ?? 0),
@@ -131,7 +131,7 @@ function Banner({
           </dl>
         )}
         <div className="banner-foot">
-          <p>{scope}</p>
+          <Source scope={scope} />
           {hasTop && (
             <button
               type="button"

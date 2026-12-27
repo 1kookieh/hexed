@@ -75,7 +75,6 @@
   "This build was deleted by its author.": "此出装已被其作者删除。",
   "Saved. Your next match uses this build.": "已保存。你的下一局将使用此出装。",
   "Calculating again.": "正在重新计算。",
-  "Updating the builds.": "正在更新出装。",
   "Deadlock was not found yet.": "尚未找到 Deadlock。",
   "Mod removed.": "Mod 已移除。",
   "Hexed builds removed.": "Hexed 出装已移除。",
@@ -213,11 +212,10 @@
   "Close": "关闭",
   "Most picked": "最常选",
   "Best results": "最佳结果",
-  "Rank of the players": "玩家段位",
   "Broker items for {name}": "{name} 的经纪商物品",
-  "He offers three at random and you keep one. {scope}": "他随机提供三件，你只能保留一件。{scope}",
+  "He offers three at random and you keep one.": "他随机提供三件，你只能保留一件。",
   "Order of the items": "物品顺序",
-  "Loading this rank.": "正在加载此段位。",
+  "This rank loads when the match ends.": "该段位将在比赛结束后加载。",
   "Tier {tier}": "{tier} 阶",
   "at {minutes} min": "{minutes} 分钟时",
   "picked": "被选",
@@ -296,7 +294,7 @@
   "No build uses it today, but it can still show up against some teams.": "目前没有出装使用它，但对部分队伍仍可能出现。",
   "{style}, {phase}": "{style}，{phase}",
   "Against each enemy": "针对每个敌人",
-  "How often it is bought against each hero, compared with usual. {scope}": "对每个英雄的购买频率，与平时相比。{scope}",
+  "How often it is bought against each hero, compared with usual.": "对每个英雄的购买频率，与平时相比。",
   "Bought about as often against everyone.": "对所有人的购买频率大致相同。",
   "Bought more": "购买更多",
   "Bought less": "购买更少",
@@ -386,7 +384,7 @@
   "Find a hero": "查找英雄",
   "Find a hero to pick": "查找要选择的英雄",
   "Best heroes against them": "对阵它们的最佳英雄",
-  "Change of the usual win rate, in points. {scope}": "相对平时胜率的变化，单位为百分点。{scope}",
+  "Change of the usual win rate, in points.": "相对平时胜率的变化，单位为百分点。",
   "No data for this team yet.": "该队伍暂无数据。",
   "What everybody buys against them": "大家对阵它们时都买什么",
   "Compared with usual, across all heroes.": "与平时相比，覆盖所有英雄。",
@@ -425,10 +423,6 @@
   "Minimum rank": "最低段位",
   "Builds are based on matches from this rank and above.": "出装基于该段位及以上的比赛。",
   "Select Hexed builds by default": "默认选择 Hexed 出装",
-  "Daily update": "每日更新",
-  "Builds are updated every day after 04:00. Last update: {when}.": "出装每天 04:00 之后更新。上次更新：{when}。",
-  "Builds are updated every day after 04:00. No update has run yet.": "出装每天 04:00 之后更新。尚未更新过。",
-  "Update now": "立即更新",
   "Notify when the build is ready": "出装准备好时通知",
   "Copy match builds automatically": "自动复制本局出装",
   "Without the shop mod, each build is copied to the clipboard for you to paste in the shop.": "未安装商店 Mod 时，每套出装会复制到剪贴板，供你在商店中粘贴。",
@@ -600,9 +594,6 @@
   },
   "{n} losses": {
     "other": "{n} 场失败"
-  },
-  "{done} of {total} heroes": {
-    "other": "{done} / {total} 个英雄"
   },
   "{n} files": {
     "other": "{n} 个文件"

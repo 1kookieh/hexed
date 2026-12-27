@@ -16,19 +16,9 @@
   min-height: 46px;
   margin: -14px 0 -10px;
 }
-/* The scope stands at the right of the last filter. In a line of its own, it starts at the left. */
-.filters > :has(+ p) {
-  margin-right: auto;
-}
 /* Narrower than in the first row, so that the longest rank of the Broker still fits beside the rest. */
 .filters .choice button {
   padding: 0 12px;
-}
-.filters > p {
-  font-size: 13px;
-}
-.filters > .old {
-  visibility: hidden;
 }
 .heroes-find {
   width: 230px;

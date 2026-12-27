@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { OfferView } from "../../core/broker.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { GradeMark } from "../design/icons.tsx";
-import { Choice, ItemCard, Picture } from "../design/ui.tsx";
+import { Choice, ItemCard, RankSelect, Source } from "../design/ui.tsx";
 import { percent, points } from "../format.ts";
 import { plural, t } from "../../core/text.ts";
 import "./broker.css";
@@ -14,22 +14,6 @@ const ORDERS = { picked: t("Most picked"), best: t("Best results") };
 type Order = keyof typeof ORDERS;
 const best = (offers: OfferView[]): OfferView[] =>
   offers.filter(({ grade }) => grade).toSorted((a, b) => b.lift - a.lift || a.item.id - b.item.id);
-
-export function RankPicker({ value, onChange }: { value: number; onChange(badge: number): void }) {
-  const { ranks } = useAppState();
-  return (
-    <ul className="marked rank-picker" aria-label={t("Rank of the players")}>
-      {ranks.map(({ badge, name, image }) => (
-        <li key={badge}>
-          <button aria-pressed={badge === value} aria-label={name} title={name} onClick={() => onChange(badge)}>
-            <Picture src={image} />
-            {badge === value && name}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** What to take from the Broker during an event: he offers three items, and the player keeps one. */
 export function Broker({ heroId, name }: { heroId: number; name: string }) {
@@ -53,20 +37,13 @@ function Offers({ heroId, name }: { heroId: number; name: string }) {
       <header>
         <div>
           <h2>{t("Broker items for {name}", { name })}</h2>
-          <p className="dim">
-            {t("He offers three at random and you keep one. {scope}", { scope: "" })}
-            {/* The one of the last rank keeps its room, so the ranks stay under the pointer. */}
-            <span className={view ? undefined : "broker-held"}>{scope}</span>
-          </p>
+          <p className="dim">{t("He offers three at random and you keep one.")}</p>
         </div>
         <Choice<Order> label={t("Order of the items")} options={ORDERS} value={order} onChange={setOrder} />
       </header>
-      <RankPicker value={rank} onChange={setRank} />
-      {view === undefined && (
-        <p className="dim broker-wait" role="status">
-          {t("Loading this rank.")}
-        </p>
-      )}
+      <Source scope={scope} isOld={!view}>
+        <RankSelect value={rank} onChange={setRank} />
+      </Source>
       {view === null && (
         <p className={scope ? "dim broker-wait" : "dim"}>
           {t("There are too few matches, or Hexed is offline. Try again later.")}

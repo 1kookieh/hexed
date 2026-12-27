@@ -5,41 +5,8 @@
   align-items: end;
   justify-content: space-between;
 }
-.rank-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.broker .source {
   margin: 16px 0 24px;
-}
-.rank-picker::before {
-  background: var(--raised);
-  border-radius: var(--r);
-  box-shadow: inset 0 0 0 2px var(--hero);
-}
-.rank-picker button {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  height: 48px;
-  padding: 0 8px;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r);
-  font-weight: 600;
-}
-.rank-picker button > :is(img, span) {
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-}
-.rank-picker button[aria-pressed="true"] {
-  padding-right: 14px;
-}
-.rank-picker button:hover img {
-  scale: 1.1;
-}
-.broker-held {
-  visibility: hidden;
 }
 /* As high as the lists, so the ranks stay under the pointer while another one loads, and when it has no data. */
 .broker-wait {

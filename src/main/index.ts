@@ -575,9 +575,6 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "rebuild":
         orchestrator.rebuildMatch();
         return t("Calculating again.");
-      case "update-bases":
-        orchestrator.updateBases();
-        return t("Updating the builds.");
       case "mod": {
         const { installation } = orchestrator;
         if (!installation) throw new Error(t("Deadlock was not found yet."));
@@ -716,10 +713,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     {
       // The installer opens the app with "--updated". A window that was closed before stays closed.
       hidden:
-      portable: env.real ? portableFile : null,
         process.argv.includes("--hidden") ||
         (process.argv.includes("--updated") && settings.value.forced?.hidden === true),
       setup: !settings.value.setupClosed,
+      portable: env.real ? portableFile : null,
     },
   );
   windows = shown;
@@ -751,8 +748,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         spans ??= await loadSpans(api, request.now).catch(() => null);
         const now = marksNow();
         const marks = builds.map((build) => now.get(build) ?? null);
-        const views = builds.map((build) => viewOf(build, assets));
-        return heroPage(heroId, { assets, meta, community, bases: views, marks });
+        const shown = orchestrator.state.shownRank;
+        const views = builds.map((build) => viewOf(build, assets, shown));
+        return heroPage(heroId, { assets, meta, community, bases: views, marks, shown });
       },
       async broker(request) {
         const assets = await shopMod.eventAssets();
@@ -785,7 +783,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const { assets, bases } = orchestrator.state;
         if (!assets) return null;
         const { minBadge } = bases ?? settings.value;
-        return loadTiers(api, assets, { heroId, minBadge, patch, now: Math.floor(env.now() / 1000) }).catch(
+        const shown = orchestrator.state.shownRank;
+        return loadTiers(api, assets, { heroId, minBadge, patch, shown, now: Math.floor(env.now() / 1000) }).catch(
           (error: unknown) => {
             log(`tiers: ${String(error)}`);
             return null;
@@ -794,7 +793,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       },
       insights() {
         const { assets, bases, meta, metaKey } = orchestrator.state;
-        if (!assets) return { items: [], duels: [], scope: null };
+        if (!assets) return { items: [], duels: [] };
         const key = `${bases?.updatedAt} ${metaKey}`;
         if (insights?.key !== key)
           insights = { key, value: insightsOf(assets, { meta, bases: bases?.results ?? [], pool }) };
@@ -809,7 +808,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (!assets) throw new Error(t("The heroes are not loaded yet."));
         // A slow answer for a team that is no longer on the screen must not be the one to copy.
         if (turn === plans) planned = build;
-        return buildView(build, assets);
+        return buildView(build, assets, orchestrator.state.shownRank);
       },
       history: () => historyRows(history.list(), orchestrator.state.assets),
       past(matchId) {

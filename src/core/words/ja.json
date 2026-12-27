@@ -75,7 +75,6 @@
   "This build was deleted by its author.": "このビルドは作成者によって削除されました。",
   "Saved. Your next match uses this build.": "保存しました。次の試合でこのビルドを使用します。",
   "Calculating again.": "再計算しています。",
-  "Updating the builds.": "ビルドを更新しています。",
   "Deadlock was not found yet.": "Deadlockがまだ見つかりません。",
   "Mod removed.": "Modを削除しました。",
   "Hexed builds removed.": "Hexedのビルドを削除しました。",
@@ -213,11 +212,10 @@
   "Close": "閉じる",
   "Most picked": "最も選ばれた",
   "Best results": "最良の結果",
-  "Rank of the players": "プレイヤーのランク",
   "Broker items for {name}": "{name}のブローカーアイテム",
-  "He offers three at random and you keep one. {scope}": "ブローカーがランダムに3つ提示し、1つを選べます。{scope}",
+  "He offers three at random and you keep one.": "ブローカーがランダムに3つ提示し、1つを選べます。",
   "Order of the items": "アイテムの順番",
-  "Loading this rank.": "このランクを読み込み中。",
+  "This rank loads when the match ends.": "このランクは試合が終わると読み込まれます。",
   "Tier {tier}": "ティア{tier}",
   "at {minutes} min": "{minutes}分時点",
   "picked": "選択",
@@ -296,7 +294,7 @@
   "No build uses it today, but it can still show up against some teams.": "今日はどのビルドでも使われていませんが、一部のチームに対して表示されることがあります。",
   "{style}, {phase}": "{style}、{phase}",
   "Against each enemy": "各敵に対して",
-  "How often it is bought against each hero, compared with usual. {scope}": "各ヒーローに対して購入される頻度を通常と比べたもの。{scope}",
+  "How often it is bought against each hero, compared with usual.": "各ヒーローに対して購入される頻度を通常と比べたもの。",
   "Bought about as often against everyone.": "すべての相手に対してほぼ同じ頻度で購入されています。",
   "Bought more": "より多く購入",
   "Bought less": "より少なく購入",
@@ -386,7 +384,7 @@
   "Find a hero": "ヒーローを探す",
   "Find a hero to pick": "選ぶヒーローを探す",
   "Best heroes against them": "これらに対して最良のヒーロー",
-  "Change of the usual win rate, in points. {scope}": "通常の勝率からの変化（ポイント）。{scope}",
+  "Change of the usual win rate, in points.": "通常の勝率からの変化（ポイント）。",
   "No data for this team yet.": "このチームのデータはまだありません。",
   "What everybody buys against them": "みんなが対策で買っているもの",
   "Compared with usual, across all heroes.": "通常と比べて、全ヒーロー対象。",
@@ -425,10 +423,6 @@
   "Minimum rank": "最低ランク",
   "Builds are based on matches from this rank and above.": "ビルドはこのランク以上の試合をもとにしています。",
   "Select Hexed builds by default": "Hexedのビルドを既定で選択",
-  "Daily update": "毎日の更新",
-  "Builds are updated every day after 04:00. Last update: {when}.": "ビルドは毎日04:00以降に更新されます。前回の更新：{when}。",
-  "Builds are updated every day after 04:00. No update has run yet.": "ビルドは毎日04:00以降に更新されます。まだ更新されていません。",
-  "Update now": "今すぐ更新",
   "Notify when the build is ready": "ビルドの準備ができたら通知",
   "Copy match builds automatically": "試合のビルドを自動でコピー",
   "Without the shop mod, each build is copied to the clipboard for you to paste in the shop.": "ショップModがない場合、各ビルドはショップに貼り付けられるようクリップボードにコピーされます。",
@@ -600,9 +594,6 @@
   },
   "{n} losses": {
     "other": "{n}敗"
-  },
-  "{done} of {total} heroes": {
-    "other": "{done} / {total} ヒーロー"
   },
   "{n} files": {
     "other": "{n}個のファイル"

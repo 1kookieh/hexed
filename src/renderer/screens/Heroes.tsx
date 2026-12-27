@@ -4,9 +4,9 @@ import { plural, spoken, t } from "../../core/text.ts";
 import { bridge, morph, remembered, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Tag } from "../design/Marks.tsx";
-import { Choice, Empty, Face, Picture, tint } from "../design/ui.tsx";
+import { Choice, Empty, Face, Picture, Source, tint } from "../design/ui.tsx";
 import { compact, percent } from "../format.ts";
-import { Filters, HeroTiers } from "./Tiers.tsx";
+import { HeroTiers } from "./Tiers.tsx";
 import "./heroes.css";
 
 const SORTS = {
@@ -87,14 +87,15 @@ export function Heroes() {
         </label>
       </header>
       {look !== "tiers" && (
-        <Filters scope={data.scope}>
+        <div className="filters">
           <Choice
             options={LABELS}
             value={sort}
             onChange={(key) => morph(() => setSort((kept.sort = key)))}
             label={t("Order")}
           />
-        </Filters>
+          <Source scope={data.scope} />
+        </div>
       )}
       {look === "tiers" ? (
         <HeroTiers wanted={new Set(shown.map(({ id }) => id))} nothing={nothing} />

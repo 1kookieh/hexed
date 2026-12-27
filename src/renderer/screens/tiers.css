@@ -151,33 +151,19 @@
   font-size: 13px;
 }
 /* As wide as the name of the hero. */
-.filters .hero-select {
+.filters .picture-select {
   width: auto;
   min-width: 185px;
   padding-right: 10px;
 }
-.filters .hero-select button {
+.filters .picture-select button {
   gap: 8px;
 }
-.filters .rank-picker {
-  margin-block: 0;
-}
-/* The room of the longest rank, so that no choice sends the ranks to another line. */
-@container window (width >= 1180px) {
-  .filters .rank-picker {
-    min-width: 272px;
+/* Without room for one line, the prices go to the second one, and not the rank alone. */
+@container window (width < 1480px) {
+  .filters > .picture-select ~ .choice {
+    order: 1;
   }
-}
-.filters .rank-picker button {
-  height: 46px;
-  padding: 0 4px;
-}
-.filters .rank-picker button > :is(img, span) {
-  width: 32px;
-  height: 32px;
-}
-.filters .rank-picker button[aria-pressed="true"] {
-  padding: 0 12px 0 7px;
 }
 /* As wide as the name of the patch, in one line. With both classes, because ".field" has a width of its own. */
 .field.patch-select {

@@ -3,7 +3,7 @@ import type { MatchView } from "../../core/contract.ts";
 import type { BuildView, HeroPage } from "../../core/view.ts";
 import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, tint } from "../design/ui.tsx";
+import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, Source, tint } from "../design/ui.tsx";
 import { count, percent, picture, points } from "../format.ts";
 import { plural, t } from "../../core/text.ts";
 import { Broker } from "./Broker.tsx";
@@ -71,7 +71,7 @@ export function Match() {
             <div>
               <header>
                 <h3>{t("Strongest heroes now")}</h3>
-                {data.scope && <p className="dim">{data.scope}</p>}
+                <Source scope={data.scope} />
               </header>
               <ol className="strongest strips">
                 {best.map((hero) => (

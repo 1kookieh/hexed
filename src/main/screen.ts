@@ -13,11 +13,11 @@ import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
 import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive } from "../core/matchState.ts";
-import { rankText } from "../core/present.ts";
+import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
 import { basesOf, chosenBase } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
-import { type BuildView, buildView, heroView, scopeText } from "../core/view.ts";
+import { type BuildView, buildView, heroView } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
 import type { MatchRecord, Settings } from "./store.ts";
 import { spoken, t } from "../core/text.ts";
@@ -25,12 +25,12 @@ import { spoken, t } from "../core/text.ts";
 const noAssets: Assets = { heroes: [], items: [], abilities: [], ranks: [] };
 
 /** The view of a build is large, and the state goes out several times per second while something runs. */
-const views = new WeakMap<BaseBuild | MatchBuild, { assets: Assets; view: BuildView }>();
-export function viewOf(build: BaseBuild | MatchBuild, assets: Assets): BuildView {
+const views = new WeakMap<BaseBuild | MatchBuild, { assets: Assets; shown: number | undefined; view: BuildView }>();
+export function viewOf(build: BaseBuild | MatchBuild, assets: Assets, shown?: number): BuildView {
   const known = views.get(build);
-  if (known?.assets === assets) return known.view;
-  const view = buildView(build, assets);
-  views.set(build, { assets, view });
+  if (known?.assets === assets && known.shown === shown) return known.view;
+  const view = buildView(build, assets, shown);
+  views.set(build, { assets, shown, view });
   return view;
 }
 
@@ -203,8 +203,11 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
     .sort((a, b) => a.name.localeCompare(b.name, spoken().locale));
 }
 
-function rankChange(core: CoreState, { minBadge }: Settings): string | null {
+/** What another rank waits for. Outside a match its published builds come at once, and nothing has to be said. */
+export function rankChange(core: CoreState, { minBadge }: Pick<Settings, "minBadge">): string | null {
   if (!core.bases || core.bases.minBadge === minBadge) return null;
+  if (isActive(core.match)) return t("This rank loads when the match ends.");
+  if (core.checkedRank !== minBadge || core.updating) return null;
   return t("The builds of this rank arrive with the next daily update, after 04:00.");
 }
 
@@ -256,8 +259,8 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     data: {
       at: core.bases?.updatedAt ?? null,
       offline: (core.bases?.todo.length ?? 0) > 0,
-      key: `${core.bases?.updatedAt} ${core.metaKey}`,
-      scope: numbers ? scopeText(assets, numbers) : null,
+      key: `${core.bases?.updatedAt} ${core.metaKey} ${core.shownRank}`,
+      scope: numbers ? scopeText(assets, numbers, core.shownRank) : null,
     },
     rankChange: rankChange(core, settings),
     updating: core.updating,

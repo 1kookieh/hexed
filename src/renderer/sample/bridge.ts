@@ -225,10 +225,11 @@ export function openSample(): Bridge {
           if (action.settings.language) sessionStorage.setItem("language", action.settings.language);
           set({ needsRestart: !state.settings.hardwareAcceleration });
           if (action.settings.minBadge !== undefined) {
-            const isSame = action.settings.minBadge === start.settings.minBadge;
-            set({
-              rankChange: isSame ? null : "The builds of this rank arrive with the next daily update, after 04:00.",
-            });
+            const { minBadge } = state.settings;
+            const shown = state.ranks.find(({ badge }) => badge === start.settings.minBadge)?.name;
+            // The sample only has the numbers of one rank, so any other box says whose they are.
+            const scope = [minBadge === start.settings.minBadge ? null : shown, start.data.scope];
+            set({ data: { ...state.data, scope: scope.filter(Boolean).join(", ") } });
           }
           return { ok: true, text: "Saved." };
         case "restart":

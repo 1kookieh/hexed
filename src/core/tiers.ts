@@ -13,8 +13,9 @@ import {
   S_MIN_PICK,
   WILSON_Z,
 } from "./config.ts";
+import { scopeText } from "./present.ts";
 import type { Assets, HeroNumbers, Item, ItemPower, ItemStat } from "./types.ts";
-import { type ItemView, scopeText } from "./view.ts";
+import type { ItemView } from "./view.ts";
 
 export const GRADES = ["S", "A", "B", "C", "D", "F"] as const;
 export type Grade = (typeof GRADES)[number];
@@ -156,11 +157,12 @@ function itemTiers(assets: Assets, data: TierData, heroId: number | null): TierL
 }
 
 /** Null without numbers of this rank. "heroId" is null for the purchases of all heroes. */
-export function tierList(assets: Assets, data: TierData, heroId: number | null): TierList | null {
+/** "shown" is the rank that the screen already says. */
+export function tierList(assets: Assets, data: TierData, heroId: number | null, shown?: number): TierList | null {
   const scope = data.heroes.values().next().value;
   if (!scope) return null;
   return {
-    scope: scopeText(assets, scope),
+    scope: scopeText(assets, scope, shown),
     heroes: heroTiers(assets, data.heroes),
     items: itemTiers(assets, data, heroId),
   };

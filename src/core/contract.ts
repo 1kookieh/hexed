@@ -213,7 +213,6 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: z.enum(STYLE_KEYS) }),
   z.object({ type: z.literal("rebuild") }),
   z.object({ type: z.literal("restart") }),
-  z.object({ type: z.literal("update-bases") }),
   z.object({ type: z.literal("mod"), install: z.boolean() }),
   z.object({ type: z.literal("remove-builds") }),
   z.object({ type: z.literal("restore"), id: z.string().regex(/^\d+_[a-z]+(?:-\d+)?_[0-9a-f]{16}\.bak$/) }),

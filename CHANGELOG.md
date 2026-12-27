@@ -6,16 +6,19 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 ### Minor Changes
 
+- Choose the rank on every screen that shows numbers: Match, Planner, Heroes, the page of a hero and Items. It is the "Minimum rank" of Settings, so it also changes the builds in the game.
+- A new rank loads at once, usually in less than a second, and not with the next daily update. During a match it waits for the end.
 - New names for the builds in the game: `« HAZE » Match Gun | Hexed`. The builds that you already have get them the next time Hexed runs with Deadlock closed.
 - Prepare a copy for the Microsoft Store. It is not available yet. Nothing changes in the installer or in the portable version.
 
 ### Patch Changes
 
+- Remove "Daily update" and "Update now" from Settings. The builds still update every day by themselves.
+- Portable version: a notification no longer leaves a shortcut in the Start menu that stops working when Hexed closes. It could also break the shortcut of an installed Hexed. Hexed repairs or removes the ones that are there.
+- Portable version: Hexed pinned to the taskbar opens the file that you downloaded.
 - Show the icon of Hexed on the installer and on the portable version in the download list of the browser.
 - Give the memory of a closed window back after 1 minute, instead of 5. It is about 200 MB, while Hexed goes on in the tray.
 - Start fewer programs during a match: while the game writes its log, Hexed does not ask Windows if the game is open.
-- Portable version: a notification no longer leaves a shortcut in the Start menu that stops working when Hexed closes. It could also break the shortcut of an installed Hexed. Hexed repairs or removes the ones that are there.
-- Portable version: Hexed pinned to the taskbar opens the file that you downloaded.
 
 ## 2.0.3 - 2026-12-26
 

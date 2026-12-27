@@ -95,8 +95,12 @@
   color: var(--dim);
   line-height: 1.35;
 }
-.banner-foot p {
-  text-wrap: balance;
+/* Under the numbers, which start at the left. */
+.banner-foot .source {
+  flex-direction: row-reverse;
+}
+.banner-foot .source > p {
+  text-align: left;
 }
 
 /* The build starts as high as it can. */

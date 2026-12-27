@@ -5,10 +5,9 @@ import type { Grade } from "../../core/tiers.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
-import { Choice, Empty, HeroSelect, Picture, tint, useItemTip } from "../design/ui.tsx";
+import { Choice, Empty, HeroSelect, Picture, RankSelect, Source, tint, useItemTip } from "../design/ui.tsx";
 import { compact, count, day, percent, points } from "../format.ts";
 import { plural, t } from "../../core/text.ts";
-import { RankPicker } from "./Broker.tsx";
 import "./tiers.css";
 
 // Kept while another screen is open.
@@ -18,23 +17,6 @@ const kept = remembered("tiers", {
   rank: null as number | null,
   patch: null as number | null,
 });
-
-/** The second row of a screen: its filters, and the rank and the period of the numbers when there are any. */
-export const Filters = ({
-  scope,
-  isOld = false,
-  children,
-}: {
-  scope?: string | null | undefined;
-  /** The scope of other numbers, which only keeps its place while the new ones load. */
-  isOld?: boolean;
-  children?: ReactNode;
-}) => (
-  <div className="filters">
-    {children}
-    {scope && <p className={isOld ? "old" : "dim"}>{scope}</p>}
-  </div>
-);
 
 /** Valve names the large patches. The others only have the day they came out. */
 function PatchSelect({ value, onChange }: { value: number | null; onChange(patch: number | null): void }) {
@@ -108,9 +90,10 @@ export function HeroTiers({ wanted, nothing }: { wanted: ReadonlySet<number>; no
   });
   const byId = new Map(heroes.map((hero) => [hero.id, hero]));
   const filters = (
-    <Filters scope={view?.scope}>
+    <div className="filters">
       <PatchSelect value={patch} onChange={(next) => morph(() => setPatch((kept.patch = next)))} />
-    </Filters>
+      <Source scope={view?.scope} />
+    </div>
   );
   if (!view || wanted.size === 0)
     return (
@@ -258,7 +241,7 @@ export function ItemTiers({
   const ungraded = rows.filter(({ grade }) => !grade).length;
   return (
     <>
-      <Filters scope={(list ?? last ?? data).scope} isOld={!list}>
+      <div className="filters">
         {kinds}
         <HeroSelect heroes={heroes} value={heroId} onChange={(next) => change({ heroId: next })} />
         {!broker && <PatchSelect value={patch} onChange={(next) => change({ patch: next })} />}
@@ -271,8 +254,10 @@ export function ItemTiers({
             onChange={(key) => change({ group: key.replace(/^g/, "") })}
           />
         )}
-        {broker && <RankPicker value={rank} onChange={(badge) => change({ rank: badge })} />}
-      </Filters>
+        <Source scope={(list ?? last ?? data).scope} isOld={!list}>
+          {broker && <RankSelect value={rank} onChange={(badge) => change({ rank: badge })} />}
+        </Source>
+      </div>
       {!list ? (
         <Nothing view={list} />
       ) : rows.length === 0 ? (
