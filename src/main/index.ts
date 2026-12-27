@@ -47,7 +47,16 @@ import {
 import modScript from "../../mod/match_build.js?raw";
 import { createLease } from "./clipboard.ts";
 import { type AppEnv, assertSandboxed, resolveEnv } from "./env.ts";
-import { editionOf, hasOtherCopy, packageData, shutSteam, uninstaller } from "./edition.ts";
+import {
+  editionOf,
+  hasOtherCopy,
+  packageData,
+  portableFile,
+  repairShortcut,
+  shutSteam,
+  uninstaller,
+  WINDOWS_ID,
+} from "./edition.ts";
 import { DIAGNOSIS_LINES, diagnosisOf } from "./diagnosis.ts";
 import { registerIpc } from "./ipc.ts";
 import { openLog } from "./log.ts";
@@ -131,8 +140,7 @@ const envNow = (): AppEnv =>
       : app.getPath("appData"),
   });
 
-// The portable copy unpacks itself into a folder that goes away when it closes.
-const program = process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath;
+const program = portableFile ?? process.execPath;
 /** It never stops the app from opening or from closing. */
 const forgetPictures = (): Promise<void> =>
   session.defaultSession
@@ -253,6 +261,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   // stays as it is, because writing it again would turn it on for who turned it off in the Task Manager.
   const opensThis = (): boolean => app.getLoginItemSettings({ path: program }).launchItems.length > 0;
   if (settings.value.startWithWindows && edition === "setup" && !opensThis()) setStartup(true);
+  if (env.real && !isPackage())
+    void repairShortcut(join(app.getPath("appData"), "Microsoft/Windows/Start Menu/Programs/Hexed.lnk")).catch(
+      (error: unknown) => log(`shortcut: ${String(error)}`),
+    );
   /** What versions up to 1.5.0 left, one time, and then each day what is over its time. */
   async function cleanUp(): Promise<void> {
     const isFirst = !settings.value.cleaned;
@@ -284,9 +296,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     reveal: () => windows?.reveal(),
     notify({ silent }) {
       // For a notification, Electron puts a shortcut of this program in the Start menu, also when it is only a test.
-      if (!env.real || !Notification.isSupported()) return;
+      if (!env.real) return;
       const { match, status } = screen();
-      const note = new Notification({ title: match?.build?.title ?? "Hexed", body: status, silent });
+      const text = { title: match?.build?.title ?? "Hexed", body: status, silent };
+      // The shortcut of the portable version would lead to its temporary folder.
+      if (portableFile) return windows?.notify(text);
+      if (!Notification.isSupported()) return;
+      const note = new Notification(text);
       note.on("click", () => windows?.open());
       note.show();
     },
@@ -700,6 +716,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     {
       // The installer opens the app with "--updated". A window that was closed before stays closed.
       hidden:
+      portable: env.real ? portableFile : null,
         process.argv.includes("--hidden") ||
         (process.argv.includes("--updated") && settings.value.forced?.hidden === true),
       setup: !settings.value.setupClosed,
@@ -907,9 +924,9 @@ else {
   app.setPath("userData", dataDir);
   app.setPath("sessionData", join(dataDir, "browser"));
   // A package has an ID of its own, and another one here would cost its icon and its notifications.
-  // The same as the "appId" of the installer: with it, the taskbar shows the icon of this program, and not a saved one.
+  // With the ID of the installer, the taskbar shows the icon of this program, and not a saved one.
   // A test has no part in it, or Windows could show the name and the icon of the test for the installed app.
-  if (env.real && !isPackage()) app.setAppUserModelId("io.github.1kookieh.hexed");
+  if (env.real && !isPackage()) app.setAppUserModelId(WINDOWS_ID);
   if (isUninstall) start(() => runUninstall(env));
   else if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.

@@ -1,7 +1,12 @@
 import type { EventEmitter } from "node:events";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const fake = vi.hoisted(() => ({ windows: [] as FakeWindow[] }));
+const fake = vi.hoisted(() => ({
+  windows: [] as FakeWindow[],
+  details: vi.fn(),
+  balloon: vi.fn(),
+  tray: null as unknown,
+}));
 const MINUTE = 60_000;
 interface FakeWindow extends EventEmitter {
   url: string;
@@ -55,6 +60,7 @@ vi.mock("electron", async () => {
       this.use();
       return this.isShown;
     }
+    setAppDetails = fake.details;
     isMinimized() {
       return false;
     }
@@ -68,6 +74,11 @@ vi.mock("electron", async () => {
     }
   }
   class Tray extends Emitter {
+    displayBalloon = fake.balloon;
+    constructor() {
+      super();
+      fake.tray = this;
+    }
     destroy() {
       return undefined;
     }
@@ -76,14 +87,17 @@ vi.mock("electron", async () => {
 });
 const { createWindows } = await import("../src/main/windows.ts");
 
-function open(hidden = false) {
-  const windows = createWindows({ staysOpen: () => true }, { hidden, setup: false });
+function open(hidden = false, portable: string | null = null) {
+  const windows = createWindows({ staysOpen: () => true }, { hidden, setup: false, portable });
   const find = (isOpening: boolean) => fake.windows.find(({ url }) => url.endsWith("?opening") === isOpening);
   const main = find(false);
   if (!main) throw new Error("There is no main window");
   return { windows, main, opening: find(true) };
 }
-beforeEach(() => void fake.windows.splice(0));
+beforeEach(() => {
+  fake.windows.splice(0);
+  vi.clearAllMocks();
+});
 
 it("shows the main window only when it is ready and the opening has ended", () => {
   const { windows, main, opening } = open();
@@ -215,4 +229,22 @@ it("ends the page of a window that stays closed, and loads it again when it is o
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("notifies from the tray, and what is pinned to the taskbar is the file of the portable version", () => {
+  open();
+  expect(fake.details).not.toHaveBeenCalled();
+  fake.windows.splice(0);
+  const { windows, main } = open(false, "D:\\Games\\Hexed portable.exe");
+  expect(fake.details).toHaveBeenCalledTimes(2); // The opening too: it is the first one in the taskbar.
+  expect(fake.details).toHaveBeenCalledWith(
+    expect.objectContaining({ relaunchCommand: '"D:\\Games\\Hexed portable.exe"', relaunchDisplayName: "Hexed" }),
+  );
+  main.emit("ready-to-show");
+  windows.notify({ title: "Haze", body: "Ready.", silent: true });
+  expect(fake.balloon).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "Haze", content: "Ready.", noSound: true }),
+  );
+  (fake.tray as EventEmitter).emit("balloon-click");
+  expect(main.isShown).toBe(true);
 });

@@ -13,6 +13,8 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - Show the icon of Hexed on the installer and on the portable version in the download list of the browser.
 - Give the memory of a closed window back after 1 minute, instead of 5. It is about 200 MB, while Hexed goes on in the tray.
 - Start fewer programs during a match: while the game writes its log, Hexed does not ask Windows if the game is open.
+- Portable version: a notification no longer leaves a shortcut in the Start menu that stops working when Hexed closes. It could also break the shortcut of an installed Hexed. Hexed repairs or removes the ones that are there.
+- Portable version: Hexed pinned to the taskbar opens the file that you downloaded.
 
 ## 2.0.3 - 2026-12-26
 

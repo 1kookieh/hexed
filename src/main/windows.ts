@@ -1,6 +1,7 @@
 /** Main window and tray. They only show the state. */
 import { join } from "node:path";
 import { app, BrowserWindow, screen, Tray, type WebContents } from "electron";
+import { WINDOWS_ID } from "./edition.ts";
 import { PAGES_URL } from "./pages.ts";
 import { type AppState, type CallName, STATE_CHANNEL } from "../core/contract.ts";
 
@@ -108,11 +109,16 @@ export interface Windows {
   /** Which page may ask what. The menu of the tray only shows the state and starts actions. */
   isAllowed(page: WebContents, name: CallName): boolean;
   apply(state: AppState): void;
+  /** A notification of the icon in the tray, which needs no shortcut in the Start menu. */
+  notify(note: { title: string; body: string; silent: boolean }): void;
   /** After this, closing a window really closes it. */
   release(): void;
 }
 
-export function createWindows(deps: WindowsDeps, options: { hidden: boolean; setup: boolean }): Windows {
+export function createWindows(
+  deps: WindowsDeps,
+  options: { hidden: boolean; setup: boolean; /** The file of the portable version. */ portable: string | null },
+): Windows {
   let quitting = false;
   let isAsleep = false;
   const main = createMain(false, () => isAsleep);
@@ -131,6 +137,15 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
   fit(options.setup);
   // The opening shows first, while the main window loads behind it.
   let opening = options.hidden ? null : createOpening();
+  // What the player pins to the taskbar has to be this file, and not the program in its temporary folder.
+  if (options.portable)
+    for (const window of [main, opening])
+      window?.setAppDetails({
+        appId: WINDOWS_ID,
+        appIconPath: options.portable,
+        relaunchCommand: `"${options.portable}"`,
+        relaunchDisplayName: "Hexed",
+      });
   let isWanted = false;
   let isReady = false;
   let hasSkipped = false;
@@ -208,6 +223,7 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
     go();
   };
   tray.on("click", () => open());
+  tray.on("balloon-click", () => open());
 
   let menu: BrowserWindow | null = null;
   /** Made on each opening: a hidden window would hold memory all day. */
@@ -307,6 +323,9 @@ export function createWindows(deps: WindowsDeps, options: { hidden: boolean; set
         tip = state.status;
         tray.setToolTip(`Hexed\n${tip}`.slice(0, 127)); // Windows cuts it there.
       }
+    },
+    notify({ title, body, silent }) {
+      tray.displayBalloon({ title, content: body, noSound: silent, icon: resource(ICON) });
     },
     release() {
       quitting = true;

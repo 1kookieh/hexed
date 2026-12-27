@@ -1,13 +1,19 @@
 /** How this copy came to the computer: from the installer, as a file of its own, or from the Microsoft Store. */
-import { existsSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { app, shell } from "electron";
+import { existsSync, unlinkSync } from "node:fs";
+import { basename, dirname, join, parse } from "node:path";
+import { app, shell, type ShortcutDetails } from "electron";
 import type { Edition } from "../core/contract.ts";
 import { t } from "../core/text.ts";
 import { isPackage, openFromDesktop, registry } from "../game/steam.ts";
 
 /** Where the installer writes its folder. The number comes from the "appId" of electron-builder.yml, by its rule. */
 const INSTALLED_KEY = "HKCU\\Software\\d4544c53-779e-560d-8890-5f4db09a0ecf";
+
+/** The "appId" of electron-builder.yml. The shortcuts of the installer have it too. */
+export const WINDOWS_ID = "io.github.1kookieh.hexed";
+
+/** The file of the portable version. It unpacks itself into a folder that goes away when it closes. */
+export const portableFile = process.env.PORTABLE_EXECUTABLE_FILE ?? null;
 
 /** The uninstaller sits next to the program only when the installer put it there. */
 export const uninstaller = (): string => join(dirname(app.getPath("exe")), `Uninstall ${app.getName()}.exe`);
@@ -34,9 +40,38 @@ export function shutSteam(program: string, dataDir: string): void {
   openFromDesktop(file);
 }
 
-/** The copy of the installer is here too. Both would write the same files of the game. */
-export async function hasOtherCopy(): Promise<boolean> {
-  if (!isPackage()) return false;
+/** The program that the installer put on this computer, or null. */
+async function installedProgram(): Promise<string | null> {
+  if (isInstalled()) return app.getPath("exe");
   const folder = await registry(INSTALLED_KEY, "InstallLocation");
-  return folder !== null && existsSync(join(folder, "Hexed.exe"));
+  const file = folder && join(folder, "Hexed.exe");
+  return file && existsSync(file) ? file : null;
+}
+
+/** The copy of the installer is here too. Both would write the same files of the game. */
+export const hasOtherCopy = async (): Promise<boolean> => isPackage() && (await installedProgram()) !== null;
+
+/** Our shortcut leads to a program that is gone, or that goes away when it closes ("unpacked"). */
+export function isDeadShortcut(
+  { target, appUserModelId }: Pick<ShortcutDetails, "target" | "appUserModelId">,
+  unpacked: string | null,
+  exists: (file: string) => boolean = existsSync,
+): boolean {
+  if (appUserModelId !== WINDOWS_ID) return false;
+  if (target.toLowerCase() === unpacked?.toLowerCase()) return true;
+  // A drive that is not connected comes back.
+  return !exists(target) && exists(parse(target).root);
+}
+
+/**
+ * Up to 2.0.3, a notification of the portable version left a shortcut to its temporary folder in the Start menu, also
+ * in the place of the one of the installer. It leads to the installed program again, or goes away without one.
+ */
+export async function repairShortcut(file: string, installed = installedProgram): Promise<void> {
+  if (!existsSync(file)) return;
+  if (!isDeadShortcut(shell.readShortcutLink(file), portableFile && process.execPath)) return;
+  const target = await installed();
+  if (!target) unlinkSync(file);
+  else if (!shell.writeShortcutLink(file, "update", { target, cwd: dirname(target) }))
+    throw new Error("The shortcut in the Start menu could not be written");
 }
