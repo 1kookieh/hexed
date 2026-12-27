@@ -70,7 +70,7 @@ describe("the job that signs", () => {
   });
 
   it("refuses an unknown key and a wrong tag", () => {
-    const RELEASE_KEY = privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+    const RELEASE_KEY = privateKey.export({ format: "pem", type: "pkcs8" }).toString().trimEnd();
     expect(() => node(["sign", folder, "v2.1.0"], { RELEASE_KEY })).toThrow("updateKeys.ts");
     expect(() => node(["sign", folder, "v2.1.0"])).toThrow("no RELEASE_KEY");
     expect(() => node(["sign", folder, "main"], { RELEASE_KEY })).toThrow("tag of a release");

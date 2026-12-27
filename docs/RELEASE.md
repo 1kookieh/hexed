@@ -23,7 +23,7 @@ To use the newest code on your own computer without a release, close Hexed in th
 
 `publish.yml` has not run on a real release yet. Until it has, and when it cannot sign, the owner can still sign on their own computer: see "The spare way". `builds.yml` is a different job: it calculates the daily builds and does not make releases.
 
-`release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Do step 4 on the same day as the check of the packages.
+`release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Publish on the same day as the check of the packages.
 
 ## One time: the keys
 
