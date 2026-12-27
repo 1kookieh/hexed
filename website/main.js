@@ -31,7 +31,14 @@ function select(index, focus) {
 tabs.forEach((tab, index) => {
   tab.addEventListener("click", () => select(index));
   tab.addEventListener("keydown", (event) => {
-    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    const next = {
+      ArrowRight: index + 1,
+      ArrowDown: index + 1,
+      ArrowLeft: index - 1,
+      ArrowUp: index - 1,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     select((next + tabs.length) % tabs.length, true);
@@ -61,7 +68,25 @@ new IntersectionObserver(
     sync();
   },
   { threshold: 0.35 },
-).observe(document.querySelector(".window"));
+).observe(document.querySelector(".app .window"));
+
+/** The button of the video with voice. The controls of the browser come back with the click, also when the file fails. */
+const film = document.querySelector(".film video");
+const cover = (on) => {
+  film.controls = !on;
+  film.parentElement.classList.toggle("covered", on);
+};
+const start = (event) => {
+  // The address of the link would take the focus away from the video. The focus itself brings the video into sight.
+  event.preventDefault();
+  cover(false);
+  film.focus();
+  film.play().catch(() => {});
+};
+document.querySelector(".start").addEventListener("click", start);
+// Without this file, the link only goes to the video.
+document.querySelector('.hero a[href="#tour"]').addEventListener("click", start);
+cover(true);
 
 /** The menu of languages. The choice is kept, so the page does not follow the browser against it. */
 const pick = document.querySelector(".pick");

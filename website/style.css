@@ -354,9 +354,18 @@ section {
 }
 .hero .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: center;
-  padding-block: 96px 40px;
+  grid-template: "title show" auto "text show" auto / minmax(0, 1fr) minmax(0, 1.06fr);
+  column-gap: clamp(32px, 4vw, 64px);
+  padding-block: 84px 28px;
+}
+.hero h1 {
+  grid-area: title;
+  align-self: end;
+  /* The longest line has 17 letters: it needs about 6.8 times this size, and the column is a little wider. */
+  font-size: calc(clamp(54px, 6vw, 108px) * var(--fit, 1));
+}
+.hero-copy {
+  grid-area: text;
 }
 h1 {
   /* "--fit" is below 1 where the words of a language are longer than the plate or the column. */
@@ -368,16 +377,25 @@ h1 span {
   white-space: nowrap;
 }
 .hero .lead {
-  margin: 28px 0 32px;
+  margin: clamp(16px, 3vh, 28px) 0 clamp(18px, 3.5vh, 32px);
   max-width: 27em;
 }
 .hero .small {
-  margin-top: 20px;
+  margin-top: clamp(12px, 2vh, 20px);
+}
+/* The mask looks over the video, which hides its lower part. */
+.show {
+  grid-area: show;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 105vh - 170px);
+  scroll-margin-top: 92px;
 }
 .mask {
-  justify-self: center;
   position: relative;
-  width: min(100%, 74vh);
+  isolation: isolate;
+  width: 58%;
+  margin: 0 auto -23%;
   aspect-ratio: 1;
 }
 .piece,
@@ -401,6 +419,45 @@ h1 span {
 .match-stage::after {
   background:
     linear-gradient(#000, transparent 20%, transparent 70%, #000), linear-gradient(90deg, #000 6%, #0006 60%, #0000);
+}
+.film {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #ffffff24;
+}
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0b0a10;
+}
+.start {
+  display: none;
+}
+.covered .start {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bone);
+  cursor: pointer;
+}
+.start::before {
+  content: "";
+  width: 20px;
+  height: 24px;
+  margin-left: 5px;
+  background: #000;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .match .wrap {
   display: grid;
@@ -522,11 +579,21 @@ h1 span {
   bottom: auto;
   height: min(100%, 1100px);
 }
+.app-grid {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.36fr) minmax(0, 1fr);
+  gap: 0 clamp(32px, 4vw, 64px);
+}
+.app-grid h2 {
+  /* The longest word of the 12 languages fits in the column. */
+  font-size: clamp(42px, 3.9vw, 66px);
+}
 .tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
-  margin: 34px 0 20px;
+  margin-top: 28px;
 }
 .tabs button[aria-selected="true"] {
   background: var(--bone);
@@ -774,6 +841,40 @@ footer p {
   .answers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .hero-stage {
+    min-height: 0;
+  }
+  .hero-stage::after {
+    background: linear-gradient(#0003, #000 62%);
+  }
+  .hero .wrap {
+    grid-template: "title" "show" "text" / minmax(0, 1fr);
+    padding-block: 88px 44px;
+  }
+  .hero h1 {
+    font-size: calc(clamp(40px, 13.2vw, 72px) * var(--fit, 1));
+  }
+  .show {
+    justify-self: start;
+    /* The whole video stays on the first screen, also on a tablet on its side. */
+    width: min(100%, 680px, max(66vh, 440px));
+    margin-top: 12px;
+  }
+  .mask {
+    width: 43%;
+    margin-bottom: -17%;
+  }
+  .app-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-grid h2 {
+    font-size: clamp(42px, 7vw, 72px);
+  }
+  .js .tabs {
+    display: flex;
+    flex-flow: row wrap;
+    margin: 28px 0 20px;
+  }
 }
 @media (max-width: 1180px) {
   .bar nav {
@@ -858,21 +959,6 @@ footer p {
   }
 }
 @media (max-width: 860px) {
-  .hero-stage {
-    align-items: end;
-  }
-  .hero-stage::after {
-    background: linear-gradient(transparent 20%, #000 74%);
-  }
-  .hero .wrap {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding-block: 92px 44px;
-  }
-  .mask {
-    order: -1;
-    width: min(62vw, 38vh);
-  }
   h1 {
     font-size: calc(clamp(40px, 13.4vw, 110px) * var(--fit, 1));
   }
@@ -969,6 +1055,19 @@ footer p {
   .answers {
     grid-template-columns: minmax(0, 1fr);
   }
+  .hero .wrap {
+    padding-top: 80px;
+  }
+  .hero .lead {
+    margin-block: 14px 18px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .show .small {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
   .buttons .button {
     flex: 1 1 100%;
   }
@@ -990,6 +1089,9 @@ footer p {
     background: Highlight;
     forced-color-adjust: none;
   }
+  .start {
+    forced-color-adjust: none;
+  }
   .word path {
     fill: CanvasText;
     opacity: 1;
@@ -1007,6 +1109,7 @@ footer p {
   .scene,
   .tabs,
   .caption .play,
+  .show,
   video {
     display: none !important;
   }
