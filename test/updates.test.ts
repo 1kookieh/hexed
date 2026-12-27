@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeProof, readProof, isNewer } from "../src/main/updateProof.ts";
+import { writeProof } from "../src/main/proofText.ts";
+import { readProof, isNewer } from "../src/main/updateProof.ts";
 
 const fake = vi.hoisted(() => ({
   folder: "",
@@ -43,7 +44,7 @@ const keys = [owner.open, spare.open];
 const INSTALLER = Buffer.from("the installer of the owner");
 const sha = (data: Buffer): string => createHash("sha512").update(data).digest("base64");
 const proofOf = (version = "1.7.0", key: KeyObject = owner.key, data = INSTALLER): Buffer =>
-  Buffer.from(makeProof(key, version, [{ name: `Hexed-${version}-setup.exe`, size: data.length, sha512: sha(data) }]));
+  Buffer.from(writeProof(key, version, [{ name: `Hexed-${version}-setup.exe`, size: data.length, sha512: sha(data) }]));
 
 /** A release as GitHub shows it, and the updater of the installed app looking at it. */
 function open(release: {

@@ -2,9 +2,9 @@
  * Proof that the owner of the project approved a release. The key signs on GitHub, in a job that waits for the owner, or
  * on the computer of the owner. How the file is written is in proofText.ts.
  */
-import { createPublicKey, type KeyObject, verify } from "node:crypto";
+import { createPublicKey, verify } from "node:crypto";
 import { z } from "zod";
-import { hashFile, PROOF_FILE, PURPOSE, writeProof } from "./proofText.ts";
+import { hashFile, PROOF_FILE, PURPOSE } from "./proofText.ts";
 
 export { hashFile, PROOF_FILE };
 export const MAX_PROOF_BYTES = 64 * 1024;
@@ -37,11 +37,6 @@ export function isNewer(version: string, current: string): boolean {
   const [next, now] = [version, current].map((text) => text.split(".").map(Number)) as [number[], number[]];
   const place = next.findIndex((part, index) => part !== now[index]);
   return place >= 0 && (next[place] ?? 0) > (now[place] ?? 0);
-}
-
-export function makeProof(key: KeyObject, version: string, files: readonly SignedFile[]): string {
-  const checked = proofSchema.parse({ purpose: PURPOSE, version, files });
-  return writeProof(key, checked.version, checked.files);
 }
 
 /** The signed list of files. Throws for anything that none of the keys signed. */
