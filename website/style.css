@@ -339,7 +339,7 @@ h1 span {
   left: 0;
   width: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: bottom;
   translate: none;
 }
 .enemies .strip {
@@ -859,110 +859,6 @@ footer p {
       animation-range: entry 10% entry 100%;
     }
   }
-
-  /* The scene of the match stays on the screen while the person scrolls through it. */
-  @media (prefers-reduced-motion: no-preference) and (min-width: 1101px) and (min-height: 640px) {
-    .hero {
-      height: 130vh;
-      view-timeline: --hero;
-      view-timeline-inset: 0px;
-    }
-    .match {
-      height: 200vh;
-      view-timeline: --match;
-      view-timeline-inset: 0px;
-    }
-    .hero-stage,
-    .match-stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-    }
-    /* The whole scene has to fit in a low window, with the source of the numbers. */
-    .match .wrap {
-      padding-block: 88px 16px;
-    }
-    .match h2 {
-      font-size: clamp(40px, min(5.4vw, 8vh), 92px);
-    }
-    .versus .strip {
-      height: clamp(150px, 30vh, 360px);
-    }
-    .own .strip img {
-      object-position: 50% 62%;
-    }
-    .hero-copy {
-      animation: leave linear both;
-      animation-timeline: --hero;
-      animation-range: contain 25% contain 100%;
-    }
-    /* Only the buttons leave the order of the keyboard. The title stays for screen readers. */
-    .hero-copy .buttons {
-      animation: hide linear forwards;
-      animation-timeline: --hero;
-      animation-range: contain 25% contain 100%;
-    }
-    .piece {
-      will-change: transform;
-      animation:
-        fly 1100ms calc(120ms + var(--i) * 45ms) var(--out) backwards,
-        burst ease-in forwards;
-      animation-timeline: auto, --hero;
-      animation-range:
-        normal,
-        contain 10% exit 50%;
-    }
-    .eyes {
-      animation:
-        light 520ms 1150ms linear backwards,
-        fade linear forwards;
-      animation-timeline: auto, --hero;
-      animation-range:
-        normal,
-        contain 10% contain 60%;
-    }
-    .match h2 span,
-    .own .strip,
-    .enemy,
-    .answer,
-    .source {
-      animation: appear ease-out both;
-      animation-timeline: --match;
-    }
-    .match h2 span:nth-child(1) {
-      animation-name: enter;
-      animation-range: entry 60% contain 4%;
-    }
-    .match h2 span:nth-child(2) {
-      animation-name: enter;
-      animation-range: contain 12% contain 22%;
-    }
-    .match h2 span:nth-child(3) {
-      animation-name: enter;
-      animation-range: contain 50% contain 60%;
-    }
-    .own .strip {
-      z-index: 2;
-      animation-name: take-place;
-      animation-timing-function: linear;
-      animation-range: entry 30% contain 20%;
-    }
-    .enemy {
-      --drop: -100vh;
-      animation-name: slam;
-      animation-range: contain calc(14% + var(--i) * 6%) contain calc(26% + var(--i) * 6%);
-    }
-    .enemy:nth-child(even) {
-      --drop: 100vh;
-    }
-    .answer {
-      animation-name: land;
-      animation-range: contain calc(54% + var(--i) * 7%) contain calc(66% + var(--i) * 7%);
-    }
-    .source {
-      animation-range: contain 84% contain 92%;
-    }
-  }
 }
 @keyframes shade {
   to {
@@ -974,63 +870,13 @@ footer p {
     transform: translateY(16vh);
   }
 }
-@keyframes leave {
-  to {
-    opacity: 0;
-    transform: translateX(-14vw);
-  }
-}
-@keyframes hide {
-  to {
-    visibility: hidden;
-  }
-}
-@keyframes fade {
-  to {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
-@keyframes burst {
-  to {
-    opacity: 0;
-    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.9);
-  }
-}
 @keyframes approach {
   from {
     transform: scale(1.35);
   }
 }
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateX(-60px);
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-/* The cards come from outside of the screen instead of fading: a fading group costs a long first frame. */
-@keyframes take-place {
-  0% {
-    transform: translate(170%, 100vh) scale(1.8);
-  }
-  30%,
-  60% {
-    transform: translate(150%, 34%) scale(1.8);
-  }
-}
 @keyframes slam {
   from {
-    transform: translateY(var(--drop, 60px));
-  }
-}
-@keyframes land {
-  from {
-    opacity: 0;
-    transform: translateY(-50px) rotate(-5deg) scale(1.5);
+    transform: translateY(60px);
   }
 }
