@@ -83,6 +83,17 @@ document.addEventListener("keydown", ({ key }) => {
   pick.querySelector("summary").focus();
 });
 
+/** The menu of the sections, on a narrow screen. The browser opens it, and closes it outside and with Escape. */
+const sections = document.getElementById("sections");
+const closeSections = () => sections.hidePopover?.();
+sections.addEventListener("click", ({ target }) => target.closest("a") && closeSections());
+matchMedia("(max-width: 1180px)").addEventListener("change", closeSections);
+// With the keyboard, a menu that stays open would cover the link that has the focus.
+document.addEventListener("focusin", ({ target }) => {
+  if (!sections.contains(target) && !target.closest(".menu")) closeSections();
+  if (!pick.contains(target)) pick.open = false;
+});
+
 /** The download starts by itself. The page goes on to the steps, and to the warning that Windows may show. */
 for (const link of document.querySelectorAll('.bar a[href$=".exe"], .hero a[href$=".exe"]')) {
   link.addEventListener("click", () => setTimeout(() => document.getElementById("install").scrollIntoView(), 700));

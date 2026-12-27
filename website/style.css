@@ -226,7 +226,9 @@ section {
   gap: 30px;
   min-height: 76px;
 }
+/* On a narrow screen the browser opens these links as a popover, from the button. On a wide one they stay in the bar. */
 .bar nav {
+  all: unset;
   display: flex;
   gap: 28px;
   margin-left: auto;
@@ -235,6 +237,9 @@ section {
   padding: 10px 0;
   text-decoration: none;
   white-space: nowrap;
+}
+.menu {
+  display: none;
 }
 .brand {
   display: flex;
@@ -777,6 +782,80 @@ footer p {
   .pick {
     margin-left: auto;
   }
+  @supports selector(:popover-open) {
+    .pick {
+      margin-left: 0;
+    }
+    .menu {
+      position: relative;
+      display: block;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      background: linear-gradient(currentcolor, currentcolor) center / 24px 3px no-repeat;
+      color: inherit;
+      cursor: pointer;
+    }
+    .menu:hover {
+      color: #ff8a66;
+    }
+    .menu::before,
+    .menu::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      width: 24px;
+      margin-top: -1.5px;
+      border-top: 3px solid;
+      translate: 0 -8px;
+    }
+    .menu::after {
+      translate: 0 8px;
+    }
+    .bar:has(:popover-open) {
+      background: #000;
+    }
+    .bar:has(:popover-open) .menu {
+      background: none;
+    }
+    .bar:has(:popover-open) .menu::before {
+      rotate: 45deg;
+      translate: 0;
+    }
+    .bar:has(:popover-open) .menu::after {
+      rotate: -45deg;
+      translate: 0;
+    }
+    .bar nav:popover-open {
+      position: fixed;
+      inset: 76px 0 auto;
+      display: grid;
+      gap: 0;
+      overflow: auto;
+      box-sizing: border-box;
+      max-height: calc(100vh - 76px);
+      margin: 0;
+      padding: 8px var(--gap) 28px;
+      background: #000;
+    }
+    .bar nav:popover-open::backdrop {
+      background: linear-gradient(transparent 76px, #000b 76px);
+    }
+    .bar nav:popover-open a {
+      padding: 14px 0;
+      border-top: 2px solid #fff3;
+      font: 700 28px/1.2 var(--title);
+      font-stretch: condensed;
+      text-transform: uppercase;
+    }
+    .bar nav:popover-open a:first-child {
+      border-top: 0;
+    }
+  }
 }
 @media (max-width: 860px) {
   .hero-stage {
@@ -843,13 +922,18 @@ footer p {
 }
 @media (max-width: 560px) {
   .bar .wrap {
-    gap: 12px;
+    gap: clamp(4px, 5vw - 12px, 12px);
   }
   .bar .button {
-    padding: 0 22px;
+    padding: 0 18px;
   }
+  /* Without room for both, the name goes to a second line, which does not show. The mask stays. */
   .brand {
+    flex-wrap: wrap;
     gap: 8px;
+    overflow: hidden;
+    min-width: 38px;
+    height: 38px;
   }
   .brand img {
     width: 38px;
@@ -893,11 +977,6 @@ footer p {
   }
 }
 
-@media (max-width: 350px) {
-  .brand .word {
-    display: none;
-  }
-}
 /* High contrast mode of Windows takes the colors of the plates away. */
 @media (forced-colors: active) {
   .button,
