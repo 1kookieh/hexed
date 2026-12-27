@@ -265,6 +265,8 @@ export const LIVE_STOP_MS = 480_000;
 /** How often the app looks for new builds of the project, and how old the ones it has can get before it calculates. */
 export const PUBLISHED_CHECK_MS = 2 * 3_600_000;
 export const PUBLISHED_KEEP_MS = 36 * 3_600_000;
+/** A rank that loads faster than this changes the screens without a word. */
+export const RANK_QUIET_MS = 1000;
 /** Wait after a failure of each kind of work. */
 export const RETRY_MS = {
   locate: 60_000,

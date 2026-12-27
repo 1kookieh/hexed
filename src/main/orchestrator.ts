@@ -33,6 +33,7 @@ import {
   PUBLISHED_CHECK_MS,
   PUBLISHED_KEEP_MS,
   PROCESS_CHECK_MS,
+  RANK_QUIET_MS,
   RETRY_MS,
   SETTLE_MS,
 } from "../core/config.ts";
@@ -702,7 +703,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       });
     if (!assets)
       start("assets", RETRY_MS.assets, async () => {
-        assets ??= (await data.assets(false)).assets;
+        const known = await data.assets(false);
+        if (!assets) ({ assets, at: assetsAt } = known);
       });
 
     applyTeam(t);
@@ -795,9 +797,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   }
 
   let shownRank = settings.value.minBadge;
-  /** False also after a failure: the numbers of the last rank then have to say whose they are. */
+  let rankAt = -Infinity;
+  /** False also after a failure or a second: the numbers of the last rank then have to say whose they are. */
   function isRankLoading(): boolean {
     const { minBadge } = settings.value;
+    if (now() - rankAt > RANK_QUIET_MS) return false;
     const waits = (name: string): boolean => now() < (waitUntil.get(name) ?? 0);
     if (!bases || !assets || settings.value.paused || isActive(match)) return false;
     if (publishedCheck.minBadge !== minBadge) return !waits("bases");
@@ -805,7 +809,6 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   }
 
   function snapshot(): CoreState {
-    if (!isRankLoading()) shownRank = settings.value.minBadge;
     return {
       paused: settings.value.paused,
       gameRunning: gameRunning === true,
@@ -833,6 +836,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   function publish(): void {
     if (!dirty) return;
     dirty = false;
+    if (!isRankLoading()) shownRank = settings.value.minBadge;
     deps.onState(snapshot());
   }
 
@@ -872,6 +876,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       await readLog(t);
       if (gameRunning === false && isActive(match)) dispatch({ type: "game-closed" }, lastLineAt || t);
       await reconcile(t);
+      if (shownRank !== settings.value.minBadge) dirty = true; // It took too long.
       publish();
     },
     settle: settleJobs,
@@ -953,6 +958,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       if (gameDir !== usedGameDir) forgetPlace();
       if (minBadge !== usedRank) {
         usedRank = minBadge;
+        rankAt = now();
         // The wait after a failure was for the last rank. A run that the API stopped keeps it.
         if (bases?.todo.length === 0) waitUntil.delete("bases");
         startNumbers(now());

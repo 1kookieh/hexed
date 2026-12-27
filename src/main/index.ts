@@ -925,7 +925,9 @@ else {
   // A package has an ID of its own, and another one here would cost its icon and its notifications.
   // With the ID of the installer, the taskbar shows the icon of this program, and not a saved one.
   // A test has no part in it, or Windows could show the name and the icon of the test for the installed app.
-  if (env.real && !isPackage()) app.setAppUserModelId(WINDOWS_ID);
+  // The windows of the portable version have it by themselves (windows.ts). Its notifications come from the tray, and
+  // without a shortcut for the ID, Windows takes their name from the program.
+  if (env.real && !isPackage() && !portableFile) app.setAppUserModelId(WINDOWS_ID);
   if (isUninstall) start(() => runUninstall(env));
   else if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.

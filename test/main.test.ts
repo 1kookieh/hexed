@@ -1136,6 +1136,11 @@ test("while a rank loads, the screens speak of the last one", async () => {
     orchestrator.settingsChanged();
     await orchestrator.tick();
     seen.push([state.shownRank, state.bases?.minBadge, rankChange(state, settings.value)]);
+    // A slow download: the numbers on the screen now say whose they are.
+    time += 1500;
+    void orchestrator.state; // A read in between does not use up the change.
+    await orchestrator.tick();
+    seen.push([state.shownRank, state.bases?.minBadge]);
     come(published);
     await orchestrator.settle();
     seen.push([state.shownRank, state.bases?.minBadge, state.metaKey.endsWith(" 91")]);
@@ -1144,8 +1149,29 @@ test("while a rank loads, the screens speak of the last one", async () => {
   }
   expect(seen).toEqual([
     [81, 81, null],
+    [91, 81],
     [91, 91, true],
   ]);
+});
+
+test("after a restart, the first change of rank needs no new list of heroes", async () => {
+  published = PROJECT(time);
+  await launch();
+  await rounds(5);
+  orchestrator.stop();
+  await orchestrator.settle();
+  await launch();
+  await rounds(5);
+  const { assets: answer } = data;
+  data.assets = (fresh) => (fresh ? Promise.reject(new Error("504")) : answer(fresh));
+  try {
+    await settings.update({ minBadge: 91 });
+    orchestrator.settingsChanged();
+    await orchestrator.settle();
+    expect(state.bases).toMatchObject({ published: true, minBadge: 91 });
+  } finally {
+    data.assets = answer;
+  }
 });
 
 test("without new bases of the project for too long, the app calculates its own", async () => {
