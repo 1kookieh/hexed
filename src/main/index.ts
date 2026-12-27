@@ -283,7 +283,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     settings: () => settings.value,
     reveal: () => windows?.reveal(),
     notify({ silent }) {
-      if (!Notification.isSupported()) return;
+      // For a notification, Electron puts a shortcut of this program in the Start menu, also when it is only a test.
+      if (!env.real || !Notification.isSupported()) return;
       const { match, status } = screen();
       const note = new Notification({ title: match?.build?.title ?? "Hexed", body: status, silent });
       note.on("click", () => windows?.open());
@@ -907,7 +908,8 @@ else {
   app.setPath("sessionData", join(dataDir, "browser"));
   // A package has an ID of its own, and another one here would cost its icon and its notifications.
   // The same as the "appId" of the installer: with it, the taskbar shows the icon of this program, and not a saved one.
-  if (!isPackage()) app.setAppUserModelId("io.github.1kookieh.hexed");
+  // A test has no part in it, or Windows could show the name and the icon of the test for the installed app.
+  if (env.real && !isPackage()) app.setAppUserModelId("io.github.1kookieh.hexed");
   if (isUninstall) start(() => runUninstall(env));
   else if (app.requestSingleInstanceLock()) {
     app.on("window-all-closed", () => undefined); // The app lives in the tray.

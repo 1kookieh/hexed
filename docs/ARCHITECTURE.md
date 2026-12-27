@@ -159,4 +159,4 @@ Read in `src/main/env.ts`. All are optional.
 | `HEXED_GAME` | Deadlock game folder |
 | `HEXED_NOW` | start of the clock, as a date. The clock runs on from there |
 
-Any of them makes the installed app a test run: it uses no real folder. Its paths must then be inside the Windows temp folder, or the app stops. Without them, the installed app uses the real folders.
+Any of them makes the installed app a test run: it uses no real folder. Its paths must then be inside the Windows temp folder, or the app stops. Without them, the installed app uses the real folders. A test run and `npm run dev` show no Windows notification and do not take the app ID of Hexed: for a notification, Electron writes a shortcut in the Start menu, and with the same ID Windows shows its name and icon for the installed app.
