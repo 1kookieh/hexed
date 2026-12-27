@@ -227,6 +227,7 @@ export function RankSelect({ value, onChange }: { value: number; onChange(badge:
     name,
     mark: <Picture src={image} className="rank-mark" />,
   }));
+  if (options.length === 0) return null; // The app has just opened, and the ranks are on their way.
   return (
     <PictureSelect
       label={t("Minimum rank")}
