@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { buildBase } from "../src/core/base.ts";
-import { MAX_ANNOTATION_BYTES } from "../src/core/config.ts";
+import { MAX_ANNOTATION_BYTES, MAX_NAME_CHARS } from "../src/core/config.ts";
 import { type HeroData, momentOf } from "../src/core/heroData.ts";
 import { imbueTargets } from "../src/core/imbue.ts";
 import { hyperItems, waitingItems, allItems, arrange, sellOrder, walk, withItem } from "../src/core/path.ts";
-import { baseHeroBuild, itemNote, seedHeroBuild } from "../src/core/present.ts";
+import { baseHeroBuild, baseName, itemNote, matchName, seedHeroBuild } from "../src/core/present.ts";
 import type { Assets, BaseBuild, Hero, Item, ItemStat, PublishedBuild } from "../src/core/types.ts";
 import { NO_ART } from "./helpers.ts";
 
@@ -278,9 +278,18 @@ test("every phase after the lane says what to sell, late game with what the mid 
 test("the match build exists before the first match, with the same items as the base", () => {
   const base = longBase();
   const [first, second] = [baseHeroBuild(base, assets), seedHeroBuild(base, assets)];
-  expect(first.name).toBe("Test Base Gun | Hexed");
-  expect(second.name).toBe("Test Match Gun | Hexed");
+  expect(first.name).toBe("« TEST » Base Gun | Hexed");
+  expect(second.name).toBe("« TEST » Match Gun | Hexed");
   expect(second.categories).toEqual(first.categories);
+});
+
+test("the ending of a name survives the longest hero name", () => {
+  const base = longBase();
+  const name = matchName({ name: "Straße ".repeat(12) }, base);
+  expect(name).toHaveLength(MAX_NAME_CHARS);
+  expect(name).toMatch(/^« STRASSE .* » Match Gun \| Hexed$/);
+  // A word of another alphabet, as the game has them.
+  expect(baseName({ name: "Седьмой" }, base)).toBe("« СЕДЬМОЙ » Base Gun | Hexed");
 });
 
 test("a note only says why the item is there, and always fits the limit of the game", () => {

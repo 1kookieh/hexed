@@ -111,6 +111,7 @@ function game(
 
   let draft: string | null = null;
   let before = "";
+  let edited = ""; // The build that is open in the editor. A pasted code also gives it its name.
   const events: Record<string, (panel: Panel) => void> = {
     TextEntryInsertFromClipboard: (panel) => (panel.text = clipboard),
     CitadelHudHeroBuildsToggleFavoriteSelector() {
@@ -123,10 +124,10 @@ function game(
       if (deaf > 0) deaf--;
       else selected.text = panel.children[0]?.text ?? "";
     },
-    CitadelHudHeroBuildsEditSelectedBuild: () => (draft = selected.text),
+    CitadelHudHeroBuildsEditSelectedBuild: () => (draft = edited = selected.text),
     CitadelHudHeroBuildsCreateNewBuild() {
       before = selected.text;
-      draft = "";
+      draft = edited = "";
       selected.text = "New build";
     },
     CitadelHudHeroBuildsPasteBuildFromClipboard() {
@@ -138,7 +139,8 @@ function game(
       shop.classes.add("PasteToast");
     },
     CitadelHudHeroBuildsSaveEdits() {
-      if (draft && !saved.includes(draft)) saved.push(draft);
+      if (draft && saved.includes(edited)) saved[saved.indexOf(edited)] = draft;
+      else if (draft && !saved.includes(draft)) saved.push(draft);
       draft = null;
     },
     CitadelHudHeroBuildsDiscardEdits: () => undefined,
@@ -267,6 +269,34 @@ test("edits the match build that is already there, and never another one", () =>
   expect(hud.fired).not.toContain("CreateNewBuild");
   expect(hud.fired).not.toContain("QuickbuyQueueFullBuild");
   expect(hud.saved).toHaveLength(2);
+});
+
+test("a build with the name of an older version is edited, and keeps its place with the new name", () => {
+  const [old, now] = ["Sample Match Gun | Hexed", "« SAMPLE » Match Gun | Hexed"] as const;
+  for (const [before, name] of [
+    [old, now],
+    [now, now],
+    [now, old],
+  ] as const) {
+    const hud = game({ builds: ["My own build", before] });
+    hud.run(3);
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(name));
+    hud.run(8);
+    expect(hud.fired).not.toContain("CreateNewBuild");
+    expect(hud.saved).toEqual(["My own build", name]);
+    expect(hud.selectedName()).toBe("My own build");
+  }
+  // The base with the new name gives its place to the match build of its style.
+  const hud = game({ builds: ["« SAMPLE » Base Gun | Hexed"] });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code(now));
+  hud.run(8);
+  expect(hud.selectedName()).toBe(now);
+  expect(hud.queue.GetChildCount()).toBe(1);
 });
 
 test("a refused build closes the editor, says why, and stops after three tries in the match", () => {

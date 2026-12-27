@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { type LastRank, type PlayedMatch, profileOf } from "../src/core/profile.ts";
 import { statsOf } from "../src/core/record.ts";
 import type { Assets } from "../src/core/types.ts";
-import { scopeText } from "../src/core/view.ts";
+import { scopeText } from "../src/core/present.ts";
 import { createApi } from "../src/data/api.ts";
 import { createClient } from "../src/data/client.ts";
 
@@ -131,4 +131,7 @@ test("the match history counts only the normal mode, and is read again after fiv
 test("a period reads as short dates, in UTC", () => {
   const scope = { minBadge: 81, since: Date.UTC(2026, 10, 26) / 1000, until: Date.UTC(2026, 11, 24, 23, 59) / 1000 };
   expect(scopeText(assets, scope)).toMatch(/, Nov 26 to Dec 24$/);
+  // A screen that already says the rank only needs the days, and any other rank is still named.
+  expect(scopeText(assets, scope, 81)).toBe("Nov 26 to Dec 24");
+  expect(scopeText(assets, scope, 91)).toBe(scopeText(assets, scope));
 });

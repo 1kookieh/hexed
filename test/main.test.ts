@@ -292,8 +292,8 @@ test("the live session gives one build per match, borrows the clipboard only whe
   }
   expect(calls.match).toBe(2);
   expect([...seen].map((code) => decodeBuildCode(code).name)).toEqual([
-    "Hero 1 Match Gun | Hexed",
-    "Hero 2 Match Gun | Hexed",
+    "« HERO 1 » Match Gun | Hexed",
+    "« HERO 2 » Match Gun | Hexed",
   ]);
   expect(board.text).toBe("mine");
   const history = await openHistory(folder);
@@ -874,7 +874,7 @@ test("without the mod, a complete team is copied to the clipboard by itself, onc
   await rounds(6);
   expect(state.match).toMatchObject({ status: "ready", delivery: "copied", matchId: "74" });
   expect(board.writes).toBe(1);
-  expect(decodeBuildCode(board.text).name).toBe("Hero 1 Match Gun | Hexed");
+  expect(decodeBuildCode(board.text).name).toBe("« HERO 1 » Match Gun | Hexed");
   await rounds(10);
   expect(board.writes).toBe(1);
 });
@@ -917,7 +917,7 @@ test("an incomplete team is not copied while the live roster may complete it, an
   expect(state.match).toMatchObject({ status: "ready", delivery: "copied" });
   expect(state.match.roster?.enemies).toHaveLength(6);
   expect(board.writes).toBe(1);
-  expect(decodeBuildCode(board.text).name).toBe("Hero 1 Match Gun | Hexed");
+  expect(decodeBuildCode(board.text).name).toBe("« HERO 1 » Match Gun | Hexed");
 });
 
 test("the plan of a team gives a build and changes neither the match nor the clipboard", async () => {

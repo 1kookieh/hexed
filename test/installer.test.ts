@@ -379,6 +379,23 @@ test("a match build that the game changed is still ours: no copy stays, and the 
   expect(await installed()).toEqual([]);
 });
 
+test("builds with the names of an older version get the new ones in their place, and undo removes both", async () => {
+  const older = [styled(1, "gun", 100), styled(1, "gun", 100, "none")];
+  const renamed = older.map((build) => ({ ...build, name: build.name.replace("Hero 1", "« HERO 1 »") }));
+  await installBases(target, older, { now: 1, keepSelected: new Map([[1, "hero_one"]]) });
+  const [ids, selected] = [(await installed()).map(({ id }) => id), await section("LastUsedBuilds")];
+  expect(await installBases(target, renamed, { now: 2 })).toMatchObject({ created: 0, updated: 2, removed: 0 });
+  expect((await installed()).slice(2).map(({ name }) => name)).toEqual([
+    "« HERO 1 » Base | Hexed",
+    "« HERO 1 » Match Gun | Hexed",
+  ]);
+  expect((await installed()).map(({ id }) => id)).toEqual(ids);
+  expect(await section("LastUsedBuilds")).toEqual(selected);
+  expect(await installBases(target, renamed, { now: 3 })).toMatchObject({ status: "unchanged" });
+  await removeBuilds(target);
+  expect((await installed()).map(({ name }) => name)).toEqual(["My own build", "Copied text of Hexed"]);
+});
+
 test("a build that the player chose stays selected, whoever made it", async () => {
   await installBases(target, [base(1), base(2)], {
     now: 1,

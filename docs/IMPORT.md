@@ -6,8 +6,9 @@
 | Match (one per style of the hero) | game open | code pasted into the store | yes. Without it, the build goes to the clipboard and the player pastes it (see "Without the mod") |
 
 ## Names
-- Base: `<Hero> Base <Style> | Hexed`, where the style is `Gun`, `Spirit`, `Melee` or `Tank`. Example: `Calico Base Gun | Hexed`.
-- Match: `<Hero> Match <Style> | Hexed`, one for each style of the hero. Example: `Calico Match Spirit | Hexed`.
+- Base: `« <HERO> » Base <Style> | Hexed`, where the style is `Gun`, `Spirit`, `Melee` or `Tank`. Example: `« CALICO » Base Gun | Hexed`.
+- Match: `« <HERO> » Match <Style> | Hexed`, one for each style of the hero. Example: `« CALICO » Match Spirit | Hexed`.
+- Only the part before ` Base` or ` Match` can change: the mod and the app find the builds by the ending. Up to 2.0.3 it was the name of the hero as it is (`Calico Base Gun | Hexed`). Those builds are recognized, and the next installation writes the new name in their place, with the same ID.
 - The last line of the description carries the marker `[mf:base:<hero>:<style>:<format>]` or `[mf:match:<style>:<match id>]`, where the style is `gun`, `spirit`, `melee` or `tank`. Example: `[mf:match:gun:77]`. Versions up to 1.5 wrote `other` for every style without guns. Those markers are still read, and replaced at the next installation. A match build that has not met a match yet uses `none` as its match ID. Only builds that have the marker and belong to the local account can be changed.
 
 ## Base installation

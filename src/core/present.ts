@@ -353,8 +353,14 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
   return toHeroBuild(hero.id, baseName(hero, base), describe(text, baseMarker(hero.id, base.style.key)), base, assets);
 }
 
-/** The ending is never translated, because the mod finds the builds by it. A long hero name gives way. */
-const named = (hero: string, ending: string): string => hero.slice(0, MAX_NAME_CHARS - ending.length) + ending;
+/**
+ * "« HAZE » Match Gun | Hexed". The ending is never translated and never changes, because the mod and the builds that
+ * are already in the game are found by it. A long hero name gives way.
+ */
+function named(hero: string, ending: string): string {
+  const [open, close] = ["« ", ` »${ending}`];
+  return open + hero.toUpperCase().slice(0, MAX_NAME_CHARS - open.length - close.length) + close;
+}
 export const baseName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
   named(hero.name, ` Base ${style.name}${NAME_SUFFIX}`);
 /** One name per style, so a hero that is played in more than one way has more than one match build. The mod looks for this ending. */

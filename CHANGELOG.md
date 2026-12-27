@@ -6,6 +6,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 ### Minor Changes
 
+- New names for the builds in the game: `« HAZE » Match Gun | Hexed`. The builds that you already have get them the next time Hexed runs with Deadlock closed.
 - Prepare a copy for the Microsoft Store. It is not available yet. Nothing changes in the installer or in the portable version.
 
 ### Patch Changes
