@@ -770,7 +770,7 @@ footer p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .bar nav {
     display: none;
   }
