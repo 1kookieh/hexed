@@ -1,5 +1,5 @@
 /**
- * Publishes the version of package.json, from the push to the public release:
+ * The spare way to publish, when the workflow publish.yml cannot sign. It goes from the push to the public release:
  *
  *   npm run release -- <private key file>
  *
@@ -7,14 +7,12 @@
  * from the draft that is already there.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { PROOF_FILE } from "../src/main/updateProof.ts";
+import { PROOF_FILE } from "../src/main/proofText.ts";
+import { notesOf, PROJECT, REPO, writeDownloads } from "./releaseSteps.ts";
 
-const REPO = "1kookieh/hexed";
-const PROJECT = fileURLToPath(new URL("..", import.meta.url));
 const RUN_TRIES = 30;
 const RUN_WAIT_MS = 4000;
 
@@ -23,15 +21,6 @@ const run = (program: string, ...args: string[]): string =>
 const show = (program: string, ...args: string[]): void =>
   void execFileSync(program, args, { cwd: PROJECT, stdio: "inherit" });
 const gh = (...args: string[]): string => run("gh", ...args, "--repo", REPO);
-
-/** What the changelog says about a version, below the two downloads. */
-function notesOf(version: string): string {
-  const parts = readFileSync(join(PROJECT, "CHANGELOG.md"), "utf8").split(/^## /m);
-  const own = parts.find((part) => part.startsWith(`${version} `));
-  if (!own) throw new Error(`CHANGELOG.md has no part for ${version}`);
-  const file = `https://github.com/${REPO}/releases/download/v${version}/Hexed-${version}`;
-  return `**[Download the installer](${file}-setup.exe)** or the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
-}
 
 /** Null when the tag has no release. A draft only shows up in the list. */
 function releaseOf(tag: string): { isDraft: boolean } | null {
@@ -66,18 +55,7 @@ async function finished(workflow: string, commit: string, event: { branch: strin
 
 /** The buttons of the README and of the site download the files of the new version, once they exist. False: nothing to do. */
 function pointDownloads(version: string): boolean {
-  const pages = readdirSync(join(PROJECT, "website"), { recursive: true, encoding: "utf8" });
-  const files = [
-    "README.md",
-    ...pages.filter((name) => name.endsWith(".html")).map((name) => `website/${name.replaceAll("\\", "/")}`),
-  ];
-  for (const name of files) {
-    const text = readFileSync(join(PROJECT, name), "utf8");
-    const links = text
-      .replace(/releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g, `releases/download/v${version}/Hexed-${version}-`)
-      .replace(/(class="version">)[\d.]+/g, `$1${version}`);
-    if (links !== text) writeFileSync(join(PROJECT, name), links);
-  }
+  const files = writeDownloads(version);
   // Asks Git, not the loop: an earlier try may have stopped after it wrote the files, or before the push.
   const isChanged = run("git", "status", "--porcelain", "--", ...files) !== "";
   if (isChanged) show("git", "commit", "--quiet", "-m", `Point the downloads to ${version}`, "--", ...files);

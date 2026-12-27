@@ -1,22 +1,25 @@
 /**
- * The key that proves where a release comes from. Only the owner runs this, on their own computer, never in a workflow.
+ * The key that proves where a release comes from. Only the owner runs this, on their own computer. The workflow
+ * publish.yml signs with release-ci.ts.
  *
  *   npm run release:key                       makes a pair: the private half goes to a file, with a passphrase
  *   npm run release:sign -- <file> <folder>   signs the files of a release that are in the folder
+ *   npm run release:github -- <file>          gives the key to GitHub, which signs after the owner approves
  */
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { RELEASE_KEYS } from "../src/main/updateKeys.ts";
-import { hashFile, isVersion, makeProof, PROOF_FILE, readProof } from "../src/main/updateProof.ts";
+import { readProof } from "../src/main/updateProof.ts";
+import { publicText, releaseIn, REPO, signRelease } from "./releaseSteps.ts";
 
 const MIN_PASSPHRASE = 12;
 const TRIES = 3;
-const REPO = "1kookieh/hexed";
+const ENVIRONMENT = "release";
 const PROJECT = realpathSync.native(fileURLToPath(new URL("..", import.meta.url)));
 
 /** Reads a line without showing it. */
@@ -33,8 +36,6 @@ function ask(question: string): Promise<string> {
     (reader as unknown as { _writeToOutput(text: string): void })._writeToOutput = () => undefined;
   });
 }
-
-const publicText = (key: KeyObject): string => key.export({ format: "der", type: "spki" }).toString("base64");
 
 /** "hexed-key-1.pem" in the folder of the user, or the next number that is free. */
 function freeName(): string {
@@ -99,33 +100,53 @@ async function openKey(file: string): Promise<KeyObject> {
 }
 
 async function signFolder(file: string, folder: string): Promise<void> {
-  const latest = readFileSync(join(folder, "latest.yml"), "utf8");
-  const version = /^version: (\S+)$/m.exec(latest)?.[1] ?? "";
-  if (!isVersion(version)) throw new Error("latest.yml has no version");
-  const names = readdirSync(folder).filter((name) => name.startsWith(`Hexed-${version}`) && name.endsWith(".exe"));
-  const setup = `Hexed-${version}-setup.exe`;
-  if (!names.includes(setup)) throw new Error(`${setup} is not in the folder`);
-  const files = await Promise.all(names.map(async (name) => ({ name, ...(await hashFile(join(folder, name))) })));
-  const setupHash = files.find(({ name }) => name === setup)?.sha512 ?? "";
-  if (!latest.includes(setupHash)) throw new Error("latest.yml is not of this installer");
+  const { version, files } = await releaseIn(folder);
   assertBuilt(
-    [...names, "latest.yml"].map((name) => join(resolve(folder), name)),
+    [...files.map(({ name }) => name), "latest.yml"].map((name) => join(resolve(folder), name)),
     version,
   );
+  const target = await signRelease(await openKey(file), folder, version);
+  readProof(readFileSync(target), RELEASE_KEYS);
+  console.log(`Signed ${files.map(({ name }) => name).join(", ")}\n${resolve(target)}`);
+}
+
+/** The environment on GitHub has to ask for the owner first. Without that, the key would sign for anyone with a tag. */
+function assertGuarded(): void {
+  const api = (path: string): unknown =>
+    JSON.parse(execFileSync("gh", ["api", `repos/${REPO}/environments/${ENVIRONMENT}${path}`], { encoding: "utf8" }));
+  const { protection_rules: rules, can_admins_bypass: canBypass } = api("") as {
+    protection_rules: { type: string; reviewers?: unknown[] }[];
+    can_admins_bypass?: boolean;
+  };
+  if (!rules.some(({ type, reviewers }) => type === "required_reviewers" && reviewers?.length))
+    throw new Error(`The environment "${ENVIRONMENT}" on GitHub does not ask for an approval`);
+  if (canBypass !== false)
+    throw new Error(`The environment "${ENVIRONMENT}" on GitHub lets administrators skip the approval`);
+  const { branch_policies: refs } = api("/deployment-branch-policies") as {
+    branch_policies: { name: string; type: string }[];
+  };
+  if (refs.length !== 1 || refs[0]?.name !== "v*" || refs[0].type !== "tag")
+    throw new Error(`The environment "${ENVIRONMENT}" on GitHub is not only for the tags v*`);
+}
+
+/** Gives the key to the job that signs. It goes from memory to GitHub, encrypted, and never to the disk. */
+async function giveToGitHub(file: string): Promise<void> {
+  assertGuarded();
   const key = await openKey(file);
-  if (!RELEASE_KEYS.includes(publicText(createPublicKey(key))))
-    throw new Error("This key is not in src/main/updateKeys.ts, so no copy of Hexed would accept it");
-  const proof = makeProof(key, version, files);
-  readProof(Buffer.from(proof), RELEASE_KEYS);
-  writeFileSync(join(folder, PROOF_FILE), proof);
-  console.log(`Signed ${files.map(({ name }) => name).join(", ")}\n${join(resolve(folder), PROOF_FILE)}`);
+  if (!RELEASE_KEYS.includes(publicText(createPublicKey(key)))) throw new Error("This key is not in updateKeys.ts");
+  execFileSync("gh", ["secret", "set", "RELEASE_KEY", "--env", ENVIRONMENT, "--repo", REPO], {
+    input: key.export({ format: "pem", type: "pkcs8" }),
+    stdio: ["pipe", "inherit", "inherit"],
+  });
+  console.log("GitHub has the key now. It signs only after you approve a release.");
 }
 
 const [command, file, folder] = process.argv.slice(2);
 try {
   if (command === "new") await makeKey(file ?? freeName());
   else if (command === "sign" && file && folder) await signFolder(file, folder);
-  else throw new Error("Usage: release:key, or release:sign -- <file> <folder>");
+  else if (command === "github" && file) await giveToGitHub(file);
+  else throw new Error("Usage: release:key, release:sign -- <file> <folder>, or release:github -- <file>");
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;

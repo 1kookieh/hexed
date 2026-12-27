@@ -1,14 +1,13 @@
 /**
- * Proof that a release comes from the owner of the project. The file is made outside GitHub with a key that GitHub never
- * sees: the first line is the signature, and the rest is what it signs.
+ * Proof that the owner of the project approved a release. The key signs on GitHub, in a job that waits for the owner, or
+ * on the computer of the owner. How the file is written is in proofText.ts.
  */
-import { createHash, createPublicKey, type KeyObject, sign, verify } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createPublicKey, type KeyObject, verify } from "node:crypto";
 import { z } from "zod";
+import { hashFile, PROOF_FILE, PURPOSE, writeProof } from "./proofText.ts";
 
-export const PROOF_FILE = "hexed-release.txt";
+export { hashFile, PROOF_FILE };
 export const MAX_PROOF_BYTES = 64 * 1024;
-const PURPOSE = "io.github.1kookieh.hexed release 1";
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const SIGNATURE = /^[A-Za-z0-9+/]{86}==$/;
 
@@ -41,8 +40,8 @@ export function isNewer(version: string, current: string): boolean {
 }
 
 export function makeProof(key: KeyObject, version: string, files: readonly SignedFile[]): string {
-  const body = `${JSON.stringify(proofSchema.parse({ purpose: PURPOSE, version, files }), null, 1)}\n`;
-  return `${sign(null, Buffer.from(body), key).toString("base64")}\n${body}`;
+  const checked = proofSchema.parse({ purpose: PURPOSE, version, files });
+  return writeProof(key, checked.version, checked.files);
 }
 
 /** The signed list of files. Throws for anything that none of the keys signed. */
@@ -77,16 +76,6 @@ export function installerOf(proof: Proof, { current, version, sha512 }: Offer): 
   const file = proof.files.find((entry) => entry.name === `Hexed-${version}-setup.exe`);
   if (!file || file.sha512 !== sha512) throw new Error("The signature is of another file");
   return file;
-}
-
-export async function hashFile(path: string): Promise<{ size: number; sha512: string }> {
-  const hash = createHash("sha512");
-  let size = 0;
-  for await (const part of createReadStream(path) as AsyncIterable<Buffer>) {
-    size += part.length;
-    hash.update(part);
-  }
-  return { size, sha512: hash.digest("base64") };
 }
 
 /** Throws when the file on the disk is not the signed one. */

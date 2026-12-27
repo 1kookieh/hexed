@@ -159,7 +159,7 @@ See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [term
 
 ## Development
 
-You need [Node.js](https://nodejs.org/) 22.15 or later.
+You need [Node.js](https://nodejs.org/) 22.18 or later.
 
 ```bash
 git clone https://github.com/1kookieh/hexed.git

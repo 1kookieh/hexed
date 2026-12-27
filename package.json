@@ -7,7 +7,7 @@
   "type": "module",
   "main": "out/main/index.js",
   "engines": {
-    "node": ">=22.15"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "electron-vite dev",
@@ -24,7 +24,8 @@
     "cli": "tsx src/cli/index.ts",
     "release": "tsx scripts/release.ts",
     "release:key": "tsx scripts/release-key.ts new",
-    "release:sign": "tsx scripts/release-key.ts sign"
+    "release:sign": "tsx scripts/release-key.ts sign",
+    "release:github": "tsx scripts/release-key.ts github"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

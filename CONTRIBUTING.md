@@ -4,7 +4,7 @@ Thanks for looking at the project. Hexed is a Windows app, and it is licensed un
 
 ## Setup
 
-- Node.js 22 (22.15 or later) and Git
+- Node.js 22 (22.18 or later) and Git
 - Windows 10 or 11
 
 ```bash

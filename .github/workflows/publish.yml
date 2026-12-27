@@ -1,0 +1,140 @@
+name: publish
+
+# Signs and publishes the draft that release.yml made. Started by hand on the tag of the release:
+#   gh workflow run publish.yml --ref v2.1.0
+# The job "sign" waits for the owner. Look at the draft before you approve: the update installs itself on every computer.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  # Takes the files out of the draft, and stops when release.yml did not build them from this tag.
+  files:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # A draft only shows up for who can write.
+      contents: write
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+      - run: gh release download "$TAG" --dir release --pattern "*.exe" --pattern latest.yml
+      - name: Check who built the files
+        run: |
+          for file in release/*; do
+            gh attestation verify "$file" --repo "$GH_REPO" \
+              --signer-workflow "$GH_REPO/.github/workflows/release.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          done
+      - run: sha256sum -- *.exe latest.yml | tee SHA256SUMS.txt
+        working-directory: release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: files
+          if-no-files-found: error
+          # The owner can take as long as GitHub waits for an approval.
+          retention-days: 31
+          path: release/
+
+  # Holds the key, so it can write nowhere and runs no package: only Node and two files of the project.
+  sign:
+    needs: files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: files
+          path: release
+      - run: sha256sum --check --strict SHA256SUMS.txt
+        working-directory: release
+      - name: Sign
+        env:
+          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
+        run: node scripts/release-ci.ts sign release "$TAG"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signature
+          if-no-files-found: error
+          retention-days: 7
+          path: release/hexed-release.txt
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: files
+          path: signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signature
+          path: signature
+      - run: node scripts/release-ci.ts notes "$TAG" > notes.md
+      # The draft waited for the owner. What goes out has to be what was signed.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release download "$TAG" --dir draft --pattern "*.exe" --pattern latest.yml
+          (cd draft && sha256sum --check --strict ../signed/SHA256SUMS.txt)
+          gh release upload "$TAG" "signature/hexed-release.txt#Used by automatic updates: signature" --clobber
+          gh release edit "$TAG" --draft=false --latest --title "Release ${TAG#v}" --notes-file notes.md
+
+  # The buttons of the README and of the site. The release is public already, so a fault here breaks nothing.
+  downloads:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/release-ci.ts downloads "$TAG"
+      - run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --all --message "Point the downloads to ${TAG#v}"
+          git pull --quiet --rebase origin main
+          git push origin HEAD:main

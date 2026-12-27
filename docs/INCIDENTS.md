@@ -17,20 +17,20 @@ Examples: a file that does not match the workflow build, a release with a bug th
 
 ## (b) A leaked signing key
 
-The private halves of the keys are kept offline, outside the repository (see [RELEASE.md](RELEASE.md)). This case is a private half that someone else could have read.
+One key can be a secret of the environment `release` on GitHub. The other stays offline (see [RELEASE.md](RELEASE.md)). This case is a private half that someone else could have read or used.
 
-- **Contain.** Stop signing with that key at once. Keep the other key, which is still trusted, for the next signed release.
+- **Contain.** Stop signing with that key at once. If it is the one on GitHub, delete the secret `RELEASE_KEY` of the environment `release`, and reject the runs of `publish.yml` that wait. Keep the other key, which is still trusted, for the next signed release.
 - **Check.** List the releases signed with the leaked key, and the date of each signature. Check the files of each one against the tag build, as in (a).
 - **Fix.** Make a new pair with `npm run release:key`, outside the project folder. Publish a version that adds the new public key to `RELEASE_KEYS` in `src/main/updateKeys.ts`. Sign that version with the key that is still trusted. Then remove the leaked public key in a later version.
 - **Tell.** Say which versions are affected. Say that copies that have not updated still trust the leaked key, and that they should update. If both keys leaked, copies cannot update by themselves. Then tell people to download the new installer from the release page and check its hashes by hand.
 
 ## (c) A leaked token or GitHub account
 
-The workflows use only the token that GitHub gives each run (`github.token`). No repository secret is used in `release.yml` or `builds.yml`. The signing key is not in GitHub.
+The workflows use only the token that GitHub gives each run (`github.token`). No secret is used in `release.yml` or `builds.yml`. Once the key is on GitHub, `publish.yml` signs with it after the owner approves, and the account of the owner can approve. So an account or a token in the hands of someone else is also case (b).
 
 - **Contain.** Revoke the token in GitHub settings. If the account is involved, change the password, end the other sessions and check that two-factor sign-in is on. Remove any token from the repository settings that is not needed.
 - **Check.** Look at the recent releases, tags, workflow runs and Pages deployments. Look at the settings and the list of people with access. Look at the security log of the account.
-- **Fix.** Delete what the attacker made, as in (a). A signed release needs the offline private key, so an attacker with repository access cannot make an installed copy of 1.6.0 or later accept a file on its own. Version 1.5.1 and older only compare the checksum in `latest.yml`, so they do accept it: publish a signed release as soon as you have the repository back. A file that a user installs by hand is not checked by the app.
+- **Fix.** Delete what the attacker made, as in (a). Look at the runs of `publish.yml`: each approval is there. If one was not yours, follow (b), and sign the next version with the offline key. Version 1.5.1 and older only compare the checksum in `latest.yml`, so they do accept it: publish a signed release as soon as you have the repository back. A file that a user installs by hand is not checked by the app.
 - **Tell.** Say what was touched and when. If a release was affected, follow (a).
 
 ## (d) Personal data exposed

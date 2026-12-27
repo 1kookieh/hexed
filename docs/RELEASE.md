@@ -16,7 +16,12 @@ To use the newest code on your own computer without a release, close Hexed in th
 
 ## How it works
 
-Steps for the owner. The workflow `.github/workflows/release.yml` builds the files. The owner signs them on the owner's computer. `builds.yml` is a different job: it calculates the daily builds and does not make releases.
+1. `release.yml` starts with the tag. It builds the files, attests where they come from and makes a **draft**.
+2. Someone looks at the draft and opens its portable version.
+3. `publish.yml` is started by hand on the same tag. It checks the files of the draft, and then waits for the owner.
+4. The owner approves on GitHub. The workflow signs, publishes, and points the README and the site to the new files.
+
+`publish.yml` has not run on a real release yet. Until it has, and when it cannot sign, the owner can still sign on their own computer: see "The spare way". `builds.yml` is a different job: it calculates the daily builds and does not make releases.
 
 `release.yml` stops while `RELEASE_KEYS` in `src/main/updateKeys.ts` has fewer than two keys. The signature starts with the first release made with them. Do step 4 on the same day as the check of the packages.
 
@@ -31,14 +36,25 @@ Steps for the owner. The workflow `.github/workflows/release.yml` builds the fil
 1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`. A fix is a patch version, such as 1.8.1. See "Small versions" below.
 2. **Changelog.** "Next version" in `CHANGELOG.md` becomes `<x.y.z> - <date>`, with Major, Minor and Patch Changes. It becomes the text of the release. Each line starts with a verb and says what the player notices. The number follows the highest list that is there: 3.0.0, 2.1.0 or 2.0.1.
 3. **Commit** on `main`, with `npm run check` passing. Look at the changes of `package-lock.json` since the last release: the signature says who built the files, and not that every package is good.
-4. **Publish.** Run `npm run release -- "<private key file>"`. It needs `git` and `gh` with a login. It does the rest:
-   - pushes `main` and waits for `check.yml`
-   - makes the tag `v<version>`, pushes it and waits for `release.yml`, which makes a **draft** with the files and attests who built them
-   - downloads the draft and runs `release:sign`, which checks the hash of the installer and the attestation of each file, and then asks for the passphrase. Before you type it, open the portable version from the folder that the command names: after the signature the update installs itself on every computer
-   - uploads `hexed-release.txt` and publishes the draft as "Release <version>". Then it points the download buttons of the README to the new files, with a commit on `main`.
+4. **Draft.** Push `main` and wait for `check.yml`. Make the tag `v<version>`, push only that tag, and wait for `release.yml`.
+5. **Look at the draft.** Download it to an empty folder and open the portable version: after the approval the update installs itself on every computer.
+6. **Publish.** `gh workflow run publish.yml --ref v<version>`. The job `sign` waits for the owner: open the run on GitHub, "Review deployments", "Approve and deploy". Approve only a release that you asked for. A run without an approval publishes nothing.
+7. **Look at it online.** The signature, both downloads, the README and the 12 pages of the site. The commit with the new links is made by GitHub, and does not start `check.yml`.
+8. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.
 
-   Started again after an error, it runs a failed build again, or goes on from the draft that is already there. The whole command has not run on a real release yet: only its first checks did.
-5. **Test.** Install the previous version in a test folder and check that it finds the new one. Not tested yet: no test of this flow is in the repository.
+## The key on GitHub
+
+The key is a secret of the environment `release`. GitHub gives it only to a job of that environment, only for a tag `v*`, and only after the owner approves. The job that has it can write nowhere and runs no package: only Node, `scripts/release-ci.ts` and the files that it imports. A test checks both.
+
+To put it there once: `npm run release:github -- "<private key file>"`. The command stops when the environment does not ask for an approval, lets administrators skip it, or accepts more than the tags `v*`. The passphrase opens the key in memory, and the key goes to GitHub without touching the disk. Nobody can read a secret back from GitHub, so keep the file.
+
+Use a key that is already in `RELEASE_KEYS`. A new key would only be known to the copies that got the version that adds it: a copy that missed that version would refuse every later one.
+
+What this gives up: whoever controls the GitHub account of the owner, or a token of it with write access, can also approve. Before, they could not sign. Two-step verification protects the account, and not a token that was stolen. The other key stays off GitHub, and signs the version that removes a leaked one.
+
+## The spare way
+
+`npm run release -- "<private key file>"` does the same from the computer of the owner. It needs `git` and `gh` with a login. It pushes `main`, waits for the checks, makes the tag, waits for the draft, checks the hash of the installer and the attestation of each file, asks for the passphrase, publishes and points the downloads to the new files. Started again after an error, it goes on from the draft that is already there.
 
 The parts also work alone: `gh release download`, `npm run release:sign -- "<private key file>" "<folder>"`, and the upload and "Publish" on the GitHub page.
 
@@ -46,7 +62,7 @@ The parts also work alone: `gh release download`, `npm run release:sign -- "<pri
 
 Fixes do not need a large release. The app looks for a new version when it opens and every 2 minutes, and installs it while Deadlock is closed. It downloads only the blocks that changed: from the block lists of the published installers, 1.5.1 to 1.6.0 was 2.2 of 122.6 MB, and 1.6.0 to 1.7.0 was 1.4 MB. A patch version is as small as that.
 
-Every change of code needs the signature of the owner, also a small one. There is no way around it on purpose: a second channel for code would let anyone who gets into the repository run a program on every computer with Hexed. The builds and numbers of each day are data, not code, and arrive without a release (`builds.yml`).
+Every change of code needs the approval of the owner, also a small one. A second channel for code, without it, would let anyone who can write to the repository run a program on every computer with Hexed. The builds and numbers of each day are data, not code, and arrive without a release (`builds.yml`).
 
 If something is wrong before the release is public, delete the draft and fix the cause. Do not move a tag that may already exist elsewhere: use a new version number. See [INCIDENTS.md](INCIDENTS.md).
 
@@ -58,7 +74,7 @@ Each item is a decision of the owner. The state below was read with the GitHub A
 |---|---|---|
 | Private vulnerability reporting | Enabled | Keep it on (used by [SECURITY.md](../SECURITY.md)) |
 | Immutable releases | Disabled | Turn on, so a published release cannot change |
-| Protected environment for the release job | Not used by `release.yml` | Create one, with the owner as required reviewer |
+| Protected environment `release` | On since 2026-12-26 | The owner as required reviewer, no bypass for administrators, only the tags `v*` |
 | Required review for tags `v*` | Not checked | Add a tag rule that needs approval |
 | Two-factor sign-in with a passkey | Not checked | Turn on for the account |
 
