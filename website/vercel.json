@@ -13,14 +13,14 @@
   },
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "hexed-mu.vercel.app"
         }
       ],
-      "destination": "https://hexedcompanion.vercel.app/:path*",
+      "destination": "https://hexedcompanion.vercel.app/$1",
       "permanent": true
     }
   ],
