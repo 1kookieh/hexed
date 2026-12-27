@@ -863,12 +863,12 @@ footer p {
   /* The scene of the match stays on the screen while the person scrolls through it. */
   @media (prefers-reduced-motion: no-preference) and (min-width: 1101px) and (min-height: 640px) {
     .hero {
-      height: 170vh;
+      height: 130vh;
       view-timeline: --hero;
       view-timeline-inset: 0px;
     }
     .match {
-      height: 380vh;
+      height: 200vh;
       view-timeline: --match;
       view-timeline-inset: 0px;
     }
@@ -935,11 +935,11 @@ footer p {
     }
     .match h2 span:nth-child(2) {
       animation-name: enter;
-      animation-range: contain 16% contain 24%;
+      animation-range: contain 12% contain 22%;
     }
     .match h2 span:nth-child(3) {
       animation-name: enter;
-      animation-range: contain 54% contain 62%;
+      animation-range: contain 50% contain 60%;
     }
     .own .strip {
       z-index: 2;
@@ -950,17 +950,17 @@ footer p {
     .enemy {
       --drop: -100vh;
       animation-name: slam;
-      animation-range: contain calc(20% + var(--i) * 5%) contain calc(28% + var(--i) * 5%);
+      animation-range: contain calc(14% + var(--i) * 6%) contain calc(26% + var(--i) * 6%);
     }
     .enemy:nth-child(even) {
       --drop: 100vh;
     }
     .answer {
       animation-name: land;
-      animation-range: contain calc(60% + var(--i) * 6%) contain calc(68% + var(--i) * 6%);
+      animation-range: contain calc(54% + var(--i) * 7%) contain calc(66% + var(--i) * 7%);
     }
     .source {
-      animation-range: contain 88% contain 94%;
+      animation-range: contain 84% contain 92%;
     }
   }
 }
