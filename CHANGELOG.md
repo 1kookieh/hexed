@@ -2,14 +2,13 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
+## 2.1.0 - 2026-12-27
 
 ### Minor Changes
 
 - Choose the rank on every screen that shows numbers: Match, Planner, Heroes, the page of a hero and Items. It is the "Minimum rank" of Settings, so it also changes the builds in the game.
 - A new rank loads at once, usually in less than a second, and not with the next daily update. During a match it waits for the end.
 - New names for the builds in the game: `« HAZE » Match Gun | Hexed`. The builds that you already have get them the next time Hexed runs with Deadlock closed.
-- Prepare a copy for the Microsoft Store. It is not available yet. Nothing changes in the installer or in the portable version.
 
 ### Patch Changes
 
