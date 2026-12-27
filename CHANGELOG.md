@@ -8,6 +8,11 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 - Prepare a copy for the Microsoft Store. It is not available yet. Nothing changes in the installer or in the portable version.
 
+### Patch Changes
+
+- Give the memory of a closed window back after 1 minute, instead of 5. It is about 200 MB, while Hexed goes on in the tray.
+- Start fewer programs during a match: while the game writes its log, Hexed does not ask Windows if the game is open.
+
 ## 2.0.3 - 2026-12-26
 
 ### Patch Changes

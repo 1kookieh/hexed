@@ -246,7 +246,10 @@ export const API_DAILY_SHARE = 0.75;
 export const UNKNOWN_COST = 500;
 /** Older answers are used, but they do not count as today's. */
 export const MAX_DATA_AGE_MS = 12 * 3_600_000;
-/** How often the app looks for the game among the programs. Windows starts a program for each look, so not too often. */
+/**
+ * How often the app looks for the game among the programs. Windows starts a program for each look, so not too often.
+ * During a game, a log that grows answers in its place.
+ */
 export const PROCESS_CHECK_MS = 10_000;
 /** Steam may still be sending the file to the cloud right after the game closes. */
 export const SETTLE_MS = 10_000;

@@ -36,7 +36,7 @@ const preferences = (sample: boolean) => ({
 
 const CRASH_AGAIN_MS = 10_000;
 /** A window that stays closed for this long gives its memory back, 100 to 200 MB. */
-const SLEEP_MS = 5 * 60_000;
+const SLEEP_MS = 60_000;
 
 function createMain(sample: boolean, isAsleep = () => false): BrowserWindow {
   const window = new BrowserWindow({

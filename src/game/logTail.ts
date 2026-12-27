@@ -1,7 +1,8 @@
 /** Follows console.log while the game writes it. */
 import { type FileHandle, open, stat } from "node:fs/promises";
 
-const CHUNK = 1024 * 1024;
+/** The game writes a few lines at a time. A longer log is read in parts, in the same call. */
+const CHUNK = 64 * 1024;
 /** A longer line is garbage: nothing that Hexed reads comes close to it. */
 const MAX_LINE = 64 * 1024;
 
@@ -14,6 +15,7 @@ export function createLogTail(file: string): LogTail {
   let offset = 0;
   let identity = "";
   let rest = Buffer.alloc(0);
+  const buffer = Buffer.allocUnsafeSlow(CHUNK);
 
   return {
     async read() {
@@ -36,7 +38,7 @@ export function createLogTail(file: string): LogTail {
         identity = info.id;
         const lines: string[] = [];
         for (;;) {
-          const { buffer, bytesRead } = await handle.read(Buffer.allocUnsafe(CHUNK), 0, CHUNK, offset);
+          const { bytesRead } = await handle.read(buffer, 0, CHUNK, offset);
           if (bytesRead === 0) break;
           offset += bytesRead;
           const data = Buffer.concat([rest, buffer.subarray(0, bytesRead)]);
@@ -45,6 +47,7 @@ export function createLogTail(file: string): LogTail {
           if (rest.length > MAX_LINE) rest = Buffer.alloc(0);
           // One by one: a spread of this size can overflow the stack.
           if (end > 0) for (const line of data.toString("utf8", 0, end).split(/\r?\n/).slice(0, -1)) lines.push(line);
+          if (bytesRead < CHUNK) break; // The end of the file: what comes now is for the next call.
         }
         return { lines, restarted };
       } finally {

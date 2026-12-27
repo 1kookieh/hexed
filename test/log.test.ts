@@ -1,4 +1,4 @@
-import { appendFile, mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
+import { appendFile, mkdtemp, open, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -147,6 +147,20 @@ test("follows a growing file, with lines cut in the middle, invalid bytes and a 
   expect(await tail.read()).toEqual({ lines: ["new"], restarted: true });
   await rm(file);
   expect((await tail.read()).lines).toEqual([]);
+});
+
+test("lines arrive while the game keeps the log open", async () => {
+  const game = await open(file, "w");
+  try {
+    const tail = createLogTail(file);
+    for (const line of ["one", "two", "x".repeat(64 * 1024 - 1), "four"]) {
+      await game.write(`${line}\n`);
+      expect((await tail.read()).lines).toEqual([line]);
+      expect((await tail.read()).lines).toEqual([]);
+    }
+  } finally {
+    await game.close();
+  }
 });
 
 test("a long log arrives complete, in order", async () => {

@@ -130,8 +130,11 @@ What was fixed, and the rules that keep it:
 ## Cost at rest
 Measured on 2026-12-25 with the built app on temporary folders and a 50 Hz screen. The Steam folder was empty, so the reading of the log is not in these numbers.
 - A window without the focus draws nothing: `[data-away]` pauses every animation that does not end (`preferences.ts`). Before, the Christmas lights drew 50 frames per second. With the focus, the lights blink in steps, and the window draws about 30.
-- With the game open, the app uses about 2% of one core with the window in the background, and 1.4% in the tray.
-- A main window that stays closed for `SLEEP_MS`, or that starts hidden, ends its page (`forcefullyCrashRenderer` in `src/main/windows.ts`). The working set goes from about 580 MB to 325-375 MB after use, and from 428 MB to 335 MB after a hidden start. The window object stays, and loads the page again when the player opens it or when a match needs it: about 0.3 s. Windows records no crash.
+- With the game open, the app uses about 2% of one core with the window in the background, and 1.4% in the tray. Measured again on 2026-12-26 with a simulated match and a log that grows: between 0.3% and 2.2% in every state, which is the noise of a run of 12 s. The start of a match costs about 0.7 s of one core, once.
+- The look for the game (`tasklist.exe`, 34 ms of CPU and 100 ms until the answer) only runs when the log had no new line since the last one. In a real log of 65 minutes, 323 of the 389 spaces of 10 s had a line. The end of the game is seen up to 10 s later than before. Every write to a file still asks Windows first.
+- The log is read twice a second with one buffer of 64 KB: 0.25 ms of CPU for each read without new lines, and 0.56 ms before, with a new buffer of 1 MB each time. The read is not skipped when the size of the file is the same: the game keeps the file open, and Windows can show the new size late.
+- The app keeps its normal priority. What it starts (Steam, the browser, the installer) would get a lower one from it.
+- A main window that stays closed for `SLEEP_MS`, or that starts hidden, ends its page (`forcefullyCrashRenderer` in `src/main/windows.ts`). `SLEEP_MS` is 1 minute since 2026-12-26 (5 before). The working set goes from about 580 MB to 317-375 MB after use, and from 428 MB to 335 MB after a hidden start. The window object stays, and loads the page again when the player opens it or when a match needs it: about 0.3 s. Windows records no crash.
 - What a screen has to remember goes through `remembered` (`src/renderer/bridge.ts`), because a module variable is lost with the page.
 
 ## Hardware acceleration

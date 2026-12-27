@@ -199,6 +199,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let accountDue = false;
   let gameRunning: boolean | null = null; // Unknown until the first check: nothing is written on a guess.
   let checkedAt = -Infinity;
+  /** The game wrote to its log after the last check, so it was open. */
+  let hasNewLines = false;
   let lastLineAt = 0;
   let settleUntil = 0;
   let playedSinceInstall = false;
@@ -346,6 +348,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   async function readLog(t: number): Promise<void> {
     if (!tail) return;
     const { lines, restarted } = await tail.read();
+    hasNewLines ||= lines.length > 0;
     if (restarted) {
       deps.onLine?.(null, t);
       oldTeam = "";
@@ -591,7 +594,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   async function checkGame(t: number): Promise<void> {
     if (t - checkedAt < PROCESS_CHECK_MS) return;
     checkedAt = t;
-    const running = await deps.processes.isRunning("deadlock.exe");
+    // A look starts a program of Windows beside the game. A log that grows is an answer too.
+    const running = (gameRunning === true && hasNewLines) || (await deps.processes.isRunning("deadlock.exe"));
+    hasNewLines = false;
     // An update takes our line out of gameinfo.gi, and can change the shop that the mod is made from.
     const stamp = installation && (await deps.gameStamp(installation.citadel));
     if (stamp !== null && stamp !== gameStamp) {

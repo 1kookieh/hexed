@@ -138,7 +138,12 @@ async function launch(): Promise<void> {
       calls.locate = (calls.locate ?? 0) + 1;
       return Promise.resolve(place);
     },
-    processes: { isRunning: () => Promise.resolve(running) },
+    processes: {
+      isRunning: () => {
+        calls.looks = (calls.looks ?? 0) + 1;
+        return Promise.resolve(running);
+      },
+    },
     data,
     settings,
     history: await openHistory(folder),
@@ -226,6 +231,30 @@ test("every line goes on with its time, and a new log says so first", async () =
   await writeFile(consoleLogFile(place), `${lines[0]}\n`);
   await rounds(2);
   expect(told.slice(6).map(([line]) => line)).toEqual([null, lines[0]]);
+});
+
+test("a log that grows says that the game is open, and Windows is asked again when it stops", async () => {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(1);
+  expect(calls.looks).toBe(1);
+  for (let second = 0; second < 60; second++) {
+    await appendFile(consoleLogFile(place), "12/23 10:26:32 [Client] Something else\r\n");
+    await rounds(2);
+  }
+  expect(calls.looks).toBe(1);
+  await rounds(60);
+  // The first look of the silence still counts the lines before it.
+  expect(calls.looks).toBeGreaterThanOrEqual(3);
+  await appendFile(consoleLogFile(place), "12/23 10:27:32 [Client] The last one\r\n");
+  running = false;
+  await rounds(42);
+  expect(state.gameRunning).toBe(false);
+  // With the game closed, no line opens it.
+  await appendFile(consoleLogFile(place), "12/23 10:27:33 [Client] A late one\r\n");
+  await rounds(42);
+  expect(state.gameRunning).toBe(false);
 });
 
 test("a killed game leaves a match without an end: it is closed, not calculated", async () => {

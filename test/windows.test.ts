@@ -182,7 +182,7 @@ it("ends the page of a window that stays closed, and loads it again when it is o
 
     // Closed for a short time, it stays as it was.
     main.hide();
-    vi.advanceTimersByTime(MINUTE);
+    vi.advanceTimersByTime(MINUTE / 2);
     windows.open();
     vi.advanceTimersByTime(10 * MINUTE);
     expect([calls.length, main.isShown]).toEqual([2, true]);
