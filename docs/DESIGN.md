@@ -45,7 +45,7 @@ Every screen and option has one emblem, on a grid of 48. All of them follow the 
 - **Others:** a gear for Settings, and a folder, play, copy, cards and search.
 - **Settings parts:** a spell book for Builds, an eye for Appearance, a shield for Backups.
 - **Signs:** check, back, down, up, table and close are single lines on a grid of 24.
-- **Logo:** a mask cut in red facets lit from the left, with light eyes and nothing behind it (`resources/icon.svg`, and `icon.ico` for the window, the installer and the tray). The hat is added only in the Christmas theme. Not tested in the game.
+- **Logo:** a mask cut in red facets lit from the left, with light eyes and nothing behind it (`resources/icon.svg`, and `icon.ico` for the window, the installer and the tray). In `icon.ico` the sizes up to 128 px are bitmaps and only 256 px is PNG: Brave (seen on 2026-12-26), and probably every browser with the engine of Chrome, shows the general icon of Windows in its download list when the small sizes are PNG. The hat is added only in the Christmas theme. Not tested in the game.
 - **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.webp`. Not tested in the game.
 
 The icons were drawn in code. Not tested in the game.
