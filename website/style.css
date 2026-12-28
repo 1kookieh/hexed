@@ -818,6 +818,61 @@ h1 span {
   color: #e4dfec;
 }
 
+/* The page ends with a word from who made it, on the columns of the questions. */
+.note {
+  padding-bottom: clamp(60px, 7vw, 100px);
+}
+.note .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  align-items: center;
+  gap: 32px clamp(32px, 6vw, 110px);
+}
+.note .wrap > * {
+  grid-area: 1 / 2;
+}
+.note .wrap > .maker {
+  grid-column: 1;
+}
+.note .wrap:has(.qr) > :nth-child(2) {
+  padding-right: 180px;
+}
+.note h2 {
+  font-size: 40px;
+}
+.note p {
+  max-width: 28em;
+  margin: 12px 0 22px;
+  color: #e4dfec;
+}
+.maker {
+  position: relative;
+  justify-self: end;
+  width: 120px;
+  rotate: -6deg;
+}
+/* The mask winks at who points at the button. */
+.wink {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  fill: #cb1726;
+  stroke: #cb1726;
+  stroke-width: 18;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wink path + path {
+  stroke: #3d0312;
+}
+.note:has(.button:hover, .button:focus-visible) .wink {
+  opacity: 1;
+}
+.qr {
+  justify-self: end;
+  width: 150px;
+}
+
 footer {
   padding-block: 10px 60px;
   color: var(--dim);
@@ -959,6 +1014,25 @@ footer p {
   }
 }
 @media (max-width: 860px) {
+  .note .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+  }
+  .note .wrap > *,
+  .note .wrap > .maker {
+    grid-area: auto;
+  }
+  .note .wrap:has(.qr) > :nth-child(2) {
+    padding-right: 0;
+  }
+  .maker {
+    justify-self: start;
+    width: 88px;
+  }
+  /* A phone cannot scan its own screen: the button opens the same page. */
+  .qr {
+    display: none;
+  }
   h1 {
     font-size: calc(clamp(40px, 13.4vw, 110px) * var(--fit, 1));
   }
