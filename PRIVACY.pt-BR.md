@@ -7,9 +7,9 @@ Rascunho. Não revisado por advogado.
 ## 1. Quem é o responsável
 
 O Hexed é um programa gratuito para Windows. O responsável é 1kookieh, no GitHub: https://github.com/1kookieh
-Contato: um relato privado em https://github.com/1kookieh/hexed/security/advisories/new. Só você e o responsável podem ler.
+Contato: um relato privado em https://github.com/1kookieh/hexed/security/advisories/new. Só você e o responsável podem ler. Sem conta no GitHub, use "Relatar um erro" no app.
 
-O Hexed não tem servidor, contas, anúncios nem telemetria. O autor não recebe nada do programa.
+O Hexed não tem contas, anúncios nem telemetria. O autor só recebe as mensagens que você escreve e envia (seção 2, "Mensagens ao autor").
 
 ## 2. O que sai do seu computador, e para quem
 
@@ -28,8 +28,18 @@ Observações:
 - O texto da pesquisa e os números de conta vão só para a deadlock-api.com. Eles não são gravados no log.
 - O app lê as builds diárias que o projeto publica no GitHub Pages. Quando esses arquivos faltam ou estão antigos, o app pergunta diretamente à deadlock-api.com.
 - O Discord mostra essa atividade a outras pessoas, conforme a sua privacidade lá. Ela não tem nome, número de conta nem número de partida. Desligue em Configurações, Partidas. Versões até a 1.9.4 não têm isso.
-- O Hexed não envia seus arquivos, suas configurações nem seu log para ninguém.
+- O Hexed não envia sozinho seus arquivos, suas configurações nem seu log para ninguém. O relatório de suporte só vai junto de uma mensagem se você ligar essa opção.
 - Esses serviços podem tratar os dados fora do seu país. O autor não confirmou onde ficam os servidores.
+
+### Mensagens ao autor
+
+"Relatar um erro" e "Sugerir uma ideia", no app, abrem uma janela para escrever ao autor. Nada é enviado antes de você apertar "Enviar".
+
+- **O que é enviado:** o tipo da mensagem, o seu texto, o contato que você pode escrever e o seu idioma. O app também envia a versão do Hexed e a do Windows. Se você ligar a opção, o relatório de suporte vai junto: dá para ler antes.
+- **O caminho:** o app envia a mensagem direto para um canal privado do autor no Discord. O Discord vê o seu endereço IP, como qualquer serviço, e trata os dados conforme a política dele. A mensagem no canal não mostra o seu IP.
+- **Por quanto tempo:** a mensagem fica nesse canal até o autor apagar. Para pedir que a sua seja apagada, escreva outra na mesma janela e diga quando enviou.
+
+Versões até a 2.1.0 abrem um formulário no GitHub, e o site também. Lá o texto é público.
 
 ## 3. O que fica no seu computador
 
@@ -50,7 +60,7 @@ Mais detalhes:
 
 - Sua chave da API, se você informou uma, é criptografada pelo Windows para a sua conta de usuário. Ela só é guardada se o Windows puder criptografá-la.
 - As imagens de outros jogadores são removidas do navegador interno quando o app inicia e quando fecha.
-- O relatório para suporte é mostrado na tela. Ele contém as últimas 200 linhas do log, mascaradas. O app nunca o envia.
+- O relatório para suporte é mostrado na tela. Ele contém as últimas 200 linhas do log, mascaradas. Ele só sai daqui quando você o envia com uma mensagem.
 
 ## 4. Dados de outras pessoas
 
@@ -63,7 +73,7 @@ Se você quer que suas partidas saiam desse site, peça lá: https://deadlock-ap
 Nas Configurações, abra "Backups e dados":
 
 - Abrir a pasta de dados.
-- Ver o relatório de suporte e salvá-lo como arquivo, se quiser. O app nunca o envia.
+- Ver o relatório de suporte e salvá-lo como arquivo, se quiser.
 - Desfazer tudo o que o Hexed alterou no jogo.
 - Apagar meus dados. Isso apaga o que o Hexed guarda neste computador, inclusive os backups dos arquivos do jogo, e fecha o app. Desfaça as alterações no jogo antes.
 
@@ -84,7 +94,7 @@ Para as partidas na deadlock-api.com, use esse site (seção 4).
 
 ## 7. Base legal
 
-O autor não recebe dados pessoais. Os serviços recebem dados apenas quando você usa um recurso que precisa deles. Esta seção não foi revisada por advogado.
+O autor só recebe os dados que você escreve em uma mensagem, e você decide enviá-la. Os serviços recebem dados apenas quando você usa um recurso que precisa deles. Esta seção não foi revisada por advogado.
 
 ## 8. Crianças
 

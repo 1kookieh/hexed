@@ -1,5 +1,5 @@
 /** The patches of the game, from the notes that Valve posts. */
-import { DAY_S, PATCH_GROUP_DAYS, PATCHES_SHOWN } from "../core/config.ts";
+import { DAY_S, HERO_PATCHES_SHOWN, PATCH_GROUP_DAYS, PATCHES_SHOWN } from "../core/config.ts";
 import type { Patch } from "../core/contract.ts";
 
 /** The day in a title like "Minor Update - 11-26-2026", in seconds. Old notes were posted again much later. */
@@ -65,4 +65,61 @@ export function countChanges(html: string): number {
     .replace(/<[^>]*>?/g, "")
     .split("\n")
     .filter((line) => /\bfrom\b.+\bto\b|\b(increased|reduced|decreased)\b/i.test(line)).length;
+}
+
+/** What one patch changed in one hero. Lines without an ability are about the hero itself. */
+export interface HeroPatch {
+  /** Day of the patch, in seconds. */
+  at: number;
+  name: string | null;
+  groups: { abilityId: number | null; lines: string[] }[];
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "'" };
+const linesOf = (html: string): string[] =>
+  html
+    .replace(/<br\s*\/?>|<li[^>]*>|<\/(p|li|div|h\d)>/g, "\n")
+    .replace(/<[^>]*>?/g, "")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole)
+    .split("\n")
+    .map((line) => line.trim());
+
+/**
+ * The lines of the patch notes about one hero, such as "- Seven: Storm Cloud - Radius increased from 20m to 22m",
+ * newest first. The names are the English ones, as in the notes. A note that is only a preview of a page elsewhere
+ * is left out, since a part of a patch would look like all of it.
+ */
+export function heroPatches(
+  feed: readonly PatchNote[],
+  hero: string,
+  abilities: readonly { id: number; name: string }[],
+): HeroPatch[] {
+  // The longest name first, so that one which starts another does not take its lines.
+  const byLength = [...abilities].sort((a, b) => b.name.length - a.name.length);
+  const prefix = `${hero}:`;
+  return feed
+    .filter(({ title, content }) => !/street brawl/i.test(title) && !/Read more|- Steam News/.test(content ?? ""))
+    .flatMap((note): HeroPatch[] => {
+      const at = dayIn(note.title) ?? Math.floor(Date.parse(note.pub_date) / 1000);
+      const groups = new Map<number | null, string[]>();
+      for (const line of linesOf(note.content ?? "")) {
+        const text = line.replace(/^[-•*]\s*/, "");
+        if (text === line || !text.startsWith(prefix)) continue;
+        const rest = text.slice(prefix.length).trim();
+        const ability = byLength.find(
+          ({ name }) => rest.startsWith(name) && /^($|\s*[-–:]|\s+T[1-3]\b)/.test(rest.slice(name.length)),
+        );
+        const change = ability ? rest.slice(ability.name.length).replace(/^\s*[-–:]?\s*/, "") : rest;
+        const id = ability?.id ?? null;
+        if (change) groups.set(id, [...(groups.get(id) ?? []), change]);
+      }
+      if (groups.size === 0 || !Number.isFinite(at)) return [];
+      // The hero first, then the abilities in the order of their bar.
+      const order = (id: number | null): number => (id === null ? -1 : abilities.findIndex((one) => one.id === id));
+      const sorted = [...groups].sort(([a], [b]) => order(a) - order(b));
+      return [{ at, name: patchName(note), groups: sorted.map(([abilityId, lines]) => ({ abilityId, lines })) }];
+    })
+    .sort((a, b) => b.at - a.at)
+    .slice(0, HERO_PATCHES_SHOWN);
 }

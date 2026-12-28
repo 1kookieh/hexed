@@ -3,6 +3,7 @@ import { appState, bridge, morph, useAction, useAppState, useLoaded } from "./br
 import { SEARCH_LENGTH } from "../core/config.ts";
 import type { HeroRow, Notice } from "../core/contract.ts";
 import type { PlayerView } from "../core/players.ts";
+import { Feedback } from "./Feedback.tsx";
 import { Guard } from "./design/Guard.tsx";
 import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
@@ -14,6 +15,7 @@ import { Heroes } from "./screens/Heroes.tsx";
 import { Items } from "./screens/Items.tsx";
 import { Lobby } from "./screens/Lobby.tsx";
 import { Match } from "./screens/Match.tsx";
+import { Notes } from "./screens/Notes.tsx";
 import { Planner } from "./screens/Planner.tsx";
 import { Avatar, useProfile } from "./screens/Person.tsx";
 import { Player, Profile } from "./screens/Profile.tsx";
@@ -27,9 +29,14 @@ const SCREENS: Record<string, { name: string; icon: IconName; tone: string; Scre
   heroes: { name: t("Heroes"), icon: "heroes", tone: "#ffc21f", Screen: Heroes },
   items: { name: t("Items"), icon: "items", tone: "#b66dff", Screen: Items },
   profile: { name: t("Profile"), icon: "person", tone: "#6be82f", Screen: Profile },
+  notes: { name: t("Patch notes"), icon: "notes", tone: "#ff6fae", Screen: Notes },
 };
-/** In the order of use: to play, to look something up, and the player. */
-const MAIN = [["match", "lobby", "planner"], ["heroes", "items"], ["profile"]];
+/** In the order of use: to play, to look something up, the player, and what is new in Hexed. */
+const MAIN = [
+  ["match", "lobby", "planner"],
+  ["heroes", "items"],
+  ["profile", "notes"],
+];
 const here = (): string => location.hash.slice(1);
 /** "#settings-game" opens Settings at its part "game", over the screen that is there. */
 const partOf = (address: string): string | null => /^settings(?:-|$)(.*)/.exec(address)?.[1] ?? null;
@@ -140,32 +147,6 @@ export function App() {
         {bridge.scenario && <Scenarios />}
         <Feedback />
       </footer>
-    </div>
-  );
-}
-
-/** On every screen. Each one opens its form in the browser, and the app sends nothing by itself. */
-function Feedback() {
-  const { run, result } = useAction();
-  return (
-    <div className="feedback">
-      {result && !result.ok && <Answer result={result} />}
-      <button
-        type="button"
-        title={t("Opens a form on GitHub")}
-        onClick={() => void run({ type: "open-link", to: "bug" })}
-      >
-        <Icon name="search" size={16} />
-        {t("Report a bug")}
-      </button>
-      <button
-        type="button"
-        title={t("Opens a form on GitHub")}
-        onClick={() => void run({ type: "open-link", to: "idea" })}
-      >
-        <Icon name="planner" size={16} />
-        {t("Suggest an idea")}
-      </button>
     </div>
   );
 }
@@ -321,7 +302,7 @@ function usePlayers(text: string): PlayerView[] | null | undefined {
   return isShort ? [] : asked === text ? found : undefined;
 }
 
-/** Goes to any hero, item or player from any screen. Ctrl+K puts the cursor here, and Ctrl+1 to Ctrl+6 open the screens. */
+/** Goes to any hero, item or player from any screen. Ctrl+K puts the cursor here, and Ctrl+1 to Ctrl+7 open the screens. */
 const FOUND = 6;
 function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
   const [text, setText] = useState("");

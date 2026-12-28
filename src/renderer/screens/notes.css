@@ -1,0 +1,144 @@
+/* Each version is a row: its number on the left, and what changed on the right. The newest one is larger. */
+.page.notes {
+  gap: 0;
+  max-width: calc(1080px + 2 * var(--side));
+}
+.notes > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  margin-bottom: 26px;
+}
+.notes > header h1 {
+  flex: 1;
+}
+.notes > ol {
+  display: grid;
+  gap: 6px;
+}
+.notes > ol > li {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  background: var(--rail);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.notes > ol > li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-content: center;
+  align-items: center;
+  padding: 18px 46px 18px 26px;
+  background: var(--panel);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+.notes h2 {
+  flex: 0 0 100%;
+  font-size: 40px;
+}
+.notes time {
+  color: var(--dim);
+  font-size: 14px;
+}
+.notes ul {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  padding: 20px 28px 20px 14px;
+}
+.notes ul > li {
+  position: relative;
+  max-width: 68ch;
+  padding-left: 26px;
+  font-size: 16px;
+  text-wrap: pretty;
+}
+/* The bullet is the eye of the mask. */
+.notes ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.28em;
+  left: 4px;
+  width: 9px;
+  height: 0.95em;
+  background: var(--red);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.notes > ol > li:first-child > div {
+  background: var(--red);
+  color: #000;
+}
+.notes > ol > li:first-child h2 {
+  font-size: 76px;
+}
+.notes > ol > li:first-child time {
+  color: #000;
+}
+.notes > ol > li:first-child .mark-tag {
+  --ink: #000;
+  color: var(--bone);
+}
+.notes > ol > li:first-child ul {
+  gap: 14px;
+  padding-block: 30px;
+}
+.notes > ol > li:first-child ul > li {
+  font-size: 19px;
+  font-weight: 500;
+}
+@container window (width < 900px) {
+  .notes > ol > li {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .notes > ol > li:first-child h2 {
+    font-size: 58px;
+  }
+}
+/* As at the end of the website: a word from who made it, and nothing that asks for attention. */
+.support {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: center;
+  margin-top: 54px;
+}
+.support-mask {
+  position: relative;
+  justify-self: end;
+  width: 112px;
+  margin-right: 44px;
+  rotate: -6deg;
+}
+/* The mask winks at who points at the button. */
+.support-mask svg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  fill: #cb1726;
+  stroke: #cb1726;
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.support-mask path + path {
+  stroke: #3d0312;
+}
+.support:has(.button:hover, .button:focus-visible) svg {
+  opacity: 1;
+}
+.support h2 {
+  font-size: 32px;
+}
+.support p {
+  max-width: 58ch;
+  margin: 10px 0 18px;
+  color: var(--dim);
+  font-size: 16px;
+  text-wrap: pretty;
+}
+@container window (width < 900px) {
+  .support {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}

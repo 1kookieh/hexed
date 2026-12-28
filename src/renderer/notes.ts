@@ -1,0 +1,64 @@
+/** What changed in each version, only what a player notices most. The whole list is in CHANGELOG.md. */
+import { t } from "../core/text.ts";
+
+export interface VersionNotes {
+  version: string;
+  /** "2026-12-27". Null until the version comes out. */
+  day: string | null;
+  points: string[];
+}
+
+/** From the newest. The app shows the versions up to its own, so the next one can wait here. */
+export const NOTES: readonly VersionNotes[] = [
+  {
+    version: "2.2.0",
+    day: "2026-12-28",
+    points: [
+      t("The page of each hero shows what the last patches changed, skill by skill."),
+      t("Report a bug, suggest an idea or share an opinion inside the app. You need no account."),
+      t("Patch notes have a screen of their own, with the most important changes."),
+    ],
+  },
+  {
+    version: "2.1.0",
+    day: "2026-12-27",
+    points: [
+      t("Choose the rank on every screen with numbers. It also changes the builds in the game."),
+      t("A new rank loads at once, without waiting for the next day."),
+      t("The builds have new names in the game, such as « HAZE » Match Gun."),
+    ],
+  },
+  {
+    version: "2.0.3",
+    day: "2026-12-26",
+    points: [
+      t("Discord shows the right hero and party size in the Hideout."),
+      t("The Broker left the game, so his items left the screens too."),
+    ],
+  },
+  {
+    version: "2.0.2",
+    day: "2026-12-26",
+    points: [
+      t("Hexed follows the Steam account that is signed in, also when you change it."),
+      t("Updates arrive within minutes, and only install with Deadlock closed."),
+    ],
+  },
+  {
+    version: "2.0.0",
+    day: "2026-12-26",
+    points: [
+      t("Every screen has a new layout, which fits any window and text size."),
+      t("Match shows your hero, the enemies and the first changes in one window."),
+      t("The Lobby shows both teams without scrolling, and marks the enemies of your lane."),
+    ],
+  },
+  {
+    version: "1.9.5",
+    day: "2026-12-25",
+    points: [
+      t("Items say what they do, with the texts and the numbers of the game."),
+      t("Your Discord profile shows your hero, your party and the time of the match."),
+    ],
+  },
+];

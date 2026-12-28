@@ -5,10 +5,12 @@
 import { createPublicKey, verify } from "node:crypto";
 import { z } from "zod";
 import { hashFile, PROOF_FILE, PURPOSE } from "./proofText.ts";
+import { isNewer, isVersion, VERSION } from "../core/version.ts";
+
+export { isNewer, isVersion };
 
 export { hashFile, PROOF_FILE };
 export const MAX_PROOF_BYTES = 64 * 1024;
-const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const SIGNATURE = /^[A-Za-z0-9+/]{86}==$/;
 
 const proofSchema = z.strictObject({
@@ -28,16 +30,6 @@ const proofSchema = z.strictObject({
 });
 type Proof = z.infer<typeof proofSchema>;
 export type SignedFile = Proof["files"][number];
-
-export const isVersion = (text: string): boolean => VERSION.test(text);
-
-/** Whether the version comes after the current one. */
-export function isNewer(version: string, current: string): boolean {
-  if (!isVersion(version) || !isVersion(current)) return false;
-  const [next, now] = [version, current].map((text) => text.split(".").map(Number)) as [number[], number[]];
-  const place = next.findIndex((part, index) => part !== now[index]);
-  return place >= 0 && (next[place] ?? 0) > (now[place] ?? 0);
-}
 
 /** The signed list of files. Throws for anything that none of the keys signed. */
 export function readProof(file: Buffer, keys: readonly string[]): Proof {

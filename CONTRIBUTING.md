@@ -24,7 +24,7 @@ npm run check
 
 ## Bug reports
 
-- For a bug, send the support report: it is in Settings, Backups and data (Privacy in older versions). Show it, then save it as a file. Do not paste raw logs, account numbers or keys.
+- For a bug, use "Report a bug" in the app and turn on the support report, or open an issue. For an issue, the report is a file: it is in Settings, Backups and data (Privacy in older versions). Show it, then save it as a file. Do not paste raw logs, account numbers or keys.
 - For a security problem, do not open an issue. Use the private report described in [SECURITY.md](SECURITY.md).
 
 ## Limits

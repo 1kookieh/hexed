@@ -291,6 +291,8 @@ export const CROWD_PLAYERS = 2000;
 /** Updates that the tier lists can go back to, and how close together two updates count as one. */
 export const PATCHES_SHOWN = 6;
 export const PATCH_GROUP_DAYS = 7;
+/** Patches that the page of a hero shows, of those that changed the hero. */
+export const HERO_PATCHES_SHOWN = 4;
 export const PROFILE_PAGE = 10;
 /** Players that one search asks for. Each one also counts as one question about a rank. */
 export const PLAYERS_FOUND = 100;

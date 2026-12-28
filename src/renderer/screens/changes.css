@@ -1,0 +1,186 @@
+/* Each patch is a row: its day on a slanted plate of the color of the hero, and one line for each skill it touched. */
+.skill-notes {
+  display: grid;
+  gap: 6px;
+  scroll-margin-top: 24px;
+}
+.skill-notes > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.skill-notes > header > div {
+  flex: 1 1 320px;
+}
+.skill-patch {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--rail);
+  border-radius: var(--r);
+}
+.skill-when {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  padding: 16px 38px 16px 20px;
+  background: var(--panel);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+.skill-when time {
+  font: 800 26px/1.05 var(--display);
+  text-transform: uppercase;
+}
+.skill-when strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.skill-when span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.newest > .skill-when {
+  align-content: start;
+  padding-top: 24px;
+  background: var(--hero);
+  color: #000;
+}
+.newest > .skill-when time {
+  font-size: 34px;
+}
+.newest > .skill-when span {
+  color: #000;
+}
+.skill-list {
+  display: grid;
+}
+.skill-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 16px;
+  padding: 16px 20px 16px 8px;
+}
+.skill-row + .skill-row {
+  border-top: 1px solid var(--raised);
+}
+/* The icons of the game are white drawings: they stand on a dark plate with the color of the hero under them. */
+.skill-icon,
+.skill-touched > span {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(var(--hero-deep), color-mix(in oklch, var(--hero-deep), #000 40%));
+  border-radius: var(--r-s);
+}
+.skill-icon {
+  grid-row: 1 / -1;
+  width: 52px;
+  height: 52px;
+}
+.skill-icon img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.skill-icon.self img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.skill-row h3 {
+  margin-bottom: 4px;
+  font: 800 20px/1.15 var(--display);
+  text-transform: uppercase;
+}
+.skill-row ul {
+  display: grid;
+  gap: 6px;
+}
+.skill-row ul li {
+  position: relative;
+  max-width: 82ch;
+  padding-left: 18px;
+  color: var(--dim);
+  text-wrap: pretty;
+}
+/* The bullet is the eye of the mask, as in the patch notes of the app. */
+.skill-row ul li::before {
+  content: "";
+  position: absolute;
+  top: 0.34em;
+  left: 0;
+  width: 7px;
+  height: 0.85em;
+  background: var(--hero);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.skill-row b {
+  color: var(--bone);
+  font-weight: 700;
+}
+.skill-tier {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 0 7px;
+  background: var(--raised);
+  border-radius: 6px;
+  color: var(--bone);
+  font: 800 13px/18px var(--display);
+}
+details.skill-patch {
+  display: block;
+}
+details.skill-patch > summary {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  cursor: pointer;
+  list-style: none;
+}
+details.skill-patch > summary::-webkit-details-marker {
+  display: none;
+}
+details.skill-patch > summary:hover {
+  background: var(--panel);
+}
+details.skill-patch > .skill-list {
+  padding-left: 188px;
+}
+.skill-touched {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 20px 12px 8px;
+}
+.skill-touched > span {
+  width: 40px;
+  height: 40px;
+}
+.skill-touched img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+@container window (width < 900px) {
+  .skill-patch,
+  details.skill-patch > summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skill-when {
+    padding-right: 20px;
+    clip-path: none;
+  }
+  .newest > .skill-when {
+    padding-top: 16px;
+  }
+  details.skill-patch > .skill-list {
+    padding-left: 0;
+  }
+  .skill-row {
+    padding-left: 20px;
+  }
+}

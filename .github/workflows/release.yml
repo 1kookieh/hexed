@@ -8,7 +8,8 @@ on:
 permissions: {}
 
 jobs:
-  # Runs the code of every package, so it can write nowhere and holds no secret.
+  # Runs the code of every package, so it can write nowhere. Its one secret is the webhook for the messages of the
+  # players, which the installed app carries anyway.
   build:
     runs-on: windows-latest
     timeout-minutes: 25
@@ -32,7 +33,13 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run check
+      # Without the webhook, "Report a bug" would fail on every computer.
       - run: npm run dist
+        env:
+          MAIN_VITE_FEEDBACK_WEBHOOK: ${{ secrets.FEEDBACK_WEBHOOK }}
+      - name: Check that the app can send messages
+        shell: bash
+        run: grep -rqE 'discord(app)?\.com/api/webhooks/[0-9]' out/main
       - name: List the hashes
         shell: bash
         run: cd release && sha256sum *.exe *.blockmap latest.yml > SHA256SUMS.txt

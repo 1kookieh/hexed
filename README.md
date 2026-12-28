@@ -138,7 +138,7 @@ The shop mod requires Deadlock Mod Manager, a separate project that installs and
 | Learn how to use Hexed          | [Player guide](docs/GUIDE.md)                                               |
 | Fix something that fails        | [Troubleshooting](docs/GUIDE.md#troubleshooting)                            |
 | Know what changed               | [Changelog](CHANGELOG.md)                                                   |
-| Report a bug or suggest an idea | [New issue](https://github.com/1kookieh/hexed/issues/new/choose)            |
+| Report a bug or suggest an idea | [New issue](https://github.com/1kookieh/hexed/issues/new/choose), or "Report a bug" in the app, no account needed |
 | Report a security problem       | [Private report](https://github.com/1kookieh/hexed/security/advisories/new) |
 
 > [!IMPORTANT]

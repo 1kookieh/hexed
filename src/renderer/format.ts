@@ -11,6 +11,10 @@ const clock = (at: number): string =>
 export const day = (at: number): string =>
   new Date(at).toLocaleDateString(spoken().locale, { month: "short", day: "numeric" });
 
+/** "Nov 26, 2026" */
+export const fullDay = (at: number): string =>
+  new Date(at).toLocaleDateString(spoken().locale, { year: "numeric", month: "short", day: "numeric" });
+
 const DAY_MS = 86_400_000;
 /** "today at 04:12", "yesterday at 23:10" or "Dec 3 at 20:41". */
 export function when(at: number, now = Date.now()): string {

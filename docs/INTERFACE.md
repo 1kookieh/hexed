@@ -3,9 +3,9 @@
 Nothing here was tested in the real game unless a line says so.
 
 ## Navigation
-The rail is fixed at 92 px wide. It has three groups, in the order of use: Match, Lobby and Planner (to play), Heroes and Items (to look things up), and Profile (the player). Each one has an icon and a label. The Profile icon is the player's Steam picture, when it has loaded. The rail has no button to collapse it. A dot on Match shows that a match is running. Below the screens, the rail shows the last four heroes the player used. Settings is not in the rail. It opens from the gear at the top right as a panel over the screen, and the same gear closes it. The app opens on the screen of "Start screen" (`startScreen`, Match by default).
+The rail is fixed at 92 px wide. It has three groups, in the order of use: Match, Lobby and Planner (to play), Heroes and Items (to look things up), and Profile and Patch notes (the player, and what is new in Hexed). Each one has an icon and a label. The Profile icon is the player's Steam picture, when it has loaded. The rail has no button to collapse it. A dot on Match shows that a match is running. Below the screens, the rail shows the last four heroes the player used. Settings is not in the rail. It opens from the gear at the top right as a panel over the screen, and the same gear closes it. The app opens on the screen of "Start screen" (`startScreen`, Match by default).
 
-Keys: Ctrl+1 to Ctrl+6 open the six screens in the order of the rail, Ctrl+K finds a hero, an item or a player, and Ctrl+, opens Settings. Hero pages open from Heroes, from the search (Ctrl+K) and from the rail. An item found by the search opens in Items, at the address `#items-<id>`.
+Keys: Ctrl+1 to Ctrl+7 open the seven screens in the order of the rail, Ctrl+K finds a hero, an item or a player, and Ctrl+, opens Settings. Hero pages open from Heroes, from the search (Ctrl+K) and from the rail. An item found by the search opens in Items, at the address `#items-<id>`.
 
 If one screen fails, it shows "This screen did not open" with "Reload". The rest of the app keeps working, and the message goes away when another screen opens. The setup screen has the same guard.
 
@@ -80,6 +80,9 @@ A way to look at Heroes and at Items, next to the cards, the table and the list.
 ## Broker
 Hidden while `BROKER_IS_OPEN` (`src/core/config.ts`) is false, as since 2026-12-26. Only during an event. The page of a hero and the match show what players take from the Broker with that hero: the first five of each tier, by picks or by results, with the share, the win rate and the grade. The rank starts as the one of the builds and any other can be chosen. In the game, the mod writes the grade and the share under each card of his window (`MOD.md`, "Broker labels").
 
+## Latest changes of a hero
+On the page of a hero, after the build: up to four patches that changed the hero, newest first, with the day, the name when Valve gave one and the lines grouped by skill, with its icon. The newest is open; the older ones show the icons of the skills that they touched. A button in the banner says the day of the last change and goes there. The lines are the ones of the notes, in English, and only those that start with the name of the hero: general changes are behind "Full patch notes". The data is in `API.md`, the reading in `src/data/patches.ts` (`heroPatches`).
+
 ## Profile
 Opened from the rail (Ctrl+6). The Profile is the one place for the player and for the matches. The order is the player, the filters, the statistics, the heroes and the matches. It shows:
 - name, Steam picture, rank, and the points inside the division ("960 / 1,000"). Pointing at the picture, or giving it the keyboard focus, shows Refresh. It asks for new data and says how many matches are new. The page also loads again when the window gets the focus after 5 minutes;
@@ -93,6 +96,11 @@ Opened from the rail (Ctrl+6). The Profile is the one place for the player and f
 
 The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API.md`, "Player profile". The merge of the two lists is in `ARCHITECTURE.md`, "Profile flow".
 
+## Patch notes
+Opened from the rail (Ctrl+7). Each version is a row, the newest first and larger, with its number, its day and up to three points: only what a player notices most. "See every change" opens the changelog in the browser. The list is in `src/renderer/notes.ts`. The app shows the versions up to its own, so the notes of the next one can wait there.
+
+At the end is a word from who made it, with the texts of the website and one button: LivePix in Portuguese, Ko-fi in the other languages (`support`). It is only here, so nobody passes by it on the way to a match, and nothing else in the app asks for money.
+
 ## Settings
 A panel at the right, over the screen that is open, which stays as it was. The bar above still answers: the gear, the search and the window buttons. It closes with X, Esc, a click outside, the gear, or a move to another screen. One list with five groups, and a closed one at the end for what is not an option. `#settings-<group>` opens it at a group. An option only has a description when its effect is not clear from its name.
 
@@ -101,9 +109,9 @@ A panel at the right, over the screen that is open, which stays as it was. The b
 - **Game** (`game`): the game folder and the shop mod. The mods of the folder appear only when one conflicts (see `MOD.md`). With the shop mod installed and an event running, "Broker ratings in the game" (`brokerLabels`, on by default) shows the grade and the pick rate under each Broker item, from red to green. Off, the mod is made without the labels. A change goes in when Deadlock is closed. Not tested in the game.
 - **Appearance** (`look`): the theme (Seasonal, Christmas or Classic, see `DESIGN.md`), "Snow and lights" (`snow`, only while the Christmas theme shows), the language, the text size and "High contrast".
 - **App** (`app`): "Start screen" (`startScreen`), automatic updates, "Start with Windows", "Close to the system tray" (`closeToTray`), "Hardware acceleration" and "Uninstall Hexed" (`uninstall`): the app closes and opens the uninstaller of the installed copy. The portable version says what to do by hand.
-- **Backups and data** (`care`, closed): the API key, "Initial setup", "Remove Hexed builds", the backups, the privacy policy, the page of deadlock-api to take matches out, the folder with the data, the support report (shown before it can be saved, and never sent), "Undo all game changes" and "Delete my data", which waits until nothing of Hexed is in the game.
+- **Backups and data** (`care`, closed): the API key, "Initial setup", "Remove Hexed builds", the backups, the privacy policy, the page of deadlock-api to take matches out, the folder with the data, the support report (shown before it can be saved), "Undo all game changes" and "Delete my data", which waits until nothing of Hexed is in the game.
 
-At the bottom left of every screen is the version. The daily calculation, a missing build and heroes that wait for data show beside it. At the bottom right of every screen, "Report a bug" and "Suggest an idea" open the forms of GitHub in the browser (`open-link`). The bug form already has the versions of Hexed and Windows. The app sends nothing.
+At the bottom left of every screen is the version. The daily calculation, a missing build and heroes that wait for data show beside it. At the bottom right of every screen, "Report a bug" and "Suggest an idea" open the window for a message to the author (`src/renderer/Feedback.tsx`): bug, idea or opinion, the text, a contact and a switch that adds the support report, which can be read first. The versions of Hexed and Windows go along, and the window says so. The app sends only at "Send" (`feedback`). When it fails, the text stays, also after the window closes. How it travels is in `ARCHITECTURE.md`, "Messages to the author".
 
 The version and "Check for updates" are always in sight at the foot of the panel.
 

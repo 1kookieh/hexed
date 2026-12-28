@@ -481,18 +481,27 @@ main {
   }
 }
 /* A low window keeps the heroes that fit whole. */
-@container window (height < 740px) {
+@container window (height < 822px) {
   .rail .recent:nth-child(n + 4) {
     display: none;
   }
 }
-@container window (height < 680px) {
+@container window (height < 768px) {
   .rail .recent:nth-child(n + 3) {
     display: none;
   }
 }
-@container window (height < 600px) {
+@container window (height < 660px) {
   .rail > div {
     display: none;
+  }
+}
+/* The seven screens stay in sight with the largest text too. */
+@container window (height < 600px) {
+  .rail > a {
+    height: 58px;
+  }
+  .rail > .apart {
+    margin-top: 4px;
   }
 }

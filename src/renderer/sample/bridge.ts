@@ -244,6 +244,11 @@ export function openSample(): Bridge {
             ),
           });
           return { ok: true, text: "The next match of this hero starts from this base." };
+        case "feedback":
+          // A word to see the answer of a message that does not arrive.
+          if (action.text.includes("offline"))
+            return { ok: false, text: "The message was not sent. Your text is still here, so try again in a moment." };
+          return { ok: true, text: "Sent. Thank you!" };
         case "pause":
           set({ paused: action.paused });
           return { ok: true, text: action.paused ? "Paused." : "Resumed." };

@@ -7,8 +7,9 @@ import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture, Source } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
 import { Drawing, Flame, NAMES, share, why } from "../design/Marks.tsx";
-import { compact, count, MEASURES, percent, picture, points } from "../format.ts";
+import { compact, count, day, MEASURES, percent, picture, points } from "../format.ts";
 import { Broker } from "./Broker.tsx";
+import { Changes } from "./Changes.tsx";
 import "./hero.css";
 
 export function Hero({ heroId }: { heroId: number }) {
@@ -43,6 +44,7 @@ export function Hero({ heroId }: { heroId: number }) {
         row={row}
         scope={data.scope}
         hasTop={top.length > 0}
+        changedAt={page?.changes[0]?.at}
         places={{
           wins: nth(({ numbers }) => numbers?.winRate ?? 0),
           pick: nth(({ numbers }) => numbers?.pick ?? 0),
@@ -74,6 +76,7 @@ export function Hero({ heroId }: { heroId: number }) {
         )}
         {page && (
           <>
+            <Changes changes={page.changes} hero={row.image} />
             <Community builds={top} title={t("Top builds right now")} text={top[0]?.result.scope ?? ""} />
             <div className="hero-numbers">
               <Measures page={page} />
@@ -96,11 +99,14 @@ function Banner({
   row,
   scope,
   hasTop,
+  changedAt,
   places,
 }: {
   row: HeroRow;
   scope: string | null;
   hasTop: boolean;
+  /** Day of the last patch that changed the hero, in seconds. */
+  changedAt: number | undefined;
   places: { wins: number; pick: number; of: number };
 }) {
   const { art, numbers } = row;
@@ -143,6 +149,17 @@ function Banner({
             >
               <Flame size={24} />
               {t("Top builds right now")}
+              <Icon name="down" size={16} />
+            </button>
+          )}
+          {changedAt && (
+            <button
+              type="button"
+              className="to-top to-changes"
+              onClick={() => document.getElementById("changes")?.scrollIntoView()}
+            >
+              <Icon name="notes" size={22} />
+              {t("Changed {day}", { day: day(changedAt * 1000) })}
               <Icon name="down" size={16} />
             </button>
           )}

@@ -105,4 +105,4 @@ See the [privacy policy](../PRIVACY.md) ([português](../PRIVACY.pt-BR.md)), the
 | You want the original game files back | In Settings, Backups and data, open Backups and choose Restore.                                                      |
 | You want to remove Hexed              | In Settings, App, choose Uninstall. It asks whether to undo the changes in the game and to delete your data.         |
 
-For anything else, use **Report a bug** at the bottom right of the app, or [open an issue](https://github.com/1kookieh/hexed/issues/new/choose).
+For anything else, use **Report a bug** at the bottom right of the app. It needs no account. You can also [open an issue](https://github.com/1kookieh/hexed/issues/new/choose).

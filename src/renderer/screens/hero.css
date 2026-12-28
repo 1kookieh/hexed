@@ -468,6 +468,9 @@
 .to-top:hover {
   background: var(--raised);
 }
+.to-changes {
+  color: var(--hero);
+}
 #top-builds {
   scroll-margin-top: 24px;
 }

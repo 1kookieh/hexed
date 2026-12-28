@@ -7,9 +7,9 @@ Last change: see the history of this file and the CHANGELOG.md.
 ## 1. Who is responsible
 
 Hexed is a free program for Windows. The person responsible is 1kookieh, on GitHub: https://github.com/1kookieh
-Contact: a private report at https://github.com/1kookieh/hexed/security/advisories/new. Only you and the person responsible can read it.
+Contact: a private report at https://github.com/1kookieh/hexed/security/advisories/new. Only you and the person responsible can read it. Without an account on GitHub, use "Report a bug" in the app.
 
-Hexed has no server, no accounts, no ads and no telemetry. The author receives nothing from the program.
+Hexed has no accounts, no ads and no telemetry. The author only receives the messages that you write and send (section 2, "Messages to the author").
 
 ## 2. What leaves your computer, and to whom
 
@@ -28,8 +28,18 @@ Notes:
 - The search text and the account numbers go only to deadlock-api.com. They are not written to the log.
 - The app reads daily builds that the project publishes on GitHub Pages. When these files are missing or old, the app asks deadlock-api.com itself.
 - Discord shows that activity to other people, as your privacy settings there say. It has no name, account number or match number. Turn it off in Settings, Matches. Versions up to 1.9.4 do not have it.
-- Hexed does not send your files, your settings or your log to anyone.
+- Hexed does not send your files, your settings or your log to anyone by itself. The support report goes along with a message only if you turn that on.
 - These services can process the data outside your country. The author did not confirm where their servers are.
+
+### Messages to the author
+
+"Report a bug" and "Suggest an idea" in the app open a window to write to the author. Nothing is sent before you press "Send".
+
+- **What is sent:** the kind of message, your text, the contact that you may write, and your language. The app also sends the version of Hexed and of Windows. If you turn it on, the support report goes along: you can read it first.
+- **The way:** the app sends the message straight to a private Discord channel of the author. Discord sees your IP address, as any service does, and handles the data under its own policy. The message in the channel does not show your IP address.
+- **How long:** the message stays in that channel until the author deletes it. To have yours deleted, write another one in the same window and say when you sent it.
+
+Versions up to 2.1.0 open a form on GitHub instead, and so does the website. That text is public.
 
 ## 3. What stays on your computer
 
@@ -50,7 +60,7 @@ More details:
 
 - Your API key, if you gave one, is encrypted by Windows for your user account. It is stored only if Windows can encrypt it.
 - The pictures of other players are removed from the internal browser when the app starts and when it closes.
-- A report for support is shown on screen. It contains the last 200 lines of the log, masked. The app never sends it.
+- A report for support is shown on screen. It contains the last 200 lines of the log, masked. It only leaves when you send it with a message.
 
 ## 4. Other people's data
 
@@ -63,7 +73,7 @@ If you want your matches taken out of that site, ask there: https://deadlock-api
 In Settings, open "Backups and data":
 
 - Open the data folder.
-- See the support report, and save it as a file if you want. The app never sends it.
+- See the support report, and save it as a file if you want.
 - Undo everything that Hexed changed in the game.
 - Delete my data. This deletes what Hexed keeps on this computer, including the backups of game files, and closes the app. Undo the game changes first.
 
@@ -84,7 +94,7 @@ For matches on deadlock-api.com, use that site (section 4).
 
 ## 7. Legal basis
 
-The author receives no personal data. The services receive data only when you use a feature that needs it. This section was not reviewed by a lawyer.
+The author only receives the data that you write in a message, and you decide to send it. The services receive data only when you use a feature that needs it. This section was not reviewed by a lawyer.
 
 ## 8. Children
 

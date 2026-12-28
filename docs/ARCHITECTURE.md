@@ -104,6 +104,13 @@ In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the playe
 - **Undo** (`src/main/undo.ts`): builds of every account, the mod, the lines in `gameinfo.gi`, the launch option and the start with Windows. Each step runs alone, so one that fails can be tried again. What the player changed later stays, and the addons line stays while another mod is there, which the answer says. Choosing another game folder takes the mod out of the one before.
 - **Delete** (`src/main/wipe.ts`): only the names that the app uses. The uninstaller (`resources/installer.nsh`) opens the app with `--uninstall`, which asks both questions. An update, a silent uninstall and one for all users ask nothing and leave everything. When something could not be undone, the data stays, because it has the list of what to undo.
 
+## Messages to the author
+The app (`src/data/feedback.ts`) sends a message straight to a webhook of a private Discord channel. There is no server of Hexed in between.
+- **The address of the webhook** comes in when the app is built, from `MAIN_VITE_FEEDBACK_WEBHOOK`: a secret of the repository on GitHub for the releases (`RELEASE.md`), or `.env.local` for a build of your own. It is not in the code, but it is in the installed app, where somebody who looks for it finds it. With it, one can write in the channel or delete the webhook. Then make another webhook, change the secret and publish a new version: the older ones stop sending.
+- **Limits:** 2,000 characters of text, 100 of contact and 5 messages every 10 minutes for each open copy of the app. The count is a brake for the window, not a protection of the webhook.
+- A message cannot mention anybody (`allowed_mentions`), and a link always shows its address.
+- A copy on test folders sends nothing. `test/feedback.test.ts` runs the sender against a false Discord.
+
 ## Updates and releases
 `src/main/updates.ts` uses `electron-updater`. The feed is the GitHub Releases of `1kookieh/hexed` (`publish` in `electron-builder.yml`).
 - The app checks 8 s after it starts. Then every 2 minutes it asks only for the number of the newest version: a `HEAD` of `releases/latest`, which answers with the tag and no body. A number that is new starts the whole check, with the signature. When that check or the download fails, the same version waits 30 minutes. The whole check also runs every 6 h. All of this runs only when "Automatic updates" is on and no match is running. "Check for updates" in Settings checks at any time.

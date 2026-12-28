@@ -106,7 +106,18 @@ export interface CommunityView {
   groups: { name: string; optional: boolean; items: ItemView[] }[];
 }
 
+/** What one patch changed in a hero, as the notes of the game say it. */
+export interface PatchView {
+  /** Day of the patch, in seconds. */
+  at: number;
+  name: string | null;
+  /** Without an ability, the lines are about the hero itself. */
+  groups: { ability: AbilityView | null; lines: string[] }[];
+}
+
 export interface HeroPage {
+  /** The last patches that changed the hero, newest first. */
+  changes: PatchView[];
   id: number;
   /** The main base first. Empty when there is no base. */
   bases: BuildView[];
@@ -267,6 +278,7 @@ export function heroPage(
     marks: readonly (Mark | null)[];
     meta: Meta | null;
     community: readonly CommunityBuild[];
+    patches?: readonly { at: number; name: string | null; groups: { abilityId: number | null; lines: string[] }[] }[];
     /** The rank that the screen already says. */
     shown?: number;
   },
@@ -278,6 +290,14 @@ export function heroPage(
   const rate = own ? own.wins / own.matches : 0;
   return {
     id: heroId,
+    changes: (data.patches ?? []).map(({ at, name, groups }) => ({
+      at,
+      name,
+      groups: groups.map(({ abilityId, lines }) => ({
+        ability: abilityId === null ? null : abilityView(assets, heroId, abilityId),
+        lines,
+      })),
+    })),
     bases: [...data.bases],
     marks: [...data.marks],
     measures: own

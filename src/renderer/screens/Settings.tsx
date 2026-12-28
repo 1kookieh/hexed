@@ -517,7 +517,7 @@ function Leave() {
     <>
       <Line
         name={t("Privacy policy")}
-        text={t("Hexed has no accounts, ads or tracking, and sends nothing to its author.")}
+        text={t("Hexed has no accounts, ads or tracking, and sends nothing to its author by itself.")}
       >
         {(run) => <Button onClick={() => run({ type: "open-link", to: "privacy" })}>{t("Read")}</Button>}
       </Line>

@@ -163,10 +163,10 @@ export function Setup() {
             {t("Hexed backs up each file before changing it, and Settings can undo everything.")}{" "}
             {edition === "store"
               ? t(
-                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for the builds of the day. Its author receives nothing.",
+                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for the builds of the day. Its author only receives the messages that you send.",
                 )
               : t(
-                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author receives nothing.",
+                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author only receives the messages that you send.",
                 )}{" "}
             <button className="link" onClick={() => act({ type: "open-link", to: "privacy" })}>
               {t("Privacy policy")}

@@ -25,6 +25,7 @@ import type { Pool } from "../core/pool.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
+import { createFeedback } from "../data/feedback.ts";
 import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { hasLog, restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
@@ -92,14 +93,13 @@ const CLEAN_EVERY_MS = 24 * 3_600_000;
 const LINKS = {
   privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
   "api-privacy": "https://deadlock-api.com/data-privacy",
-  idea: "https://github.com/1kookieh/hexed/issues/new?template=idea.yml",
   "mod-manager": "https://deadlockmods.app",
+  changes: "https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md",
+  "game-news": "https://store.steampowered.com/news/app/1422450",
 } as const;
-/** The form with the two versions already written. The player reads it all before sending. */
-const bugLink = (): string => {
-  const known = { template: "bug.yml", version: app.getVersion(), windows: `${version()} (${release()})` };
-  return `https://github.com/1kookieh/hexed/issues/new?${new URLSearchParams(known).toString()}`;
-};
+/** As on the website: Pix is only for Brazil. */
+const supportLink = (): string =>
+  spoken().code === "pt-BR" ? "https://livepix.gg/1kookieh" : "https://ko-fi.com/1kookieh";
 /** The "Hexed" application of Discord. The ID is public, as in every app with Rich Presence. */
 const DISCORD_ID = "1586149864956366951";
 /** The name of the entry in the Run key of Windows, since the first version. The uninstaller deletes it too. */
@@ -307,6 +307,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       note.show();
     },
   });
+  // Vite writes the value in when the app is built. A build without it says that the message was not sent.
+  const sendFeedback = createFeedback(String(import.meta.env.MAIN_VITE_FEEDBACK_WEBHOOK ?? "").trim());
   const discord = createDiscord({
     // A test never speaks to the Discord of who runs it.
     clientId: env.real ? DISCORD_ID : "",
@@ -683,8 +685,15 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         await shell.openExternal("ms-settings:startupapps");
         return "";
       case "open-link":
-        await shell.openExternal(action.to === "bug" ? bugLink() : LINKS[action.to]);
+        await shell.openExternal(action.to === "support" ? supportLink() : LINKS[action.to]);
         return t("The page is open in your browser.");
+      case "feedback": {
+        if (!env.real) throw new Error(t("This copy of the app runs on test files, so it sends nothing."));
+        const { kind, text, contact, withReport } = action;
+        const facts = { version: app.getVersion(), windows: `${version()} (${release()})`, language: spoken().code };
+        await sendFeedback({ kind, text, contact, ...facts, ...(withReport && { report }) });
+        return t("Sent. Thank you!");
+      }
       case "pause":
         await orchestrator.setPaused(action.paused);
         return action.paused ? t("Paused.") : t("Resumed.");
@@ -740,17 +749,23 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const { minBadge } = orchestrator.state.bases ?? settings.value;
         const used = builds.flatMap(({ source }) => source.buildId ?? []);
         const request = { heroId, minBadge, now: Math.floor(env.now() / 1000), bases: used };
-        const community = await loadCommunity(api, request).catch((error: unknown) => {
-          log(`community: ${String(error)}`);
-          return [];
-        });
+        const [community, patches] = await Promise.all([
+          loadCommunity(api, request).catch((error: unknown) => {
+            log(`community: ${String(error)}`);
+            return [];
+          }),
+          api.heroPatches(heroId).catch((error: unknown) => {
+            log(`patch notes: ${String(error)}`);
+            return [];
+          }),
+        ]);
         // The list above already asked for the builds.
         spans ??= await loadSpans(api, request.now).catch(() => null);
         const now = marksNow();
         const marks = builds.map((build) => now.get(build) ?? null);
         const shown = orchestrator.state.shownRank;
         const views = builds.map((build) => viewOf(build, assets, shown));
-        return heroPage(heroId, { assets, meta, community, bases: views, marks, shown });
+        return heroPage(heroId, { assets, meta, community, patches, bases: views, marks, shown });
       },
       async broker(request) {
         const assets = await shopMod.eventAssets();

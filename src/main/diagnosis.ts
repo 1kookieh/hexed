@@ -1,4 +1,4 @@
-/** The report that a player can save and send by hand. It is masked as a whole, and the app never sends it. */
+/** The report that a player can save, or send with a message. It is masked as a whole, and never leaves by itself. */
 import { release } from "node:os";
 import { mask } from "../core/mask.ts";
 import type { CoreState } from "./orchestrator.ts";

@@ -34,7 +34,7 @@ import type {
 import { originOf, toAssets } from "./assets.ts";
 import { toHeroBuild, toPublished } from "./builds.ts";
 import { ApiError, type Client, type Params } from "./client.ts";
-import { countChanges, patchList } from "./patches.ts";
+import { countChanges, type HeroPatch, heroPatches, patchList } from "./patches.ts";
 import { type Period, sentScope } from "./periods.ts";
 import {
   authoredSchema,
@@ -233,6 +233,28 @@ export function createApi(client: Client) {
         ttlMs: ASSETS_TTL,
       });
       return data.filter((entry) => originOf(entry) !== null);
+    },
+
+    /** What the last patches changed in a hero. The notes are in English, so the names are looked up in English. */
+    async heroPatches(heroId: number): Promise<HeroPatch[]> {
+      const english = { language: "english" };
+      const [heroes, items, feed] = await Promise.all([
+        client.get({
+          path: "/v1/assets/heroes",
+          params: { only_active: true, ...english },
+          schema: heroSchema,
+          variant: "levels",
+          ttlMs: ASSETS_TTL,
+        }),
+        client.get({ path: "/v1/assets/items", params: english, schema: itemSchema, ttlMs: ASSETS_TTL }),
+        client.get({ path: "/v2/patches", schema: patchSchema, ttlMs: STATS_TTL }),
+      ]);
+      const hero = heroes.data.find(({ id }) => id === heroId);
+      if (!hero) return [];
+      const abilities = [1, 2, 3, 4].flatMap(
+        (slot) => items.data.find((item) => item.class_name === hero.items?.[`signature${slot}`]) ?? [],
+      );
+      return heroPatches(feed.data, hero.name, abilities);
     },
 
     /** Start of the last balance patch in seconds, or null when none is recognized. */

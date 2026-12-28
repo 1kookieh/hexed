@@ -35,11 +35,11 @@ The workflows use only the token that GitHub gives each run (`github.token`). No
 
 ## (d) Personal data exposed
 
-Hexed has no server. The data of a player stays on that player's computer. The app sends requests to deadlock-api, Steam and GitHub. So most cases do not involve data that the author holds.
+The data of a player stays on that player's computer. The app sends requests to deadlock-api, Steam and GitHub. A message to the author goes from the app to a private Discord channel. So most cases do not involve data that the author holds.
 
-When the author does hold data, the cases are: an issue or a comment that someone wrote, a report file that someone sent, text pasted into a pull request, or something committed by mistake.
+When the author does hold data, the cases are: a message in the private Discord channel, an issue or a comment that someone wrote, a report file that someone sent, text pasted into a pull request, or something committed by mistake.
 
-- **Contain.** Edit or delete the issue, comment or file. Lock the issue if needed. If data was committed, removing it from the history needs a backup first and the owner's decision.
+- **Contain.** Edit or delete the message, issue, comment or file. If the address of the webhook leaked, delete the webhook (`ARCHITECTURE.md`, "Messages to the author"). Lock the issue if needed. If data was committed, removing it from the history needs a backup first and the owner's decision.
 - **Check.** Write down what data it is, whose it is, how many people, and since when. Decide if there is a relevant risk to the people.
 - **Fix.** Remove the data where it was kept. Change any key or token that was exposed, as in (c).
 - **Tell.** When there is relevant risk, the law asks for a report to the ANPD and to the people, as described below.

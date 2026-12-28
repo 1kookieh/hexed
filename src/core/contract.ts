@@ -193,6 +193,11 @@ export interface AppState {
   folders: { game: string | null; chosen: boolean; data: string };
 }
 
+/** What a player can write to the author. */
+export const FEEDBACK_KINDS = ["bug", "idea", "opinion"] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+export const FEEDBACK_LENGTH = { text: 2000, contact: 100 };
+
 export const actionSchema = z.discriminatedUnion("type", [
   /** Only the steps that the player chose. The account always goes along. */
   z.object({ type: z.literal("setup"), steps: z.array(z.enum(SETUP_STEPS)).min(1).max(SETUP_STEPS.length) }),
@@ -230,7 +235,18 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** The list of Windows with the apps that start with it. */
   z.object({ type: z.literal("startup-apps") }),
   /** The address never comes from the screen. */
-  z.object({ type: z.literal("open-link"), to: z.enum(["privacy", "api-privacy", "bug", "idea", "mod-manager"]) }),
+  z.object({
+    type: z.literal("open-link"),
+    to: z.enum(["privacy", "api-privacy", "mod-manager", "changes", "support", "game-news"]),
+  }),
+  /** A message to the author. With "withReport", the report that "diagnosis" showed last goes along. */
+  z.object({
+    type: z.literal("feedback"),
+    kind: z.enum(FEEDBACK_KINDS),
+    text: z.string().trim().min(1).max(FEEDBACK_LENGTH.text),
+    contact: z.string().trim().max(FEEDBACK_LENGTH.contact),
+    withReport: z.boolean(),
+  }),
   z.object({ type: z.literal("pause"), paused: z.boolean() }),
   z.object({ type: z.literal("dismiss"), id: z.string().max(40) }),
   z.object({ type: z.literal("window"), step: z.enum(["minimize", "maximize", "close"]) }),
@@ -307,7 +323,7 @@ export interface Bridge {
   past(matchId: string): Promise<BuildView | null>;
   backups(): Promise<BackupRow[]>;
   mods(): Promise<ModRow[]>;
-  /** The report for support, without names, accounts and keys. Nothing sends it. */
+  /** The report for support, without names, accounts and keys. It only leaves with a message of the player. */
   diagnosis(): Promise<string>;
   insights(): Promise<Insights>;
   /** A player and the matches. Null when the data is not known. */

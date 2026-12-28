@@ -31,10 +31,13 @@ To use the newest code on your own computer without a release, close Hexed in th
 2. Each run prints a public key line. Keep the private file offline, for example on an encrypted disk, and keep a copy in a second safe place. Never put it in the repository, in a cloud folder that syncs with the project, or in a chat.
 3. Paste both public key lines into `RELEASE_KEYS` in `src/main/updateKeys.ts`. One is in use, and one is the spare. Commit that change before the next tag. `release:sign` refuses a key that is not in this list.
 
+## One time: the messages of the players
+"Report a bug" in the app writes to a webhook of Discord (`ARCHITECTURE.md`, "Messages to the author"). In Discord, copy the address of the webhook: the channel of the messages, "Edit Channel", "Integrations", "Webhooks". On GitHub, open "Settings", "Secrets and variables", "Actions", "New repository secret", with the name `FEEDBACK_WEBHOOK` and that address as the value. `release.yml` stops when the built app does not have it.
+
 ## Each release
 
 1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`. A fix is a patch version, such as 1.8.1. See "Small versions" below.
-2. **Changelog.** "Next version" in `CHANGELOG.md` becomes `<x.y.z> - <date>`, with Major, Minor and Patch Changes. It becomes the text of the release. Each line starts with a verb and says what the player notices. The number follows the highest list that is there: 3.0.0, 2.1.0 or 2.0.1.
+2. **Changelog.** "Next version" in `CHANGELOG.md` becomes `<x.y.z> - <date>`, with Major, Minor and Patch Changes. It becomes the text of the release. Each line starts with a verb and says what the player notices. The up to three most important ones also go to `src/renderer/notes.ts`, with the day, and to the words of each language (`test/notes.test.ts` stops a version without them). The number follows the highest list that is there: 3.0.0, 2.1.0 or 2.0.1.
 3. **Commit** on `main`, with `npm run check` passing. Look at the changes of `package-lock.json` since the last release: the signature says who built the files, and not that every package is good.
 4. **Draft.** Push `main` and wait for `check.yml`. Make the tag `v<version>`, push only that tag, and wait for `release.yml`.
 5. **Look at the draft.** Download it to an empty folder and open the portable version: after the approval the update installs itself on every computer.
