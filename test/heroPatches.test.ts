@@ -51,3 +51,12 @@ test("a preview of a page, another mode and a patch without the hero are left ou
   const brawl = note("Street Brawl Hotfix - 12-19-2026", ["- Seven: brawl only"]);
   expect(heroPatches([preview, brawl, note("Minor Update - 11-26-2026", ["- Haze: other"])], "Seven", [])).toEqual([]);
 });
+
+test("no part of a tag is left, not even of one that was cut or put inside another", () => {
+  const [patch] = heroPatches(
+    [note("Minor Update - 11-26-2026", ["- Seven: Radius <scr<script>increased", "- Seven: Heal reduced <script"])],
+    "Seven",
+    [],
+  );
+  expect(patch?.groups).toEqual([{ abilityId: null, lines: ["Radius increased", "Heal reduced"] }]);
+});

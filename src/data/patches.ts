@@ -58,11 +58,16 @@ export function patchList(newest: number, feed: readonly PatchNote[]): Patch[] {
   }));
 }
 
+/** The text without its tags. No "<" is left, not even the one of a tag that was cut or put inside another. */
+const withoutTags = (html: string): string =>
+  html
+    .split("<")
+    .map((part, i) => (i === 0 ? part : part.includes(">") ? part.slice(part.indexOf(">") + 1) : ""))
+    .join("");
+
 /** How many lines of the patch notes describe a changed number. */
 export function countChanges(html: string): number {
-  return html
-    .replace(/<br\s*\/?>|<\/(p|li|div)>/g, "\n")
-    .replace(/<[^>]*>?/g, "")
+  return withoutTags(html.replace(/<br\s*\/?>|<\/(p|li|div)>/g, "\n"))
     .split("\n")
     .filter((line) => /\bfrom\b.+\bto\b|\b(increased|reduced|decreased)\b/i.test(line)).length;
 }
@@ -77,9 +82,7 @@ export interface HeroPatch {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "'" };
 const linesOf = (html: string): string[] =>
-  html
-    .replace(/<br\s*\/?>|<li[^>]*>|<\/(p|li|div|h\d)>/g, "\n")
-    .replace(/<[^>]*>?/g, "")
+  withoutTags(html.replace(/<br\s*\/?>|<li[^>]*>|<\/(p|li|div|h\d)>/g, "\n"))
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole)
     .split("\n")
