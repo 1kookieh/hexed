@@ -2,12 +2,13 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## 2.2.0 - 2026-12-28
+## 2.2.1 - 2026-12-28
 
 ### Minor Changes
 
 - Show the latest changes on the page of each hero: what the last patches changed, skill by skill, with the day of each one. The words are the ones of the notes of Valve, in English.
 - Report a bug, suggest an idea or share an opinion in a window of the app. You need no account on GitHub. The message goes to a private channel of the author, and the support report only goes along if you turn it on.
+- Join the Discord of Hexed with the button at the bottom of the app: news of each version, help and other players.
 - Read what changed in Hexed under "Patch notes", with the most important changes of each version. At its end is the same way to support the project as on the website.
 
 ## 2.1.0 - 2026-12-27

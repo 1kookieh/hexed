@@ -762,7 +762,6 @@
   "See every change": "すべての変更を見る",
   "Installed": "インストール済み",
   "Report a bug, suggest an idea or share an opinion inside the app. You need no account.": "不具合の報告、アイデアの提案、意見の送信がアプリ内でできます。アカウントは不要です。",
-  "Patch notes have a screen of their own, with the most important changes.": "更新内容の専用画面ができました。特に重要な変更をまとめています。",
   "Choose the rank on every screen with numbers. It also changes the builds in the game.": "数値のあるすべての画面でランクを選べます。ゲーム内のビルドも変わります。",
   "A new rank loads at once, without waiting for the next day.": "新しいランクは翌日を待たずにすぐ読み込まれます。",
   "The builds have new names in the game, such as « HAZE » Match Gun.": "ゲーム内のビルド名が « HAZE » Match Gun のように新しくなりました。",
@@ -783,5 +782,12 @@
   "Full patch notes": "パッチノート全文",
   "Base stats": "基本ステータス",
   "Changed {day}": "{day}に調整",
-  "The page of each hero shows what the last patches changed, skill by skill.": "各ヒーローのページで、最近のパッチの変更をスキルごとに確認できます。"
+  "The page of each hero shows what the last patches changed, skill by skill.": "各ヒーローのページで、最近のパッチの変更をスキルごとに確認できます。",
+  "Hexed has a Discord now: news, help and other players, one click away.": "HexedにDiscordができました。お知らせ、サポート、ほかのプレイヤーへワンクリックで。",
+  "Hexed is on Discord": "HexedのDiscord",
+  "News of each version, help when something breaks and other players to show your builds to.": "各バージョンのお知らせ、困ったときのサポート、ビルドを見せ合える仲間がいます。",
+  "Join the Discord": "Discordに参加",
+  "Community": "コミュニティ",
+  "Support Hexed": "Hexedを支援",
+  "Hexed is free and has no ads.": "Hexedは無料で、広告はありません。"
 }

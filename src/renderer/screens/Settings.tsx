@@ -91,6 +91,9 @@ export function Settings({ part, onClose }: { part: string | null; onClose(): vo
             <Part id="app" name={t("App")}>
               <App />
             </Part>
+            <Part id="community" name={t("Community")}>
+              <Community />
+            </Part>
             <details className="care" id="part-care">
               <summary>
                 <h2>{t("Backups and data")}</h2>
@@ -605,6 +608,32 @@ function Report() {
           {text}
         </pre>
       )}
+    </>
+  );
+}
+
+/** The Discord and the way to support, for who looks around. Neither one asks to be seen. */
+function Community() {
+  return (
+    <>
+      <Line
+        name="Discord"
+        text={t("News of each version, help when something breaks and other players to show your builds to.")}
+      >
+        {(run) => (
+          <div className="to-discord">
+            <Button onClick={() => run({ type: "open-link", to: "discord" })}>
+              <Icon name="discord" size={18} />
+              {t("Join the Discord")}
+            </Button>
+          </div>
+        )}
+      </Line>
+      <Line name={t("Support Hexed")} text={t("Hexed is free and has no ads.")}>
+        {(run) => (
+          <Button onClick={() => run({ type: "open-link", to: "support" })}>{t("Buy me a coffee on Ko-fi")}</Button>
+        )}
+      </Line>
     </>
   );
 }

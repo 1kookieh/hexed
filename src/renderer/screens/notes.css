@@ -97,6 +97,55 @@
   }
 }
 /* As at the end of the website: a word from who made it, and nothing that asks for attention. */
+/* A plate of the color of Discord, with its mark. */
+.join {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  margin-top: 30px;
+  overflow: hidden;
+  background: var(--rail);
+  border-radius: var(--r);
+}
+.join-mark {
+  display: grid;
+  place-items: center;
+  padding-right: 22px;
+  background: var(--discord);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+.join > div + div {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 22px 24px;
+}
+.join-mark svg {
+  width: 100px;
+  height: 100px;
+}
+/* The mark hops at who points at the button. */
+.join:has(.button:hover, .button:focus-visible) .join-mark svg {
+  animation: hop 0.5s;
+}
+@keyframes hop {
+  40% {
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-mark svg {
+    animation: none !important;
+  }
+}
+@container window (width < 900px) {
+  .join {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+  .join-mark svg {
+    width: 64px;
+    height: 64px;
+  }
+}
 .support {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);

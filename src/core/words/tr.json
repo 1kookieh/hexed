@@ -793,7 +793,6 @@
   "See every change": "Tüm değişiklikleri gör",
   "Installed": "Yüklü",
   "Report a bug, suggest an idea or share an opinion inside the app. You need no account.": "Uygulamanın içinden hata bildirin, fikir önerin ya da görüşünüzü yazın. Hesap gerekmez.",
-  "Patch notes have a screen of their own, with the most important changes.": "Yeniliklerin, en önemli değişiklikleri gösteren kendi ekranı var.",
   "Choose the rank on every screen with numbers. It also changes the builds in the game.": "Sayı gösteren her ekranda dereceyi seçin. Oyundaki planları da değiştirir.",
   "A new rank loads at once, without waiting for the next day.": "Yeni derece ertesi günü beklemeden hemen yüklenir.",
   "The builds have new names in the game, such as « HAZE » Match Gun.": "Planların oyunda « HAZE » Match Gun gibi yeni adları var.",
@@ -814,5 +813,12 @@
   "Full patch notes": "Tam yama notları",
   "Base stats": "Temel özellikler",
   "Changed {day}": "{day} değiştirildi",
-  "The page of each hero shows what the last patches changed, skill by skill.": "Her kahramanın sayfası, son yamaların neyi değiştirdiğini yetenek yetenek gösterir."
+  "The page of each hero shows what the last patches changed, skill by skill.": "Her kahramanın sayfası, son yamaların neyi değiştirdiğini yetenek yetenek gösterir.",
+  "Hexed has a Discord now: news, help and other players, one click away.": "Hexed'in artık bir Discord'u var: yenilikler, yardım ve diğer oyuncular tek tık uzakta.",
+  "Hexed is on Discord": "Hexed Discord'da",
+  "News of each version, help when something breaks and other players to show your builds to.": "Her sürümün yenilikleri, bir şey bozulduğunda yardım ve build'lerini gösterebileceğin diğer oyuncular.",
+  "Join the Discord": "Discord'a katıl",
+  "Community": "Topluluk",
+  "Support Hexed": "Hexed'i destekle",
+  "Hexed is free and has no ads.": "Hexed ücretsizdir ve reklam içermez."
 }

@@ -237,7 +237,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** The address never comes from the screen. */
   z.object({
     type: z.literal("open-link"),
-    to: z.enum(["privacy", "api-privacy", "mod-manager", "changes", "support", "game-news"]),
+    to: z.enum(["privacy", "api-privacy", "mod-manager", "changes", "support", "game-news", "discord"]),
   }),
   /** A message to the author. With "withReport", the report that "diagnosis" showed last goes along. */
   z.object({

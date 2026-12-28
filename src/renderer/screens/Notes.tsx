@@ -2,6 +2,7 @@ import { isNewer } from "../../core/version.ts";
 import { t } from "../../core/text.ts";
 import mask from "../../../resources/icon.svg?no-inline";
 import { useAction, useAppState } from "../bridge.ts";
+import { Icon } from "../design/icons.tsx";
 import { Answer, Button } from "../design/ui.tsx";
 import { day } from "../format.ts";
 import { NOTES } from "../notes.ts";
@@ -37,8 +38,28 @@ export function Notes() {
           </li>
         ))}
       </ol>
+      <Join />
       <Support />
     </div>
+  );
+}
+
+function Join() {
+  const { run, busy, result } = useAction();
+  return (
+    <section className="join" aria-labelledby="join">
+      <div className="join-mark">
+        <Icon name="discord" size={104} />
+      </div>
+      <div>
+        <h2 id="join">{t("Hexed is on Discord")}</h2>
+        <p>{t("News of each version, help when something breaks and other players to show your builds to.")}</p>
+        <Button busy={busy} onClick={() => void run({ type: "open-link", to: "discord" })}>
+          {t("Join the Discord")}
+        </Button>
+        {result && !result.ok && <Answer result={result} />}
+      </div>
+    </section>
   );
 }
 

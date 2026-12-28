@@ -374,6 +374,22 @@ main {
 .feedback svg {
   color: var(--hero);
 }
+/* What leads to Discord has its color. The mark is white on it. */
+.feedback button.to-discord,
+.join .button,
+.to-discord .button {
+  background: var(--discord);
+  color: #fff;
+}
+.feedback button.to-discord:hover,
+.join .button:hover:not(:disabled),
+.to-discord .button:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--discord), #000 16%);
+}
+.to-discord svg,
+.join-mark svg {
+  color: #fff;
+}
 .scenarios select {
   height: 26px;
   margin-left: 8px;

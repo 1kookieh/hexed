@@ -41,6 +41,8 @@
   --bone: #f4f1ea;
   --dim: #cfc9da;
   --red: #ff4b2e;
+  /* The Discord of Hexed, and nothing else. */
+  --discord: #5865f2;
   --cut: 14px;
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --gap: clamp(20px, 4vw, 56px);
@@ -818,6 +820,71 @@ h1 span {
   color: #e4dfec;
 }
 
+/* What leads to Discord has its color and its mark. */
+.bar .button.discord-top {
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 22px;
+  background: var(--discord);
+  color: #fff;
+  font-size: 16px;
+}
+.bar .button.discord-top:hover {
+  background: #4752c4;
+}
+.bar .button.discord-top:focus-visible {
+  background: #fff;
+  color: #000;
+}
+.discord-top .mark {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.discord {
+  padding-bottom: clamp(60px, 7vw, 100px);
+}
+.discord-plate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) auto;
+  gap: 28px clamp(28px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(36px, 4vw, 56px) clamp(40px, 5vw, 72px);
+  background: var(--discord);
+  color: #fff;
+  clip-path: polygon(36px 0, 100% 0, calc(100% - 36px) 100%, 0 100%);
+}
+.discord-plate .mark {
+  justify-self: center;
+  width: min(100%, 180px);
+  fill: currentColor;
+}
+.discord h2 {
+  font-size: clamp(36px, 4.2vw, 60px);
+}
+.discord p {
+  max-width: 30em;
+  margin-top: 12px;
+}
+.button.discord-join {
+  min-height: 60px;
+  padding: 0 36px;
+  background: #fff;
+  color: #000;
+  font-size: 19px;
+}
+.button.discord-join:hover {
+  background: #dfe2ff;
+}
+.button.discord-join:focus-visible {
+  background: #000;
+  color: #fff;
+}
+/* The mark hops at who points at the button. */
+.discord-plate:has(.button:hover, .button:focus-visible) .mark {
+  translate: 0 -10px;
+}
+
 /* The page ends with a word from who made it, on the columns of the questions. */
 .note {
   padding-bottom: clamp(60px, 7vw, 100px);
@@ -1014,6 +1081,14 @@ footer p {
   }
 }
 @media (max-width: 860px) {
+  .discord-plate {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .discord-plate .mark {
+    justify-self: start;
+    width: 96px;
+  }
   .note .wrap {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 20px;
@@ -1081,6 +1156,12 @@ footer p {
   }
 }
 @media (max-width: 560px) {
+  .bar .button.discord-top {
+    padding: 0 16px;
+  }
+  .discord-top span {
+    display: none;
+  }
   .bar .wrap {
     gap: clamp(4px, 5vw - 12px, 12px);
   }
@@ -1213,6 +1294,9 @@ footer p {
 
 /* One moment at the start: the pieces of the mask fly together and the eyes light up, as in the app. */
 @media (prefers-reduced-motion: no-preference) {
+  .discord-plate .mark {
+    transition: translate 260ms var(--out);
+  }
   .piece {
     animation: fly 1100ms calc(120ms + var(--i) * 45ms) var(--out) backwards;
   }

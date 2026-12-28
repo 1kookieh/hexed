@@ -18,9 +18,14 @@ const draft = remembered("feedback", { text: "", contact: "" });
 /** On every screen, at the bottom right. */
 export function Feedback() {
   const [kind, setKind] = useState<FeedbackKind | null>(null);
+  const { run } = useAction();
   return (
     <>
       <div className="feedback">
+        <button type="button" className="to-discord" onClick={() => void run({ type: "open-link", to: "discord" })}>
+          <Icon name="discord" size={18} />
+          Discord
+        </button>
         <button type="button" aria-haspopup="dialog" onClick={() => setKind("bug")}>
           <Icon name="bug" size={16} />
           {t("Report a bug")}

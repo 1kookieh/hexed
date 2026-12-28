@@ -824,7 +824,6 @@
   "See every change": "Ver todos los cambios",
   "Installed": "Instalada",
   "Report a bug, suggest an idea or share an opinion inside the app. You need no account.": "Informa de un error, sugiere una idea o da tu opinión desde la app. No necesitas una cuenta.",
-  "Patch notes have a screen of their own, with the most important changes.": "Las novedades tienen su propia pantalla, con los cambios más importantes.",
   "Choose the rank on every screen with numbers. It also changes the builds in the game.": "Elige el rango en todas las pantallas con números. También cambia las guías del juego.",
   "A new rank loads at once, without waiting for the next day.": "Un rango nuevo se carga al instante, sin esperar al día siguiente.",
   "The builds have new names in the game, such as « HAZE » Match Gun.": "Las guías tienen nombres nuevos en el juego, como « HAZE » Match Gun.",
@@ -845,5 +844,12 @@
   "Full patch notes": "Notas completas",
   "Base stats": "Atributos base",
   "Changed {day}": "Cambiado el {day}",
-  "The page of each hero shows what the last patches changed, skill by skill.": "La página de cada héroe muestra lo que cambiaron los últimos parches, habilidad por habilidad."
+  "The page of each hero shows what the last patches changed, skill by skill.": "La página de cada héroe muestra lo que cambiaron los últimos parches, habilidad por habilidad.",
+  "Hexed has a Discord now: news, help and other players, one click away.": "Hexed ya tiene Discord: novedades, ayuda y otros jugadores, a un clic.",
+  "Hexed is on Discord": "Hexed está en Discord",
+  "News of each version, help when something breaks and other players to show your builds to.": "Novedades de cada versión, ayuda cuando algo falle y otros jugadores a quienes enseñar tus builds.",
+  "Join the Discord": "Entrar en Discord",
+  "Community": "Comunidad",
+  "Support Hexed": "Apoyar a Hexed",
+  "Hexed is free and has no ads.": "Hexed es gratis y no tiene anuncios."
 }

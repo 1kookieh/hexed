@@ -762,7 +762,6 @@
   "See every change": "查看全部更改",
   "Installed": "已安装",
   "Report a bug, suggest an idea or share an opinion inside the app. You need no account.": "在应用内即可报告问题、提出建议或分享意见，无需账号。",
-  "Patch notes have a screen of their own, with the most important changes.": "更新日志有了单独的页面，列出最重要的更改。",
   "Choose the rank on every screen with numbers. It also changes the builds in the game.": "在每个显示数据的页面都能选择段位，游戏内的出装也会随之改变。",
   "A new rank loads at once, without waiting for the next day.": "新段位会立即加载，无需等到第二天。",
   "The builds have new names in the game, such as « HAZE » Match Gun.": "出装在游戏中有了新名称，例如 « HAZE » Match Gun。",
@@ -783,5 +782,12 @@
   "Full patch notes": "完整更新说明",
   "Base stats": "基础属性",
   "Changed {day}": "{day} 改动",
-  "The page of each hero shows what the last patches changed, skill by skill.": "每个英雄页面按技能列出最近几次更新的改动。"
+  "The page of each hero shows what the last patches changed, skill by skill.": "每个英雄页面按技能列出最近几次更新的改动。",
+  "Hexed has a Discord now: news, help and other players, one click away.": "Hexed 现在有 Discord 了：新消息、帮助和其他玩家，一点即达。",
+  "Hexed is on Discord": "Hexed 上 Discord 了",
+  "News of each version, help when something breaks and other players to show your builds to.": "每个版本的新消息，出问题时的帮助，还有可以分享出装的其他玩家。",
+  "Join the Discord": "加入 Discord",
+  "Community": "社区",
+  "Support Hexed": "支持 Hexed",
+  "Hexed is free and has no ads.": "Hexed 免费且没有广告。"
 }

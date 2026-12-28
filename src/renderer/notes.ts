@@ -11,12 +11,12 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
-    version: "2.2.0",
+    version: "2.2.1",
     day: "2026-12-28",
     points: [
       t("The page of each hero shows what the last patches changed, skill by skill."),
       t("Report a bug, suggest an idea or share an opinion inside the app. You need no account."),
-      t("Patch notes have a screen of their own, with the most important changes."),
+      t("Hexed has a Discord now: news, help and other players, one click away."),
     ],
   },
   {

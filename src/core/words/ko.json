@@ -762,7 +762,6 @@
   "See every change": "모든 변경 사항 보기",
   "Installed": "설치됨",
   "Report a bug, suggest an idea or share an opinion inside the app. You need no account.": "앱 안에서 버그를 신고하고, 아이디어를 제안하고, 의견을 남길 수 있어요. 계정은 필요 없어요.",
-  "Patch notes have a screen of their own, with the most important changes.": "패치 노트 화면이 생겼어요. 가장 중요한 변경 사항을 보여 줘요.",
   "Choose the rank on every screen with numbers. It also changes the builds in the game.": "숫자가 나오는 모든 화면에서 랭크를 고를 수 있어요. 게임 안의 빌드도 함께 바뀌어요.",
   "A new rank loads at once, without waiting for the next day.": "새 랭크는 다음 날까지 기다리지 않고 바로 불러와요.",
   "The builds have new names in the game, such as « HAZE » Match Gun.": "게임 안의 빌드 이름이 « HAZE » Match Gun처럼 새로워졌어요.",
@@ -783,5 +782,12 @@
   "Full patch notes": "전체 패치 노트",
   "Base stats": "기본 능력치",
   "Changed {day}": "{day} 변경",
-  "The page of each hero shows what the last patches changed, skill by skill.": "영웅 페이지에서 최근 패치가 바꾼 내용을 스킬별로 볼 수 있어요."
+  "The page of each hero shows what the last patches changed, skill by skill.": "영웅 페이지에서 최근 패치가 바꾼 내용을 스킬별로 볼 수 있어요.",
+  "Hexed has a Discord now: news, help and other players, one click away.": "이제 Hexed에도 Discord가 있어요. 새 소식, 도움, 다른 플레이어를 클릭 한 번으로 만나세요.",
+  "Hexed is on Discord": "Hexed Discord",
+  "News of each version, help when something breaks and other players to show your builds to.": "버전별 새 소식, 문제가 생겼을 때의 도움, 빌드를 자랑할 다른 플레이어들이 있어요.",
+  "Join the Discord": "Discord 참여하기",
+  "Community": "커뮤니티",
+  "Support Hexed": "Hexed 후원하기",
+  "Hexed is free and has no ads.": "Hexed는 무료이며 광고가 없습니다."
 }
