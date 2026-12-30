@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Action, Settings, SetupStep, SetupStepId } from "../../core/contract.ts";
 import { LANGUAGE_CODES, LANGUAGES, t } from "../../core/text.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
@@ -40,6 +40,7 @@ export function Setup() {
   const { run, busy, result } = useAction();
   const { steps, running } = setup;
   const [chosen, setChosen] = useState<SetupStepId[]>(["log", "mod", "builds", "startup"]);
+  const [selects, setSelects] = useState(settings.keepSelected);
   const [asked, setAsked] = useState<Action["type"]>();
   const [tried, setTried] = useState(folders.game);
   const act = (action: Action): void => {
@@ -51,6 +52,16 @@ export function Setup() {
   const speakIn = async (language: Settings["language"]): Promise<void> => {
     setAsked("settings");
     if (await run({ type: "settings", settings: { language } })) await run({ type: "restart" });
+  };
+  /** The choice about the builds goes first, because they are written with it. */
+  const setUp = async (): Promise<void> => {
+    setTried(folders.game);
+    if (left.some(({ id }) => id === "builds") && selects !== settings.keepSelected) {
+      setAsked("settings");
+      if (!(await run({ type: "settings", settings: { keepSelected: selects } }))) return;
+    }
+    // "Find the game" always runs, and is alone when nothing else is left.
+    act({ type: "setup", steps: left.length > 0 ? left.map(({ id }) => id) : ["account"] });
   };
   const ran = steps.some(({ state }) => state !== "pending");
   const left = steps.filter(({ id, state }) => chosen.includes(id) && (state === "pending" || state === "failed"));
@@ -129,33 +140,52 @@ export function Setup() {
               const isOpen = state === "pending" || state === "failed";
               const { name, needs } = STEPS[id];
               return (
-                <li key={id} data-state={state}>
-                  {isOpen ? (
-                    <input
-                      type="checkbox"
-                      id={`setup-${id}`}
-                      checked={chosen.includes(id)}
-                      disabled={isBusy}
-                      onChange={({ target }) =>
-                        setChosen(target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))
-                      }
-                    />
-                  ) : (
-                    <Mark state={state} />
-                  )}
-                  <div>
-                    <h2>{isOpen ? <label htmlFor={`setup-${id}`}>{name}</label> : name}</h2>
-                    <p>{((state === "failed" || state === "waiting") && text) || STEPS[id].text}</p>
-                    {needs && state !== "done" && (
-                      <p className="setup-needs">
-                        {needs}{" "}
-                        <button className="link" onClick={() => act({ type: "open-link", to: "mod-manager" })}>
-                          {t("Get the manager")}
-                        </button>
-                      </p>
+                <Fragment key={id}>
+                  <li data-state={state}>
+                    {isOpen ? (
+                      <input
+                        type="checkbox"
+                        id={`setup-${id}`}
+                        checked={chosen.includes(id)}
+                        disabled={isBusy}
+                        onChange={({ target }) =>
+                          setChosen(target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))
+                        }
+                      />
+                    ) : (
+                      <Mark state={state} />
                     )}
-                  </div>
-                </li>
+                    <div>
+                      <h2>{isOpen ? <label htmlFor={`setup-${id}`}>{name}</label> : name}</h2>
+                      <p>{((state === "failed" || state === "waiting") && text) || STEPS[id].text}</p>
+                      {needs && state !== "done" && (
+                        <p className="setup-needs">
+                          {needs}{" "}
+                          <button className="link" onClick={() => act({ type: "open-link", to: "mod-manager" })}>
+                            {t("Get the manager")}
+                          </button>
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                  {id === "builds" && isOpen && chosen.includes("builds") && (
+                    <li className="setup-more">
+                      <input
+                        type="checkbox"
+                        id="setup-selects"
+                        checked={selects}
+                        disabled={isBusy}
+                        onChange={({ target }) => setSelects(target.checked)}
+                      />
+                      <div>
+                        <h2>
+                          <label htmlFor="setup-selects">{t("Select Hexed builds by default")}</label>
+                        </h2>
+                        <p>{t("Applies only to heroes with no build selected in the game.")}</p>
+                      </div>
+                    </li>
+                  )}
+                </Fragment>
               );
             })}
           </ol>
@@ -181,16 +211,7 @@ export function Setup() {
             </Button>
           ) : (
             <>
-              <Button
-                kind="main"
-                busy={isBusy}
-                disabled={reason !== null}
-                onClick={() => {
-                  setTried(folders.game);
-                  // "Find the game" always runs, and is alone when nothing else is left.
-                  act({ type: "setup", steps: left.length > 0 ? left.map(({ id }) => id) : ["account"] });
-                }}
-              >
+              <Button kind="main" busy={isBusy} disabled={reason !== null} onClick={() => void setUp()}>
                 {running ? t("Setting up") : failed ? t("Try again") : t("Make these changes")}
               </Button>
               <Button kind="quiet" disabled={isBusy} onClick={leave}>

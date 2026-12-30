@@ -71,6 +71,11 @@
 .setup li + li {
   border-top: 1px solid var(--raised);
 }
+/* A choice about the row above. */
+.setup li.setup-more {
+  padding-left: 52px;
+  border-top: 0;
+}
 .setup li h2 {
   font: 600 15.5px/22px var(--text);
   text-transform: none;
