@@ -9,7 +9,7 @@ import { isNewer, isVersion, VERSION } from "../core/version.ts";
 
 export { isNewer, isVersion };
 
-export { hashFile, PROOF_FILE };
+export { PROOF_FILE };
 export const MAX_PROOF_BYTES = 64 * 1024;
 const SIGNATURE = /^[A-Za-z0-9+/]{86}==$/;
 

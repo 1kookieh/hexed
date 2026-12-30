@@ -25,7 +25,8 @@
     "release": "tsx scripts/release.ts",
     "release:key": "tsx scripts/release-key.ts new",
     "release:sign": "tsx scripts/release-key.ts sign",
-    "release:github": "tsx scripts/release-key.ts github"
+    "release:github": "tsx scripts/release-key.ts github",
+    "unused": "knip"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -38,7 +39,9 @@
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "^5.0.1",
     "globals": "^17.15.1",
+    "knip": "^6.59.0",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
