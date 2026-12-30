@@ -11,6 +11,19 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
+    version: "2.2.3",
+    day: "2026-12-30",
+    points: [
+      t(
+        "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.",
+      ),
+      t(
+        "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.",
+      ),
+      t("Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early."),
+    ],
+  },
+  {
     version: "2.2.2",
     day: "2026-12-30",
     points: [

@@ -828,7 +828,10 @@
   "{heroes} are strong in this match.": {
     "other": "이번 경기의 강한 적: {heroes}."
   },
+  "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "영웅마다 경기 빌드는 하나예요. 매치 화면에서 바꾸거나 상점에서 다른 기본 빌드를 선택한 뒤 상점을 다시 여세요.",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "상점에서 Hexed 빌드를 선택하세요. 지금 열린 빌드가 내 빌드에 없어서 경기 빌드가 기다리고 있어요.",
+  "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "모든 아이템에 하는 일과 이유가 나오고, 초보자를 위한 팁도 있어요. 빌드가 강해진 적에게 맞춰 바뀌며, Street Brawl에는 영웅별 티어 리스트가 있어요.",
+  "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "수정: 게임으로 복사를 쓴 뒤나 상점을 너무 일찍 닫았을 때 경기 빌드가 들어오지 않을 수 있었어요.",
   "Lets you use an ability again.": "능력을 한 번 더 쓸 수 있어요.",
   "Earns you more souls.": "영혼을 더 많이 얻어요.",
   "More damage to troopers and neutral camps.": "트루퍼와 중립 유닛에게 주는 피해가 늘어요.",

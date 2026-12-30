@@ -2,7 +2,7 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
+## 2.2.3 - 2026-12-30
 
 ### Major Changes
 
@@ -10,18 +10,21 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 ### Minor Changes
 
-- Fixed: after "Copy to game", the shop got no build for the rest of the match. Now it still comes in by itself the next time you open the shop.
-- Fixed: closing the shop and opening it again within 20 seconds could leave the match build out, and three times ended the attempts for the match. Closing the shop too early no longer uses up an attempt.
-- Fixed: with a community build open that is not in My Builds, the match build gave up after three openings of the shop. Now it comes in as soon as you select another build and open the shop, and the app tells you so.
 - The match build explains itself in the game: each item says what it does, when to use it, why it is there, when players buy it and what it becomes or makes room for. The first text of the build lists what changed for this match.
 - For new players: every item of every build now says in simple words what it gives you, and each phase of the build has one tip on how to play it.
+- Street Brawl: a tab on the page of each hero with the tier list of the items, legendaries too. The numbers are of all ranks in the last 7 days.
+- Street Brawl in the game: the grade, the pick rate and the win rate on each card of the draft. It needs the shop mod, and a switch in Settings turns it off.
 - An enemy who gets strong: from minute 10 the shop mod reads the souls on the scoreboard every 5 minutes. When an enemy is far ahead, up to two answers to that enemy become your next purchases the next time you open the shop. What you already bought never moves.
 - The match build is there sooner: at the start of the match it goes in with the shop closed. If the game does not take it then, it comes in when you open the shop, as before.
 - Your lane counts: when the game shows who is in your lane, Hexed checks the first items against them, and changes the build only if another item is better.
-- Fixed: a build that arrived late in the shop could miss the clipboard, and what you had copied could be lost when another program was using it.
-- Street Brawl: a tab on the page of each hero with the tier list of the items, legendaries too. The numbers are of all ranks in the last 7 days.
-- Street Brawl in the game: the grade, the pick rate and the win rate on each card of the draft. It needs the shop mod, and a switch in Settings turns it off.
 - A notice tells you about the one match build after the update.
+
+### Patch Changes
+
+- After "Copy to game", the shop got no build for the rest of the match. Now it still comes in by itself the next time you open the shop.
+- Closing the shop and opening it again within 20 seconds could leave the match build out, and three times ended the attempts for the match. Closing the shop too early no longer uses up an attempt.
+- With a community build open that is not in My Builds, the match build gave up after three openings of the shop. Now it comes in as soon as you select another build and open the shop, and the app tells you so.
+- A build that arrived late in the shop could miss the clipboard, and what you had copied could be lost when another program was using it.
 
 ## 2.2.2 - 2026-12-30
 

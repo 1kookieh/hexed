@@ -890,7 +890,10 @@
     "many": "{heroes} sont en avance dans cette partie.",
     "other": "{heroes} sont en avance dans cette partie."
   },
+  "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "Un build de partie par héros. Change-le sur l’écran Partie ou choisis une autre base dans la boutique, puis rouvre la boutique.",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "Choisis un build Hexed dans la boutique. Le build ouvert n’est pas dans Mes builds, donc le build de partie attend.",
+  "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "Chaque objet dit ce qu’il fait et pourquoi il est là, avec des conseils pour débuter. Le build répond à un ennemi qui devient fort, et Street Brawl a des paliers pour chaque héros.",
+  "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "Corrigé : le build de partie pouvait ne plus arriver après Copier vers le jeu, ou si la boutique était fermée trop tôt.",
   "Lets you use an ability again.": "Te laisse utiliser une capacité une fois de plus.",
   "Earns you more souls.": "Te rapporte plus d’âmes.",
   "More damage to troopers and neutral camps.": "Plus de dégâts aux troupiers et aux créatures neutres.",
