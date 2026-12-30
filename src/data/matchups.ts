@@ -2,6 +2,7 @@ import { BADGE_FALLBACK, MIN_MATCHUP_MATCHES } from "../core/config.ts";
 import type { HeroData } from "../core/heroData.ts";
 import { buildMatch } from "../core/match.ts";
 import type { Pool } from "../core/pool.ts";
+import { answerStrong } from "../core/strong.ts";
 import type { Assets, BaseBuild, ItemStat, MatchBuild, Roster } from "../core/types.ts";
 import type { Api } from "./api.ts";
 import { type Period, periods } from "./periods.ts";
@@ -15,6 +16,8 @@ export interface MatchRequest {
   base: BaseBuild;
   /** From the daily run. A match never asks the API for it: that is one expensive call per hero. */
   pool?: Pool | undefined;
+  /** In the middle of the match: the build that the player follows, the strong enemies and the own souls. */
+  update?: { from: MatchBuild; strong: readonly number[]; souls: number };
   /** Unix seconds. */
   now: number;
 }
@@ -93,5 +96,6 @@ export async function computeMatch(api: Api, assets: Assets, request: MatchReque
       anchor,
     });
   });
-  return buildMatch({ ...request, data });
+  const { update } = request;
+  return update ? answerStrong(update.from, data, update.strong, update.souls) : buildMatch({ ...request, data });
 }

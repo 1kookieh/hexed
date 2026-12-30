@@ -7,17 +7,32 @@ Lines with the prefix `[Hexed]`:
 | Line | Meaning |
 |---|---|
 | `[Hexed] v<version> loaded` | mod active |
-| `[Hexed] team me=<hero> allies=<a,b> enemies=<c,d> n=<total>` | roster, repeated on change |
+| `[Hexed] team me=<hero> allies=<a,b> enemies=<c,d> lane=<c> n=<total>` | roster, repeated on change. `lane` has the enemies who start in the lane of the player, or nothing. While it is empty, the mod keeps reading until 2:00 |
 | `[Hexed] party n=<size>` | size of the party, on each change |
 | `[Hexed] party unread list=<bool> own=<bool> size=<n>` | the panel of the party is not as expected; the app goes back to the lines of the game |
+| `[Hexed] souls <hero>:<souls>,…` | from minute 10, every 5 minutes: what the top scoreboard shows, the local player first, then allies and enemies |
+| `[Hexed] souls unread <text>` | once: a card without a number that is understood |
+| `[Hexed] chose <name>` | the player selected a base of Hexed in the store during the match |
 | `[Hexed] want match` | store open, ready to paste |
-| `[Hexed] done ok` | build saved (one of the two builds of a match, when the hero has two styles) |
+| `[Hexed] want early` | the same with the store closed, at the start of the match |
+| `[Hexed] done ok` | build saved |
 | `[Hexed] done failed: <reason>` | failed and cleared what it had opened |
+| `[Hexed] done early failed: <reason>` | the same with the store closed. It uses up no attempt |
+| `[Hexed] stores=<n> open=<bool>` | before each failure: how many store pages the game has, and whether one is open |
 
 From app to mod: build code in the clipboard.
 
 ## Roster
 Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's own team is the one that contains `LocalPlayer`, whichever panel it is in. Translate the hero name using the files in `game/citadel/resource/localization/citadel_gc_hero_names/`. Do not log player names. At the start, the scoreboard may briefly show the previous team or the Hideout bot: accept a roster only after a match is detected and consecutive readings are equal.
+
+## Start of the match
+Until 90 s of the clock (`EARLY_UNTIL_S`) the script also asks with the store closed, when a build is selected there. The app answers after `PreGameWait`, because before it the store can be of another hero, and offers each build once this way. With the store closed the script only edits the match build with exactly the same name, which has the hero in it, and creates nothing. One failure turns this off for 10 minutes (`hexed_early`, on the root panel, because the game makes the page several times), and the open store works as always. Quick Buy waits for the store to open (`hexed_queue`), because the lane can still change the first items. Tested with a fake Panorama. **Not tested in the game** (`FACTS.md`, M21).
+
+## Lane
+The cards of the enemies with the class `IsInLocalPlayerLane` go in the `lane` field. A mark on all the enemies says nothing, as in Street Brawl. When the script does not tell the lane, the app takes it from the live roster, 45 s after the clock starts. The app makes the build again and offers it only if an item changes, until 2 minutes of the clock (`LANE_UNTIL_MS`). Not tested in the game (`FACTS.md`, M20).
+
+## Souls
+Each card of the top scoreboard has the label `SoulsValue`, which every player sees for both teams (`FACTS.md`, M16). The mod reads "12.3k", "12,3k" and "12,345". One card that is not understood stops that reading, and the next round tries again. The app decides who is strong (`CALCULATION.md`). Not tested in the game.
 
 ## Party
 `CitadelParty` in `hud.vxml` has the player in `LocalPlayer` and the others in `PartyMembersList`. The game fills both at once and gives each place `FullMember`, `Invited` or `Empty`. The script counts `FullMember` and writes only the number. `PartyMember` alone says nothing: the player has it before the list is filled. The list never has the player (`FACTS.md`, P8). While there is a count, no line of the game changes the size. Tested with a fake Panorama, not in the game.
@@ -25,29 +40,28 @@ Top scoreboard: `TopBar`, `TeamFriendly` and `TeamEnemy`, `TopBarPlayerN`. One's
 ## Store events
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.
 
-## Broker labels
-While `BROKER_IS_OPEN` is false, nothing new is asked for and the mod keeps the labels that it has.
-
-During an event, the script writes a grade from S to F, the share of the picks and the win rate under the name of each item that the Broker offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
+## Draft labels (Street Brawl and the Broker)
+The labels of Street Brawl are always there. The ones of the Broker join them while `BROKER_IS_OPEN` is true. The script writes a grade from S to F, the share of the picks and the win rate under the name of each item that a draft offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
 
 - The Broker uses the screen of the Street Brawl draft: the panel `ItemDraft` of `hud.vxml`, with one card of class `DraftOption` per item and the name in `ItemName`. Until 1.6.0 the script looked for the cards of `popup_christmas_broker` in `PopupManager`, and the game does not open that popup, so no label ever showed up (seen in a real match on 2026-12-24).
 - The parts of a card lie on top of each other. The card is 400 px high and the name ends at 300 px, so the tag starts at 298 px, centered: a slanted block in the color of the grade with the letter in its middle, and a dark plate with the pick rate and the win rate, in the font of the item names (`VALVEOracle`).
 - Each grade has one color (`COLORS` in the script), for the block. The grades come from the effect of the item and from how often players pick it (`CALCULATION.md`). The words "picked" and "won" are in the language of the app.
 - The new place is tested with a fake Panorama in `test/modScript.test.ts` and drawn over a real screenshot. Not tested in a live match yet.
 
-- The grades are inside the script. `loadMarks` makes them from the daily numbers, for every hero, at the rank of the builds, and a tier with fewer than 400 picks of the hero uses the next lower rank. The app keeps them in `broker.json` and makes the package again when they change. A new package only goes in with the game closed.
+- The grades are inside the script. `loadBrawlMarks` makes the ones of Street Brawl, for every hero and all ranks. `loadMarks` makes the ones of the Broker from the daily numbers, for every hero, at the rank of the builds, and a tier with fewer than 400 picks of the hero uses the next lower rank. The app keeps them in `broker.json` and makes the package again when they change. A new package only goes in with the game closed.
 - The hero is the one of the player's own card on the top scoreboard, and the item is found by its name, in any language of the game.
 - An unknown hero or item gets no label. The log then has one line, `[Hexed] broker without a known hero` or `[Hexed] broker cards=3 marked=2`.
 - The window of the game is not replaced, only its cards get a child. If Valve changes it, the labels are missing and the choice works as always.
 - The sizes are in the units of Panorama, which the game scales with the height of the screen, together with the card.
-- Without an event, the package has no labels.
-- The switch "Broker ratings in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
+- The package has 27 KB without labels and about 346 KB with the ones of Street Brawl (2026-12-30: 44 heroes, 156 items of the shop and 17 legendaries, names in every language of the game). An "Enhanced" item may have another text in `ItemName`: then it gets no label, and the log says how many cards were marked. Not seen in the game.
+- Who updates, or installs the mod, gets the first labels at once, and not with the next daily run (`firstLabels` in `src/main/shopMod.ts`). They go in when Deadlock is closed.
+- The switch "Street Brawl ratings in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
 
 ## Rules
-- One import per match, only while the store is open.
-- The mod finds a match build by its name, which ends in ` <Badge> · Match | Hexed` (`IMPORT.md`, "Names and icons"), or ` Match <Style> | Hexed` in builds up to 2.2.1. A hero with more than one base has one per base, up to three. The ability and the star in the name can change with the builds of the day, while the ones in the game wait for it to close. So without the exact name, the script edits the only match build with the same badge and star, and creates one when there is none or more than one.
-- When a build of a match is in, the app may ask for the next one. The game only edits the build that is selected, so the one that the player had comes back after each import. There is one exception: who had the Hexed base, or an older match build, of the style that just came in stays on the new match build, with it in Quick Buy. The script never goes from a build of the player to one of Hexed. If the build of the player is not in the list, the script does not start, because it could not go back. A build is found by its name: of two with the same name, the first one in the list is selected. Checked on the imitation of Panorama, not in the game.
-- A clock running backwards means a new match: reset the state, and forget which build came first.
+- One import for each build that the app offers, while the store is open, or closed at the start of the match. After three that failed in one match, the player pastes by hand.
+- The mod finds a match build by its name, which ends in ` <Badge> · Match | Hexed` (`IMPORT.md`, "Names and icons"), or ` Match <Style> | Hexed` in builds up to 2.2.1. A hero has one. The ability and the star in the name can change with the builds of the day, while the ones in the game wait for it to close. So without the exact name, the script edits the one that it saved last, then the only one with the same badge and star, then the only match build of the hero with a name just as Hexed writes it (from the star to the end), whatever its style. A copy with a word before the star is a build of the player. With none of these it creates one.
+- When a build of a match is in, the player can choose another one in the app, and the next opening of the store takes it. The game only edits the build that is selected, so the one that the player had comes back after each import. There is one exception: who had the Hexed base of the style that came in, or a match build, stays on the match build. Quick Buy gets the path only when it is empty, so after a change in the middle of a match it keeps the old items. The script never goes from a build of the player to one of Hexed. If the build of the player is not in the list, the script does not start, because it could not go back. A build is found by its name: of two with the same name, the first one in the list is selected. Checked on the imitation of Panorama, not in the game.
+- A clock running backwards means a new match: reset the state.
 - Each wait has a limit. On failure: discard the edit, close the list, log the reason.
 - Stop querying the scoreboard once both teams are complete.
 

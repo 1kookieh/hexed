@@ -193,11 +193,12 @@ function Notices({ className, notices }: { className: string; notices: Notice[] 
   );
 }
 
-function Notified({ notice: { id, tone, text, action, sticky } }: { notice: Notice }) {
+function Notified({ notice: { id, tone, title, text, link, action, sticky } }: { notice: Notice }) {
   const { run, busy, result } = useAction();
   return (
     <div className={`notice ${tone}`} role={tone === "danger" ? "alert" : "status"}>
       <div>
+        {title && <h2>{title}</h2>}
         <p>{text}</p>
         <Answer result={result} />
       </div>
@@ -210,6 +211,11 @@ function Notified({ notice: { id, tone, text, action, sticky } }: { notice: Noti
         <Button kind="quiet" onClick={() => void run({ type: "dismiss", id })}>
           {t("Dismiss")}
         </Button>
+      )}
+      {link && (
+        <a className="button main" href={`#${link.to}`} onClick={() => void run({ type: "dismiss", id })}>
+          {link.label}
+        </a>
       )}
     </div>
   );
@@ -491,6 +497,8 @@ export function Scenarios() {
     problems: "Problems",
     update: "New version",
     fresh: "No data yet",
+    ways: "Three builds",
+    news: "After the update",
   };
   return (
     <label className="scenarios">

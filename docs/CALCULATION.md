@@ -52,7 +52,7 @@ The order must work with the game's auto-buy, which follows the queue without th
 - **Players of the build**, checked again on 2026-12-25 with the same matches and bases: sales of tier 1 and 2 items that fewer than 10% of the players make fell from 24 to 13, and what a build sells is sold by 31% of its owners, up from 28%. The bases end with 1.2, 4.6 and 6.2 items of tier 2, 3 and 4; players after 50 minutes hold 1.0, 4.4 and 6.5. 63 of 68 bases keep their items. The cost: Hyper Late has 2.3 items on average, down from 2.8, and the order of the sales agrees in 91% of the pairs.
 - **Tier 3**, checked on 2026-12-25 in matches of 40 minutes or more: of the 309 tier 3 items in the bases that fewer than 5% of all players sell, 2% to 7% are sold there, whatever their share. Above it, half of the players sell Cultist Sacrifice, at 36 minutes. So Seven keeps Superior Duration, and sells Cultist Sacrifice first in Hyper Late. Over the four ranks and 237 bases, the sales of an item that fewer than 15% of these players sell fell from 129 to 29, and the bases keep their items in all but three. The cost: Hyper Late has 1.8 items on average, down from 2.3, it is empty in 24 of the 237 bases, up from 12, and the bases end with 1.1, 5.1 and 5.8 items of tier 2, 3 and 4.
 - **Options**: each phase has up to `MAX_OPTIONS` alternatives beside it, and the build ends with up to `MAX_SITUATIONAL` for the whole match. These categories are optional, so the game does not queue them.
-- **Notes**: only why the item is there: the enemies that call for it, how many matches have it (of the players of the build or of all the mains, the larger share), and its effect when the 95% interval is above zero. An answer to an enemy shows only the enemy part, because it is rare in other matches. The game already shows what an item does, and imbues by itself.
+- **Notes**: what the item does and when to use it (`IMPORT.md`, "Texts"), then why it is there: the enemies that call for it, how many matches have it (of the players of the build or of all the mains, the larger share), and its effect when the 95% interval is above zero. An answer to an enemy shows only the enemy part, because it is rare in other matches. The game shows every number of an item, so the note only says in simple words what it is for.
 
 ## Match
 
@@ -75,16 +75,24 @@ score(i)    = sum of lift(i, e) - drift(tier of i, e) over the enemies present
 
 - **The whole tier.** Against some enemies all expensive items go up together (6% against Pocket) or down (8% against Nurse Harrow), probably because of how long those matches last. With six enemies this alone could pass `MIN_LIFT`, so an item looked like an answer when every item of its price did the same. `drift` takes it off. It needs `MIN_DRIFT_ITEMS` items with a lift, or it is zero. The team note keeps the plain lift, because it tells how often the item is bought. When the team as a whole does not call for an item that the lane does, the note names the enemies of the lane instead. Measured on 2026-12-24 with 192 random teams of 8 popular heroes: changes with an item of tier 4 went from 247 to 214, and the changes per team from 2.80 to 2.73.
 - It is a sum, not an average: a real answer to one or two heroes must not be diluted by the other four.
-- Early items count `LANE_WEIGHT` (2x) against the enemies in the player's lane when the lane is known, while enemies outside the lane only contribute a reduced positive weight (`NON_LANE_EARLY_WEIGHT`, 0.25x) so other lanes never cancel a needed lane counter. From the mid game on, the lane does not count, and all enemies weigh the same. These weights only rank the items and never show up in a number.
+- Early items count `LANE_WEIGHT` (2x) against the enemies in the player's lane when the lane is known (from the mod, or from the live roster), while enemies outside the lane only contribute a reduced positive weight (`NON_LANE_EARLY_WEIGHT`, 0.25x) so other lanes never cancel a needed lane counter. From the mid game on, the lane does not count, and all enemies weigh the same. These weights only rank the items and never show up in a number.
 - The win rate of an item against one enemy is not used. Measured on 2026-12-23 with two separate fortnights, it correlated 0.02 to 0.24 with itself, so it is mostly noise. The purchase ratio correlated 0.59 to 0.77.
 
-**What can be an answer.** People also buy farming items and general stats more against some heroes, because of how those matches go, and that answers nobody. So an item needs `counter` (`isCounter` in `src/data/api.ts`), read from the properties that the API gives to each item, without a list of names:
+**What can be an answer.** People also buy farming items and general stats more against some heroes, because of how those matches go, and that answers nobody. So an item needs `counter` (`effectsOf` in `src/data/assets.ts`, which also names what the item does for the notes), read from the properties that the API gives to each item, without a list of names:
 
 - It protects: a barrier, a parry, reflected damage, or resistance from `MIN_RESIST` (10% in a vitality item without lifesteal, 20% in any other, where a small one is a side effect).
 - Or it hinders: less healing, damage, resistance, fire rate or movement for the enemy, a stun, a silence, or damage by the health of the enemy.
 - Never an item that gives souls or works on troopers, nor a weapon item with `BIG_WEAPON_DAMAGE` or more.
 
 The reasons "against" in the notes of a base (`itemNote` in `src/core/present.ts`) and the items of the Planner follow the same rule. The page of an item still shows how often it is bought against each hero, because that is a plain number. Measured on 2026-12-25 in 136 match builds: 12 kinds of item no longer enter, such as Trophy Collector, Golden Goose Egg and Refresher, and 18 builds have no answer, up from 16. Named counters whose effect is not expressed in numeric API properties (`Armor Piercer`, `Rescue Beam`, silence actives) and scaling resistances (`Escalating Resilience`) are explicitly recognized.
+
+**An enemy who gets strong.** From minute 10 the mod tells the souls of the 12 players every 5 minutes (`MOD.md`). An enemy with `STRONG_SOULS` (1.25x) of the average of the match or more is strong, and stays so for the rest of the match. `answerStrong` in `src/core/strong.ts` then changes the build that the player follows, once for each such enemy:
+- What the souls of the player have already paid for, in the order of the build, never moves, and neither does the item being saved for.
+- An answer needs `MIN_STRONG_LIFT` (1.15x) against that enemy, without the drift of its tier, and a score of `MIN_LIFT` against the team, in which strong enemies weigh `STRONG_WEIGHT` (2x).
+- Up to `MAX_STRONG_SWAPS` (2) answers become the next purchases. One that was planned comes sooner. One that was not takes the time of the least bought item left, which moves to Hyper Late from tier 3 on. Core items, staples, other answers and started upgrades never leave.
+- Without such an answer nothing changes, and nothing is pasted again.
+
+Measured on 2026-12-30 in 150 matches from Oracle up (300 teams), from minute 9 to 30: the richest enemy has 1.19x the average at the median and 1.38x at the 90th percentile. About 32% of the teams face one at 1.25x at any moment, 2% face two, and 81% of the ones strong at minute 15 are still near it at minute 20. With Haze, Seven and Wraith against one team, 22 of 54 cases changed the build.
 
 **Answers.** An item that can be an answer and whose score is at least `MIN_LIFT` answers this team, and it enters the path by itself, in its own phase. The strongest answer goes first, up to `MAX_SWAPS`. Each one takes the first of these ways that fits the souls and the slots:
 1. **Correction.** The wrong defense leaves for the right one (see Defenses).
@@ -178,6 +186,7 @@ An answer that still found no place is the first option of its phase. If nothing
 | `PICK_WORTH` | 0.03 | what being in every match is worth, as win rate |
 | `MIN_GRADED_PICKS`, `MIN_GRADED_GROUP` | 300, 3 | sample and size of the group below which there is no grade |
 | `BROKER_STRENGTH`, `BROKER_MIN_PICKS` | 200, 50 | picks of every hero that count for one hero, and picks before a grade |
+| `BRAWL_DAYS`, `BRAWL_PICK_WORTH`, `BRAWL_COMMON_SHARE` | 7, 0.003, 0.5 | days, weight of the picks and share for S in Street Brawl |
 | `MIN_RESIST` | 10 in vitality, 20 in the others | resistance, in percent, from which an item is a defense |
 | `BIG_WEAPON_DAMAGE` | 20 | weapon damage, in percent, from which a weapon item is bought for the damage only |
 | `MIN_DEFENSE_ADOPTION` | 0.01 | share of the players of the hero that a defense needs |
@@ -248,6 +257,7 @@ A grade from S to F compares a thing with the others of its group. The score is 
 | Heroes | all heroes | win rate, plus 3 points times the part of the matches with the hero (`PICK_WORTH`): rare heroes win more because mostly their mains play them |
 | Items | items of the same price | mean effect of a purchase on the chance to win (`item-wpa-stats`) |
 | Broker | items of the same tier | win rate minus the one of the tier, plus 1.5 points for each time that players take it over the usual share of the tier (`BROKER_PICK_WORTH`). For one hero, 200 picks of what the item does for every hero count too (`BROKER_STRENGTH`), also in the win rate on the screen |
+| Street Brawl | items of the same tier, legendaries as a tier of their own | as the Broker, with 0.3 points for each time over the usual share (`BRAWL_PICK_WORTH`). S needs half of the usual share of the tier (`BRAWL_COMMON_SHARE`). With the 1.5 points of the Broker, 18.4% of the S and A went to items that win less than usual; with 0.3 it is 9.7% (2026-12-30) |
 
 - Items do not use their win rate: it counts who was already winning.
 - S also needs a part of the matches or picks (`S_MIN_PICK`), and an item with no positive effect is never S.

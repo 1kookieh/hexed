@@ -12,7 +12,7 @@ import type {
 import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
 import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
-import { isActive } from "../core/matchState.ts";
+import { isActive, NOT_IN_LIST } from "../core/matchState.ts";
 import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
 import { basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
@@ -65,23 +65,27 @@ function statusText(core: CoreState, view: MatchView | null, hasMod: boolean): s
       if (error) return t("Calculation failed, trying again: {error}", { error });
       return view.status === "roster" ? t("Reading the enemy team.") : t("Calculating the build for this match.");
     case "imported":
-      if (view.build?.others?.length === 1) return t("Both builds are in the game.");
-      return view.build?.others ? t("All the builds are in the game.") : t("The build is in the game.");
+      return t("The build is in the game.");
     default:
   }
-  if (view.delivery === "copied")
-    return t('Build copied. In the shop, edit "{name}", paste and save.', { name: view.build?.title ?? "Match" });
-  if (view.delivery === "failed") {
-    return core.match.placed > 0
-      ? t("The game did not take the next build. Use Copy to game and paste it in My Builds.")
-      : t("The game did not take the build. Use Copy to game and paste it in My Builds.");
-  }
-  if (core.match.placed > 0)
-    return t("{name} is in the game. The next style follows while the shop is open.", {
-      name: [view.build, ...(view.build?.others ?? [])][core.match.placed - 1]?.title ?? t("The first build"),
-    });
+  if (hasMod && error === NOT_IN_LIST)
+    return t("Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.");
+  if (view.delivery === "copied") return t("Build copied. In the shop, edit the match build of Hexed, paste and save.");
+  if (view.delivery === "failed")
+    return t("The game did not take the build. Use Copy to game and paste it in My Builds.");
   return hasMod ? t("Build ready. Open the shop to install it.") : t("Build ready to copy.");
 }
+
+/** What happens after the player chose a build. During a match the game takes it when the shop opens. */
+export function styleAnswer({ match, modVersion }: Pick<CoreState, "match" | "modVersion">, heroId: number): string {
+  if (!isActive(match) || match.roster?.heroId !== heroId) return t("Saved. Your next match uses this build.");
+  return modVersion === null
+    ? t("Saved. When it is ready, copy it and paste it over the match build of Hexed.")
+    : t("Saved. Close the shop and open it again: this build takes the place of the last one.");
+}
+
+/** The notice for who comes from a version with one match build for each base. It stays until it is dismissed. */
+export const ONE_BUILD = "one-build";
 
 function notices(core: CoreState, settings: Settings, hasOtherCopy: boolean): Notice[] {
   const list: Notice[] = [];
@@ -131,7 +135,20 @@ function notices(core: CoreState, settings: Settings, hasOtherCopy: boolean): No
       text: t("The mod did not answer in this match. Paste the build by hand."),
     });
   }
-  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...core.notices];
+  const news: Notice[] = settings.knowsOneBuild
+    ? []
+    : [
+        {
+          id: ONE_BUILD,
+          tone: "info",
+          title: t("One match build per hero"),
+          text: t(
+            "Hexed now puts only the build you choose in the game. Choose it on the page of the hero, or on the Match screen while you play.",
+          ),
+          link: { label: t("See what changed"), to: "notes" },
+        },
+      ];
+  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...news, ...core.notices];
 }
 
 export function setupSteps(

@@ -2,7 +2,7 @@
 import { MAX_LOCAL_ID } from "./config.ts";
 import { decodeHeroBuild, encodeHeroBuild, type HeroBuild, unwrapBuild, wrapBuild } from "./heroBuild.ts";
 import { type Kv3Document, type Kv3Value, TAG } from "./kv3.ts";
-import { CODE_ID, EMPTY_MATCH, markerOf, NAME_SUFFIX } from "./present.ts";
+import { CODE_ID, EMPTY_MATCH, markerOf, NAME_SUFFIX, readMarker } from "./present.ts";
 
 const UNPUBLISHED = "Unpublished";
 const LAST_USED = "LastUsedBuilds";
@@ -100,16 +100,20 @@ function select(document: Kv3Document, ids: ReadonlyMap<string, number>): Kv3Val
   return { ...old, value };
 }
 
-/** The fixed builds of a hero: one base and one match build per style. */
+/** What a build of Hexed is: "base:13:gun" or "match:13:gun". */
 function keyOf(build: HeroBuild): string {
   const marker = markerOf(build);
   return `${marker?.kind}:${build.heroId}:${marker?.style}`;
 }
+/** The place of a build in "My Builds". A hero has one base per style, and one match build whatever its style. */
+const slotOf = (build: HeroBuild): string =>
+  markerOf(build)?.kind === "match" ? `match:${build.heroId}` : keyOf(build);
 
 /**
  * Installs or updates the given builds. A hero that is not given stays as it is, and one that is given loses the
  * builds of a style that it no longer has. A match build is only created: after that, nothing but a match changes it,
- * unless it is in another language ("renew", or another name). The first base given for a hero is the main one.
+ * unless it is of another style or in another language ("renew", or another name). The first base given for a hero is
+ * the main one.
  */
 export function planInstall(
   document: Kv3Document,
@@ -120,11 +124,7 @@ export function planInstall(
   incomplete: ReadonlySet<number> = new Set(),
   renew = false,
 ): CachePlan {
-  const wanted = new Map(builds.map((build) => [keyOf(build), build]));
-  /** The name of a pasted build says its style but not its ability, which two builds of one style differ in. */
-  const named = new Map(builds.map((build) => [`${build.heroId}:${build.name}`, keyOf(build)]));
-  const slotOf = (own: HeroBuild): string =>
-    (own.originId === CODE_ID ? named.get(`${own.heroId}:${own.name}`) : undefined) ?? keyOf(own);
+  const wanted = new Map(builds.map((build) => [slotOf(build), build]));
   /** Main base of each hero. */
   const main = new Map<number, string>();
   for (const [key, { heroId }] of wanted) if (key.startsWith("base:") && !main.has(heroId)) main.set(heroId, key);
@@ -138,20 +138,23 @@ export function planInstall(
     entry,
     own: ownBuild(entry, accountId),
   }));
-  // Two builds of the same kind for a hero can only be a leftover: the newest one stays.
+  // Two builds in one place can only be a leftover, or come from the versions that made a match build for each style. The
+  // one of the wanted style stays, then one filled by a match, whatever date the game gave it, and then the newest.
   const newest = new Map<string, HeroBuild>();
-  // A build filled by a match wins over an empty one, whatever date the game gave it.
   const age = (build: HeroBuild): number =>
-    (markerOf(build)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) + (build.updatedAt ?? 0);
+    (wanted.get(slotOf(build))?.name === build.name ? 2 ** 41 : 0) +
+    (markerOf(build)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) +
+    (build.updatedAt ?? 0);
   for (const { own } of installed) {
     const other = own && newest.get(slotOf(own));
     if (own?.id && (!other || age(own) > age(other))) newest.set(slotOf(own), own);
   }
-  // A match build signed in a way that is not known. It is not ours to change, but the hero already has its match build.
+  // A match build signed in a way that is not known. It is not ours to change, but the hero has this match build already.
   const taken = new Set<string>();
   for (const { entry, own } of installed) {
     const build = own ? null : readBuild(entry);
-    if (build?.name.endsWith(NAME_SUFFIX) && markerOf(build)?.kind === "match") taken.add(slotOf(build));
+    if (build?.name.endsWith(NAME_SUFFIX) && markerOf(build)?.kind === "match")
+      taken.add(keyOf(build)).add(`${build.heroId}:${build.name}`);
   }
   const note = (build: HeroBuild, id: number): void => {
     if (markerOf(build)?.kind === "base") plan.ids.set(keyOf(build).slice("base:".length), id);
@@ -165,15 +168,24 @@ export function planInstall(
     }
     const slot = slotOf(own);
     const build = wanted.get(slot);
-    const isOldStyle =
-      main.has(own.heroId) && !wanted.has(slot.replace(/^match:/, "base:")) && !incomplete.has(own.heroId);
+    const isLate = incomplete.has(own.heroId);
+    const isOldStyle = main.has(own.heroId) && !build && !isLate;
     if (newest.get(slot) !== own || isOldStyle) {
       gone.set(own.id, own);
       plan.removed++;
       continue;
     }
     note(own, own.id);
-    const stays = markerOf(own)?.kind === "match" && !renew && own.name === build?.name;
+    // The wanted style can be the one that is late. What was given in its place must not take over.
+    const waits = isLate && !wanted.has(keyOf(own).replace(/^match:/, "base:"));
+    const stays = markerOf(own)?.kind === "match" && !renew && (own.name === build?.name || waits);
+    // The game keeps the first description of a match build when a match fills it. That text can be of an older version.
+    const isOldText = readMarker(own.description)?.matchId === EMPTY_MATCH && own.description !== build?.description;
+    if (build && stays && !waits && isOldText) {
+      list.push(encode({ ...own, description: build.description }, own.id));
+      plan.updated++;
+      continue;
+    }
     if (!build || stays || sameContent(own, { ...build, id: own.id, authorId: accountId, version: 1 })) {
       list.push(entry);
     } else {
@@ -185,7 +197,7 @@ export function planInstall(
   const used = usedIds(document);
   let next = 1;
   for (const [key, build] of wanted) {
-    if (newest.has(key) || taken.has(key)) continue;
+    if (newest.has(key) || taken.has(keyOf(build)) || taken.has(`${build.heroId}:${build.name}`)) continue;
     while (used.has(next)) next++;
     if (next > MAX_LOCAL_ID) throw new Error("There is no free place for more builds in My Builds");
     used.add(next);

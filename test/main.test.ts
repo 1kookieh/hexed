@@ -87,14 +87,25 @@ const data: DataPort = {
   match(_assets, request) {
     calls.match = (calls.match ?? 0) + 1;
     if (failMatch) return Promise.reject(new Error("no network"));
-    const { matchId, roster, partial, base } = request;
+    const { matchId, roster, partial, base, update } = request;
     const { path, options, situational, sell } = base;
+    if (update) {
+      calls.update = (calls.update ?? 0) + 1;
+      const { from, strong } = update;
+      // Hero 3 is one that no item answers.
+      const mid = strong.some((id) => id !== 3)
+        ? { path: { ...from.path, mid: [...from.path.mid, { itemId: 99 }] } }
+        : {};
+      return Promise.resolve({ ...from, ...mid, strong: [...strong] });
+    }
+    // Hero 7 in the lane asks for another item.
+    const early = roster.laneEnemies.includes(7) ? { early: [...path.early, { itemId: 98 }] } : {};
     return Promise.resolve({
       matchId,
       partial,
       base,
       ...roster,
-      path,
+      path: { ...path, ...early },
       options,
       situational,
       sell,
@@ -295,6 +306,7 @@ test("the live session gives one build per match, borrows the clipboard only whe
   expect([...seen].map((code) => decodeBuildCode(code).name)).toEqual([
     "✦ Hero 1 ◎ GUN · Match | Hexed",
     "✦ Hero 2 ◎ GUN · Match | Hexed",
+    "✦ Hero 2 ◎ GUN · Match | Hexed", // The game refused the first one. Each loan has a code of its own.
   ]);
   expect(board.text).toBe("mine");
   const history = await openHistory(folder);
@@ -678,6 +690,52 @@ test("the build written by a match wins over an empty one, whoever signed it and
   });
 });
 
+test("a build that a match filled under an old description gets the new one, and nothing else changes", async () => {
+  const { planInstall } = await import("../src/core/buildCache.ts");
+  const { markerOf, seedHeroBuild } = await import("../src/core/present.ts");
+  const { encodeHeroBuild, wrapBuild } = await import("../src/core/heroBuild.ts");
+  const seed = seedHeroBuild(baseOf(1, 100), assets);
+  const filled = {
+    ...seedHeroBuild(baseOf(1, 200), assets),
+    ...{ id: 4, authorId: 7, originId: 1, updatedAt: 5, version: 1 },
+    description: `A text of an older version.\n${seed.description?.split("\n").at(-1) ?? ""}`,
+  };
+  const file = kv3([{ tag: TAG.blob, value: wrapBuild(encodeHeroBuild(filled)) }]);
+  const plan = planInstall(file, 7, [seed], 9);
+  expect(plan).toMatchObject({ created: 0, updated: 1, removed: 0 });
+  const [, , unpublished] = plan.document.root.value as [string, Kv3Value][];
+  const [entry] = unpublished?.[1].value as Kv3Value[];
+  const now = decodeHeroBuild(unwrapBuild(entry?.value as Buffer));
+  const was = decodeHeroBuild(encodeHeroBuild(filled));
+  expect(now).toEqual({ ...was, description: seed.description, updatedAt: 9 });
+  expect(markerOf(now)?.matchId).toBe("pasted");
+  // Once is enough.
+  expect(planInstall(plan.document, 7, [seed], 10)).toMatchObject({ created: 0, updated: 0, removed: 0 });
+});
+
+test("a clipboard that is busy for a moment still gives back what the player had", async () => {
+  let [text, busy] = ["mine", 0];
+  const open = <T>(work: () => T): Promise<T> =>
+    busy-- > 0 ? Promise.reject(new Error("busy")) : Promise.resolve(work());
+  const lease = createLease({
+    clipboard: {
+      read: () =>
+        open(() => [{ types: ["text/plain"], getType: () => Promise.resolve(new Blob([text])) }]) as Promise<never>,
+      readText: () => open(() => text),
+      writeText: (next) => open(() => void (text = next)),
+      write: () => open(() => void (text = "mine")),
+      clear: () => undefined,
+    },
+    createItem: (parts) => parts as never,
+  });
+  busy = 1;
+  await lease.lend("code");
+  expect(text).toBe("code");
+  busy = 1;
+  await lease.giveBack();
+  expect([text, lease.active]).toEqual(["mine", false]);
+});
+
 test("a leftover game folder in another library is not the game", async () => {
   const { locate } = await import("../src/game/steam.ts");
   const [steam, other] = [join(folder, "s"), join(folder, "other")];
@@ -708,7 +766,7 @@ test("a second style that is only late stays installed, and one that is really g
   await launch();
   await orchestrator.enableInstall();
   await rounds(40);
-  expect(await names()).toHaveLength(20);
+  expect(await names()).toHaveLength(19);
   // Another rank starts from an empty list, and the hourly limit stops the second style of hero 1.
   await settings.update({ minBadge: 91 });
   changeBases = (results) => results.map((entry) => (entry.heroId === 1 ? { ...entry, temporary: true } : entry));
@@ -716,7 +774,7 @@ test("a second style that is only late stays installed, and one that is really g
   time += 24 * 3_600_000;
   await rounds(40);
   expect(state.bases).toMatchObject({ minBadge: 91, todo: [1] });
-  expect(await names()).toHaveLength(20);
+  expect(await names()).toHaveLength(19);
   changeBases = (results) => results;
   time += 3_600_000;
   await rounds(40);
@@ -926,73 +984,226 @@ test("after the game folder is changed and settings are told, the game is locate
   expect(calls.locate).toBe(2);
 });
 
-test("an app that opens again between the two builds of a match still gives the second one", async () => {
+const withStyles = (results: BaseResult[]): BaseResult[] =>
+  results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, others: [otherStyle(1)] } : entry));
+async function startMatch(id: number): Promise<void> {
   running = true;
-  changeBases = (results) =>
-    results.map((entry) => (entry.heroId === 1 && "build" in entry ? { ...entry, others: [otherStyle(1)] } : entry));
+  changeBases = withStyles;
   await writeFile(consoleLogFile(place), "");
   await launch();
   await rounds(6);
   await say("[Hexed] v1 loaded");
-  await say("Lobby 1 for Match 73 created");
+  await say(`Lobby 1 for Match ${id} created`);
   await say("OnGameStateChanged: GameInProgress (7)");
-  await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
+  await say(old);
   await rounds(6);
-  expect(state.match.build?.others).toHaveLength(1);
+}
+async function takeBuild(): Promise<void> {
   time += 5000;
   await say("[Hexed] want match");
   await rounds(2);
   await say("[Hexed] done ok");
   await rounds(3);
-  expect(state.match).toMatchObject({ placed: 1, delivery: "none" });
-  // The log of the game still holds the first answer when the app reads it again.
+}
+
+test("a match only gets the build that the player chose, and another choice replaces it in the same match", async () => {
+  await startMatch(73);
+  expect(state.match).toMatchObject({ status: "ready", build: { base: { style: { key: "gun" } } } });
+  expect([calls.match, state.match.build?.others]).toEqual([1, undefined]);
+  await takeBuild();
+  expect(state.match.delivery).toBe("imported");
+
+  time += 5000;
+  await orchestrator.setStyle(1, "spirit");
+  await rounds(3);
+  const second = { status: "ready", delivery: "none", build: { base: { style: { key: "spirit" } } } };
+  expect(state.match).toMatchObject(second);
+  // The log of the game still has the answer about the first build when the app reads it again.
   await orchestrator.stop();
   await launch();
   await rounds(6);
-  expect(state.match).toMatchObject({ placed: 1, delivery: "none" });
+  expect(state.match).toMatchObject(second);
+  await takeBuild();
+  expect(state.match).toMatchObject({ ...second, status: "imported", delivery: "imported" });
+  // The same choice again changes nothing.
+  await orchestrator.setStyle(1, "spirit");
+  await rounds(3);
+  expect(state.match.delivery).toBe("imported");
+});
+
+test("after Copy to game the store still gets the build, with a code that was not in the clipboard before", async () => {
+  await startMatch(76);
+  await orchestrator.copyMatch();
+  await rounds(1);
+  expect(state.match.delivery).toBe("copied");
+  const copied = board.text;
   time += 5000;
   await say("[Hexed] want match");
   await rounds(2);
+  expect(board.text).not.toBe(copied);
+  expect(decodeBuildCode(board.text).name).toBe(decodeBuildCode(copied).name);
   await say("[Hexed] done ok");
   await rounds(3);
-  expect(state.match).toMatchObject({ delivery: "imported" });
+  expect(state.match).toMatchObject({ status: "imported", delivery: "imported" });
+  expect(board.text).toBe(copied);
 });
 
-const meleeStyle = (heroId: number): BaseBuild => ({
-  ...baseOf(heroId, 300),
-  style: { key: "melee", name: "Melee" },
-  sample: { ...baseOf(heroId).sample, until: START / 1000 },
+test("a store opened again during the loan gets a new code, and a store that only closed is no failure", async () => {
+  await startMatch(78);
+  const mine = board.text;
+  const want = async (): Promise<string> => {
+    await say("[Hexed] want match");
+    await rounds(1, 1000);
+    return board.text;
+  };
+  time += 5000;
+  const first = await want();
+  time += 1000;
+  const second = await want();
+  expect(second).not.toBe(first);
+  expect(decodeBuildCode(second).name).toBe(decodeBuildCode(first).name);
+  await rounds(30, 1000);
+  expect(board.text).toBe(mine);
+  expect(state.match).toMatchObject({ delivery: "none", attempts: 0 });
+  // The mod that keeps asking does not see the code. Three loans like that end the attempts.
+  for (let loan = 1; loan <= 3; loan++) {
+    for (let ask = 0; ask < 9; ask++) {
+      await want();
+      await rounds(3, 1000);
+    }
+    await rounds(20, 1000);
+    expect(state.match.attempts).toBe(loan);
+  }
+  expect(state.match.delivery).toBe("failed");
+  expect(board.text).toBe(mine);
 });
 
-test("a hero with two others gets three builds in one match, one after the other", async () => {
-  running = true;
-  changeBases = (results) =>
-    results.map((entry) =>
-      entry.heroId === 1 && "build" in entry ? { ...entry, others: [otherStyle(1), meleeStyle(1)] } : entry,
-    );
-  await writeFile(consoleLogFile(place), "");
-  await launch();
-  await rounds(6);
-  await say("[Hexed] v1 loaded");
-  await say("Lobby 1 for Match 73 created");
-  await say("OnGameStateChanged: GameInProgress (7)");
-  await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
-  await rounds(6);
-  expect(state.match.build?.others).toHaveLength(2);
-  for (const placed of [1, 2]) {
+test("a code given near the end of a loan stays long enough for the game to paste it", async () => {
+  await startMatch(79);
+  const mine = board.text;
+  time += 5000;
+  await say("[Hexed] want match");
+  await rounds(18, 1000);
+  expect(board.text).not.toBe(mine);
+  await say("[Hexed] want match");
+  await rounds(18, 1000); // The longest import of the mod.
+  expect(board.text).not.toBe(mine);
+  await rounds(4, 1000);
+  expect(board.text).toBe(mine);
+});
+
+test("the build comes in after the player leaves a build that is not in the list, for a base of the same style", async () => {
+  await startMatch(77);
+  for (let opening = 0; opening < 4; opening++) {
     time += 5000;
     await say("[Hexed] want match");
     await rounds(2);
-    await say("[Hexed] done ok");
-    await rounds(3);
-    expect(state.match).toMatchObject({ placed, delivery: "none" });
+    await say("[Hexed] done failed: the build of the player is not in the list");
+    await rounds(2);
+    expect(state.match).toMatchObject({ status: "ready", delivery: "none" });
   }
+  await say(`[Hexed] chose ${encodeURIComponent("✦ Hero 1 ◎ GUN | Hexed")}`);
+  await rounds(2);
+  expect(state.match.error).toBeNull();
+  await takeBuild();
+  expect(state.match.delivery).toBe("imported");
+});
+
+test("a choice made while the game takes the build waits for it, and one for another hero leaves the match alone", async () => {
+  await startMatch(74);
+  await orchestrator.setStyle(2, "gun");
+  await rounds(2);
+  expect(calls.match).toBe(1);
   time += 5000;
   await say("[Hexed] want match");
-  await rounds(2);
+  await rounds(1);
+  await orchestrator.setStyle(1, "spirit");
+  await rounds(1);
+  expect(state.match.build?.base.style.key).toBe("gun");
   await say("[Hexed] done ok");
+  await rounds(4);
+  expect(state.match).toMatchObject({
+    status: "ready",
+    delivery: "none",
+    build: { base: { style: { key: "spirit" } } },
+  });
+});
+
+test("a base selected in the store is the same choice as in the app, and only while it happens", async () => {
+  const chose = (name: string): Promise<void> => say(`[Hexed] chose ${encodeURIComponent(name)}`);
+  await startMatch(75);
+  await takeBuild();
+  const first = { status: "imported", build: { base: { style: { key: "gun" } } } };
+  // The base of today, a base of another hero and a build that Hexed does not know change nothing.
+  for (const name of ["✦ Hero 1 ◎ GUN | Hexed", "✦ Hero 2 ◈ MELEE | Hexed", "Somebody ■ TANK | Hexed", "%"]) {
+    await chose(name);
+    await rounds(3);
+    expect(state.match).toMatchObject(first);
+  }
+  expect(settings.value.styles).toEqual({});
+  // The name in the game is of another day: the star and the ability are not the same.
+  time += 5000;
+  await chose("✦ Old Ability Hero 1 ❖ SPIRIT | Hexed");
   await rounds(3);
-  expect(state.match).toMatchObject({ delivery: "imported" });
+  expect(settings.value.styles).toEqual({ 1: "spirit" });
+  const second = { status: "ready", delivery: "none", build: { base: { style: { key: "spirit" } } } };
+  expect(state.match).toMatchObject(second);
+  await takeBuild();
+  expect(state.match).toMatchObject({ ...second, status: "imported", delivery: "imported" });
+  // A choice of the app that came later stays when the log is read again.
+  await orchestrator.setStyle(1, "gun");
+  await rounds(3);
+  await orchestrator.stop();
+  time += 60_000;
+  await launch();
+  await rounds(6);
+  expect(settings.value.styles).toEqual({ 1: "gun" });
+  expect(state.match.build?.base.style.key).toBe("gun");
+});
+
+test("an enemy who gets strong changes the match build once, and the store takes it again", async () => {
+  await startMatch(76);
+  await takeBuild();
+  const souls = (own: Record<number, number>): Promise<void> =>
+    say(`[Hexed] souls ${[1, 2, 3, 4, 5, 6, 7].map((id) => `${id}:${own[id] ?? 10_000}`).join()}`);
+  const mid = (): number[] => state.match.build?.path.mid.map(({ itemId }) => itemId) ?? [];
+  await souls({});
+  await rounds(4);
+  expect([calls.update, state.match.delivery]).toEqual([undefined, "imported"]);
+  // One that no item answers is remembered, and leaves the build in the game alone.
+  await souls({ 3: 16_000 });
+  await rounds(6);
+  expect([calls.update, state.match.delivery, mid().includes(99)]).toEqual([1, "imported", false]);
+  await souls({ 5: 16_000 });
+  await rounds(6);
+  expect([state.match.status, state.match.delivery, mid().includes(99)]).toEqual(["ready", "none", true]);
+  await takeBuild();
+  expect(state.match).toMatchObject({ status: "imported", delivery: "imported" });
+  // The same enemies again, now and after the app opens in the middle of the match.
+  const before = calls.update;
+  await souls({ 5: 18_000 });
+  await rounds(6);
+  await orchestrator.stop();
+  await launch();
+  await rounds(8);
+  expect([calls.update, mid().includes(99)]).toEqual([before, true]);
+  expect(state.match.delivery).toBe("imported");
+});
+
+test("a choice made with the game closed changes the match build in My Builds, and no other", async () => {
+  changeBases = withStyles;
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(40);
+  const before = await names();
+  expect(before.filter((name) => name.includes("· Match"))).toHaveLength(9);
+  await orchestrator.setStyle(1, "spirit");
+  await rounds(10);
+  const after = await names();
+  expect(after).toHaveLength(before.length);
+  const changed = after.filter((name) => !before.includes(name));
+  expect(changed).toHaveLength(1);
+  expect(changed[0]).toMatch(/^✧ .*SPIRIT · Match \| Hexed$/);
 });
 
 test("the party follows the log, and the players of a match are asked for once", async () => {
@@ -1308,4 +1519,133 @@ test("settings.json keeps the choices after a restart, and a bad value falls bac
     minBadge: 91,
     paused: true,
   });
+});
+
+const lineUp = (lane: string): string => `[Hexed] team me=1 enemies=2,3,4,5,6,7 lane=${lane} n=12`;
+const earlyItems = (): number[] => state.match.build?.path.early.map(({ itemId }) => itemId) ?? [];
+/** A match whose teams are known while the map loads. */
+async function loadMatch(id: number): Promise<void> {
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(6);
+  await say("[Hexed] v1 loaded");
+  await say(`Lobby 1 for Match ${id} created`);
+  await say(lineUp(""));
+  await rounds(6);
+}
+
+test("at the start of the match the build goes to a closed store, once the hero is in the map", async () => {
+  await loadMatch(90);
+  await say("[Hexed] want early");
+  await rounds(4);
+  expect([state.match.status, board.writes]).toEqual(["ready", 0]);
+  await say("OnGameStateChanged: PreGameWait (6)");
+  await rounds(3);
+  expect(decodeBuildCode(board.text).name).toBe("✦ Hero 1 ◎ GUN · Match | Hexed");
+  await say("[Hexed] done ok");
+  await rounds(3);
+  expect(board.text).toBe("mine");
+  expect(state.match).toMatchObject({ status: "imported", delivery: "imported" });
+});
+
+test("a closed store that does not take the build uses up nothing, and the open store gets it as always", async () => {
+  for (const [id, answer] of [
+    [91, "[Hexed] done early failed: the build list did not open"],
+    [92, null],
+  ] as const) {
+    await loadMatch(id);
+    await say("OnGameStateChanged: PreGameWait (6)");
+    await say("[Hexed] want early");
+    await rounds(3);
+    expect(board.text).not.toBe("mine");
+    if (answer) await say(answer);
+    // Without an answer it keeps asking, and gets no second loan.
+    for (let ask = 0; ask < 12; ask++) {
+      if (!answer) await say("[Hexed] want early");
+      await rounds(8);
+    }
+    expect(board.text).toBe("mine");
+    expect(state.match).toMatchObject({ status: "ready", delivery: "none", attempts: 0, error: null });
+    await takeBuild();
+    expect(state.match).toMatchObject({ status: "imported", delivery: "imported" });
+    await orchestrator.stop();
+  }
+});
+
+test("a lane that comes after the import changes the build only when it asks for other items", async () => {
+  await startMatch(93);
+  await takeBuild();
+  const before = calls.match ?? 0;
+  await say(lineUp("2,3"));
+  await rounds(6);
+  expect([state.match.delivery, state.match.roster?.laneEnemies, calls.match]).toEqual([
+    "imported",
+    [2, 3],
+    before + 1,
+  ]);
+  // The mod repeats its line, and an empty lane takes nothing away.
+  for (const lane of ["2,3", "", "3,2"]) {
+    await say(lineUp(lane));
+    await rounds(4);
+  }
+  expect([state.match.delivery, state.match.roster?.laneEnemies, calls.match]).toEqual([
+    "imported",
+    [2, 3],
+    before + 1,
+  ]);
+  await say(lineUp("6,7"));
+  await rounds(6);
+  expect([state.match.status, state.match.delivery, earlyItems().includes(98)]).toEqual(["ready", "none", true]);
+  await takeBuild();
+  await say(lineUp("6,7"));
+  await rounds(6);
+  expect([state.match.delivery, calls.match]).toEqual(["imported", before + 2]);
+});
+
+test("a lane that comes late in the match changes nothing", async () => {
+  await startMatch(94);
+  await takeBuild();
+  const before = calls.match;
+  await rounds(130, 1000);
+  await say(lineUp("6,7"));
+  await rounds(6);
+  expect([state.match.delivery, state.match.roster?.laneEnemies, calls.match]).toEqual(["imported", [], before]);
+});
+
+test("the live roster gives the lane when the mod does not", async () => {
+  live = () => Promise.resolve({ heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [6, 7] });
+  await startMatch(95);
+  await takeBuild();
+  expect(earlyItems().includes(98)).toBe(false);
+  await rounds(60, 1000);
+  expect([state.match.status, earlyItems().includes(98)]).toEqual(["ready", true]);
+});
+
+test("a clipboard that cannot be given back is tried again, and does not count as a failure of the mod", async () => {
+  let [text, busy] = ["mine", false];
+  const refuse = (): Promise<never> => Promise.reject(new Error("busy"));
+  const lease = createLease({
+    clipboard: {
+      read: () =>
+        Promise.resolve([{ types: ["text/plain"], getType: () => Promise.resolve(new Blob([text])) }] as never),
+      readText: () => (busy ? refuse() : Promise.resolve(text)),
+      writeText: (next: string) => Promise.resolve(void (text = next)),
+      write: () => (busy ? refuse() : Promise.resolve(void (text = "mine"))),
+      clear: () => undefined,
+    },
+    createItem: (parts) => parts as never,
+  });
+  await lease.lend("code");
+  busy = true;
+  await expect(lease.giveBack()).rejects.toThrow("busy");
+  expect(lease.active).toBe(true);
+  busy = false;
+  await lease.giveBack();
+  expect([text, lease.active]).toEqual(["mine", false]);
+  // What never works ends too, so that the next build is not held back for ever.
+  await lease.lend("code");
+  busy = true;
+  for (let round = 0; round < 20; round++) await expect(lease.giveBack()).rejects.toThrow("busy");
+  expect(lease.active).toBe(false);
 });

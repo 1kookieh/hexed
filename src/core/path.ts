@@ -100,6 +100,19 @@ export function pacedTimes(data: HeroData, list: readonly BuildItem[]): Map<numb
   return times;
 }
 
+/** The first items of a list that so many souls paid for, the one being saved for included. */
+export function paidFor(data: HeroData, list: readonly BuildItem[], souls: number): Set<number> {
+  const paid = new Set<number>();
+  let [owned, spent]: [number[], number] = [[], 0];
+  for (const { itemId } of list) {
+    if (spent >= souls) break;
+    const next = buy(data, owned, itemId);
+    [owned, spent] = [next.owned, spent + next.price];
+    paid.add(itemId);
+  }
+  return paid;
+}
+
 /** Items that everybody buys, with what they are made of. An answer never goes ahead of them. */
 function staplesOf(data: HeroData, ids: readonly number[]): Set<number> {
   const staples = ids.filter((id) => popularity(data, id) >= STAPLE_SHARE);

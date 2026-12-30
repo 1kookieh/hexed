@@ -299,6 +299,13 @@ main:has(> .waiting) {
   background: var(--hero);
   color: #000;
 }
+.chooser h2 {
+  margin-bottom: 12px;
+}
+.chooser .styles > .answer {
+  margin-top: 0;
+  text-align: left;
+}
 .versus-enemies {
   --cut: 15px;
 }

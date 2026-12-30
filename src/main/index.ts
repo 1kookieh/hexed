@@ -63,7 +63,7 @@ import { registerIpc } from "./ipc.ts";
 import { openLog } from "./log.ts";
 import { PAGES_SCHEME, servePage } from "./pages.ts";
 import { createOrchestrator } from "./orchestrator.ts";
-import { historyRows, screenState, viewOf } from "./screen.ts";
+import { historyRows, ONE_BUILD, screenState, styleAnswer, viewOf } from "./screen.ts";
 import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, withoutTexts, writeBases } from "./store.ts";
 import { hasChanges, undoAll } from "./undo.ts";
@@ -212,6 +212,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     openHistory(env.dataDir),
     readBases(env.dataDir),
   ]);
+  // Only who had Hexed before has something to unlearn.
+  if (!settings.value.setupClosed && settings.value.installedCount === 0)
+    await settings.update({ knowsOneBuild: true });
   if (settings.value.dailyDelay === null) await settings.update({ dailyDelay: randomInt(DAILY_SPREAD_MIN + 1) });
   // Until the app closes. Another choice in Settings counts from the next start on.
   await speak(settings.value.language).catch((error: unknown) => log(`language: ${String(error)}`));
@@ -542,7 +545,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "api-key":
         return setKey(action.key);
       case "copy":
-        await orchestrator.copyMatch(action.style);
+        await orchestrator.copyMatch();
         return copied();
       case "copy-base":
         await orchestrator.copyBase(action.heroId, action.style);
@@ -581,7 +584,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       }
       case "style":
         await orchestrator.setStyle(action.heroId, action.style);
-        return t("Saved. Your next match uses this build.");
+        return styleAnswer(orchestrator.state, action.heroId);
       case "rebuild":
         orchestrator.rebuildMatch();
         return t("Calculating again.");
@@ -715,6 +718,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         app.quit();
         return "";
       case "dismiss":
+        if (action.id === ONE_BUILD) await settings.update({ knowsOneBuild: true });
         orchestrator.dismiss(action.id);
         return "";
     }

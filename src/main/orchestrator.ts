@@ -14,15 +14,17 @@ import {
   type MatchEvent,
   type MatchState,
   needsBuild,
-  nextBuild,
   nextState,
   rosterDeadline,
   shouldPaste,
+  laneKey,
 } from "../core/matchState.ts";
 import {
   BADGE_ORACLE,
   DAILY_HOUR,
+  LANE_UNTIL_MS,
   LEASE_MS,
+  UNSEEN_MS,
   LIVE_AFTER_CLOCK_MS,
   LIVE_AFTER_FOUND_MS,
   LIVE_STOP_MS,
@@ -36,12 +38,23 @@ import {
   RANK_QUIET_MS,
   RETRY_MS,
   SETTLE_MS,
+  WANT_FRESH_MS,
 } from "../core/config.ts";
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
-import { baseHeroBuild, CODE_ID, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
+import { strongEnemies } from "../core/strong.ts";
+import { baseHeroBuild, baseName, CODE_ID, matchHeroBuild, seedHeroBuild, styleInName } from "../core/present.ts";
 import { allOf, basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
-import type { Assets, BaseBuild, BaseResult, Item, MatchBuild, Meta, Roster } from "../core/types.ts";
+import {
+  type Assets,
+  type BaseBuild,
+  type BaseResult,
+  type Item,
+  type MatchBuild,
+  type Meta,
+  PHASES,
+  type Roster,
+} from "../core/types.ts";
 import type { BaseRequest } from "../data/bases.ts";
 import type { LiveTeams } from "../data/live.ts";
 import type { MatchRequest } from "../data/matchups.ts";
@@ -137,8 +150,7 @@ export interface Orchestrator {
   stop(): Promise<void>;
   /** Runs one write to Steam or game files at a time. Setup and mod removal go through here too. */
   exclusive<T>(work: () => Promise<T>): Promise<T>;
-  /** Without a style, the build that the match starts from. */
-  copyMatch(style?: string): Promise<void>;
+  copyMatch(): Promise<void>;
   copyBase(heroId: number, style: string): Promise<void>;
   /** The build against any team, without a match. It changes nothing. */
   plan(roster: Roster): Promise<MatchBuild>;
@@ -170,7 +182,11 @@ function basesDay(at: number): string {
 }
 
 type Team = Extract<LogEvent, { type: "team" }>;
+type Souls = Extract<LogEvent, { type: "souls" }>;
 const teamKey = (team: Team | null): string => (team ? JSON.stringify([team.me, team.enemies, team.total]) : "");
+const clockOf = ({ clockAt, foundAt }: MatchState): number => clockAt ?? foundAt + LOBBY_TO_CLOCK_MS;
+/** What the player buys, in order, without the texts. */
+const itemsOf = ({ path }: MatchBuild): number[][] => PHASES.map((phase) => path[phase].map(({ itemId }) => itemId));
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
@@ -178,8 +194,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let match: MatchState = idle;
   let startedAt = 0;
   let builtAt = 0;
-  /** When the game took the first of two builds, or 0. */
-  let halfwayAt = 0;
+  /** The player chose another build for the hero of this match, and it is not made yet. */
+  let styleDue = false;
   let bases = deps.bases.initial;
   let assets: Assets | null = null;
   let meta: Meta | null = null;
@@ -189,6 +205,18 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let tail: LogTail | null = null;
   let modVersion: string | null = null;
   let team: Team | null = null;
+  /** The last reading of the souls in this match, and the build that has already seen it. */
+  let souls: Souls | null = null;
+  let soulsDone: readonly [Souls, MatchBuild] | null = null;
+  /** The hero of this match is in the map, so the store of the game is of that hero. */
+  let mapReady = false;
+  /** The mod asked with the store closed at this time, and the build that was already offered that way. */
+  let earlyAt = 0;
+  let earlyBuild: MatchBuild | null = null;
+  /** Lane of the live roster, for when the mod does not tell it. */
+  let liveLane: readonly number[] = [];
+  /** The teams whose lane the build in the game has already seen. */
+  let laneDone: Roster | null = null;
   let party: readonly number[] = [];
   let allies: readonly number[] = [];
   let players: readonly LivePlayer[] | null = null;
@@ -217,7 +245,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let installStatus: InstallStatus = "pending";
   let progress = { done: 0, total: 0 };
   let lentFor = 0;
-  let lentAt = 0;
+  let lentAt = 0; // The last code of the loan.
+  let loanAt = 0; // The first one.
+  let isEarlyLoan = false;
+  let codeAt = 0; // In the last code, in seconds. It only grows, so no two codes are the same.
   let stopping = false;
   let setup: CoreState["setup"] = { running: false, steps: settings.value.setupSteps };
   let notices: Notice[] = [];
@@ -279,21 +310,21 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (match === before) return;
     dirty = true;
     if (match.matchId !== before.matchId) {
+      styleDue = false;
+      souls = null;
       startedAt = at;
       players = null;
       matchAbort.abort();
       matchAbort = new AbortController();
     }
     if (match.build !== before.build && event.type !== "restored") builtAt = at;
-    if (match.placed === 0) halfwayAt = 0;
-    else if (match.placed !== before.placed && event.type !== "restored") halfwayAt = at;
     if (!isActive(match)) matchAbort.abort();
     record(match.status === "ended" && before.status !== "ended" ? at : null);
   }
 
   /** The file exists from the moment there is a build, so a crash in the middle of a match loses nothing. */
   function record(endedAt: number | null): void {
-    const { matchId, build, delivery, placed } = match;
+    const { matchId, build, delivery } = match;
     if (!matchId || !build) return;
     const entry: MatchRecord = {
       matchId,
@@ -301,7 +332,6 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       builtAt,
       endedAt: endedAt ?? (isActive(match) ? null : (history.get(matchId)?.endedAt ?? null)),
       delivery,
-      ...(placed > 0 ? { halfwayAt, placed } : {}),
       build,
     };
     lastSave = history.save(entry).catch((error: unknown) => {
@@ -319,7 +349,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!event || event.type === "party-size") return at; // Only Discord needs the size.
     if (event.type === "mod-loaded") modVersion = event.version;
     else if (event.type === "team") team = event;
-    else if (event.type === "party-closed") party = allies = [];
+    else if (event.type === "souls") souls = event;
+    else if (event.type === "map-ready") mapReady = true;
+    else if (event.type === "want-early") earlyAt = at;
+    else if (event.type === "early-failed") {
+      void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
+      if (now() - at < WANT_FRESH_MS) deps.log(`import with the store closed: ${event.reason}`);
+    } else if (event.type === "party-closed") party = allies = [];
     else if (event.type === "party") {
       const { joined, accountId } = event;
       const isMe = accountId === installation?.accountId;
@@ -329,19 +365,26 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     } else if (event.type === "match-created" && event.matchId !== match.matchId) {
       oldTeam = teamKey(team);
       team = null;
+      mapReady = false;
+      earlyBuild = null;
+      liveLane = [];
+      laneDone = null;
       dispatch(event, at);
       const saved = history.get(event.matchId);
       if (saved) {
         ({ startedAt, builtAt } = saved);
-        halfwayAt = saved.halfwayAt ?? 0;
-        const { build, delivery } = saved;
-        dispatch({ type: "restored", build, delivery, placed: saved.placed ?? (halfwayAt > 0 ? 1 : 0) }, at);
+        dispatch({ type: "restored", build: saved.build, delivery: saved.delivery }, at);
       }
+    } else if (event.type === "chose") {
+      // The log is read again from the start after a restart, and an old choice must not undo a newer one of the app.
+      if (now() - at < WANT_FRESH_MS) chooseInGame(event.name);
     } else if (event.type === "import-done") {
       void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
-      // In a replay, an answer from before "Rebuild" speaks of the build that was replaced, and the ones up to the last
-      // build that the game took already counted. The log has whole seconds.
-      if (at >= Math.floor(builtAt / 1000) * 1000 && at > halfwayAt) dispatch(event, at);
+      // In a replay, an answer from before "Rebuild" speaks of the build that was replaced. The log has whole seconds.
+      // An old failure says nothing about now: a new attempt is free after a restart.
+      const isFresh = now() - at < WANT_FRESH_MS;
+      if (at >= Math.floor(builtAt / 1000) * 1000 && (event.ok || isFresh)) dispatch(event, at);
+      if (!event.ok && isFresh) deps.log(`import: ${event.reason}`);
     } else dispatch(event, at);
     dirty = true;
     return at;
@@ -382,8 +425,105 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const heroId = find(team.me, heroes);
     if (heroId === null) return;
     const ids = (names: readonly string[]): number[] => names.flatMap((name) => find(name, heroes) ?? []);
-    const roster: Roster = { heroId, enemies: ids(team.enemies), laneEnemies: ids(team.laneEnemies) };
+    // Late in the match the first items are bought, so a lane that comes then changes nothing.
+    const isLate = match.build !== null && t >= clockOf(match) + LANE_UNTIL_MS;
+    const lane = ids(team.laneEnemies);
+    const laneEnemies = isLate ? [] : lane.length > 0 ? lane : [...liveLane];
+    const roster: Roster = { heroId, enemies: ids(team.enemies), laneEnemies };
     dispatch({ type: "roster", matchId, roster }, t);
+  }
+
+  /** Makes the build again with the style that the player chose, as soon as the game does not read the last one. */
+  function applyStyle(t: number): void {
+    if (!styleDue || !isActive(match) || !match.roster || clipboard.active) return;
+    styleDue = false;
+    const base = baseOf(match.roster.heroId);
+    if (!base || (match.build && slotKey(match.build.base) === slotKey(base))) return;
+    waitUntil.delete(`match ${match.matchId}`);
+    dispatch({ type: "rebuild" }, t);
+  }
+
+  async function choose(heroId: number, style: string): Promise<void> {
+    if (!baseOf(heroId, style)) throw new Error(say("This hero has no base of that style"));
+    const saved = settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
+    dirty = true;
+    installDue = true; // The match build in the game is of the last style.
+    styleDue = match.roster?.heroId === heroId;
+    await saved;
+    applyStyle(now());
+  }
+
+  /** A base selected in the store during a match counts as the choice of its style in the app. */
+  function chooseInGame(name: string): void {
+    const heroId = match.roster?.heroId;
+    if (heroId === undefined || !isActive(match) || !assets) return;
+    const hero = assets.heroes.find(({ id }) => id === heroId);
+    if (!hero) return;
+    const list = assets;
+    const all = basesOf(bases?.results.find((entry) => entry.heroId === heroId));
+    // The bases in the game can be of another day, when the ability and the star were others.
+    const alike = all.filter(({ style }) => style.key === styleInName(name));
+    const base =
+      all.find((entry) => baseName(hero, entry, list, isMainBase(entry)) === name) ??
+      (alike.length === 1 ? alike[0] : undefined);
+    if (!base) return deps.log(`The build chosen in the game is not known: ${name}`);
+    if (baseOf(heroId) === base) {
+      // The same style, picked because the build did not come in: the game may take it again.
+      const { build, delivery } = match;
+      if (build && delivery !== "imported" && !clipboard.active) dispatch({ type: "adjusted", build }, now());
+      return;
+    }
+    void choose(heroId, slotKey(base)).catch((error: unknown) => deps.log(`choice in the game: ${messageOf(error)}`));
+  }
+
+  /** The game tells the lane after the build went in. Only other items are worth another import. */
+  function applyLane(list: Assets): void {
+    const { build, roster, matchId } = match;
+    if (!build || !roster || !matchId || roster === laneDone || clipboard.active) return;
+    if (laneKey(roster) === laneKey(build)) return;
+    start(`lane ${matchId}`, RETRY_MS.match, async () => {
+      const { base, partial } = build;
+      const next = await data.match(list, { matchId, roster, partial, now: Math.floor(now() / 1000), base });
+      // Meanwhile the player can have asked for another build, or the lane can be another one.
+      if (match.build !== build || match.roster !== roster || clipboard.active) return;
+      laneDone = roster;
+      const isSame = JSON.stringify(itemsOf(next)) === JSON.stringify(itemsOf(build));
+      deps.log(`lane: ${isSame ? "the same items" : "other items"}`);
+      if (!isSame) dispatch({ type: "adjusted", build: next }, now());
+    });
+  }
+
+  /** An enemy far ahead in souls weighs more, so what the player has not bought yet can change. */
+  function applySouls(list: Assets): void {
+    const { build, matchId, status } = match;
+    if (!souls || !build || !matchId || !heroIdOf || clipboard.active) return;
+    if ((status !== "ready" && status !== "imported") || (soulsDone?.[0] === souls && soulsDone[1] === build)) return;
+    const [read, find] = [souls, heroIdOf];
+    const byHero = new Map(
+      read.players.flatMap(({ hero, souls: own }): [number, number][] => {
+        const id = find(hero, list.heroes);
+        return id === null ? [] : [[id, own]];
+      }),
+    );
+    const known = build.strong ?? [];
+    const strong = [...new Set([...known, ...strongEnemies(byHero, build.enemies)])];
+    const own = byHero.get(build.heroId);
+    if (own === undefined || strong.length === known.length) return void (soulsDone = [read, build]);
+    start(`souls ${matchId}`, RETRY_MS.match, async () => {
+      const { heroId, enemies, laneEnemies, partial, base } = build;
+      const next = await data.match(list, {
+        matchId,
+        roster: { heroId, enemies, laneEnemies },
+        partial,
+        now: Math.floor(now() / 1000),
+        base,
+        update: { from: build, strong, souls: own },
+      });
+      soulsDone = [read, build];
+      // Meanwhile the player can have asked for another build, or the game can be taking this one.
+      if (match.build !== build || clipboard.active || next.path === build.path) return;
+      dispatch({ type: "adjusted", build: next }, now());
+    });
   }
 
   async function calculate(matchId: string, roster: Roster, partial: boolean, list: Assets): Promise<void> {
@@ -396,7 +536,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         [result] = await data.bases(list, request);
         if (!result || !("build" in result)) throw new Error(result?.reason ?? say("This hero has no base"));
       }
-      const build = await answer(list, result, { matchId, roster, partial, now: seconds });
+      const base = pick(result, roster.heroId);
+      if (!base) throw new Error(say("This hero has no build yet"));
+      const build = await data.match(list, { matchId, roster, partial, now: seconds, base });
       dispatch({ type: "built", build }, now());
     } catch (error) {
       dispatch({ type: "failed", matchId, error: messageOf(error) }, now());
@@ -404,8 +546,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     }
   }
 
-  /** One build per style of the hero against the same team, the chosen style first. */
-  async function answer(
+  /** The Planner compares every style of the hero against the same team, the chosen one first. A match only gets that one. */
+  async function answers(
     list: Assets,
     result: BaseResult,
     request: Omit<Parameters<typeof data.match>[1], "base">,
@@ -428,7 +570,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     encodeBuildCode({
       ...matchHeroBuild(build, list, isMainBase(build.base)),
       id: CODE_ID,
-      updatedAt: Math.floor(builtAt / 1000),
+      // Another code each time: the mod ignores the one that was already in the clipboard when the store opened.
+      updatedAt: (codeAt = Math.max(codeAt + 1, Math.floor(now() / 1000))),
     });
 
   // ---- bases
@@ -589,9 +732,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const builds = current.results.flatMap((entry) => {
       if (!("build" in entry) || !playable.has(entry.heroId)) return [];
       const own = allOf(entry);
+      const chosen = pick(entry, entry.heroId);
       return [
         ...own.map((base, i) => baseHeroBuild(base, list, i === 0)),
-        ...own.map((base, i) => seedHeroBuild(base, list, i === 0)),
+        ...(chosen ? [seedHeroBuild(chosen, list, chosen === own[0])] : []),
       ];
     });
     const result = await installBases(target, builds, {
@@ -717,6 +861,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       });
 
     applyTeam(t);
+    applyStyle(t);
     const active = isActive(match) && match.matchId !== null;
     if (active && !match.partial && !isComplete(match.roster) && t >= rosterDeadline(match, modVersion !== null))
       dispatch({ type: "roster-timeout", matchId: match.matchId ?? "" }, t);
@@ -724,7 +869,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     // Lent for too long, or for a match that is over.
     if (clipboard.active && (!active || t - lentAt >= LEASE_MS)) {
       await clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
-      if (active) dispatch({ type: "import-done", ok: false, reason: say("The mod did not answer") }, t);
+      if (active && !clipboard.active && isEarlyLoan) deps.log("import with the store closed: the mod did not answer");
+      else if (active && !clipboard.active) {
+        // Without another request the player only closed the store, and that is no failure.
+        const isUnseen = (match.wantedAt ?? 0) - lentAt >= UNSEEN_MS;
+        deps.log(`import: the mod did not answer${isUnseen ? ", and still asked" : ""}`);
+        if (isUnseen) dispatch({ type: "import-done", ok: false, reason: say("The mod did not answer") }, t);
+      }
     }
     if (settings.value.paused) return;
 
@@ -733,7 +884,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       const list = assets;
       if (needsBuild(match) && roster)
         start(`match ${matchId}`, RETRY_MS.match, () => calculate(matchId, roster, partial, list));
-      const clock = match.clockAt ?? match.foundAt + LOBBY_TO_CLOCK_MS;
+      if (match.status === "imported" || match.delivery === "copied") applyLane(list);
+      applySouls(list);
+      const clock = clockOf(match);
       const liveFrom = modVersion === null ? match.foundAt + LIVE_AFTER_FOUND_MS : clock + LIVE_AFTER_CLOCK_MS;
       const mayGrow = !isComplete(roster) && t < clock + LIVE_STOP_MS;
       const canGrow = (): boolean => !isComplete(match.roster) && match.delivery === "none" && !clipboard.active;
@@ -746,6 +899,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
           if (match.matchId !== matchId) return;
           players = live.players;
           allies = players.flatMap(({ accountId, isAlly }) => (isAlly && accountId) || []);
+          if (modVersion !== null) liveLane = live.roster.laneEnemies;
           if (canGrow()) dispatch({ type: "roster", matchId, roster: live.roster }, now());
         });
       }
@@ -758,12 +912,40 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
           await clipboard.copy(codeOf(build, list));
           if (match.build === build) dispatch({ type: "copied" }, now());
         });
-      const next = nextBuild(match);
-      if (next && wantedAt !== null && wantedAt !== lentFor && !clipboard.active && shouldPaste(match, t)) {
+      const { build: next } = match;
+      const isAsked = next && wantedAt !== null && wantedAt !== lentFor && shouldPaste(match, t);
+      if (isAsked && clipboard.active && t - loanAt < LEASE_MS) {
+        // The store opened again during the loan, and the mod ignores the code that was there before it opened.
+        // The new code gets the whole time, because the game pastes it seconds later. A mod that only asks gets no more.
         lentFor = wantedAt;
         lentAt = t;
+        isEarlyLoan = false;
+        await clipboard.renew(codeOf(next, list)).catch((error: unknown) => {
+          deps.log(`import: clipboard: ${messageOf(error)}`);
+        });
+      } else if (isAsked && !clipboard.active) {
+        lentFor = wantedAt;
+        lentAt = loanAt = t;
+        isEarlyLoan = false;
         await clipboard.lend(codeOf(next, list)).catch((error: unknown) => {
+          deps.log(`import: clipboard: ${messageOf(error)}`);
           dispatch({ type: "import-done", ok: false, reason: `Clipboard: ${messageOf(error)}` }, t);
+        });
+      } else if (
+        // Once for each build. Without an answer, the build waits for the store as always.
+        next &&
+        next !== earlyBuild &&
+        !clipboard.active &&
+        (mapReady || match.clockAt !== null) &&
+        match.status === "ready" &&
+        match.delivery === "none" &&
+        t - earlyAt < WANT_FRESH_MS
+      ) {
+        earlyBuild = next;
+        lentAt = loanAt = t;
+        isEarlyLoan = true;
+        await clipboard.lend(codeOf(next, list)).catch((error: unknown) => {
+          deps.log(`import with the store closed: clipboard: ${messageOf(error)}`);
         });
       }
     }
@@ -896,13 +1078,11 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       await Promise.all([lastWrite, lastSave]);
     },
     exclusive,
-    async copyMatch(style) {
+    async copyMatch() {
       const { build } = match;
-      const all = build ? [build, ...(build.others ?? [])] : [];
-      const wanted = all.find(({ base }) => slotKey(base) === style || base.style.key === style) ?? build;
-      if (!wanted || !assets) throw new Error(say("There is no match build yet"));
+      if (!build || !assets) throw new Error(say("There is no match build yet"));
       if (clipboard.active) throw new Error(say("The game is taking the build right now"));
-      await clipboard.copy(codeOf(wanted, assets));
+      await clipboard.copy(codeOf(build, assets));
       dispatch({ type: "copied" }, now());
     },
     async copyBase(heroId, style) {
@@ -913,22 +1093,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     async plan(roster) {
       const result = bases?.results.find((entry) => entry.heroId === roster.heroId);
       if (!result || !assets) throw new Error(say("This hero has no build yet"));
-      return answer(assets, result, { matchId: "0", roster, partial: false, now: Math.floor(now() / 1000) });
+      return answers(assets, result, { matchId: "0", roster, partial: false, now: Math.floor(now() / 1000) });
     },
     copyBuild,
-    async setStyle(heroId, style) {
-      if (!baseOf(heroId, style)) throw new Error(say("This hero has no base of that style"));
-      await settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
-      dirty = true;
-      const { roster, matchId, build, delivery, placed } = match;
-      if (!isActive(match) || roster?.heroId !== heroId || (build && slotKey(build.base) === style)) return;
-      // Every style is already on its way to the game, so there is nothing to make again.
-      if (build?.others && (placed > 0 || delivery !== "none")) return;
-      if (clipboard.active)
-        throw new Error(say("The game is taking the build right now. The next match uses this style."));
-      waitUntil.delete(`match ${matchId}`);
-      dispatch({ type: "rebuild" }, now());
-    },
+    setStyle: choose,
     rebuildMatch() {
       if (clipboard.active) throw new Error(say("The game is taking the build right now"));
       if (!match.roster) throw new Error(say("The teams are not known yet"));

@@ -18,9 +18,19 @@
   const OWNER_MS = 3000;
   const IMPORT_MS = 18000; // Longer than all the waits of one import together, shorter than the loan of the clipboard.
   const MAX_TRIES = 3; // Per match. After that the player pastes by hand.
+  const SOULS_FROM_S = 600; // The lane is over, and the souls say who is strong.
+  const SOULS_EVERY_S = 300;
+  const LANE_UNTIL_S = 120; // The app changes the build for the lane until then (LANE_UNTIL_MS).
+  const EARLY_UNTIL_S = 90; // Until then the build can go in with the store closed. Later the player is in a fight.
+  const EARLY_AGAIN_MS = 600000; // After it failed once, the rest of the start waits for the store.
+  const QUEUE_AFTER_MS = 3000; // A newer build may come first when the store opens.
+  const NOT_IN_LIST = "the build of the player is not in the list"; // The app knows this text, and the next one.
+  const STORE_CLOSED = "the store was closed";
   const MIN_TEAM = 4; // The Hideout also has a clock, a store and a scoreboard, with a bot.
   /** A match build made by Hexed, in the current ("· Match | Hexed") or legacy ("Match Gun | Hexed") format. */
   const MATCH_BUILD = /(?: (?:◎|❖|◈|■|✚) [A-Z]+ · Match| Match [A-Z][a-z]+) \| Hexed$/;
+  /** The whole name, as Hexed writes it now. A copy that has a word before the star is a build of the player. */
+  const STARRED_MATCH = /^[✦✧] .+ (?:◎|❖|◈|■|✚) [A-Z]+ · Match \| Hexed$/;
   /** Legacy Hexed build ending, kept so older builds are still recognized and upgraded in place. */
   const LEGACY_OURS = / (?:Base|Match) ([A-Z][a-z]+) \| Hexed$/;
   /** Style word of a Hexed build, in lowercase ("gun", "spirit", ...). */
@@ -125,12 +135,8 @@
     return id > 0 ? String(id) : heroName(card);
   }
 
-  let team = { line: "", seen: "", at: 0, done: false };
-  function readTeams(clock) {
-    if (team.done) {
-      if (Date.now() - team.at >= TEAM_AGAIN_MS) sayTeam();
-      return;
-    }
+  /** Cards of the own team and of the other one, or null while the scoreboard is not there. */
+  function readSides() {
     const bar = hudPanel("TopBar");
     const sides = ["TeamFriendly", "TeamEnemy"].map((id) => {
       const side = bar && bar.FindChildTraverse(id);
@@ -139,8 +145,18 @@
     });
     // The player's own side is the one with the local player, whichever panel it is in.
     const mine = sides.findIndex((cards) => cards.some((card) => card.BHasClass("LocalPlayer")));
-    if (mine < 0) return;
-    const [own, other] = [sides[mine], sides[1 - mine]];
+    return mine < 0 ? null : [sides[mine], sides[1 - mine]];
+  }
+
+  let team = { line: "", seen: "", at: 0, done: false };
+  function readTeams(clock) {
+    if (team.done) {
+      if (Date.now() - team.at >= TEAM_AGAIN_MS) sayTeam();
+      return;
+    }
+    const sides = readSides();
+    if (!sides) return;
+    const [own, other] = sides;
     if (other.length < MIN_TEAM) return;
     const local = heroOf(own.find((card) => card.BHasClass("LocalPlayer")));
     const allies = own
@@ -150,7 +166,10 @@
       .sort();
     const enemies = other.map(heroOf).filter(Boolean).sort();
     if (!local || enemies.length === 0) return;
-    const line = `team me=${local} allies=${allies.join()} enemies=${enemies.join()} lane= n=${own.length + other.length}`;
+    // The game marks who starts in the lane of the player. A mark on everybody, or a hero without a name, says nothing.
+    const near = other.filter((card) => card.BHasClass("IsInLocalPlayerLane"));
+    const lane = enemies.length === other.length && near.length < other.length ? near.map(heroOf).sort() : [];
+    const line = `team me=${local} allies=${allies.join()} enemies=${enemies.join()} lane=${lane.join()} n=${own.length + other.length}`;
     // Two equal readings: the scoreboard is drawn piece by piece.
     if (line === team.seen && line !== team.line) {
       team.line = line;
@@ -158,11 +177,41 @@
     }
     team.seen = line;
     // For a while the scoreboard can still show the match before this one.
-    team.done = line === team.line && enemies.length === other.length && clock > 60;
+    // The marks of the lane can come later than the heroes.
+    const settled = clock > (lane.length > 0 ? 60 : LANE_UNTIL_S);
+    team.done = line === team.line && enemies.length === other.length && settled;
   }
   function sayTeam() {
     team.at = Date.now();
     log(team.line);
+  }
+
+  /** "12,345", "12.3k" or "12,3k" on a card, as a number. Zero when it is something else. */
+  function soulsOn(card) {
+    const text = plain(card.FindChildTraverse("SoulsValue")).replace(/\s/g, "");
+    if (/^\d{1,3}(?:[.,]\d+)?k$/i.test(text)) return Math.round(parseFloat(text.replace(",", ".")) * 1000);
+    return /^\d{1,3}(?:[.,']?\d{3})*$/.test(text) ? Number(text.replace(/\D/g, "")) : 0;
+  }
+  let soulsRound = -1;
+  let soulsSaid = false;
+  /** The souls that the top scoreboard shows of everybody, every five minutes after the lane. */
+  function readSouls(clock) {
+    const round = Math.floor((clock - SOULS_FROM_S) / SOULS_EVERY_S);
+    if (round < 0 || round <= soulsRound || !team.done) return;
+    const sides = readSides();
+    if (!sides) return;
+    const isMe = (card) => card.BHasClass("LocalPlayer");
+    const cards = [...sides[0].filter(isMe), ...sides[0].filter((card) => !isMe(card)), ...sides[1]];
+    const players = cards.map((card) => ({ hero: heroOf(card), souls: soulsOn(card) }));
+    if (players.every(({ hero, souls }) => hero && souls > 0)) {
+      soulsRound = round;
+      return log(`souls ${players.map(({ hero, souls }) => `${hero}:${souls}`).join()}`);
+    }
+    // Only the real game shows how the number is written. Once is enough to know.
+    if (soulsSaid) return;
+    soulsSaid = true;
+    const text = (card) => plain(card.FindChildTraverse("SoulsValue")) || "nothing";
+    log(`souls unread ${encodeURIComponent(cards.map(text).join(" "))}`);
   }
 
   function readClock() {
@@ -319,10 +368,13 @@
 
   let busySince = 0; // An import that stopped halfway must not block the next ones.
   let tries = 0;
+  let early = false; // This import began with the store closed.
   let wanted = ""; // Full name of the match build that is going in.
   let own = ""; // Name of the build that was selected before this import.
   let owed = ""; // The same, when it could not be selected again.
   let replaced = ""; // Name of the match build that "wanted" takes the place of.
+  let refusedWith = ""; // Build of the player that is not in the list. With another one selected, the tries start again.
+  let last = ""; // Name of the match build that this script saved last.
   /**
    * A match build that can be "wanted" under another name. The name has the ability and the star of the build, and both
    * can change with the builds of the day, while the ones in the game wait for it to close. Older names have no star.
@@ -331,15 +383,24 @@
     if (!MATCH_BUILD.test(name) || styleOf(name) !== styleOf(wanted)) return false;
     return LEGACY_OURS.test(name) || LEGACY_OURS.test(wanted) || name[0] === wanted[0];
   };
-  /** The build to edit: the one with the same name, or the only one that it can be. */
+  /**
+   * The build to edit. A hero has one match build, so the one of another style gives its place when the player changes
+   * the build. Among several, only a name that is known: one of them can be a copy that the player made.
+   */
   function rowToEdit(list) {
-    const same = list.find(({ name }) => name === wanted);
-    const close = list.filter(({ name }) => isWanted(name));
-    return same || (close.length === 1 ? close[0] : undefined);
+    const only = (test) => {
+      const found = list.filter(({ name }) => test(name));
+      return found.length === 1 ? found[0] : undefined;
+    };
+    const named = (wantedName) => list.find(({ name }) => name === wantedName);
+    // With the store closed, only the exact name, which has the hero in it: the page may still be of another hero.
+    if (early) return named(wanted);
+    return named(wanted) || (last && named(last)) || only(isWanted) || only((name) => STARRED_MATCH.test(name));
   }
-  /** True when the player had the base or match build corresponding to "wanted". */
+  /** True when the player had a match build, which "wanted" replaces, or the base that "wanted" comes from. */
   const matchesWanted = (mine) => {
     if (!isOurs(mine)) return false;
+    if (STARRED_MATCH.test(mine)) return true;
     const match = MATCH_BUILD.test(mine) ? mine : mine.replace(/ \| Hexed$/, " · Match | Hexed");
     if (match === wanted || match === replaced) return true;
     const legacy = LEGACY_OURS.test(mine) || LEGACY_OURS.test(wanted);
@@ -347,19 +408,29 @@
   };
   function finish(error) {
     if (!busySince) return; // It ended before, because it took too long.
+    if (error) log(`stores=${root().FindChildrenWithClassTraverse("shopModsBuild").length} open=${isOpen()}`);
+    if (error && !early && !isOpen()) error = STORE_CLOSED; // Whatever failed, that is why.
     const done = () => {
       if (!busySince) return;
       busySince = 0;
-      log(error ? `done failed: ${error}` : "done ok");
+      log(error ? `done ${early ? "early " : ""}failed: ${error}` : "done ok");
+      if (error && early) return root().SetAttributeString("hexed_early", String(Date.now()));
+      if (error === NOT_IN_LIST) refusedWith = mine;
+      if (error === STORE_CLOSED) tries -= 1;
       if (error) return;
       tries = 0;
-      request = null; // The app may have the builds of the other styles too.
+      last = wanted;
+      request = null; // The player can choose another build during the match.
     };
     // Once per import: the time limit can come here again while the list is still opening.
     const mine = own;
     own = "";
     // Who had the base or the match build of this style stays on what just came in, with it in Quick Buy.
-    if (!error && matchesWanted(mine)) return queue(done);
+    if (!error && matchesWanted(mine)) {
+      // The lane can still change the first items, so Quick Buy waits for the store.
+      root().SetAttributeString("hexed_queue", early ? wanted : "");
+      return early ? done() : queue(done);
+    }
     giveBack(mine, done);
   }
 
@@ -410,7 +481,8 @@
 
   function importBuild() {
     busySince = Date.now();
-    tries += 1;
+    early = !isOpen();
+    if (!early) tries += 1;
     own = (MATCH_BUILD.test(selected()) && owed) || selected();
     owed = "";
     replaced = "";
@@ -421,7 +493,7 @@
         edit(true);
       },
       finish,
-      () => edit(false),
+      early ? finish : () => edit(false),
       rowToEdit,
     );
   }
@@ -441,7 +513,7 @@
         // A build that is not in the list could not be selected again, so it is not left for another one.
         if (own && !isOurs(own) && !rows().some(({ name }) => name === own)) {
           if (!wasOpen || rows().length > 0) toggle();
-          return failed("the build of the player is not in the list");
+          return failed(NOT_IN_LIST);
         }
         const row = choose(rows());
         if (!row) {
@@ -467,7 +539,7 @@
 
   function edit(exists) {
     if (isEditing()) return finish("the build editor is open");
-    if (!isOpen()) return finish("the store was closed");
+    if (!early && !isOpen()) return finish(STORE_CLOSED);
     if (exists) fire("CitadelHudHeroBuildsEditSelectedBuild", "EditHeroBuildButton");
     else fire("CitadelHudHeroBuildsCreateNewBuild", "ControlButtons");
     waitFor(isEditing, 3, (opened) => {
@@ -509,6 +581,16 @@
         log("queue sent");
       },
     );
+  }
+
+  /** Quick Buy for a build that came in with the store closed. */
+  function queueLater() {
+    const name = root().GetAttributeString("hexed_queue", "");
+    if (!name || !isOpen() || isEditing() || !request || Date.now() - request.since < QUEUE_AFTER_MS) return;
+    root().SetAttributeString("hexed_queue", "");
+    if (selected() !== name) return;
+    wanted = name;
+    queue(() => undefined);
   }
 
   // ---- Broker
@@ -625,14 +707,27 @@
 
   // ---- Loop
 
-  /** One request per opening of the store, repeated until the code arrives. */
+  /** A build is selected, so the page is ready, and nothing failed at the start of this match. */
+  const mayBeEarly = (clock) =>
+    clock < EARLY_UNTIL_S &&
+    selected() !== "" &&
+    Date.now() - Number(root().GetAttributeString("hexed_early", "0")) >= EARLY_AGAIN_MS;
+
+  /** One request per opening of the store, repeated until the code arrives. At the start also with the store closed. */
   let request = null;
-  function ask() {
-    if (!team.line || tries >= MAX_TRIES || !isOpen()) {
+  function ask(clock) {
+    const closed = !isOpen();
+    if (request && request.closed !== closed) request = null;
+    if (refusedWith && isOpen() && !isEditing() && selected() && selected() !== refusedWith) {
+      refusedWith = "";
+      tries = 0;
+      request = null;
+    }
+    if (!team.line || (closed ? !mayBeEarly(clock) : tries >= MAX_TRIES)) {
       request = null;
       return;
     }
-    if (!request) request = { since: Date.now(), said: 0, before: clipboard(), over: false };
+    if (!request) request = { since: Date.now(), said: 0, before: clipboard(), over: false, closed };
     if (request.over || isEditing()) return;
     if (Date.now() - request.since > GIVE_UP_MS) {
       request.over = true;
@@ -646,8 +741,25 @@
       importBuild();
     } else if (Date.now() - request.said >= WANT_EVERY_MS) {
       request.said = Date.now();
-      log("want match");
+      log(closed ? "want early" : "want match");
     }
+  }
+
+  let seen = ""; // Build that was selected at the last look, while the store stays open.
+  /**
+   * The player picked a base of Hexed in the store: the same as a choice in the app. Only a change that happens here
+   * counts. What was already selected can be older than the last choice in the app, and an import also selects builds.
+   */
+  function readChoice() {
+    if (!team.line || !isOpen()) return void (seen = "");
+    const name = isEditing() ? "" : selected();
+    if (!name || name === seen) return;
+    if (seen && isOurs(name) && !MATCH_BUILD.test(name)) {
+      log(`chose ${encodeURIComponent(name)}`);
+      tries = 0;
+      request = null; // Asks again, also after it gave up in this opening.
+    }
+    seen = name;
   }
 
   let lastClock = null;
@@ -657,6 +769,7 @@
     if (!isOwner()) return;
     safely(markOffers)();
     safely(readParty)();
+    if (busySince) seen = "";
     if (busySince && Date.now() - busySince < IMPORT_MS) return;
     if (busySince) finish("it took too long");
     const clock = readClock();
@@ -666,11 +779,17 @@
       team = { line: "", seen: "", at: 0, done: false };
       tries = 0;
       request = null;
+      seen = refusedWith = "";
+      soulsRound = -1;
+      root().SetAttributeString("hexed_queue", "");
     }
     lastClock = clock;
     if (owed && isOpen() && !isEditing()) return repay();
     readTeams(clock);
-    ask();
+    readSouls(clock);
+    readChoice();
+    ask(clock);
+    queueLater();
   }
 
   log("v__VERSION__ loaded");

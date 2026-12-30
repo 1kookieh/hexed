@@ -230,6 +230,17 @@ export const LANE_WEIGHT = 2;
 export const NON_LANE_EARLY_WEIGHT = 0.25;
 /** How much more often an item is bought against an enemy of the lane, at least, to name that enemy as the reason. */
 export const MIN_LANE_REASON = 1.05;
+/**
+ * Souls of an enemy, against the average of the match, from which the build answers that enemy more than the others. In
+ * 150 matches from Oracle up, one team in three has such a player at any moment, and two of them only 2% of the time.
+ */
+export const STRONG_SOULS = 1.25;
+/** How much more than the others a strong enemy weighs. */
+export const STRONG_WEIGHT = 2;
+/** How much more often an item is bought against a strong enemy, at least, to be the next purchase. */
+export const MIN_STRONG_LIFT = 1.15;
+/** Items that may change each time that another enemy gets strong. */
+export const MAX_STRONG_SWAPS = 2;
 /** Enemies in a complete roster. */
 export const TEAM_SIZE = 6;
 /** Imports that the app accepts to fail before it asks for a manual copy. */
@@ -304,9 +315,13 @@ export const SETTLE_MS = 10_000;
 export const LOGIN_SETTLE_MS = 60_000;
 /** Longest time the build code stays in the clipboard. The mod gives up long before this. */
 export const LEASE_MS = 20_000;
+/** The mod asks every 4 s. One that still asks this long after the loan does not see the code: the store was not just closed. */
+export const UNSEEN_MS = 5000;
 /** When to ask the API for the teams: without the mod, and with it when it has not reported them. */
 export const LIVE_AFTER_FOUND_MS = 30_000;
 export const LIVE_AFTER_CLOCK_MS = 45_000;
+/** Until this long after the clock starts, the lane can change the first items. Later the player has bought them. */
+export const LANE_UNTIL_MS = 120_000;
 /** After this, a match without teams keeps the build that is already in the game. */
 export const LIVE_STOP_MS = 480_000;
 /** How often the app looks for new builds of the project, and how old the ones it has can get before it calculates. */

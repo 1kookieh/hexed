@@ -160,7 +160,7 @@ test("removing takes out only Hexed builds and the selections of them", async ()
 test("match builds stay when the bases are updated, and leave with the removal", async () => {
   const match = { ...base(1), id: 9, authorId: ACCOUNT, description: `x\n${matchMarker("gun", "77")}` };
   await writeFile(target.file, encodeKv3(cache([blob(match)])));
-  await installBases(target, [base(1)], { now: 1 });
+  await installBases(target, [base(1), { ...match, id: undefined }], { now: 1 });
   expect((await installed()).map(({ id }) => id)).toEqual([9, 1]);
   await removeBuilds(target);
   expect(await installed()).toEqual([]);
@@ -332,23 +332,54 @@ const styled = (heroId: number, style: StyleKey, item: number, matchId?: string)
         description: `Text\n${matchMarker(style, matchId)}`,
       };
 
-test("a hero with two styles keeps a base and a match build of each style, and foreign builds stay", async () => {
-  const both = [
-    styled(1, "gun", 100),
-    styled(1, "spirit", 200),
-    styled(1, "gun", 100, "none"),
-    styled(1, "spirit", 200, "none"),
+const two = [styled(1, "gun", 100), styled(1, "spirit", 200)];
+const pastedBuild = (id: number, name: string, item: number): HeroBuild => {
+  return { ...base(1, item), id, authorId: ACCOUNT, name, originId: 1, description: "", updatedAt: id };
+};
+
+test("a hero with two styles keeps both bases and one match build, which changes place with the choice", async () => {
+  expect(await installBases(target, [...two, styled(1, "gun", 100, "none")], { now: 1 })).toMatchObject({ created: 3 });
+  const names = async (): Promise<string[]> => (await installed()).slice(2).map(({ name }) => name);
+  expect(await names()).toEqual(["Hero 1 Base | Hexed", "Hero 1 Base | Hexed", "Hero 1 Match Gun | Hexed"]);
+  const ids = (await installed()).map(({ id }) => id);
+  const other = [...two, styled(1, "spirit", 200, "none")];
+  expect(await installBases(target, other, { now: 2 })).toMatchObject({ created: 0, updated: 1, removed: 0 });
+  expect((await names()).at(-1)).toBe("Hero 1 Match Spirit | Hexed");
+  // The same ID: who had it selected stays on it.
+  expect((await installed()).map(({ id }) => id)).toEqual(ids);
+  expect(await installBases(target, other, { now: 3 })).toMatchObject({ status: "unchanged" });
+  // The data of the chosen style is late today. The other one does not take its place.
+  const late = [styled(1, "gun", 100), styled(1, "gun", 100, "none")];
+  await installBases(target, late, { now: 4, incomplete: new Set([1]) });
+  expect((await names()).at(-1)).toBe("Hero 1 Match Spirit | Hexed");
+});
+
+test("the match builds of every style, from the versions before this one, become the chosen one", async () => {
+  const older = [
+    pastedBuild(6, "Hero 1 Match Gun | Hexed", 300),
+    pastedBuild(7, "Hero 1 Match Spirit | Hexed", 400),
+    { ...styled(1, "gun", 100, "none"), id: 8, authorId: ACCOUNT, name: "Hero 1 Match Melee | Hexed" },
   ];
-  expect(await installBases(target, both, { now: 1 })).toMatchObject({ status: "installed", created: 4, removed: 0 });
-  expect((await installed()).map(({ name }) => name)).toEqual([
-    "My own build",
-    "Copied text of Hexed",
-    "Hero 1 Base | Hexed",
-    "Hero 1 Base | Hexed",
-    "Hero 1 Match Gun | Hexed",
-    "Hero 1 Match Spirit | Hexed",
-  ]);
-  expect(await installBases(target, both, { now: 2 })).toMatchObject({ status: "unchanged" });
+  for (const [style, kept] of [
+    ["gun", 6],
+    ["spirit", 7],
+  ] as const) {
+    const file = cache([mine, pretender, ...older].map(blob));
+    // The player had the melee one selected.
+    ((file.root.value as [string, Kv3Value][])[0]?.[1].value as [string, Kv3Value][])[0] = [
+      "hero_one",
+      { tag: 11, value: 8 },
+    ];
+    await writeFile(target.file, encodeKv3(file));
+    const before = ((await section("Unpublished")).value as Kv3Value[]).slice(0, 2);
+    const wanted = [...two, styled(1, style, 100, "none")];
+    expect(await installBases(target, wanted, { now: 9 })).toMatchObject({ created: 2, updated: 0, removed: 2 });
+    expect(((await section("Unpublished")).value as Kv3Value[]).slice(0, 2)).toEqual(before);
+    // The one that a match filled stays as it is, and takes the selection.
+    expect((await installed())[2]).toEqual(older.find(({ id }) => id === kept));
+    expect((await section("LastUsedBuilds")).value).toContainEqual(["hero_one", { tag: 11, value: kept }]);
+    expect(await installBases(target, wanted, { now: 10 })).toMatchObject({ status: "unchanged" });
+  }
 });
 
 test("a match build that the game changed is still ours: no copy stays, and the new language replaces it", async () => {
@@ -379,31 +410,24 @@ test("a match build that the game changed is still ours: no copy stays, and the 
   expect(await installed()).toEqual([]);
 });
 
-test("pasted match builds of two abilities of one style both stay, with their IDs", async () => {
-  const slots = [
-    ["spirit:101", "✦ One Hero ❖ SPIRIT"],
-    ["spirit:102", "✧ Two Hero ❖ SPIRIT"],
-  ] as const;
-  const builds = [
-    ...slots.map(([slot, name]) => ({
-      ...base(1),
-      name: `${name} | Hexed`,
-      description: `Text\n${baseMarker(1, slot)}`,
-    })),
-    ...slots.map(([slot, name]) => ({
-      ...base(1),
-      name: `${name} · Match | Hexed`,
-      description: `Text\n${matchMarker(slot, "none")}`,
-    })),
-  ];
-  // The game keeps the name of a pasted build, and can lose its description.
-  const pasted = slots.map(([, name], index) => ({
-    ...{ ...base(1, 300), id: 6 + index, authorId: ACCOUNT, originId: 1 },
-    ...{ name: `${name} · Match | Hexed`, description: "" },
+test("of two pasted match builds of one style, the one of the chosen ability stays", async () => {
+  const names = ["✦ One Hero ❖ SPIRIT", "✧ Two Hero ❖ SPIRIT"] as const;
+  const bases = names.map((name, index) => ({
+    ...base(1),
+    name: `${name} | Hexed`,
+    description: `Text\n${baseMarker(1, `spirit:${101 + index}`)}`,
   }));
+  const seed = {
+    ...base(1),
+    name: `${names[1]} · Match | Hexed`,
+    description: `Text\n${matchMarker("spirit:102", "none")}`,
+  };
+  // The game keeps the name of a pasted build, and can lose its description.
+  const pasted = names.map((name, index) => pastedBuild(6 + index, `${name} · Match | Hexed`, 300));
   await writeFile(target.file, encodeKv3(cache(pasted.map(blob))));
-  expect(await installBases(target, builds, { now: 1 })).toMatchObject({ created: 2, updated: 0, removed: 0 });
-  expect((await installed()).slice(0, 2)).toEqual(pasted);
+  const builds = [...bases, seed];
+  expect(await installBases(target, builds, { now: 1 })).toMatchObject({ created: 2, updated: 0, removed: 1 });
+  expect((await installed())[0]).toEqual(pasted[1]);
   expect(await installBases(target, builds, { now: 2 })).toMatchObject({ status: "unchanged" });
 });
 
@@ -413,15 +437,22 @@ test("a style that turns into two abilities leaves no build of the older version
     { ...base(1), id: 7, authorId: ACCOUNT, originId: 1, name: "« HERO 1 » Match Gun | Hexed", description: "" },
   ];
   await writeFile(target.file, encodeKv3(cache([mine, ...older].map(blob))));
-  const builds = [
-    ["gun:101", "✦ One Hero ◎ GUN"],
-    ["gun:102", "✧ Two Hero ◎ GUN"],
-  ].flatMap(([slot = "", name = ""]) => [
-    { ...base(1), name: `${name} | Hexed`, description: `Text\n${baseMarker(1, slot)}` },
-    { ...base(1), name: `${name} · Match | Hexed`, description: `Text\n${matchMarker(slot, "none")}` },
-  ]);
-  expect(await installBases(target, builds, { now: 1 })).toMatchObject({ created: 4, removed: 2 });
-  expect((await installed()).map(({ name }) => name)).toEqual(["My own build", ...builds.map(({ name }) => name)]);
+  const names = ["✦ One Hero ◎ GUN", "✧ Two Hero ◎ GUN"] as const;
+  const bases = names.map((name, index) => ({
+    ...base(1),
+    name: `${name} | Hexed`,
+    description: `Text\n${baseMarker(1, `gun:${101 + index}`)}`,
+  }));
+  const seed = {
+    ...base(1),
+    name: `${names[0]} · Match | Hexed`,
+    description: `Text\n${matchMarker("gun:101", "none")}`,
+  };
+  const builds = [...bases, seed];
+  expect(await installBases(target, builds, { now: 1 })).toMatchObject({ created: 2, updated: 1, removed: 1 });
+  expect((await installed()).map(({ name }) => name).sort()).toEqual(
+    ["My own build", ...builds.map(({ name }) => name)].sort(),
+  );
 });
 
 test("builds with the names of an older version get the new ones in their place, and undo removes both", async () => {
@@ -478,15 +509,11 @@ test("an old other base and match build are replaced by the new spirit and melee
 
   const result = await installBases(
     target,
-    [
-      styled(1, "spirit", 200),
-      styled(1, "melee", 300),
-      styled(1, "spirit", 200, "none"),
-      styled(1, "melee", 300, "none"),
-    ],
+    [styled(1, "spirit", 200), styled(1, "melee", 300), styled(1, "melee", 300, "none")],
     { now: 5 },
   );
-  expect(result).toMatchObject({ created: 4, removed: 2 });
+  // The match build changes in its place, so it stays selected.
+  expect(result).toMatchObject({ created: 2, updated: 1, removed: 1 });
 
   const after = ((await section("Unpublished")).value as Kv3Value[]).map(({ value }) => value as Buffer);
   expect(after[0]).toEqual(before[0]);
@@ -497,7 +524,6 @@ test("an old other base and match build are replaced by the new spirit and melee
     [
       `Text\n${baseMarker(1, "spirit")}`,
       `Text\n${baseMarker(1, "melee")}`,
-      `Text\n${matchMarker("spirit", "none")}`,
       `Text\n${matchMarker("melee", "none")}`,
     ].sort(),
   );

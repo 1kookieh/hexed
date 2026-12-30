@@ -101,6 +101,8 @@ const settingsSchema = z.strictObject({
   cloudStrikes: z.number().int().nonnegative(),
   /** Style slot that the match build starts from, by hero. Without one, it is the main base. */
   styles: z.record(z.string(), z.string().regex(/^(?:(?:gun|spirit|melee|tank|support)(?::\d+)?|other)$/)),
+  /** The player read that a hero has one match build now, and not one for each base as up to 2.2.2. */
+  knowsOneBuild: z.boolean(),
   /** Encrypted by Windows for this user, in base64. */
   apiKey: z.string().nullable(),
 });
@@ -143,6 +145,7 @@ const defaultSettings: Settings = {
   languageAsked: null,
   cloudStrikes: 0,
   styles: {},
+  knowsOneBuild: false,
   apiKey: null,
 };
 
@@ -318,9 +321,6 @@ export interface MatchRecord {
   builtAt: number;
   endedAt: number | null;
   delivery: Delivery;
-  /** When the game took the last build, if it still waits for the ones of the other styles, and how many it has. */
-  halfwayAt?: number;
-  placed?: number;
   build: MatchBuild;
 }
 
@@ -332,8 +332,6 @@ const recordSchema: z.ZodType<MatchRecord & { schema: typeof BUILD_SHAPE }> = z.
   builtAt: z.number(),
   endedAt: z.number().nullable(),
   delivery: z.enum(["none", "copied", "imported", "failed"]),
-  halfwayAt: z.number().optional(),
-  placed: z.number().int().positive().optional(),
   build: matchBuildSchema,
 });
 

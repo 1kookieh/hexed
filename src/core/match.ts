@@ -46,7 +46,18 @@ import {
   withItem,
   withTarget,
 } from "./path.ts";
-import type { BaseBuild, BuildItem, EnemyLift, Item, MatchBuild, Phase, Roster, Swap, TeamLift } from "./types.ts";
+import type {
+  BaseBuild,
+  BuildItem,
+  EnemyLift,
+  Item,
+  MatchBuild,
+  Phase,
+  Roster,
+  StyleKey,
+  Swap,
+  TeamLift,
+} from "./types.ts";
 import { PHASES } from "./types.ts";
 
 export interface MatchInput {
@@ -86,6 +97,23 @@ function compare(a: Option, b: Option): number {
     (a.swap.outItemId ?? 0) - (b.swap.outItemId ?? 0)
   );
 }
+
+/** A defense answers the team and not the hero, so what counts is that some players of the hero do buy it. */
+export const isAnswer = (data: HeroData, style: StyleKey, item: Item): boolean =>
+  item.counter &&
+  (item.slot === "vitality"
+    ? Math.max(mainShare(data, item.id), adoption(data, item.id)) >= MIN_DEFENSE_ADOPTION
+    : mainShare(data, item.id) >= MIN_ADOPTION && suitsStyle(data, style, item));
+
+/** The enemies who make players buy an item more often, each one alone. */
+export const callsFor = (data: HeroData, itemId: number, enemies: readonly number[]): EnemyLift[] =>
+  enemies.flatMap((heroId): EnemyLift[] => {
+    const lift = liftAgainst(data, itemId, heroId);
+    const ratio = Math.exp(lift?.value ?? 0);
+    if (!lift || ratio < MIN_LANE_REASON) return [];
+    const { matches, everyone } = lift;
+    return [{ heroId, ratio, matches, ...(everyone ? { everyone } : {}) }];
+  });
 
 export function buildMatch(input: MatchInput): MatchBuild {
   const { base, matchId, partial } = input;
@@ -132,13 +160,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
     const item = data.items.get(itemId);
     if (!item || phaseOf(data, item) !== "early") return team;
     if (!team || Math.log(team.ratio) >= MIN_LIFT) return team;
-    const lane = laneEnemies.flatMap((heroId): EnemyLift[] => {
-      const lift = liftAgainst(data, itemId, heroId);
-      const ratio = Math.exp(lift?.value ?? 0);
-      if (!lift || ratio < MIN_LANE_REASON) return [];
-      const { matches, everyone } = lift;
-      return [{ heroId, ratio, matches, ...(everyone ? { everyone } : {}) }];
-    });
+    const lane = callsFor(data, itemId, laneEnemies);
     // Only when the lane says more than the whole team.
     return lane.reduce((product, { ratio }) => product * ratio, 1) > Math.max(1, team.ratio) ? { ...team, lane } : team;
   };
@@ -158,13 +180,6 @@ export function buildMatch(input: MatchInput): MatchBuild {
       )
     );
   };
-
-  /** A defense answers the team and not the hero, so what counts is that some players of the hero do buy it. */
-  const isAnswer = (item: Item): boolean =>
-    item.counter &&
-    (item.slot === "vitality"
-      ? Math.max(mainShare(data, item.id), adoption(data, item.id)) >= MIN_DEFENSE_ADOPTION
-      : mainShare(data, item.id) >= MIN_ADOPTION && suitsStyle(data, base.style.key, item));
 
   /** Cuts Hyper Late to its size: the last items leave, each with the components that only it uses. */
   const shorten = (long: readonly BuildItem[], size = MAX_HYPER): BuildItem[] => {
@@ -186,7 +201,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
     return [...offered, ...others].flatMap((candidate) => {
       const item = data.items.get(candidate.itemId);
       const entry = withTarget(data, candidate);
-      return item && entry && isAnswer(item) ? [{ item, entry }] : [];
+      return item && entry && isAnswer(data, base.style.key, item) ? [{ item, entry }] : [];
     });
   };
 

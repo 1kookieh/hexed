@@ -17,7 +17,9 @@ deadlock-api -> calculation -> bases of all heroes -> cached_hero_builds.kv3 -> 
 
 MATCH (game open, with the mod)
 console.log -> match detected -> hero + 6 enemies -> calculation
-  -> clipboard -> mod pastes and saves in the store -> fixed build
+  -> clipboard -> mod pastes and saves in the store
+  -> until 2 minutes: lane known -> the build again, offered only with other items
+  -> from minute 10, every 5 minutes: souls on the scoreboard -> an enemy far ahead -> the build again, once per enemy
 
 MATCH (game open, without the mod)
 console.log -> match detected -> hero + 6 enemies -> calculation
@@ -46,7 +48,7 @@ idle -> found -> roster -> calculating -> ready -> imported -> ended
 5. **imported**: frozen. For a hero with several styles, the app counts the builds that the game took (`placed`), and the next build is then offered to the game, up to the last one. The match is frozen from that point. If the partial roster is completed before importing, it recalculates; after that, only through the "Calculate again" button.
 6. **ended**: saves to history and returns to **idle**.
 
-**Restored match.** When the app restarts or the game log is read again in the middle of a match, the history gives back its builds. The time of the first import is kept as `halfwayAt`, and the count of builds in the game as `placed`. A replayed answer from the log that is not after `halfwayAt` is ignored, so it cannot change the next build. Not tested in the game.
+**Restored match.** When the app restarts or the game log is read again in the middle of a match, the history gives back its build. A replayed answer from the log that is older than the build is ignored, because it speaks of the one that was replaced. Not tested in the game.
 
 ## Profile flow
 The Profile screen and the summary on Match read three player endpoints through the client, with a cache of 5 minutes (see `API.md`, "Player profile"). `src/core/profile.ts` makes the list and the rank, and `src/core/record.ts` the numbers of the matches that the filters leave. The screens use `record.ts` directly, so it imports nothing that needs Node. The account ID goes only to deadlock-api. The answers stay in the disk cache under `cache/`, as every other API answer.
@@ -97,7 +99,7 @@ While the match build has not arrived, the base already installed is available i
 - **CLI**: uses `core`, `data` and `game` without Electron, to demonstrate and test.
 
 ## Local data
-In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the player chose one), `bases.json`, `pool.json` (what all heroes buy against each enemy, see `CALCULATION.md`), `cache/` (with `budget.json`, see `API.md`), `history/` (with `halfwayAt`, the time of the first import, for a match that had two builds), `backups/`, `logs/`. The API key uses Electron's secure storage (`safeStorage`).
+In `%APPDATA%/Hexed`: `settings.json` (including the game folder, when the player chose one), `bases.json`, `pool.json` (what all heroes buy against each enemy, see `CALCULATION.md`), `cache/` (with `budget.json`, see `API.md`), `history/`, `backups/`, `logs/`. The API key uses Electron's secure storage (`safeStorage`).
 
 - **Limits of time and size**: statistics 14 days (`src/data/cleanup.ts`), copies of game files 5 of each kind and 30 days, with the oldest kept up to 90 (`src/game/files.ts`), log 30 days and 512 KB (`src/main/log.ts`). Answers about other people stay in memory.
 - **One log**: `logs/hexed.log`. Every line goes through `src/main/mask.ts`, which hides account numbers, known names, the folder of the user and keys. The report for support uses the same mask.

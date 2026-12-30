@@ -93,9 +93,12 @@ const matchBuild = z.object({
       inItemId: id,
       score: z.number(),
       team,
+      strong: z.array(id).optional(),
+      sooner: z.literal(true).optional(),
     }),
   ),
   partial: z.boolean(),
+  strong: z.array(id).optional(),
   scope: z.object(scope),
 });
 export const matchBuildSchema: z.ZodType<MatchBuild> = z.preprocess(

@@ -29,7 +29,10 @@ export type SetupStep = z.infer<typeof setupStepSchema>;
 export interface Notice {
   id: string;
   tone: "info" | "warning" | "danger";
+  title?: string;
   text: string;
+  /** A screen that says more. Opening it also dismisses the notice. */
+  link?: { label: string; to: string };
   /** The cause is still there, so it cannot be dismissed. It leaves on its own. */
   sticky?: true;
   action?: { label: string; action: Action };
@@ -210,7 +213,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("settings"), settings: settingsSchema.partial() }),
   z.object({ type: z.literal("api-key"), key: z.string().regex(/^[\x21-\x7e]{0,200}$/) }),
   /** One of the builds of the match. */
-  z.object({ type: z.literal("copy"), style: styleSlotSchema.optional() }),
+  z.object({ type: z.literal("copy") }),
   z.object({ type: z.literal("copy-base"), heroId: z.number().int().positive(), style: styleSlotSchema }),
   z.object({ type: z.literal("copy-community"), buildId: z.number().int().positive() }),
   /** The last build made in the Planner. */

@@ -41,7 +41,7 @@ test("ignores chat, unknown messages and other states", () => {
     "12/23 10:44:40 [All Chat] somebody: [Hexed] done ok",
     "[Hexed] team",
     "[Hexed] something new",
-    "OnGameStateChanged: PreGameWait (6)",
+    "OnGameStateChanged: WaitForMapToLoad (5)",
     "say Lobby 1 for Match 55 created",
     "",
   ])

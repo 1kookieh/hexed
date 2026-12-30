@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import type { MatchView } from "../../core/contract.ts";
+import type { HeroRow, MatchView } from "../../core/contract.ts";
 import type { BuildView, HeroPage } from "../../core/view.ts";
 import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
@@ -8,6 +8,7 @@ import { count, percent, picture, points } from "../format.ts";
 import { ALT_STAR, MAIN_STAR } from "../../core/style.ts";
 import { plural, t } from "../../core/text.ts";
 import { Broker } from "./Broker.tsx";
+import { Ways } from "./Hero.tsx";
 import { Summary, useProfile } from "./Person.tsx";
 import "./match.css";
 
@@ -104,7 +105,6 @@ function Live({ match }: { match: MatchView }) {
     about: String(hero?.id),
   });
   const row = heroes.find(({ id }) => id === hero?.id);
-  const [shown, styles] = useStyles(build);
   const isLeftToDo = match.delivery === "failed" || (match.delivery === "none" && mod === "missing");
   return (
     <article>
@@ -127,14 +127,15 @@ function Live({ match }: { match: MatchView }) {
         <Button
           kind={isLeftToDo ? "main" : "plain"}
           icon="copy"
-          disabled={!shown}
+          disabled={!build}
           busy={busy}
-          onClick={() => void run({ type: "copy", ...(shown && { style: shown.slot ?? shown.style.key }) })}
+          onClick={() => void run({ type: "copy" })}
         >
           {t("Copy to game")}
         </Button>
       </div>
       <div className="page">
+        {row && row.styles.length > 1 && <Chooser row={row} isIn={match.delivery === "imported"} />}
         {match.partial && (
           <p className="dim">
             {t("This build answers {answered} of the 6 enemies. The others did not show up in time.", {
@@ -142,10 +143,34 @@ function Live({ match }: { match: MatchView }) {
             })}
           </p>
         )}
-        {shown ? <Build build={shown} styles={styles} /> : paused ? <p className="dim">{t("Paused.")}</p> : <Reading />}
+        {build ? <Build build={build} styles={null} /> : paused ? <p className="dim">{t("Paused.")}</p> : <Reading />}
         {hero && <Broker key={hero.id} heroId={hero.id} name={hero.name} />}
       </div>
     </article>
+  );
+}
+
+/** Which way to play gets the match build. Another one takes the place of the last, also in the middle of a match. */
+function Chooser({ row, isIn }: { row: HeroRow; isIn: boolean }) {
+  const { run, result } = useAction();
+  return (
+    <section className="chooser">
+      <h2>{t("Your match build")}</h2>
+      <div className="styles">
+        <Ways
+          styles={row.styles}
+          marks={row.styles.map(({ mark }) => mark)}
+          index={row.styles.findIndex(({ chosen }) => chosen)}
+          onPick={(at) => {
+            const style = row.styles[at];
+            if (style && !style.chosen) void run({ type: "style", heroId: row.id, style: style.key });
+          }}
+          label={t("Your match build")}
+        />
+        {/* It says what is left to do, so it goes away once the build is in. */}
+        <Answer result={result?.ok && isIn ? null : result} />
+      </div>
+    </section>
   );
 }
 
@@ -203,7 +228,7 @@ const Reading = () => (
   </div>
 );
 
-/** The builds of one match: the one to show, and the buttons that change it when the hero is played in more than one way. */
+/** The builds of a plan, or of a match up to 2.2.2: the one to show, and the buttons that change it. */
 export function useStyles(build: BuildView | null): [BuildView | null, ReactNode] {
   const [wanted, setWanted] = useState<string | null>(null);
   if (!build?.others) return [build, null];

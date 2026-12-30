@@ -25,7 +25,7 @@ it("says once per match that the build is ready", () => {
   announce(ready({ matchId: null }), 60 * MINUTE);
   expect(notify).not.toHaveBeenCalled();
   announce(ready(), 60 * MINUTE);
-  announce(ready({ placed: 1 }), 60 * MINUTE);
+  announce(ready({ attempts: 1 }), 60 * MINUTE);
   expect(notify.mock.calls).toEqual([[{ silent: false }]]);
   announce(ready({ matchId: "2" }), 60 * MINUTE);
   expect(notify).toHaveBeenCalledTimes(2);

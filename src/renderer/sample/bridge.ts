@@ -1,4 +1,5 @@
 /** The app without the app: real answers of the API saved by scripts/sample.ts, and actions that only change memory. */
+import { t } from "../../core/text.ts";
 import type { ItemText } from "../../core/itemText.ts";
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
 import type { Board } from "../../core/board.ts";
@@ -89,7 +90,7 @@ export function openSample(): Bridge {
     paste: () =>
       start.match &&
       set({
-        status: `Build copied. In the shop, edit "${start.match.build?.title ?? "Match"}", paste and save.`,
+        status: "Build copied. In the shop, edit the match build of Hexed, paste and save.",
         mod: "missing",
         match: {
           ...start.match,
@@ -114,6 +115,29 @@ export function openSample(): Bridge {
             text: "",
           })),
         },
+      }),
+    /** The hero of the match with the three ways to play of another one. */
+    ways: () =>
+      set({
+        heroes: start.heroes.map((hero) =>
+          hero.id === start.match?.hero?.id
+            ? { ...hero, styles: start.heroes.find(({ styles }) => styles.length > 2)?.styles ?? hero.styles }
+            : hero,
+        ),
+      }),
+    news: () =>
+      set({
+        notices: [
+          {
+            id: "one-build",
+            tone: "info",
+            title: t("One match build per hero"),
+            text: t(
+              "Hexed now puts only the build you choose in the game. Choose it on the page of the hero, or on the Match screen while you play.",
+            ),
+            link: { label: t("See what changed"), to: "notes" },
+          },
+        ],
       }),
     problems: () =>
       set({
@@ -248,7 +272,16 @@ export function openSample(): Bridge {
                 : { ...hero, styles: hero.styles.map((style) => ({ ...style, chosen: style.key === action.style })) },
             ),
           });
-          return { ok: true, text: "The next match of this hero starts from this base." };
+          if (state.match?.hero?.id !== action.heroId)
+            return { ok: true, text: t("Saved. Your next match uses this build.") };
+          set({
+            status: t("Build ready. Open the shop to install it."),
+            match: { ...state.match, status: "ready", delivery: "none" },
+          });
+          return {
+            ok: true,
+            text: t("Saved. Close the shop and open it again: this build takes the place of the last one."),
+          };
         case "feedback":
           // A word to see the answer of a message that does not arrive.
           if (action.text.includes("offline"))

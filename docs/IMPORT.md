@@ -3,11 +3,11 @@
 | Build | When | Path | Needs the mod |
 |---|---|---|---|
 | Bases (one per style, all heroes), and the first version of the Match builds | game closed | `cached_hero_builds.kv3` | no |
-| Match (one per style of the hero) | game open | code pasted into the store | yes. Without it, the build goes to the clipboard and the player pastes it (see "Without the mod") |
+| Match (one per hero, of the chosen style) | game open | code pasted into the store | yes. Without it, the build goes to the clipboard and the player pastes it (see "Without the mod") |
 
 ## Names and icons
 - Base: `✦ <Ability> <Hero> <Badge> | Hexed` for the main build, and `✧` for secondary builds, where `<Badge>` is `◎ GUN`, `❖ SPIRIT`, `◈ MELEE`, `■ TANK` or `✚ SUPPORT`. Example: `✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed`.
-- Match: `✦ <Ability> <Hero> <Badge> · Match | Hexed`, one for each base of the hero. Example: `✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed`. A long name is cut at the same place in both, so that the mod finds the base of a match build.
+- Match: `✦ <Ability> <Hero> <Badge> · Match | Hexed`, one for each hero, of the style that the player chose. Example: `✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed`. A long name is cut at the same place in both, so that the mod finds the base of a match build.
 - Each build sets up to three `tags` icons in `CMsgHeroBuild`: the style tag (`Weapon`, `Spirit`, `Melee`, `Vitality` or `Healing`), the focus ability ID, and the key final item ID.
 - Older names (`« CALICO » Base Gun | Hexed`, `Calico Base Gun | Hexed`) are still recognized by the installer and the mod, and are renamed in place on the next installation with the game closed.
 - The last line of the description carries the marker `[mf:base:<hero>:<style>:<format>]` or `[mf:match:<style>:<match id>]`, where the style is `gun`, `spirit`, `melee`, `tank`, `support`, or `<style>-<abilityId>` for same-style ability variants. Example: `[mf:match:gun:77]`. Versions up to 1.5 wrote `other` for every style without guns. Those markers are still read, and replaced at the next installation. A match build that has not met a match yet uses `none` as its match ID. Only builds that have the marker and belong to the local account can be changed.
@@ -16,7 +16,7 @@
 1. Find the account: the one that is signed in to Steam (`ActiveUser` in the registry), or the last one that was (`loginusers.vdf`). It is never asked. The app looks again when `loginusers.vdf` changes and when Deadlock starts.
 2. Confirm that `deadlock.exe` is closed.
 3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
-4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The Match build of each style is only created here, with the marker `[mf:match:<style>:none]`. After that, only a match changes it, by pasting. Create the missing ones with the lowest free ID from 1 to 1000.
+4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The one Match build of the hero is created here with the marker `[mf:match:<style>:none]`, for the style chosen in the app. After that, a match changes it, by pasting, and an installation changes it only for another style or language. The match builds of the other styles, from versions up to 2.2.2, leave. Create the missing ones with the lowest free ID from 1 to 1000.
 5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes for a hero without a selected build, and only with "Select Hexed builds by default" on (`keepSelected`).
 6. Backup with date and hash in `%APPDATA%/Hexed/backups`, keeping the 20 most recent plus the oldest one of each kind.
 7. Write to a temporary file in the same folder, check again that the game is closed, rename, reread and compare. If they differ, restore.
@@ -29,12 +29,12 @@ The bases go in with the game closed because the game reads the file only at sta
 For local builds, `publish_timestamp` is absent or 0. The pasted code uses another set of fields (fact B3): treat the two formats separately.
 
 ## Styles
-One base per style, and one match build per style, for each hero. A hero has up to three bases (`MAX_STYLES`), and the first one is the main base. Not tested in the game.
-- A style that the hero loses loses its base. Its match build goes too: `planInstall` removes a match build only when the hero no longer has a base of that style. A hero whose calculation failed keeps its builds.
+One base per style, and one match build, for each hero. A hero has up to three bases (`MAX_STYLES`), and the first one is the main base. Not tested in the game.
+- A style that the hero loses loses its base. A match build of that style gives its place to the one of the chosen style. A hero whose calculation failed keeps its builds.
 - A selection that pointed to a removed build goes to the main base.
 - Whatever the player selected stays, ours or not. With "Select Hexed builds by default" on, a hero without a selected build gets the main base.
 - The match starts from the style set for the hero in the settings (`styles`). Without one, or when that style has no base, it starts from the main base. The hero page sets it.
-- When a hero has more than one style, a match makes one build for each of them. The first one is the style chosen for the hero, and `others` holds the other styles, in order. The game takes the first one, then the next ones (see "Match import"). Not tested in the game.
+- When a hero has more than one style, a match makes one build, of the chosen style. A new choice during the match makes the build again, against the same team (`styleDue` and `applyStyle` in the orchestrator), and the mod pastes it over the last one the next time the store opens. Only the app changes it. Not tested in the game.
 
 ## Language
 The builds in the game are in the language of the app. After a change, the next installation writes the bases and the match builds again in the new one (`installedLanguage`), and none stays in the old one. It needs the game closed, so with the game open the old names stay until it closes. A build that the mod pasted loses its marker when the game saves it: Hexed knows it by the name and by `origin_build_id` 1 (`FACTS.md`, B6). Not tested in the game.
@@ -48,24 +48,38 @@ The builds in the game are in the language of the app. After a change, the next 
 | 4 | Hyper Late, for a match longer than the average | |
 | 5 | | Any time |
 
+**Texts.** They are written for somebody who does not know the game. Each note says, in this order: what changed in this match or that the item is core, what the item does (`MAX_NOTE_EFFECTS` sentences: first against the enemies, then for the player), when to use it, on which ability it goes, who calls for it, what it becomes or makes room for, and at the end when players buy it and how many. A sentence that does not fit is left out whole, so the numbers go first. The note of a base starts the same way, without what belongs to a match, and keeps the share and the points of the item for the app.
+
+What an item does comes from its properties (`givesOf` and `useOf` in `src/data/assets.ts`), so a new item needs no change. Only what the API tells in words alone is named there (`NAMED_GIVES`, `NAMED_USES`): Fury Trance silences who uses it, and Unstoppable helps only before the stun. The lines of the 44 items to activate were compared with the text of the game on 2026-12-30. A value counts from half of what makes it a reason to buy, and an item that nothing describes says what its slot does. The moment to use it comes from the part that the API calls `active`. A core item that the path sells for a better one does not get "do not sell it" (checked on all heroes, 279 builds). These two never touch `effects` and `counter`, which the calculation reads.
+
+Each phase ends with one lesson (`lessonText`), without numbers of the game, because a patch would make them false. The app does not show it.
+
+A note of a match build has up to `MAX_MATCH_NOTE_BYTES` (360), one of a base 240, and all notes together up to `MAX_MATCH_NOTES_BYTES` (11,000): a longer build gets shorter notes. The first category of a match build starts with every change (`changesText`, up to 480 bytes), because the game loses the description of a pasted build (`FACTS.md`, B6). The first description stays in the file, so its text is true before and after a match, and an installation renews an old one. Measured on 2026-12-30, Haze against six enemies: 7.6 KB of notes in English, 10.2 in Japanese, 10.5 in Russian. Of the 1,936 categories of the 300 most loved builds, 1,022 have a text, the longest with 1,945 bytes. Not tested in the game.
+
 A line holds 11 items. A phase with more items breaks into rows, and its options keep the same height.
 
 ## Match import
 1. The mod notes in the log that the store was opened.
 2. The app saves all clipboard content, puts the code there and responds. If the content cannot be saved, it does not replace it and offers manual copy.
-3. The mod creates or reuses the build with `mf:match` for that style, pastes, checks the name and saves.
-4. The mod confirms in the log. If the match has more styles, the app then offers the next build, and the mod pastes it the same way, until the last one. The app counts the builds that the game took (`placed`). At the end, the build that the player had is selected again. Who had the base of that style stays on its match build (see `MOD.md`). The app restores the previous clipboard content, unless the user has copied something else.
-5. Failure: up to two new attempts on the next store opening. After that, the window shows "Copy to game".
+3. The mod creates or reuses the match build of the hero, pastes, checks the name and saves.
+4. The mod confirms in the log. At the end, the build that the player had is selected again. Who had the base of that style, or a match build, stays on the match build (see `MOD.md`). The app restores the previous clipboard content, unless the user has copied something else.
+5. Failure: up to two new attempts on the next store opening. After that, the window shows "Copy to game". The reason goes to `hexed.log`, in a line that starts with `import:`.
+6. A build that the player has open and that is not in "My Builds" could not be selected again, so the mod leaves it alone and answers `the build of the player is not in the list`. It uses up no attempt of the app. The mod asks up to three times with that build open, and starts again as soon as another one is selected. The window asks the player to select a build of Hexed. This was the first answer in two of the three matches of 2026-12-30.
+7. "Copy to game" does not turn the import off: the next opening of the store still gets the build. Each code is different (`updatedAt`), because the mod ignores a code that was in the clipboard when the store opened. A store that opens again in the first 20 s of a loan gets a new code, which stays another 20 s, so a loan never lasts more than 40 s. A loan that nobody took counts as a failure only when the mod kept asking, not when the player closed the store. A store closed in the middle of an import does not count either.
+8. At the start of a match the build also goes in with the store closed, and the lane can change it once more (`MOD.md`, "Start of the match" and "Lane"). A failure there says `import with the store closed` in `hexed.log` and counts as no attempt.
+9. A return of the clipboard that fails is tried again, up to 20 times, because the app has the only copy of what the player had there.
 
-The previous build with `mf:match` for the same hero and style is replaced, so each hero has one match build per style. The full history stays in the app. The history keeps `halfwayAt`, the time of the first import, and `placed`, the number of builds the game took, for matches that had more than one build. Not tested in the game.
+Selecting the base of another style in the store of a match is the same as choosing that style in the app: the next opening of the store brings its match build. Only a selection made while the store is open counts, and not one of the 2 to 5 seconds of an import.
+
+The previous match build of the hero is replaced, whatever its style, so each hero has one. The full history stays in the app. Not tested in the game.
 
 ## Without the mod
-When the mod is not active and was not set up, the app copies the build of the match to the clipboard by itself (setting `autoCopy`, on by default). It does this once the team is complete, because a copied build does not change. The clipboard holds one build at a time, so only the first build of the match is copied by itself. The window then says: "Build copied. In the shop, edit `<name of the match build>`, paste and save."
-1. Open the shop and edit the Match build of the hero for that style.
+When the mod is not active and was not set up, the app copies the build of the match to the clipboard by itself (setting `autoCopy`, on by default). It does this once the team is complete, because a copied build does not change. The window then says: "Build copied. In the shop, edit the match build of Hexed, paste and save."
+1. Open the shop and edit the match build of the hero.
 2. Paste the build (the paste button of the game).
 3. Save.
 
-Each other style is copied only when the player presses "Copy to game" for that style. This path does not restore the clipboard afterwards. "Copy to game" in the window copies the style that is shown, at any time. Not tested in the game.
+After another choice in the app, the player presses "Copy to game" and pastes over the same match build. This path does not restore the clipboard afterwards. Not tested in the game.
 
 ## Restore
 Settings has "Remove Hexed builds" and "Backups", in "Backups and data" (see `INTERFACE.md`). Both require the game closed.

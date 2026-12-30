@@ -14,6 +14,15 @@ export type LogEvent =
   /** Heroes as the mod wrote them: IDs, or names in the client's language. */
   | { type: "team"; me: string; enemies: string[]; laneEnemies: string[]; total: number }
   | { type: "want-match" }
+  /** The same at the start of the match, with the store closed. A failure there leaves the normal way as it was. */
+  | { type: "want-early" }
+  | { type: "early-failed"; reason: string }
+  /** The hero is in the map, before the clock starts. */
+  | { type: "map-ready" }
+  /** The player selected a base of Hexed in the store during a match. */
+  | { type: "chose"; name: string }
+  /** Souls of every player on the scoreboard, by hero as in "team". The first one is of the local player. */
+  | { type: "souls"; players: { hero: string; souls: number }[] }
   | { type: "import-done"; ok: boolean; reason: string };
 
 const TIME = /^(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d) /;
@@ -28,11 +37,33 @@ function parseMod(message: string): LogEvent | null {
   const loaded = /^v(\S+) loaded$/.exec(message);
   if (loaded) return { type: "mod-loaded", version: loaded[1] ?? "" };
   if (message === "want match") return { type: "want-match" };
+  if (message === "want early") return { type: "want-early" };
+  if (message.startsWith("done early failed: ")) return { type: "early-failed", reason: message.slice(19) };
+  const chose = /^chose (\S+)$/.exec(message)?.[1];
+  if (chose) {
+    try {
+      return { type: "chose", name: decodeURIComponent(chose) };
+    } catch {
+      return null;
+    }
+  }
   const done = /^done (?:(ok)|failed(?:: (.*))?)$/.exec(message);
   if (done) return { type: "import-done", ok: done[1] === "ok", reason: done[2] ?? "" };
   const size = /^party n=([1-6])$/.exec(message)?.[1];
   if (size) return { type: "party-size", size: Number(size) };
   if (message.startsWith("party unread ")) return { type: "party-size", size: null };
+  const souls = /^souls ((?:[^\s,:]+:\d{1,7}(?:,|$)){2,12})$/.exec(message)?.[1];
+  if (souls) {
+    try {
+      const players = souls.split(",").map((part) => {
+        const [hero = "", own] = part.split(":");
+        return { hero: decodeURIComponent(hero), souls: Number(own) };
+      });
+      return { type: "souls", players };
+    } catch {
+      return null;
+    }
+  }
   if (!message.startsWith("team ")) return null;
   const fields = new Map(
     message
@@ -87,6 +118,7 @@ export function parseLogLine(line: string): LogEvent | null {
     };
   }
   if (/^\[SOCache\] CGCSOCacheUnsubscribedJob\(owner=<Party:\d+>\)$/.test(text)) return { type: "party-closed" };
+  if (text === "OnGameStateChanged: PreGameWait (6)") return { type: "map-ready" };
   if (text === "OnGameStateChanged: GameInProgress (7)") return { type: "clock-started" };
   return null;
 }

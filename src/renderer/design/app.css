@@ -445,6 +445,10 @@ main {
 .notice > div {
   flex: 1 1 100%;
 }
+.notice h2 {
+  margin-bottom: 6px;
+  font-size: 28px;
+}
 .notice p {
   line-height: 1.4;
 }

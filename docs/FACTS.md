@@ -18,6 +18,7 @@ Gathered on 2026-12-23 from documentation and open projects. Rows C6, C7, M6 to 
 | A12 | There are 44 selectable heroes. Violet and Baba carry `in_development: true` and are played in normal matches | real call | confirmed, 2026-12-23 |
 | A13 | `match-history` of a player gives the result in `player_match_outcome`: 1 win, 2 loss, 3 and above not counted, 0 an old match (then `match_result` is compared with `player_team`) | real call, 2026-12-24. Details in `API.md`, "Player profile" | confirmed for 1 and 2 with the test account. Not confirmed for 0 and for 3 and above |
 | A14 | `/v1/players/steam` and `/v1/players/rank` take several account IDs in one call, as the Lobby uses them. Their limits and cost were not measured | app code (`src/data/api.ts`), 2026-12-24 | to confirm with real calls |
+| A15 | `item-stats` refuses `min_average_badge` with `game_mode=street_brawl`: Street Brawl has no numbers by rank | real call | confirmed, 2026-12-30 |
 | A7 | Blitz builds are published in the game's build browser, with "BLITZ.GG" in the name, and should appear in `/v1/builds` | blitz.gg/deadlock | confirmed: 13 builds with BLITZ.GG in the name for Haze, 2026-12-23 |
 
 ## Detection
@@ -87,7 +88,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | A3 | An item bought through the queue is imbued on the ability set in the build (`imbue_target_ability_id`) | game texts | confirmed in the texts, 2026-12-23. Behaviour to confirm in the game |
 | A4 | `sell_priority`, 0 to 100, decides what auto-buy sells first when the slots are full | game texts | confirmed in the texts, 2026-12-23. Not used |
 | A5 | The queue follows the order of the categories and of the items in them | assumption | to confirm |
-| A6 | An upgrade costs its price minus the price of its component | general knowledge of the game | to confirm |
+| A6 | An upgrade costs its price minus the price of its component | hiddenking.gg/guides/soul-economy, 2026-11-04 | confirmed by one guide, 2026-12-30 |
 
 ## Mod
 | ID | Fact | Source | Status |
@@ -105,6 +106,17 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M11 | The Broker offers his items on `CitadelItemDraftPanel`, `id="ItemDraft"` in `hud.vxml`, next to `TopBar`. Each card is a `CitadelItemDraftOption` with the class `DraftOption`, the ID `DraftOption1` to `DraftOption3` and the name in the label `ItemName`. `popup_christmas_broker` is in the package, but nothing opens it | screenshot of a real match, layouts and `client.dll` of 2026-12-24, read only | confirmed on screen and in the files; that a script reads the name is to confirm in game |
 | M12 | The names of the event items are in `resource/localization/citadel_christmas_items`, in every language of the game | game files of 2026-12-24, read only | confirmed |
 | M13 | The Broker is out of the game. The API has more than a million picks of his items from 11:30 to 15:30 UTC of 2026-12-25, and none from 23:30 UTC on. It still lists his items | `item-stats` with `corrupted_items=only` in windows of 4 hours, 2026-12-26; the owner | confirmed |
+| M14 | The names of the items of the shop and of the 17 legendaries are in `resource/localization/citadel_gc_mod_names`, in every language of the game | game files, read only | confirmed, 2026-12-30 |
+| M15 | Whether an "Enhanced" card of the draft keeps the plain name of the item in `ItemName` | none | to confirm in the game |
+| M16 | The top scoreboard has a label `SoulsValue` with the souls of each player of both teams, hidden only in Street Brawl | `panorama/layout/citadel_hud_top_bar_player`, game files, read only | confirmed, 2026-12-30 |
+| M17 | How `SoulsValue` writes the number ("12.3k" or "12,345") | none | to confirm in the game |
+| M18 | Refines M3: a mod reaches the network through the browser inside the game. A hidden `CitadelHTMLPanel` opens a page, and the page answers through its title (event `HTMLTitle`, up to about 4,096 characters each) | script of the mod Build Gem, read in an installed copy, and its lines in a real `console.log` with live data in 3 to 7 s | confirmed for a page on the internet, 2026-12-30. Not known: a page on `127.0.0.1`, and an import with the store closed |
+| M19 | The mod reads the 12 heroes on the scoreboard while the map loads, 32 s before `PreGameWait` and 67 s before the clock starts. The store page of the game is made again 4 s after `PreGameWait`, when the hero is in the map | `console.log` of a match of the owner on 2.2.2, 2026-12-30 | confirmed in one match |
+| M20 | The scoreboard marks the cards of the lane of the player with the class `IsInLocalPlayerLane`, and the style of the game has a color for enemies with it | `citadel_hud_top_bar.vcss` and the names in `client.dll`, files on the disk, read only | the class is confirmed, 2026-12-30. That enemies get it before the clock starts, and that it is the assigned lane: to confirm in the game |
+| M21 | Whether the store events (list, edit, paste, save) work with the store closed | none | to confirm in the game |
+| M22 | Each enemy Walker that a team destroys opens one more item slot for all six players, three in all | deadlock.wiki/Extra_Slots (2026-12-11), deadlockbible.com | confirmed by two sources, 2026-12-30 |
+| M23 | A dead trooper leaves an orb that floats up. A shot at it secures its souls, or takes them from the other team. Dying takes longer as the match goes on: 8 s at 5 min, 38 s at 20, 70 s at 30 | deadlock.wiki/Souls and /Death (2026-12-20, 2026-11-30) | confirmed, 2026-12-30 |
+| M24 | The official words of each language are in loose files, `game/citadel/resource/localization/<set>/<set>_<language>.txt`: Walker is Andador, Wanderer, Sentinelle, Kroczyciel, Шагоход, 机甲 | installed game, read only | confirmed, 2026-12-30 |
 
 ## Updates
 | ID | Fact | Source | Status |

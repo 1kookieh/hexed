@@ -12,8 +12,8 @@ const LABELS = {
   marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null], 503: ["A", 40, 52] } },
   words: { picked: "picked", won: "won" },
 };
-const code = (name: string): string =>
-  encodeBuildCode({ heroId: 16, name, language: 0, categories: [], abilitySteps: [] });
+const code = (name: string, updatedAt = 1): string =>
+  encodeBuildCode({ heroId: 16, name, updatedAt, language: 0, categories: [], abilitySteps: [] });
 
 class Panel {
   children: Panel[] = [];
@@ -51,7 +51,8 @@ class Panel {
   FindChildTraverse = (id: string): Panel | null => this.all().find((panel) => panel.id === id) ?? null;
   FindChildrenWithClassTraverse = (name: string): Panel[] => this.all().filter((panel) => panel.classes.has(name));
 }
-const label = (text: string, classes = ""): Panel => Object.assign(new Panel("", classes, "Label"), { text });
+const label = (text: string, classes = ""): Panel =>
+  Object.assign(new Panel(classes === "SoulsValue" ? classes : "", classes, "Label"), { text });
 
 /** The parts of the HUD that the script reads, with the store events that it fires. */
 function game(
@@ -79,6 +80,7 @@ function game(
   const card = (hero: number, isMe = false): Panel =>
     new Panel("", isMe ? "LocalPlayer" : "").add(
       Object.assign(new Panel("HeroBadge"), { heroid: hero }),
+      label("9,000", "SoulsValue"),
       new Panel("PlayerNameNWContainer").add(new Panel().add(label("secret player"), label("Hero"))),
     );
   const side = (id: string, cards: Panel[]): Panel => new Panel(id).add(new Panel("PlayersContainer").add(...cards));
@@ -107,7 +109,7 @@ function game(
   const members = new Panel("PartyMembersList");
   const self = new Panel("LocalPlayer", "PartyMember");
   const party = new Panel("CitadelParty").add(new Panel("", "PartyList").add(members, self));
-  new Panel("Hud").add(draftScreen, clock, top, shop, queue, party);
+  const hudRoot = new Panel("Hud").add(draftScreen, clock, top, shop, queue, party);
 
   let draft: string | null = null;
   let before = "";
@@ -178,8 +180,13 @@ function game(
     fired,
     saved,
     selectedName: () => selected.text,
+    /** The player picks a build in the store. */
+    select: (name: string) => (selected.text = name),
     queue,
     clock,
+    top,
+    theirs,
+    root: () => hudRoot,
     draftScreen,
     members,
     self,
@@ -299,25 +306,79 @@ test("a build with the name of an older version is edited, and keeps its place w
   expect(hud.queue.GetChildCount()).toBe(1);
 });
 
-test("styled UTF-8 build names distinguish two builds of the same style", () => {
-  const base1 = "✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed";
-  const match1 = "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed";
-  const match2 = "✧ Guided Owl Grey Talon ❖ SPIRIT · Match | Hexed";
-  const hud = game({ builds: [base1, match1, match2] });
+test("the build chosen during the match takes the place of the last one, and nothing else changes", () => {
+  const base = "✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed";
+  const other = "✧ Guided Owl Grey Talon ❖ SPIRIT | Hexed";
+  const [first, second] = [base, other].map((name) => name.replace(" | Hexed", " · Match | Hexed")) as [string, string];
+  const hud = game({ builds: ["My own build", base, other, first], selected: base });
   hud.run(3);
   hud.openShop(true);
   hud.run(1);
-  hud.copy(code(match2));
-  hud.run(8);
-  expect(hud.fired).toContain("EditSelectedBuild");
-  expect(hud.saved).toEqual([base1, match1, match2]);
-  // Player had base1 selected, so pasting match2 gives base1 back.
-  expect(hud.selectedName()).toBe(base1);
-  // Now paste match1: player had base1 selected, so match1 stays selected and queued.
-  hud.copy(code(match1));
-  hud.run(8);
-  expect(hud.selectedName()).toBe(match1);
+  for (const name of [first, second, "✦ Grey Talon ◎ GUN · Match | Hexed", first]) {
+    hud.copy(code(name));
+    hud.run(8);
+    expect(hud.saved).toEqual(["My own build", base, other, name]);
+    expect(hud.selectedName()).toBe(name);
+  }
+  expect(hud.fired).not.toContain("CreateNewBuild");
+  expect(hud.events().filter(({ type }) => type === "import-done")).toHaveLength(4);
+  // Quick Buy already had the items of the first one.
   expect(hud.queue.GetChildCount()).toBe(1);
+});
+
+test("a copy that the player made of a match build is never edited, and stays selected", () => {
+  const copy = "Copy of ✦ Haze ◎ GUN · Match | Hexed";
+  for (const wanted of ["✧ Haze ❖ SPIRIT · Match | Hexed", "✦ Haze ◎ GUN · Match | Hexed"]) {
+    const hud = game({ builds: [copy] });
+    hud.run(3);
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(wanted));
+    hud.run(8);
+    expect(hud.saved).toEqual([copy, wanted]);
+    expect(hud.selectedName()).toBe(copy);
+  }
+});
+
+test("another build still goes in after the shop was opened many times without a new one", () => {
+  const [first, second] = ["✦ Haze ◎ GUN · Match | Hexed", "✧ Haze ❖ SPIRIT · Match | Hexed"];
+  const hud = game({ builds: [first] });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code(first));
+  hud.run(8);
+  hud.copy("what the player had copied");
+  for (let i = 0; i < 8; i++) {
+    hud.openShop(false);
+    hud.run(20);
+    hud.openShop(true);
+    hud.run(10);
+  }
+  // Also longer than one opening asks for.
+  hud.run(130);
+  hud.openShop(false);
+  hud.run(5);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code(second));
+  hud.run(8);
+  expect(hud.saved).toEqual([second]);
+  expect(hud.selectedName()).toBe(second);
+  const done = { type: "import-done", ok: true, reason: "" };
+  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([done, done]);
+});
+
+test("the player who chose a build of their own keeps it when the match build changes", () => {
+  const [first, second] = ["✦ Haze ◎ GUN · Match | Hexed", "✧ Haze ❖ SPIRIT · Match | Hexed"];
+  const hud = game({ builds: ["My own build", first] });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code(second));
+  hud.run(8);
+  expect(hud.saved).toEqual(["My own build", second]);
+  expect(hud.selectedName()).toBe("My own build");
 });
 
 test("a match build of every style goes in, and takes the place of its base", () => {
@@ -355,6 +416,7 @@ test("a match build with another ability since the last installation is edited, 
   expect(hud.saved).toEqual([base, now, other]);
   // The player had the base of the build that just changed its name.
   expect(hud.selectedName()).toBe(now);
+  // Two that it could be: one can be a copy that the player made, so none of them is touched.
   const two = [other, "✧ Four Hero ◎ GUN · Match | Hexed"];
   expect(paste([...two], "✧ Five Hero ◎ GUN · Match | Hexed").saved).toEqual([
     ...two,
@@ -405,7 +467,7 @@ test("one broken round does not stop the script, and is told once", () => {
 });
 
 test.each(["Gun", "Spirit"])(
-  "two builds come in one shop opening, and the base of %s gives its place to its match build",
+  "another choice comes in the same shop opening, and the base of %s gives its place to the match build",
   (style) => {
     const first = "Sample Match Gun | Hexed";
     const second = "Sample Match Spirit | Hexed";
@@ -418,7 +480,7 @@ test.each(["Gun", "Spirit"])(
     hud.copy(code(first));
     hud.run(8);
     expect(typesOf(hud.events()).filter((type) => type === "import-done")).toHaveLength(1);
-    // The first build is in; the mod asks again for the second one in the same opening.
+    // The first build is in; the mod goes on asking, for a player who changes the build in the app.
     hud.copy(code(second));
     hud.run(8);
     expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
@@ -426,8 +488,8 @@ test.each(["Gun", "Spirit"])(
       { type: "import-done", ok: true, reason: "" },
     ]);
     expect(typesOf(hud.events())).toContain("want-match");
-    expect(hud.saved).toEqual([base, first, second]);
-    expect(hud.selectedName()).toBe(`Sample Match ${style} | Hexed`);
+    expect(hud.saved).toEqual([base, second]);
+    expect(hud.selectedName()).toBe(second);
     expect(hud.fired.filter((event) => event === "QuickbuyQueueFullBuild")).toHaveLength(1);
     expect(hud.queue.GetChildCount()).toBe(1);
   },
@@ -448,7 +510,7 @@ test("the build of the player stays selected, and Quick Buy stays empty, unless 
   };
   const own = importBoth(["My own build", "Another"]);
   expect(own.events().filter(({ type }) => type === "import-done")).toHaveLength(2);
-  expect(own.saved).toEqual(["My own build", "Another", first, second]);
+  expect(own.saved).toEqual(["My own build", "Another", second]);
   expect(own.selectedName()).toBe("My own build");
   expect(own.queue.GetChildCount()).toBe(0);
   // The player had the match build selected: it stays, with the new items in Quick Buy.
@@ -487,6 +549,66 @@ test("a build of the player that is not in the list is never left", () => {
   expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
     { type: "import-done", ok: false, reason: "the build of the player is not in the list" },
   ]);
+});
+
+test("the store asks three times while that build is open, and takes ours after a base is selected", () => {
+  const base = "✦ Sample ◎ GUN | Hexed";
+  const hud = game({ builds: [base], selected: "Build of a streamer" });
+  hud.run(3);
+  const open = (opening: number): void => {
+    hud.copy("text of the player");
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(`✦ Sample ◎ GUN · Match | Hexed`));
+    hud.run(8);
+    hud.openShop(false);
+    hud.run(2);
+    expect(hud.events().filter(({ type }) => type === "import-done")).toHaveLength(opening);
+  };
+  for (let opening = 1; opening <= 5; opening++) open(Math.min(opening, 3));
+  expect(hud.saved).toEqual([base]);
+  hud.select(base);
+  open(4);
+  expect(hud.saved).toEqual([base, "✦ Sample ◎ GUN · Match | Hexed"]);
+  expect(hud.events().findLast(({ type }) => type === "import-done")).toMatchObject({ ok: true });
+});
+
+test("a code that was lent before the store opened again is not taken, and a new one for the same build is", () => {
+  const name = "✦ Sample ◎ GUN · Match | Hexed";
+  const hud = game({ builds: ["My own build"] });
+  const taken = (): number => hud.events().filter(({ type }) => type === "import-done").length;
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(0.6);
+  hud.openShop(false);
+  hud.run(1);
+  hud.copy(code(name));
+  hud.openShop(true);
+  hud.run(8);
+  expect(taken()).toBe(0);
+  hud.copy(code(name, 2));
+  hud.run(8);
+  expect(taken()).toBe(1);
+  expect(hud.saved).toContain(name);
+});
+
+test("a store closed in the middle of the import is asked for again, however often it happens", () => {
+  const name = "✦ Sample ◎ GUN · Match | Hexed";
+  // The list ignores the clicks, so every import is still waiting when the store closes.
+  const hud = game({ builds: ["My own build", name], deaf: 1000 });
+  hud.run(3);
+  for (let opening = 1; opening <= 5; opening++) {
+    hud.copy("text of the player");
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(name, opening));
+    hud.run(1);
+    hud.openShop(false);
+    hud.run(20);
+  }
+  const closed = { type: "import-done", ok: false, reason: "the store was closed" };
+  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual(Array.from({ length: 5 }, () => closed));
+  expect(hud.selectedName()).toBe("My own build");
 });
 
 /** A card as in citadel_item_draft_option.vxml of the game. */
@@ -605,4 +727,200 @@ test("without labels, or with a hero that they do not have, the window of the Br
     expect(tagOf(card)).toBeNull();
     expect(hud.lines.join()).not.toContain("error");
   }
+});
+
+const chosenIn = (events: LogEvent[]): string[] =>
+  events.flatMap((event) => (event.type === "chose" ? [event.name] : []));
+
+test("a base picked in the store is told once, and its match build comes in the same opening", () => {
+  const [gun, spirit] = ["✦ Haze ◎ GUN | Hexed", "✧ Haze ❖ SPIRIT | Hexed"] as const;
+  const [first, second] = [gun, spirit].map((name) => name.replace(" | Hexed", " · Match | Hexed")) as [string, string];
+  const hud = game({ builds: ["My own build", gun, spirit], selected: spirit });
+  hud.run(3);
+  hud.openShop(true);
+  // What was already selected is no choice, and neither is what the import selects.
+  hud.run(1);
+  hud.copy(code(first));
+  hud.run(8);
+  expect(hud.saved).toEqual(["My own build", gun, spirit, first]);
+  expect(hud.selectedName()).toBe(spirit);
+  expect(chosenIn(hud.events())).toEqual([]);
+
+  hud.select(gun);
+  hud.run(1);
+  hud.select("My own build");
+  hud.run(1);
+  expect(chosenIn(hud.events())).toEqual([gun]);
+  // The script stops asking after two minutes, until the player picks another base.
+  hud.run(200);
+  const asked = hud.events().length;
+  hud.run(20);
+  expect(hud.events()).toHaveLength(asked);
+  hud.select(spirit);
+  hud.run(1);
+  expect(chosenIn(hud.events())).toEqual([gun, spirit]);
+  expect(typesOf(hud.events().slice(asked))).toEqual(["chose", "want-match"]);
+  hud.copy(code(second));
+  hud.run(8);
+  expect(hud.saved).toEqual(["My own build", gun, spirit, second]);
+  expect(hud.selectedName()).toBe(second);
+  expect(chosenIn(hud.events())).toHaveLength(2);
+});
+
+test("a base that was selected with the store closed, or outside a match, is no choice", () => {
+  const [gun, spirit] = ["✦ Haze ◎ GUN | Hexed", "✧ Haze ❖ SPIRIT | Hexed"] as const;
+  const hud = game({ builds: [gun, spirit] });
+  hud.openShop(true);
+  hud.run(1);
+  hud.openShop(false);
+  hud.run(1);
+  hud.select(spirit);
+  hud.openShop(true);
+  hud.run(5);
+  expect(chosenIn(hud.events())).toEqual([]);
+});
+
+test("the souls of everybody are told every five minutes after the lane, however the game writes them", () => {
+  const hud = game();
+  const souls = (): LogEvent[] => hud.events().filter(({ type }) => type === "souls");
+  const values = hud.top.FindChildrenWithClassTraverse("SoulsValue");
+  hud.clock.text = "2:00";
+  hud.run(5);
+  hud.clock.text = "9:59";
+  hud.run(5);
+  expect(souls()).toEqual([]);
+  // A card that is still empty is read again, and told once.
+  (values[3] as Panel).text = "";
+  hud.clock.text = "10:00";
+  hud.run(5);
+  expect(souls()).toEqual([]);
+  expect(hud.lines.filter((line) => line.includes("souls unread"))).toHaveLength(1);
+  for (const [at, text] of ["12.3k", "9,8k", "<b>11,234</b>", "8.765", "7k", "10 000"].entries())
+    (values[at] as Panel).text = text;
+  hud.run(5);
+  expect(souls()).toHaveLength(1);
+  const [first] = souls();
+  expect(first?.type === "souls" && first.players.slice(0, 7)).toEqual([
+    { hero: "16", souls: 12_300 },
+    { hero: "1", souls: 9800 },
+    { hero: "2", souls: 11_234 },
+    { hero: "3", souls: 8765 },
+    { hero: "4", souls: 7000 },
+    { hero: "5", souls: 10_000 },
+    { hero: "11", souls: 9000 },
+  ]);
+  hud.clock.text = "14:59";
+  hud.run(30);
+  expect(souls()).toHaveLength(1);
+  hud.clock.text = "15:00";
+  hud.run(5);
+  expect(souls()).toHaveLength(2);
+  // Another match starts from the beginning.
+  hud.clock.text = "0:01";
+  hud.run(5);
+  hud.clock.text = "10:01";
+  hud.run(5);
+  expect(souls()).toHaveLength(3);
+});
+
+const EARLY = "✦ Sample ◎ GUN · Match | Hexed";
+const EARLY_BASE = "✦ Sample ◎ GUN | Hexed";
+
+test("at the start of the match the build goes in with the store closed, and Quick Buy waits for the store", () => {
+  const hud = game({ builds: [EARLY_BASE, EARLY, "My own build"], selected: EARLY_BASE });
+  hud.run(3);
+  expect(typesOf(hud.events())).toContain("want-early");
+  expect(typesOf(hud.events())).not.toContain("want-match");
+  hud.copy(code(EARLY));
+  hud.run(4);
+  expect(hud.events().filter(({ type }) => type === "import-done")).toEqual([
+    { type: "import-done", ok: true, reason: "" },
+  ]);
+  expect([hud.selectedName(), hud.queue.GetChildCount()]).toEqual([EARLY, 0]);
+  // Another one, for the lane, before the store opens.
+  hud.copy(code(EARLY, 2));
+  hud.run(4);
+  expect(hud.events().filter(({ type }) => type === "import-done")).toHaveLength(2);
+  hud.openShop(true);
+  hud.run(2);
+  expect(hud.queue.GetChildCount()).toBe(0);
+  hud.run(4);
+  expect(hud.queue.GetChildCount()).toBe(1);
+  expect(hud.fired).not.toContain("CreateNewBuild");
+  expect(hud.saved).toEqual([EARLY_BASE, EARLY, "My own build"]);
+});
+
+test("the player keeps the build that was selected when another goes in with the store closed", () => {
+  const hud = game({ builds: ["My own build", EARLY] });
+  hud.run(3);
+  hud.copy(code(EARLY));
+  hud.run(6);
+  expect(typesOf(hud.events())).toContain("import-done");
+  hud.openShop(true);
+  hud.run(6);
+  expect([hud.selectedName(), hud.queue.GetChildCount()]).toEqual(["My own build", 0]);
+});
+
+test("with the store closed nothing is created nor taken for another, and one failure leaves the store as before", () => {
+  for (const builds of [["My own build"], ["My own build", "✦ Other Hero ◎ GUN · Match | Hexed"]]) {
+    const hud = game({ builds: [...builds] });
+    hud.run(3);
+    hud.copy(code(EARLY));
+    hud.run(30);
+    expect(hud.events().filter(({ type }) => type === "early-failed")).toEqual([
+      { type: "early-failed", reason: "the build is not in the list" },
+    ]);
+    expect(typesOf(hud.events())).not.toContain("import-done");
+    expect(hud.saved).toEqual(builds);
+    expect(hud.selectedName()).toBe("My own build");
+    // A page that the game makes again does not try once more, and the store has all its tries.
+    const before = typesOf(hud.events()).filter((type) => type === "want-early").length;
+    hud.run(20);
+    expect(typesOf(hud.events()).filter((type) => type === "want-early")).toHaveLength(before);
+    expect(hud.root().GetAttributeString("hexed_early", "")).not.toBe("");
+    hud.openShop(true);
+    hud.run(1);
+    expect(typesOf(hud.events())).toContain("want-match");
+    hud.copy(code(EARLY, 2));
+    hud.run(8);
+    expect(hud.events().filter(({ type }) => type === "import-done")).toMatchObject([{ ok: true }]);
+  }
+});
+
+test("after the start, or without a selected build, the script waits for the store", () => {
+  const late = game({ builds: ["My own build", EARLY] });
+  late.clock.text = "1:31";
+  late.run(10);
+  const empty = game({ builds: [] });
+  empty.run(10);
+  for (const hud of [late, empty]) expect(typesOf(hud.events())).not.toContain("want-early");
+});
+
+test("tells who starts in the lane of the player, and tells it again when it changes", () => {
+  const hud = game();
+  const lanes = (): string[][] => hud.events().flatMap((event) => (event.type === "team" ? [event.laneEnemies] : []));
+  hud.run(3);
+  for (const card of hud.theirs.slice(0, 2)) card.classes.add("IsInLocalPlayerLane");
+  hud.run(3);
+  hud.theirs[0]?.classes.delete("IsInLocalPlayerLane");
+  hud.theirs[5]?.classes.add("IsInLocalPlayerLane");
+  hud.run(3);
+  expect(lanes()).toEqual([[], ["11", "12"], ["12", "17"]]);
+  // The marks can come after the first minute.
+  const slow = game();
+  slow.clock.text = "1:05";
+  slow.run(5);
+  slow.clock.text = "1:15";
+  for (const card of slow.theirs.slice(0, 2)) card.classes.add("IsInLocalPlayerLane");
+  slow.run(3);
+  expect(
+    slow
+      .events()
+      .flatMap((event) => (event.type === "team" ? [event.laneEnemies] : []))
+      .at(-1),
+  ).toEqual(["11", "12"]);
+  // Street Brawl has one lane, so the mark is on everybody and says nothing.
+  for (const card of hud.theirs) card.classes.add("IsInLocalPlayerLane");
+  hud.run(3);
+  expect(lanes().at(-1)).toEqual([]);
 });
