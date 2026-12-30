@@ -416,7 +416,10 @@
       log(error ? `done ${early ? "early " : ""}failed: ${error}` : "done ok");
       if (error && early) return root().SetAttributeString("hexed_early", String(Date.now()));
       if (error === NOT_IN_LIST) refusedWith = mine;
-      if (error === STORE_CLOSED) tries -= 1;
+      if (error === STORE_CLOSED) {
+        tries -= 1;
+        request = null; // The player may have opened it again already.
+      }
       if (error) return;
       tries = 0;
       last = wanted;
@@ -717,7 +720,6 @@
   let request = null;
   function ask(clock) {
     const closed = !isOpen();
-    if (request && request.closed !== closed) request = null;
     if (refusedWith && isOpen() && !isEditing() && selected() && selected() !== refusedWith) {
       refusedWith = "";
       tries = 0;
@@ -770,6 +772,8 @@
     safely(markOffers)();
     safely(readParty)();
     if (busySince) seen = "";
+    // Also during an import: a store that opened again by its end is another opening, with a request of its own.
+    if (request && request.closed === isOpen()) request = null;
     if (busySince && Date.now() - busySince < IMPORT_MS) return;
     if (busySince) finish("it took too long");
     const clock = readClock();

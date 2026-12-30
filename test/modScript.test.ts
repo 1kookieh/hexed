@@ -1,6 +1,7 @@
 /** Runs the script of the mod on a small imitation of Panorama. It proves the logic, not that the game behaves like this. */
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { decodeBuildCode, encodeBuildCode } from "../src/core/buildCode.ts";
 import { type LogEvent, parseLogLine } from "../src/core/logParser.ts";
@@ -66,6 +67,8 @@ function game(
     hero?: number;
     /** Clicks in the list of builds that the game ignores. */
     deaf?: number;
+    /** Seconds that the game takes to do what the script asks. */
+    slow?: number;
   } = {},
 ) {
   let now = 1_000_000;
@@ -124,7 +127,7 @@ function game(
     },
     Activated(panel) {
       if (deaf > 0) deaf--;
-      else selected.text = panel.children[0]?.text ?? "";
+      else if (panel.classes.has("FavoriteBuildEntryContainer")) selected.text = panel.children[0]?.text ?? "";
     },
     CitadelHudHeroBuildsEditSelectedBuild: () => (draft = edited = selected.text),
     CitadelHudHeroBuildsCreateNewBuild() {
@@ -165,9 +168,14 @@ function game(
       if (event.startsWith("CitadelHud")) fired.push(event.replace("CitadelHudHeroBuilds", ""));
       const work = events[event];
       if (!work) throw new Error(`Unknown event ${event}`);
-      work(panel);
-      shop.classes.delete("gEditingBuilds");
-      if (draft !== null) shop.classes.add("gEditingBuilds");
+      const act = (): void => {
+        work(panel);
+        shop.classes.delete("gEditingBuilds");
+        if (draft !== null) shop.classes.add("gEditingBuilds");
+      };
+      if (options.slow && event !== "TextEntryInsertFromClipboard")
+        timers.push({ at: now + options.slow * 1000, work: act });
+      else act();
     },
   };
   const code = source.replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null");
@@ -849,6 +857,70 @@ test("at the start of the match the build goes in with the store closed, and Qui
   expect(hud.fired).not.toContain("CreateNewBuild");
   expect(hud.saved).toEqual([EARLY_BASE, EARLY, "My own build"]);
 });
+
+/** The app beside the script: it lends a code when asked, for 20 s, and only once while the store is closed. */
+function lender(hud: ReturnType<typeof game>, readyAfter: number) {
+  let [read, codes, lentAt, isEarlyUsed, isIn] = [0, 0, -1, false, false];
+  let time = 0;
+  const lend = (): void => {
+    lentAt = time;
+    hud.copy(code(EARLY, ++codes));
+  };
+  const giveBack = (): void => {
+    lentAt = -1;
+    hud.copy("text of the player");
+  };
+  return (seconds: number): void => {
+    for (let step = 0; step < seconds; step += 0.5) {
+      hud.run(0.5);
+      time += 0.5;
+      const events = hud.lines.slice(read).flatMap((line) => parseLogLine(line) ?? []);
+      const said = typesOf(events);
+      read = hud.lines.length;
+      if (said.includes("import-done") || said.includes("early-failed")) giveBack();
+      if (lentAt >= 0 && time - lentAt >= 20) giveBack();
+      isIn ||= events.some((event) => event.type === "import-done" && event.ok);
+      if (isIn || time < readyAfter) continue;
+      if (said.includes("want-match")) lend();
+      else if (said.includes("want-early") && lentAt < 0 && !isEarlyUsed) {
+        isEarlyUsed = true;
+        lend();
+      }
+    }
+  };
+}
+
+test("a player who opens and closes the store at any moment of the start still gets the build, once", async () => {
+  const seconds = (max: number) => fc.integer({ min: 1, max: max * 2 }).map((half) => half / 2);
+  await fc.assert(
+    fc.property(
+      fc.array(fc.tuple(seconds(8), seconds(8)), { maxLength: 6 }),
+      fc.constantFrom(0, 0.2, 0.5, 0.9),
+      seconds(20),
+      fc.constantFrom(EARLY_BASE, "My own build"),
+      fc.boolean(),
+      (visits, slow, readyAfter, selected, hasSeed) => {
+        const builds = [EARLY_BASE, ...(hasSeed ? [EARLY] : []), "My own build"];
+        const hud = game({ builds: [...builds], selected, slow });
+        const play = lender(hud, readyAfter);
+        for (const [closed, open] of visits) {
+          play(closed);
+          hud.openShop(true);
+          play(open);
+          hud.openShop(false);
+        }
+        play(1);
+        hud.openShop(true);
+        play(45);
+        expect(hud.events().filter((event) => event.type === "import-done" && event.ok)).toHaveLength(1);
+        expect([...hud.saved].sort()).toEqual([EARLY_BASE, EARLY, "My own build"].sort());
+        expect(hud.selectedName()).toBe(selected === EARLY_BASE ? EARLY : selected);
+        expect(hud.root().FindChildrenWithClassTraverse("gEditingBuilds")).toEqual([]);
+      },
+    ),
+    { numRuns: 40 },
+  );
+}, 30_000);
 
 test("the player keeps the build that was selected when another goes in with the store closed", () => {
   const hud = game({ builds: ["My own build", EARLY] });
