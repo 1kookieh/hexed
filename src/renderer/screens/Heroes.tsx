@@ -5,7 +5,7 @@ import { bridge, morph, remembered, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Tag } from "../design/Marks.tsx";
 import { Choice, Empty, Face, Picture, Source, tint } from "../design/ui.tsx";
-import { compact, percent } from "../format.ts";
+import { compact, percent, styleNames } from "../format.ts";
 import { HeroTiers } from "./Tiers.tsx";
 import "./heroes.css";
 
@@ -125,7 +125,7 @@ export function Heroes() {
                       <span className="dim">{t("No data")}</span>
                     )}
                   </span>
-                  <span>{BASE[hero.base] || hero.styles.map(({ name }) => t(name)).join(", ")}</span>
+                  <span>{BASE[hero.base] || styleNames(hero.styles).join(", ")}</span>
                 </span>
               </a>
             </li>
@@ -177,7 +177,7 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
                 </div>
               </a>
             </th>
-            <td>{hero.styles.map(({ name }) => t(name)).join(", ") || BASE[hero.base]}</td>
+            <td>{styleNames(hero.styles).join(", ") || BASE[hero.base]}</td>
             {hero.numbers ? (
               <>
                 <td>

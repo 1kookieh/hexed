@@ -45,3 +45,8 @@ export const MEASURES: Record<HeroMeasure, string> = {
   objectives: t("Objective damage"),
   lastHits: t("Last hits"),
 };
+
+/** The ways to play a hero, each one once: two builds of one style differ only in the ability. */
+export const styleNames = (styles: readonly { name: string }[]): string[] => [
+  ...new Set(styles.map(({ name }) => t(name))),
+];

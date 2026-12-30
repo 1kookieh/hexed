@@ -9,6 +9,7 @@ import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Face, Picture, tint } from "./design/ui.tsx";
 import { list, plural, t } from "../core/text.ts";
+import { styleNames } from "./format.ts";
 import { themeOf } from "./look.ts";
 import { Hero } from "./screens/Hero.tsx";
 import { Heroes } from "./screens/Heroes.tsx";
@@ -337,10 +338,7 @@ function Finder({ heroes, me }: { heroes: HeroRow[]; me: number | null }) {
         ...heroes.filter(has).map((hero) => ({
           href: `#hero-${hero.id}`,
           view: hero,
-          about: list(
-            hero.styles.map(({ name }) => t(name)),
-            "disjunction",
-          ),
+          about: list(styleNames(hero.styles), "disjunction"),
         })),
         ...(items ?? [])
           .filter(({ item }) => has(item))

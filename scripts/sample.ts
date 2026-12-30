@@ -8,7 +8,7 @@ import { API_SHARE, BADGE_ORACLE, BROKER_IS_OPEN } from "../src/core/config.ts";
 import type { AppState, HistoryRow, MatchView } from "../src/core/contract.ts";
 import { markOf } from "../src/core/rising.ts";
 import { PUBLISHED_VERSION } from "../src/core/saved.ts";
-import { basesOf } from "../src/core/style.ts";
+import { basesOf, slotKey } from "../src/core/style.ts";
 import type { Author, BaseResult } from "../src/core/types.ts";
 import { scopeText } from "../src/core/present.ts";
 import { insightsOf } from "../src/core/insights.ts";
@@ -102,7 +102,7 @@ for (const [index, [me, others]] of teams.entries()) {
 const spans = await loadSpans(api, now);
 const marks = new Map(
   results.flatMap((result) =>
-    basesOf(result).map((base) => [`${result.heroId} ${base.style.key}`, markOf(result.heroId, base, results, spans)]),
+    basesOf(result).map((base) => [`${result.heroId} ${slotKey(base)}`, markOf(result.heroId, base, results, spans)]),
   ),
 );
 const own = meta.heroes.values().next().value;
@@ -142,10 +142,15 @@ const state: AppState = {
         art: hero.art,
         numbers: own ? { winRate: own.wins / own.matches, matches: own.matches, pick: own.pick } : null,
         base: list.length > 0 ? "installed" : "none",
-        styles: list.map(({ style, sample }, index) => ({
-          ...{ key: style.key, name: style.name, winRate: sample.wins / sample.matches, matches: sample.matches },
-          ...{ at: sample.until * 1000, chosen: index === 0, mark: marks.get(`${hero.id} ${style.key}`) ?? null },
-        })),
+        styles: list.map((base, index) => {
+          const { style, sample } = base;
+          const focus = assets.abilities.find(({ id }) => id === base.focus)?.name;
+          return {
+            ...{ key: slotKey(base), name: style.name, ...(focus ? { focus } : {}) },
+            ...{ winRate: sample.wins / sample.matches, matches: sample.matches },
+            ...{ at: sample.until * 1000, chosen: index === 0, mark: marks.get(`${hero.id} ${slotKey(base)}`) ?? null },
+          };
+        }),
         reason: list.length > 0 ? null : "Not enough matches at any rank in the last 30 days.",
         lastMatchAt: history.find((row) => row.hero.id === hero.id)?.at ?? null,
       };

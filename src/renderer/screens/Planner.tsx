@@ -322,7 +322,7 @@ function Plan({ hero, enemies }: { hero: HeroRow; enemies: number[] }) {
           icon="copy"
           busy={busy}
           disabled={!build}
-          onClick={() => void run({ type: "copy-plan", ...(build && { style: build.style.key }) })}
+          onClick={() => void run({ type: "copy-plan", ...(build && { style: build.slot ?? build.style.key }) })}
         >
           {t("Copy to game")}
         </Button>

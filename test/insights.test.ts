@@ -3,7 +3,7 @@ import { HERO_MEASURES, type HeroNumbers, type Item, type Assets } from "../src/
 import { type PooledItem, type Pool } from "../src/core/pool.ts";
 import { insightsOf } from "../src/core/insights.ts";
 import { rankHeroes, rankItems } from "../src/core/rank.ts";
-import type { Meta } from "../src/core/types.ts";
+import type { BaseBuild, Meta } from "../src/core/types.ts";
 
 const item = (id: number, name: string): Item => ({
   id,
@@ -148,4 +148,17 @@ test("the order of the enemies and of the data does not change the ranking", () 
   expect(ranking(rankItems(backward, [3, 2]))).toEqual(ranking(rankItems(forward, [2, 3])));
   expect(ranking(rankItems(forward, [3, 2]))).toEqual(ranking(rankItems(forward, [2, 3])));
   expect(rankHeroes(backward, [3, 2])).toEqual(rankHeroes(forward, [2, 3]));
+});
+
+test("two bases of one style show once under an item, with the place in the main one", () => {
+  const base = (focus: number, step: "early" | "late"): BaseBuild => ({
+    ...{ heroId: 7, style: { key: "gun", name: "Gun" }, focus, source: { kind: "computed" } },
+    path: { early: [], mid: [], late: [], hyper: [], [step]: [{ itemId: 1 }] },
+    options: { early: [], mid: [], late: [] },
+    ...{ situational: [], sell: [], abilityOrder: [], core: [], cleanup: [], missing: [] },
+    sample: { wins: 1, matches: 2, minBadge: 81, since: 0, until: 1 },
+  });
+  const bases = [{ heroId: 7, build: base(101, "late"), others: [base(102, "early")] }];
+  const { items } = insightsOf(assets, { meta: null, bases, pool: undefined });
+  expect(items.find((row) => row.item.id === 1)?.usedBy).toEqual([{ heroId: 7, style: "Gun", step: "late" }]);
 });

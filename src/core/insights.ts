@@ -45,7 +45,10 @@ export function insightsOf(
       const { heroId, style, path } = base;
       for (const step of STEPS) {
         for (const { itemId } of step === "hyper" ? hyperItems(base) : path[step]) {
-          usedBy.set(itemId, [...(usedBy.get(itemId) ?? []), { heroId, style: style.name, step }]);
+          const known = usedBy.get(itemId) ?? [];
+          // Two bases of one style count once, with the place in the main one.
+          if (known.some((use) => use.heroId === heroId && use.style === style.name)) continue;
+          usedBy.set(itemId, [...known, { heroId, style: style.name, step }]);
         }
       }
     }
