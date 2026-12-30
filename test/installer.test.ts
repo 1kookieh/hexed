@@ -407,6 +407,23 @@ test("pasted match builds of two abilities of one style both stay, with their ID
   expect(await installBases(target, builds, { now: 2 })).toMatchObject({ status: "unchanged" });
 });
 
+test("a style that turns into two abilities leaves no build of the older version, pasted or not", async () => {
+  const older = [
+    { ...base(1), id: 6, authorId: ACCOUNT, name: "« HERO 1 » Base Gun | Hexed" },
+    { ...base(1), id: 7, authorId: ACCOUNT, originId: 1, name: "« HERO 1 » Match Gun | Hexed", description: "" },
+  ];
+  await writeFile(target.file, encodeKv3(cache([mine, ...older].map(blob))));
+  const builds = [
+    ["gun:101", "✦ One Hero ◎ GUN"],
+    ["gun:102", "✧ Two Hero ◎ GUN"],
+  ].flatMap(([slot = "", name = ""]) => [
+    { ...base(1), name: `${name} | Hexed`, description: `Text\n${baseMarker(1, slot)}` },
+    { ...base(1), name: `${name} · Match | Hexed`, description: `Text\n${matchMarker(slot, "none")}` },
+  ]);
+  expect(await installBases(target, builds, { now: 1 })).toMatchObject({ created: 4, removed: 2 });
+  expect((await installed()).map(({ name }) => name)).toEqual(["My own build", ...builds.map(({ name }) => name)]);
+});
+
 test("builds with the names of an older version get the new ones in their place, and undo removes both", async () => {
   const older = [styled(1, "gun", 100), styled(1, "gun", 100, "none")];
   const renamed = older.map((build) => ({ ...build, name: build.name.replace("Hero 1", "« HERO 1 »") }));

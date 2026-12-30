@@ -16,6 +16,7 @@ const team = z.object({
   ratio: z.number(),
   matches: z.number(),
   everyone: z.literal(true).optional(),
+  lane: z.array(lift).optional(),
 });
 const power = z.object({ value: z.number(), low: z.number(), high: z.number(), purchases: z.number() });
 const facts = z.object({

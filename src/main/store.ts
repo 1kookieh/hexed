@@ -9,8 +9,9 @@ import { type SetupStep, settingsSchema as chosenSchema, setupStepSchema } from 
 import { LANGUAGE_CODES, type LanguageCode } from "../core/text.ts";
 import type { Delivery } from "../core/matchState.ts";
 import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema, withOthers } from "../core/saved.ts";
-import { allOf, isTwin, slotKey } from "../core/style.ts";
-import { type BaseResult, type MatchBuild } from "../core/types.ts";
+import { firstMaxedAbility } from "../core/base.ts";
+import { allOf, isTwin } from "../core/style.ts";
+import type { BaseBuild, BaseResult, MatchBuild } from "../core/types.ts";
 
 /** An antivirus or a backup program holds a file for a moment, and Windows then refuses to replace it. */
 const HELD = new Set(["EPERM", "EACCES", "EBUSY"]);
@@ -273,25 +274,34 @@ export const readBases = async (dataDir: string): Promise<BasesFile | null> =>
 export const writeBases = (dataDir: string, bases: BasesFile): Promise<void> =>
   writeJson(join(dataDir, "bases.json"), bases);
 
+/** The ability that a base is about, also when it is the only one of its style. */
+const focusOf = ({ focus, abilityOrder }: BaseBuild): number | undefined =>
+  focus ?? firstMaxedAbility({ abilities: [] }, abilityOrder);
+
 /**
  * A hero whose calculation failed today keeps the bases it had, with their own dates. Another style that is missing
- * today stays for some days: right after a patch there are too few matches to find it again.
+ * today stays for some days: right after a patch there are too few matches to find it again. Not with "sameRules" off:
+ * what older rules found is no longer how the builds are made.
  */
 export function mergeBases(
   old: readonly BaseResult[],
   fresh: readonly BaseResult[],
   items: ReadonlyMap<number, { cost: number }>,
+  sameRules = true,
 ): BaseResult[] {
   const before = new Map(old.map((entry) => [entry.heroId, entry]));
   return fresh.map((entry) => {
     const kept = before.get(entry.heroId);
     if (!kept || !("build" in kept)) return entry;
     if (!("build" in entry)) return kept;
+    if (!sameRules) return entry;
     const oldest = entry.build.sample.until - KEEP_STYLE_MS / 1000;
     const all = allOf(entry);
     for (const build of allOf(kept)) {
-      const isNew = all.every(
-        (other) => slotKey(other) !== slotKey(build) && (build.focus !== undefined || !isTwin(other, build, items)),
+      const isNew = all.every((other) =>
+        other.style.key === build.style.key
+          ? build.focus !== undefined && focusOf(other) !== build.focus
+          : !isTwin(other, build, items),
       );
       if (isNew && all.length < MAX_STYLES && build.sample.until > oldest) all.push(build);
     }

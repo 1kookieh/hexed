@@ -4,8 +4,6 @@
  */
 import {
   KEEP_TIER,
-  LANE_COUNTER_END_S,
-  LANE_MID_WEIGHT,
   LANE_WEIGHT,
   MAX_HYPER,
   MAX_HYPER_ANSWERS,
@@ -13,14 +11,15 @@ import {
   MAX_SWAPS,
   MIN_ADOPTION,
   MIN_DEFENSE_ADOPTION,
+  MIN_LANE_REASON,
   MIN_LIFT,
   NON_LANE_EARLY_WEIGHT,
+  PICKED_BUILDS,
   STAPLE_SHARE,
   STRONG_LIFT,
 } from "./config.ts";
 import {
   adoption,
-  buyTime,
   clearlyWorse,
   factsOf,
   type HeroData,
@@ -41,12 +40,13 @@ import {
   consumed,
   fits,
   mapGroups,
+  pacedTimes,
   sellOrder,
   usualItems,
   withItem,
   withTarget,
 } from "./path.ts";
-import type { BaseBuild, BuildItem, Item, MatchBuild, Phase, Roster, Swap } from "./types.ts";
+import type { BaseBuild, BuildItem, EnemyLift, Item, MatchBuild, Phase, Roster, Swap, TeamLift } from "./types.ts";
 import { PHASES } from "./types.ts";
 
 export interface MatchInput {
@@ -91,7 +91,16 @@ export function buildMatch(input: MatchInput): MatchBuild {
   const { base, matchId, partial } = input;
   const answers = new Set<number>();
   const placed = new Map(PHASES.flatMap((phase) => base.path[phase].map(({ itemId }) => [itemId, phase] as const)));
-  const data: HeroData = { ...input.data, keep: answers, placed };
+  // A picked build keeps the times of its own players here too.
+  const isPicked = PICKED_BUILDS.some(
+    ({ heroId, buildId }) => heroId === base.heroId && buildId === base.source.buildId,
+  );
+  const data: HeroData = {
+    ...input.data,
+    keep: answers,
+    placed,
+    ...(isPicked ? { ownTimes: pacedTimes(input.data, usualItems(base.path)) } : {}),
+  };
   // Sorted, so that the order in which the enemies were read never changes the build.
   const enemies = [...new Set(input.roster.enemies)].sort((a, b) => a - b);
   const laneEnemies = enemies.filter((id) => input.roster.laneEnemies.includes(id));
@@ -107,21 +116,36 @@ export function buildMatch(input: MatchInput): MatchBuild {
    */
   const score = (itemId: number, phase: Phase): number => {
     const tier = data.items.get(itemId)?.tier ?? 0;
-    const earlyMid = phase === "mid" && (buyTime(data, itemId) ?? Infinity) <= LANE_COUNTER_END_S;
-    const hasLane = laneEnemies.length > 0;
+    // The lane only matters while the players are in it.
+    const isLane = phase === "early" && laneEnemies.length > 0;
     return enemies.reduce((sum, enemy) => {
       const lift = liftAgainst(data, itemId, enemy);
       if (!lift) return sum;
       const net = lift.value - (drifts.get(enemy)?.get(tier) ?? 0);
-      const inLane = laneEnemies.includes(enemy);
-      if (phase === "early" && hasLane) {
-        return sum + (inLane ? LANE_WEIGHT * net : Math.max(0, NON_LANE_EARLY_WEIGHT * net));
-      }
-      const weight = earlyMid && inLane ? LANE_MID_WEIGHT : 1;
-      return sum + weight * net;
+      if (!isLane) return sum + net;
+      return sum + (laneEnemies.includes(enemy) ? LANE_WEIGHT * net : Math.max(0, NON_LANE_EARLY_WEIGHT * net));
     }, 0);
   };
-  /** Share of the matches against this whole team in which the item would be bought. The lane never counts here. */
+  /** Why an item answers this team: the enemies of the lane, when the team as a whole does not call for it. */
+  const reasonFor = (itemId: number): TeamLift | null => {
+    const team = teamLift(data, itemId, enemies);
+    const item = data.items.get(itemId);
+    if (!item || phaseOf(data, item) !== "early") return team;
+    if (!team || Math.log(team.ratio) >= MIN_LIFT) return team;
+    const lane = laneEnemies.flatMap((heroId): EnemyLift[] => {
+      const lift = liftAgainst(data, itemId, heroId);
+      const ratio = Math.exp(lift?.value ?? 0);
+      if (!lift || ratio < MIN_LANE_REASON) return [];
+      const { matches, everyone } = lift;
+      return [{ heroId, ratio, matches, ...(everyone ? { everyone } : {}) }];
+    });
+    // Only when the lane says more than the whole team.
+    return lane.reduce((product, { ratio }) => product * ratio, 1) > Math.max(1, team.ratio) ? { ...team, lane } : team;
+  };
+  /**
+   * Share of the matches against this whole team in which the item would be bought, without what the whole tier does.
+   * The lane never counts here.
+   */
   const expected = (itemId: number): number => {
     const tier = data.items.get(itemId)?.tier ?? 0;
     return (
@@ -178,6 +202,9 @@ export function buildMatch(input: MatchInput): MatchBuild {
       return [{ entry, item, phase: placed.get(item.id) ?? phaseOf(data, item), share: expected(item.id) }];
     });
     const found: Option[] = [];
+    // An item that already gave its place does not come back as a part of another one.
+    const isBack = ({ itemId }: BuildItem): boolean =>
+      !inBuild.has(itemId) && swaps.some(({ outItemId }) => outItemId === itemId);
     for (const { item, entry } of entering()) {
       if (inBuild.has(item.id) || used.has(item.id)) continue;
       const phase = phaseOf(data, item);
@@ -187,7 +214,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
       const parts = componentsOf(data.items, item.id);
       // An item planned for a long match can come forward, and its components with it.
       const rest = hyper.filter(({ itemId }) => itemId !== item.id && !parts.has(itemId));
-      const team = teamLift(data, item.id, enemies);
+      const team = reasonFor(item.id);
       if (!team) continue;
       const add = (way: Way, out?: (typeof leaving)[number]): void => {
         const later = way === Way.Delay;
@@ -205,7 +232,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
         answers.add(item.id);
         // Prefer bringing missing components so the player gets the early step, falling back to the direct upgrade when slots are full.
         const chosen =
-          expanded.length > plain.length && fits(data, expanded, after)
+          expanded.length > plain.length && !expanded.some(isBack) && fits(data, expanded, after)
             ? expanded
             : fits(data, plain, after)
               ? plain
@@ -290,7 +317,7 @@ export function buildMatch(input: MatchInput): MatchBuild {
   const entered = new Set(swaps.map(({ inItemId }) => inItemId));
   /** The base names enemies that may not be here, so the reason is written again for this team. */
   const describe = ({ itemId, imbueAbilityId }: BuildItem): BuildItem => {
-    const team = data.items.get(itemId)?.counter ? teamLift(data, itemId, enemies) : null;
+    const team = data.items.get(itemId)?.counter ? reasonFor(itemId) : null;
     const facts = factsOf(data, itemId);
     return {
       itemId,

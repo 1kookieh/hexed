@@ -297,6 +297,8 @@ export interface TeamLift {
   matches: number;
   /** Some of the matches are from all heroes, because this one has too few purchases. */
   everyone?: true;
+  /** The enemies of the lane that call for it, when the whole team does not. They are the reason then. */
+  lane?: EnemyLift[];
 }
 
 export interface Swap {

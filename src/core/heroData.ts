@@ -82,6 +82,11 @@ export interface HeroData {
   mains?: Purchases;
   /** The same players, only in matches with the published build that the base starts from. */
   path?: Purchases;
+  /**
+   * Those players alone say when an item is bought, because their way to play is not the one of the others. The times
+   * here are for the items that the API leaves out, when too few people play the build.
+   */
+  ownTimes?: ReadonlyMap<number, number>;
   /** Average length of a match, in seconds. The path is what fits in one. */
   matchLength?: number;
   /** Average souls earned by the hero up to each moment, in seconds, in order. */
@@ -186,6 +191,15 @@ export function soulsAt({ income }: HeroData, time: number): number | null {
   return from.souls + ((to.souls - from.souls) * (time - from.time)) / (to.time - from.time);
 }
 
+/** The moment at which the hero has earned so many souls, in seconds. The end of what is known when it is more. */
+export function timeOf({ income = [] }: HeroData, souls: number): number | null {
+  const at = income.findIndex((point) => point.souls >= souls);
+  const [from, to] = [income[at - 1], income[at]];
+  if (!to) return income.at(-1)?.time ?? null;
+  if (!from) return to.time;
+  return from.time + ((to.time - from.time) * (souls - from.souls)) / (to.souls - from.souls || 1);
+}
+
 /** Effect of the item, only with enough purchases. */
 export function powerOf(data: HeroData, itemId: number): ItemPower | undefined {
   const power = data.power?.get(itemId);
@@ -197,9 +211,14 @@ export const isProven = (data: HeroData, itemId: number): boolean => (powerOf(da
 
 /**
  * Average purchase time in seconds: from everybody, to the players who main the hero, to those players with
- * this build. Each step takes over as its own sample grows.
+ * this build. Each step takes over as its own sample grows. With "ownTimes", only the ones of the build count.
  */
 export function buyTime(data: HeroData, itemId: number): number | null {
+  if (data.ownTimes) {
+    const own = data.path?.stats.get(itemId);
+    const known = own && own.matches > 0 ? own.buyTime : data.ownTimes.get(itemId);
+    if (known !== undefined) return known;
+  }
   let time: number | null = null;
   for (const stats of [data.stats, data.mains?.stats, data.path?.stats]) {
     const row = stats?.get(itemId);

@@ -278,11 +278,12 @@ test("a match after the daily run asks the API for nothing, and the first hero p
   await computeMatch(open(), assets, { matchId: "1", roster, partial: false, base: base.build, now });
   await loadMeta(open(), { minBadge: 81, now });
   expect(paid).toEqual([]);
-  // The first hero page asks what took off, for all heroes: the builds of the month, of the week and of two days, and
-  // the heroes of the two days. The next pages are free.
+  // The first hero page asks what took off, for all heroes: the builds of the week and of two days, and the heroes of
+  // the two days. The daily run already asked for the builds of the month, because of a picked build of hero 1. The
+  // next pages are free.
   await loadCommunity(open(), { heroId: 1, minBadge: 81, now });
   const asked = paid.splice(0).map((path) => path.split("/").at(-1));
-  expect(asked.toSorted()).toEqual(["hero-build-stats", "hero-build-stats", "hero-build-stats", "hero-stats"]);
+  expect(asked.toSorted()).toEqual(["hero-build-stats", "hero-build-stats", "hero-stats"]);
   await loadCommunity(open(), { heroId: 13, minBadge: 81, now });
   expect(paid).toEqual([]);
   // The next run reads everything again.

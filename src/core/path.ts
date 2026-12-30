@@ -25,7 +25,17 @@ import {
   SIMILAR_BUY_TIME_S,
   STAPLE_SHARE,
 } from "./config.ts";
-import { buyTime, type HeroData, momentOf, phaseAt, phaseOf, popularity, soulsAt, topShare } from "./heroData.ts";
+import {
+  buyTime,
+  type HeroData,
+  momentOf,
+  phaseAt,
+  phaseOf,
+  popularity,
+  soulsAt,
+  timeOf,
+  topShare,
+} from "./heroData.ts";
 import type { BuildContent, BuildItem, Item, Phase, Step, Trade } from "./types.ts";
 import { PHASES, STEPS } from "./types.ts";
 
@@ -75,6 +85,19 @@ function buy({ items }: HeroData, owned: readonly number[], itemId: number): { p
   const costOf = (id: number): number => items.get(id)?.cost ?? 0;
   const paid = owned.filter((id) => parts.has(id)).reduce((sum, id) => sum + costOf(id), 0);
   return { price: costOf(itemId) - paid, owned: [...owned.filter((id) => !parts.has(id)), itemId] };
+}
+
+/** When each item of a list can be paid for, one after the other. */
+export function pacedTimes(data: HeroData, list: readonly BuildItem[]): Map<number, number> {
+  const times = new Map<number, number>();
+  let [owned, spent]: [number[], number] = [[], 0];
+  for (const { itemId } of list) {
+    const next = buy(data, owned, itemId);
+    [owned, spent] = [next.owned, spent + next.price];
+    const time = timeOf(data, spent);
+    if (time !== null) times.set(itemId, time);
+  }
+  return times;
 }
 
 /** Items that everybody buys, with what they are made of. An answer never goes ahead of them. */
@@ -155,8 +178,9 @@ function inOrder(
     moments.set(itemId, last);
   }
   for (const itemId of consumed(data.items, list)) {
-    if (moments.has(itemId) && (together || popularity(data, itemId) < MIN_PATH_SHARE.mid))
-      moments.set(itemId, Infinity);
+    // The author of a picked build says when to start an upgrade.
+    const isRare = !data.ownTimes?.has(itemId) && popularity(data, itemId) < MIN_PATH_SHARE.mid;
+    if (moments.has(itemId) && (together || isRare)) moments.set(itemId, Infinity);
   }
   // A component always comes before its upgrade, and before the first one when two upgrades share it. Each round settles one level, and no chain has more than three.
   const settle = (): void => {
@@ -269,8 +293,8 @@ function salesIn(items: HeroData["items"], stats: HeroData["stats"]): Map<number
 
 /**
  * How often players sell each item, among the ones who did not turn it into an upgrade. An item that nearly always
- * becomes an upgrade says nothing by itself, and gets the rate of its tier. With MIN_SALES_MATCHES purchases, the
- * players of the build decide alone: what is a cheap start in one style is the heart of another. Every walk asks for them, so they are kept.
+ * becomes an upgrade says nothing by itself, and gets the rate of its tier. The
+ * players of the build count more with each purchase, and from MIN_SALES_MATCHES on they decide alone: what is a cheap start in one style is the heart of another. Every walk asks for them, so they are kept.
  */
 const knownRates = new WeakMap<HeroData, (itemId: number) => number>();
 function sellRates(data: HeroData): (itemId: number) => number {
@@ -286,11 +310,12 @@ function sellRates(data: HeroData): (itemId: number) => number {
   }
   const rateOf = (itemId: number): number => {
     const base = everybody.get(itemId) ?? tiers.get(data.items.get(itemId)?.tier ?? 0);
-    const prior = base ? base.sold / base.matches : 0;
     const row = own?.get(itemId);
-    if (!row || row.matches <= 0) return prior;
+    if (!row) return base ? base.sold / base.matches : 0;
+    const rate = row.sold / row.matches;
+    const prior = base ? base.sold / base.matches : rate;
     const weight = Math.min(1, row.matches / MIN_SALES_MATCHES);
-    return weight * (row.sold / row.matches) + (1 - weight) * prior;
+    return weight * rate + (1 - weight) * prior;
   };
   knownRates.set(data, rateOf);
   return rateOf;

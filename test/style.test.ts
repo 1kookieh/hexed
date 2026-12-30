@@ -335,6 +335,24 @@ test("a hero keeps at most three styles, without a repeated style, a twin, or a 
   expect(aged[0]).toMatchObject({ others: [{ style: { key: "spirit" } }] });
 });
 
+test("a base for another ability stays some days too, but never next to itself, nor after the rules change", () => {
+  const items = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
+  const about = (ability: number, focus?: number): BaseBuild => ({
+    ...base("spirit", 10, range(1, 10)),
+    abilityOrder: Array.from({ length: 4 }, () => ability),
+    ...(focus === undefined ? {} : { focus }),
+  });
+  const old = [{ heroId: 1, build: about(101, 101), others: [about(104, 104)] }];
+  const [kept] = mergeBases(old, [{ heroId: 1, build: about(101) }], items);
+  expect(kept).toMatchObject({ build: { abilityOrder: [101, 101, 101, 101] }, others: [{ focus: 104 }] });
+  expect(kept && "others" in kept && kept.others).toHaveLength(1);
+  // The only build of yesterday is one of the two of today.
+  const [split] = mergeBases([{ heroId: 1, build: about(101) }], old, items);
+  expect(split).toEqual(old[0]);
+  const [changed] = mergeBases(old, [{ heroId: 1, build: about(101) }], items, false);
+  expect(changed).not.toHaveProperty("others");
+});
+
 test("a base joins the builds that play in the same way, and each one weighs the root of its matches", () => {
   const hero = { id: 1, name: "Hero", abilities: [], builds: [] };
   const data = dataOf(hero);

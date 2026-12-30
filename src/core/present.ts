@@ -186,7 +186,9 @@ export function liftText(against: readonly EnemyLift[], heroes: Assets["heroes"]
 }
 
 /** "Mostly against Haze and Mirage.", "Bought 2.1x as often against this team (98,120 matches)." The whole team counts. */
-function teamSentences({ ratio, matches, everyone, top = [] }: TeamLift, heroes: Assets["heroes"]): string[] {
+function teamSentences({ ratio, matches, everyone, top = [], lane }: TeamLift, heroes: Assets["heroes"]): string[] {
+  // The number of the whole team would say that nobody needs it.
+  if (lane) return [liftText(lane, heroes)];
   const names = list(top.map((id) => nameOf(heroes, id, "hero")));
   const values = { times: times(ratio) };
   const fact = everyone

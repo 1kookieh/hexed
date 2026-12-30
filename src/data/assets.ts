@@ -47,7 +47,7 @@ const PROTECTS = /Barrier$|Reflected|^Deflection|Parry|^DeathImmunity/;
 /** Weaker healing, damage, resistance or movement of the enemy, or damage by the health that the enemy has. */
 const HINDERS =
   /^HealAmp\w*Penalty|Slow(Percent)?$|^GroundDashReduction|^Stun|^Freeze|^Silence|^OutgoingDamagePenalty|(Power|Damage|Resist|Armor)Reduction$|MaxHealth(Damage|PercentAs)|^CurrentHealthDamage|^DotHealth|^HealthSteal/;
-const RESISTS = /^(Max)?(Bullet|Tech|Melee|Status|Slow)Resist(ance)?(Percent|PerStack)?$/;
+const RESISTS = /^(Bullet|Tech|Melee|Status|Slow)Resist(ance)?(Percent|PerStack)?$/;
 /** Counters whose effect is not expressed in numeric properties (armor penetration, ally rescue, silence actives). */
 const NAMED_COUNTERS = /silence|^upgrade_aprounds$|^upgrade_rescue_beam$/;
 const WEAPON_DAMAGE = /WeaponPower$|^BaseAttackDamagePercent$/;
@@ -55,10 +55,13 @@ const SUSTAINS = /Lifesteal|^HealAmp(Cast|Regen)Percent$/;
 
 /** True when the item does something to enemies or against them. The API has no such mark, only what each item changes. */
 function isCounter(raw: RawItem, slot: Item["slot"]): boolean {
-  const effects = Object.entries(raw.properties ?? {}).flatMap(([name, property]) => {
+  const values = Object.entries(raw.properties ?? {}).flatMap(([name, property]) => {
     const value = Number.parseFloat(String(property?.value ?? 0));
     return value ? [{ name, value }] : [];
   });
+  // What grows with each hit counts by what it reaches.
+  const stacks = values.find(({ name }) => /^Max\w*Stacks$/.test(name))?.value ?? 1;
+  const effects = values.map(({ name, value }) => ({ name, value: /PerStack$/.test(name) ? value * stacks : value }));
   const has = (pattern: RegExp, minimum = -Infinity): boolean =>
     effects.some(({ name, value }) => pattern.test(name) && value >= minimum);
   if (has(FARMS) || (slot === "weapon" && has(WEAPON_DAMAGE, BIG_WEAPON_DAMAGE))) return false;

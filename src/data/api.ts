@@ -381,12 +381,17 @@ export function createApi(client: Client) {
     },
 
     /** Published builds of all heroes, in one call. */
-    async buildStats(period: Period, fresh = false, minMatches = MIN_BUILD_MATCHES): Promise<BuildCandidate[]> {
+    async buildStats(
+      period: Period,
+      fresh = false,
+      minMatches = MIN_BUILD_MATCHES,
+      minPlayers = MIN_STYLE_PLAYERS,
+    ): Promise<BuildCandidate[]> {
       const extra = { min_matches: minMatches };
       const result = await stats("/v1/analytics/hero-build-stats", buildStatSchema, period, extra, { fresh });
       const scope = sentScope(result, period);
       return result.data
-        .filter((row) => row.players >= MIN_STYLE_PLAYERS)
+        .filter((row) => row.players >= minPlayers)
         .map((row) => ({
           heroId: row.hero_id,
           buildId: row.hero_build_id,

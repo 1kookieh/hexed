@@ -7,6 +7,7 @@ import {
   focusVariants,
   likeness,
   otherStyles,
+  pickedVariant,
   playsStyle,
   rankCandidates,
   rankMainsBuilds,
@@ -21,7 +22,9 @@ import {
   MIN_BUILD_MATCHES,
   MIN_BUILD_PLAYERS,
   MIN_POOL_HEROES,
+  MIN_RISING_MATCHES,
   NEW_STYLE_DAYS,
+  PICKED_BUILDS,
   SHORT_PERIOD_DAYS,
 } from "../core/config.ts";
 import { type HeroData } from "../core/heroData.ts";
@@ -73,6 +76,7 @@ async function finish(
   also: readonly PublishedBuild[] = [],
   anchor?: number,
   focus?: number,
+  authored = false,
 ): Promise<BaseBuild | null> {
   const [{ data, mains, joined }, tree] = await Promise.all([
     withBuild(api, period, hero, mainsData, published, {
@@ -92,6 +96,7 @@ async function finish(
     ...(style ? { style } : {}),
     ...(anchor === undefined ? {} : { anchor }),
     ...(focus === undefined ? {} : { focus }),
+    ...(authored ? { authored } : {}),
     also: also.filter(({ buildId }) => joined.includes(buildId)),
   });
 }
@@ -190,21 +195,38 @@ async function allStyles(
   const like = lead ? await close(main, lead) : [];
   const wide = lead && like.length > 0 ? await join(mains, main, lead, like) : null;
   if (wide?.style.key === main) bases[0] = wide;
-  for (const { key, candidates } of groups) {
-    if (bases.length >= MAX_STYLES) break;
-    const base = await another(key, candidates.slice(0, MAX_CANDIDATES));
-    if (base) bases.push(base);
-  }
   const mainFocus =
     (lead && firstMaxedAbility(job.data.hero, lead.published.abilityOrder)) ??
     firstMaxedAbility(job.data.hero, bases[0].abilityOrder);
+  /** Two bases of one style need the ability in their names. */
+  const addFocus = (base: BaseBuild): void => {
+    if (base.style.key === main && bases[0].focus === undefined && mainFocus !== undefined)
+      bases[0] = { ...bases[0], focus: mainFocus };
+    bases.push(base);
+  };
+  for (const { style, focus, buildId } of PICKED_BUILDS.filter(({ heroId }) => heroId === job.data.hero.id)) {
+    if (bases.length >= MAX_STYLES || (style === main && (focus === undefined || focus === mainFocus))) continue;
+    const others = focus === undefined ? [] : pickedVariant(job.data, style, focus, opened);
+    for (const candidate of [...(await openOne(buildId)), ...others].slice(0, MAX_CANDIDATES)) {
+      const { published } = candidate;
+      const base = await finish(job, undefined, sampleOf(candidate), published, style, [], undefined, focus, true);
+      if (!base || !fitsIn(base, style, true)) continue;
+      addFocus(base);
+      break;
+    }
+  }
+  for (const { key, candidates } of groups) {
+    if (bases.length >= MAX_STYLES) break;
+    if (bases.some(({ style }) => style.key === key)) continue;
+    const base = await another(key, candidates.slice(0, MAX_CANDIDATES));
+    if (base) bases.push(base);
+  }
   for (const { focus, candidates } of focusVariants(job.data, main, mainFocus, opened)) {
     if (bases.length >= MAX_STYLES) break;
+    // Another build of the hero is about this ability already.
+    if (bases.some((base) => base.focus === focus)) continue;
     const base = await anotherFocus(main, focus, candidates.slice(0, MAX_CANDIDATES));
-    if (base) {
-      if (bases[0].focus === undefined && mainFocus !== undefined) bases[0] = { ...bases[0], focus: mainFocus };
-      bases.push(base);
-    }
+    if (base) addFocus(base);
   }
   for (const key of STYLE_KEYS) {
     if (bases.length >= MAX_STYLES) break;
@@ -260,6 +282,16 @@ async function allStyles(
       }
     }
     return null;
+  }
+
+  /** One build by its ID, also when too few people play it for the list above. */
+  async function openOne(buildId: number): Promise<typeof opened> {
+    const known = opened.find((entry) => entry.buildId === buildId);
+    if (known) return [known];
+    const rare = await patient(job.api.buildStats(job.period, job.fresh, MIN_RISING_MATCHES, 0));
+    const row = rare?.find((entry) => entry.heroId === job.data.hero.id && entry.buildId === buildId);
+    const published = row && (await open(job.api, row));
+    return published ? [{ ...row, published }] : [];
   }
 
   /** A distinct ability-focused build within the main style (e.g. Grey Talon Guided Owl alongside Charged Shot). */

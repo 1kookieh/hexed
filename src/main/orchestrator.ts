@@ -481,7 +481,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     // Another rank comes from the same run, so the heroes and items are here already.
     const list = assets && assetsAt >= ready.at ? assets : await freshAssets();
     const before = bases?.minBadge === minBadge ? bases.results : [];
-    const results = mergeBases(before, ready.results, itemsById(list));
+    const results = mergeBases(before, ready.results, itemsById(list), bases?.rules === BASE_RULES);
     const taken: BasesFile = {
       ...{ schema: BUILD_SHAPE, rules: BASE_RULES, published: true, todo: [] },
       ...{ day: dayOf(ready.at), updatedAt: ready.at, minBadge, results },
@@ -537,7 +537,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     stalled = resumes && todo.length === heroIds.length ? stalled + 1 : 0;
     const before = sameRank ? (bases?.results ?? []) : [];
     const others = resumes ? before.filter(({ heroId }) => !heroIds.includes(heroId)) : [];
-    const merged = [...others, ...mergeBases(before, results, itemsById(list))];
+    const merged = [...others, ...mergeBases(before, results, itemsById(list), bases?.rules === BASE_RULES)];
     // The first run of a new installation without network: there is nothing to keep.
     if (!merged.some((entry) => "build" in entry)) throw new Error(say("No base could be calculated"));
     bases = { schema: BUILD_SHAPE, rules: BASE_RULES, day, updatedAt: t, minBadge, todo, results: merged };

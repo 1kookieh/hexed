@@ -7,6 +7,7 @@ import {
   firstMaxedAbility,
   focusVariants,
   likeness,
+  pickedVariant,
   rankCandidates,
   rankMainsBuilds,
   styleWinFloor,
@@ -454,4 +455,35 @@ test("styleWinFloor drops with weak-meta heroes and focusVariants splits distinc
     candidate(3, 12, 400, 220),
   ]);
   expect(variants.map(({ focus }) => focus)).toEqual([14]);
+
+  // A picked build needs no share of the style, but enough matches, its ability and its style.
+  const rare = [candidate(1, 11, 4000, 2000), candidate(3, 12, 400, 220), candidate(4, 14, 200, 120)];
+  expect(pickedVariant(data, "spirit", 12, rare).map(({ buildId }) => buildId)).toEqual([3]);
+  expect(pickedVariant(data, "spirit", 14, rare)).toEqual([]);
+  expect(pickedVariant(data, "gun", 12, rare)).toEqual([]);
+});
+
+test("an authored build keeps the items and the order of its author, whatever the others buy", () => {
+  const income = [
+    { time: 0, souls: 0 },
+    { time: 1200, souls: 12_000 },
+    { time: 3600, souls: 48_000 },
+  ];
+  // Nobody else buys 400 to 403, and everybody would buy them late.
+  const rare = [400, 401, 402, 403].map((id) => item(id, 1));
+  const late = rare.map(({ id }): ItemStat => ({ itemId: id, matches: 3, wins: 1, buyTime: 2400 }));
+  const data = { ...world(rare, late), income, matchLength: 2100 };
+  const list = published([
+    ["Lane", [402, 400, 403, 401]],
+    ["Mid", [203, 201]],
+    ["Late", [300, 301]],
+  ]);
+  const authored = buildBase(data, { published: list, sample, style: "gun", authored: true });
+  expect(authored?.path.early.slice(0, 4).map(({ itemId }) => itemId)).toEqual([402, 400, 403, 401]);
+  const all = allItems(authored?.path ?? { early: [], mid: [], late: [], hyper: [] }).map(({ itemId }) => itemId);
+  expect(all).toEqual(expect.arrayContaining([203, 201, 300, 301]));
+  expect(authored?.cleanup).toEqual([]);
+  // Without it, the items that nobody buys leave.
+  const usual = buildBase(data, { published: list, sample, style: "gun" });
+  expect(usual?.path.early.map(({ itemId }) => itemId)).not.toEqual(expect.arrayContaining([400, 401, 402, 403]));
 });

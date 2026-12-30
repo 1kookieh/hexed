@@ -526,6 +526,23 @@ test("enemies outside the player's lane do not cancel a needed early lane counte
   const withLane = run(data, matchups, { laneEnemies: [2] });
   expect(withLane.swaps.map(({ inItemId }) => inItemId)).toContain(12);
   expect(ids(withLane.path.early)).toContain(12);
+  // The team buys it less, so the reason names the enemy of the lane and not that number.
+  const [swap] = withLane.swaps;
+  expect(swap?.team.ratio).toBeLessThan(1);
+  expect(swap && teamText(swap.team, heroes)).toMatch(
+    /^Bought more often against Mirage \(\d\.\dx, [\d,]+ matches\)\.$/,
+  );
+  expect(matchBuildSchema.parse(JSON.parse(JSON.stringify(withLane)))).toEqual(withLane);
+});
+
+test("an item that gave its place does not come back as a part of another answer", () => {
+  // Item 21 leaves for item 22, and then item 25, which is made of 21, comes in whole.
+  const data = world([item(24, 3), item(25, 4, { components: [21] })], [stat(24, 1000, 1000), stat(25, 1500, 2000)]);
+  const matchups = { 2: matchup(data, { 24: 3, 25: 2, 21: 0.4 }), 3: matchup(data), 4: matchup(data) };
+  const build = run(data, matchups);
+  const all = ids([...build.path.early, ...build.path.mid, ...build.path.late, ...build.path.hyper]);
+  for (const { outItemId, later } of build.swaps) if (!later && outItemId) expect(all).not.toContain(outItemId);
+  expect(new Set(all).size).toBe(all.length);
 });
 
 test("an upgrade counter brings its missing component into the path when slots allow", () => {
@@ -533,4 +550,11 @@ test("an upgrade counter brings its missing component into the path when slots a
   const build = run(data, { 2: matchup(data, { 25: 3 }), 3: matchup(data), 4: matchup(data) });
   expect(build.swaps.map(({ inItemId }) => inItemId)).toContain(25);
   expect(ids([...build.path.early, ...build.path.mid])).toEqual(expect.arrayContaining([15, 25]));
+});
+
+test("the lane says nothing about an item of the mid game, however early it is bought", () => {
+  const data = world([item(24, 2)], [stat(24, 600, 700)]);
+  const matchups = { 2: matchup(data, { 24: 1.3 }), 3: matchup(data), 4: matchup(data) };
+  expect(run(data, matchups, { laneEnemies: [2] }).swaps).toEqual([]);
+  expect(run(data, matchups, { laneEnemies: [2] }).path).toEqual(run(data, matchups).path);
 });

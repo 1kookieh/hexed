@@ -59,6 +59,7 @@ import {
   finalItems,
   fits,
   mapGroups,
+  pacedTimes,
   sellOrder,
   usualItems,
   withItem,
@@ -313,6 +314,29 @@ export function focusVariants<T extends WinCount & { buildId: number; published:
 }
 
 /**
+ * The published builds of one style that max one ability first, the best ones first, when enough matches are played
+ * so.
+ */
+export function pickedVariant<T extends WinCount & { buildId: number; published: PublishedBuild }>(
+  data: HeroData,
+  style: StyleKey,
+  focus: number,
+  candidates: readonly T[],
+): T[] {
+  const list = candidates.filter(({ published }) => {
+    const { main } = classify(data.items, published);
+    const { key, isClear } = readStyle(itemsOf(data, main));
+    const isFocus = firstMaxedAbility(data.hero, published.abilityOrder) === focus;
+    return main.length >= MIN_CANDIDATE_ITEMS && isClear && key === style && isFocus;
+  });
+  if (list.reduce((sum, { matches }) => sum + matches, 0) < MIN_STYLE_MATCHES) return [];
+  const floor = styleWinFloor(data);
+  const good = list.filter(({ wins, matches }) => wins / matches >= floor);
+  const common = commonBuilds(good);
+  return [...rankCandidates(common), ...rankCandidates(good.filter((c) => !common.includes(c)))];
+}
+
+/**
  * Builds that join the one that a base starts from, most played first. They are clear examples of the same style, play
  * it in the same way, and their results are not clearly worse. What only one author likes loses weight, and what they
  * agree on stays.
@@ -387,23 +411,31 @@ const isKey = (data: HeroData, itemId: number): boolean =>
 /**
  * Chooses the items of the path. With enough mains on the published build, the items are the ones they buy:
  * the author's list has extras that nobody reaches. Staples enter first, then the key items, and then the others by popularity and
- * effect, while the souls of the moment and the slots allow. What is left out becomes situational.
+ * effect, while the souls of the moment and the slots allow. What is left out becomes situational. With "authored", the
+ * list of the author decides alone, in its order.
  */
-function choose(data: HeroData, main: readonly BuildItem[], style: StyleKey): { list: BuildItem[]; left: BuildItem[] } {
-  const bought = data.path
-    ? [...data.path.stats.keys()].flatMap((itemId) => {
-        const item = data.items.get(itemId);
-        const entry = withTarget(data, { itemId });
-        if (!item || !entry) return [];
-        const usual = MIN_PATH_SHARE[phaseOf(data, item)];
-        const needed = !belongs(style, item) && isProven(data, itemId) ? Math.min(usual, MIN_PROVEN_SHARE) : usual;
-        return wantedShare(data, style, item) >= needed ? [entry] : [];
-      })
-    : main;
+function choose(
+  data: HeroData,
+  main: readonly BuildItem[],
+  style: StyleKey,
+  authored: boolean,
+): { list: BuildItem[]; left: BuildItem[] } {
+  const bought =
+    data.path && !authored
+      ? [...data.path.stats.keys()].flatMap((itemId) => {
+          const item = data.items.get(itemId);
+          const entry = withTarget(data, { itemId });
+          if (!item || !entry) return [];
+          const usual = MIN_PATH_SHARE[phaseOf(data, item)];
+          const needed = !belongs(style, item) && isProven(data, itemId) ? Math.min(usual, MIN_PROVEN_SHARE) : usual;
+          return wantedShare(data, style, item) >= needed ? [entry] : [];
+        })
+      : main;
   const ranked = bought
-    .flatMap((entry) => {
+    .flatMap((entry, index) => {
       const { itemId: id } = entry;
       const item = data.items.get(id);
+      if (item && authored) return { entry, id, value: -index, matches: 0 };
       if (!item || !suitsStyle(data, style, item)) return [];
       const share = wantedShare(data, style, item);
       const value =
@@ -560,7 +592,7 @@ export function completeAbilityOrder(hero: Hero, author: readonly number[], tree
 
 /** Builds the base from a published build, or only from item results when there is none. Null when it cannot. */
 export function buildBase(
-  data: HeroData,
+  given: HeroData,
   options: {
     published?: PublishedBuild;
     /** Other builds of the same style, already counted in the purchases. */
@@ -572,12 +604,16 @@ export function buildBase(
     anchor?: number;
     /** The way to play that is wanted. Without one, it is the way of the players in the data. */
     style?: StyleKey;
+    /** The list of the author decides the items, and the players only when each one is bought. */
+    authored?: boolean;
     /** Explicit focus ability ID when separating two builds of the same style. */
     focus?: number;
   },
 ): BaseBuild | null {
   const { published, also = [] } = options;
-  const authored = published ? classify(data.items, published) : { main: [], situational: [] };
+  const isAuthored = options.authored === true;
+  const authored = published ? classify(given.items, published) : { main: [], situational: [] };
+  const data = isAuthored ? { ...given, ownTimes: pacedTimes(given, authored.main) } : given;
   const extra = [...authored.situational, ...also.flatMap((build) => classify(data.items, build).situational)];
   const [main, situational] = [authored.main, extra].map((list) =>
     list.flatMap((entry) => withTarget(data, entry) ?? []),
@@ -585,8 +621,8 @@ export function buildBase(
   if (published && main.length < MIN_CANDIDATE_ITEMS) return null;
 
   const style = options.style ?? playedStyle(data);
-  const { list: chosen, left } = choose(data, main, style);
-  const { list: clean, cleanup } = published ? cleanUp(data, chosen) : { list: chosen, cleanup: [] };
+  const { list: chosen, left } = choose(data, main, style, isAuthored);
+  const { list: clean, cleanup } = published && !isAuthored ? cleanUp(data, chosen) : { list: chosen, cleanup: [] };
   const list = fill(data, clean, published ? MIN_PHASE_ITEMS : COMPUTED_PHASE_ITEMS, style);
   const ranked = rankItems(data, style);
   // The players of one build can agree on so few late items that none is left for a long match: ask all the mains.

@@ -46,7 +46,7 @@ export const CORE_SHARE = 0.4;
 export const CORE_SELL_RATE = 0.05;
 /** Share of the purchases that must not become an upgrade before the sales of an item say something. */
 export const MIN_KEPT_SHARE = 0.2;
-/** Purchases by the players of a build at which their sell rate weighs as much as everybody's. */
+/** Purchases by the players of a build at which their sell rate counts alone. With fewer, everybody's fills the rest. */
 export const MIN_SALES_MATCHES = 200;
 /** Share of an item's cost returned in souls when selling it in the game. */
 export const SELL_REFUND = 0.5;
@@ -168,6 +168,23 @@ export const MAX_STYLE_WR_DROP = 0.04;
 /** Second ability focus within the same style (e.g. Grey Talon Charged Shot vs Guided Owl): matches and share of style. */
 export const MIN_FOCUS_MATCHES = 1200;
 export const MIN_FOCUS_SHARE = 0.15;
+/**
+ * Builds that the author of Hexed wants a hero to have. They take their places before the ones that the shares find,
+ * and follow the list of one player who knows that way to play, because few people play it and the purchases of all the
+ * others would turn it into something else. When that build is gone, the best one that maxes "focus" first speaks for
+ * it, with MIN_STYLE_MATCHES. The IDs are the ones of the game.
+ */
+export const PICKED_BUILDS: readonly {
+  heroId: number;
+  style: "gun" | "spirit" | "melee";
+  buildId: number;
+  focus?: number;
+}[] = [
+  { heroId: 13, style: "gun", buildId: 817820, focus: 1080948381 }, // Haze with Fixation, beside Sleep Dagger.
+  { heroId: 79, style: "spirit", buildId: 682315, focus: 3692321247 }, // Rem with the damage of Pillow Toss.
+  { heroId: 52, style: "spirit", buildId: 1016029, focus: 2221949202 }, // Mirage with the damage of Djinn's Mark.
+  { heroId: 1, style: "melee", buildId: 804845 }, // Melee Infernus.
+];
 /** A style that has no published build yet shows in the purchases of the last days first. */
 export const NEW_STYLE_DAYS = 7;
 /** What the item that stands for it needs in those days: matches, share of the matches of the hero, and an early purchase. */
@@ -209,11 +226,10 @@ export const MIN_DRIFT_ITEMS = 8;
 export const MAX_SWAPS = 6;
 /** Weight of the lane enemies for early items. It only ranks the items and never shows up in a number. */
 export const LANE_WEIGHT = 2;
-/** Weight of the lane enemies for early-mid transition counters (items bought up to LANE_COUNTER_END_S). */
-export const LANE_MID_WEIGHT = 1.5;
-export const LANE_COUNTER_END_S = 780;
 /** Reduced positive weight of enemies outside the player's lane for early-game items, so other lanes never cancel a lane counter. */
 export const NON_LANE_EARLY_WEIGHT = 0.25;
+/** How much more often an item is bought against an enemy of the lane, at least, to name that enemy as the reason. */
+export const MIN_LANE_REASON = 1.05;
 /** Enemies in a complete roster. */
 export const TEAM_SIZE = 6;
 /** Imports that the app accepts to fail before it asks for a manual copy. */
