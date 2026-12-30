@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import type { Mark } from "../../core/rising.ts";
+import { ALT_STAR, MAIN_STAR } from "../../core/present.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
@@ -190,12 +191,15 @@ function Styles({
   if (!style) return null;
   const heroId = row.id;
   const lookOf = (at: number): string => (marks[at] ? `stands-out mark-${marks[at].kind}` : "");
-  const words = ({ name, winRate, matches }: HeroRow["styles"][number], at = 0) => (
-    <>
-      {marks[at] ? <Sign mark={marks[at]} name={t(name)} /> : <strong>{t(name)}</strong>}
-      <span>{plural(matches, "{rate} in 1 match", "{rate} in {n} matches", { rate: percent(winRate) })}</span>
-    </>
-  );
+  const words = ({ name, winRate, matches }: HeroRow["styles"][number], at = 0) => {
+    const label = `${at === 0 ? MAIN_STAR : ALT_STAR} ${t(name)}`;
+    return (
+      <>
+        {marks[at] ? <Sign mark={marks[at]} name={label} /> : <strong>{label}</strong>}
+        <span>{plural(matches, "{rate} in 1 match", "{rate} in {n} matches", { rate: percent(winRate) })}</span>
+      </>
+    );
+  };
   return (
     <div className="styles" ref={band}>
       {row.styles.length > 1 ? (

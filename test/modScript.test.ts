@@ -299,6 +299,27 @@ test("a build with the name of an older version is edited, and keeps its place w
   expect(hud.queue.GetChildCount()).toBe(1);
 });
 
+test("styled UTF-8 build names distinguish two builds of the same style", () => {
+  const base1 = "✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed";
+  const match1 = "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed";
+  const match2 = "✧ Guided Owl Grey Talon ❖ SPIRIT · Match | Hexed";
+  const hud = game({ builds: [base1, match1, match2] });
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  hud.copy(code(match2));
+  hud.run(8);
+  expect(hud.fired).toContain("EditSelectedBuild");
+  expect(hud.saved).toEqual([base1, match1, match2]);
+  // Player had base1 selected, so pasting match2 gives base1 back.
+  expect(hud.selectedName()).toBe(base1);
+  // Now paste match1: player had base1 selected, so match1 stays selected and queued.
+  hud.copy(code(match1));
+  hud.run(8);
+  expect(hud.selectedName()).toBe(match1);
+  expect(hud.queue.GetChildCount()).toBe(1);
+});
+
 test("a refused build closes the editor, says why, and stops after three tries in the match", () => {
   const hud = game({ refuses: true });
   hud.run(3);

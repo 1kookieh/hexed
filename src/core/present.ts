@@ -11,6 +11,7 @@ import {
   MAX_NAME_CHARS,
   MID_END_S,
   NEW_STYLE_DAYS,
+  STYLE_TAGS,
 } from "./config.ts";
 import { abilitySteps, type BuildCategory, type HeroBuild } from "./heroBuild.ts";
 import { rate } from "./stats.ts";
@@ -29,11 +30,21 @@ import type {
   Step,
   StyleKey,
 } from "./types.ts";
-import { STYLE_KEYS } from "./types.ts";
+import { STYLE_KEYS, STEPS } from "./types.ts";
 import { list, number, percent, plural, spoken, t, times } from "./text.ts";
 
-/** Changes when the layout changes, so installed bases are written again. */
-const FORMAT_VERSION = 7;
+/** Changes when the layout or naming changes, so installed bases are written again. */
+const FORMAT_VERSION = 8;
+/** Star markers for primary vs secondary builds in the game and in the app (distinct from Blitz's ★/☆). */
+export const MAIN_STAR = "✦";
+export const ALT_STAR = "✧";
+/** Style badges used in build names (distinct from Blitz's ►/◆). */
+const STYLE_MARK: Record<StyleKey, string> = {
+  gun: "» GUN",
+  spirit: "❖ SPIRIT",
+  melee: "◈ MELEE",
+  tank: "■ TANK",
+};
 /** Names that the game translates, the same ones that published builds use. */
 const STEP_TITLES: Record<Step, string> = {
   early: "#Citadel_HeroBuilds_EarlyGame",
@@ -92,7 +103,13 @@ export const CODE_ID = 1;
  */
 export function markerOf({ name, description, originId }: HeroBuild): Marker | null {
   if (originId !== CODE_ID) return readMarker(description);
-  // The names of versions up to 1.5 had no style.
+  // New format: "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed"
+  const styled = / (?:»|❖|◈|■|✚) ([A-Z]+) · Match \| Hexed$/.exec(name);
+  if (styled) {
+    const style = STYLE_KEYS.find((key) => key === styled[1]?.toLowerCase()) ?? "other";
+    return { kind: "match", style, matchId: "pasted" };
+  }
+  // Legacy formats up to 2.2.1: "« HAZE » Match Gun | Hexed" or "Haze Match | Hexed".
   const found = / Match(?: ([A-Z][a-z]+))? \| Hexed$/.exec(name);
   if (!found) return null;
   const style = STYLE_KEYS.find((key) => key === found[1]?.toLowerCase()) ?? "other";
@@ -287,7 +304,14 @@ function line(
   ];
 }
 
-function toHeroBuild(heroId: number, name: string, description: string, content: Content, assets: Assets): HeroBuild {
+function toHeroBuild(
+  heroId: number,
+  name: string,
+  description: string,
+  content: Content,
+  assets: Assets,
+  tags?: number[],
+): HeroBuild {
   const { path, options, counters = [], situational, abilityOrder } = content;
   const mods = (entries: readonly BuildItem[]): BuildCategory["mods"] =>
     entries.map((entry) => {
@@ -315,7 +339,51 @@ function toHeroBuild(heroId: number, name: string, description: string, content:
         : []),
     ],
     abilitySteps: abilitySteps(abilityOrder),
+    ...(tags && tags.length > 0 ? { tags } : {}),
   };
+}
+
+/** First ability of the hero to reach 4 points (unlock + 3 upgrades) in the build's ability order. */
+export function focusAbilityId(
+  base: Pick<BaseBuild, "heroId" | "abilityOrder">,
+  assets?: Pick<Assets, "heroes">,
+): number | undefined {
+  const own = assets?.heroes.find(({ id }) => id === base.heroId)?.abilities;
+  const valid = own && own.length > 0 ? new Set(own) : null;
+  const counts = new Map<number, number>();
+  let first: number | undefined;
+  for (const id of base.abilityOrder) {
+    if (valid && !valid.has(id)) continue;
+    first ??= id;
+    const count = (counts.get(id) ?? 0) + 1;
+    counts.set(id, count);
+    if (count >= 4) return id;
+  }
+  return first;
+}
+
+/** Highest-tier, most-bought final item in the path, shown in the 3rd build icon slot. */
+export function keyItemId(base: BaseBuild, assets: Pick<Assets, "items">): number | undefined {
+  const byId = new Map(assets.items.map((item) => [item.id, item]));
+  const all = STEPS.flatMap((step) => base.path[step]);
+  const consumed = new Set(all.flatMap(({ itemId }) => byId.get(itemId)?.components ?? []));
+  const finals = all.filter(({ itemId }) => !consumed.has(itemId) && byId.has(itemId));
+  const pool = finals.length > 0 ? finals : all.filter(({ itemId }) => byId.has(itemId));
+  const core = new Set(base.core);
+  return pool
+    .map((entry) => ({
+      id: entry.itemId,
+      tier: byId.get(entry.itemId)?.tier ?? 0,
+      share: entry.facts?.share ?? 0,
+      isCore: core.has(entry.itemId) ? 1 : 0,
+    }))
+    .sort((a, b) => b.tier - a.tier || b.share - a.share || b.isCore - a.isCore || a.id - b.id)[0]?.id;
+}
+
+/** Up to 3 icon tag IDs for CMsgHeroBuild: [style tag, focus ability, key item]. */
+export function buildTags(base: BaseBuild, assets: Pick<Assets, "heroes" | "items">): number[] {
+  const tags = [STYLE_TAGS[base.style.key], focusAbilityId(base, assets), keyItemId(base, assets)];
+  return [...new Set(tags.filter((id): id is number => id !== undefined && id > 0))];
 }
 
 function heroOf(assets: Pick<Assets, "heroes">, heroId: number): Hero {
@@ -343,7 +411,7 @@ export function computedText({ anchor }: BuildSource, { items }: Pick<Assets, "i
     : t("Based on item results, because no published build has enough matches.");
 }
 
-export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
+export function baseHeroBuild(base: BaseBuild, assets: Assets, isMain = true): HeroBuild {
   const hero = heroOf(assets, base.heroId);
   const id = String(base.source.buildId);
   const { also = [] } = base.source;
@@ -355,37 +423,68 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
       : computedText(base.source, assets);
   const mains = base.mains ? ` ${mainsText(base.mains, hero.name)}` : "";
   const text = `${t("{style} build, updated every day.", { style: t(base.style.name) })} ${sampleText(assets, base.sample)}. ${source}${mains}`;
-  return toHeroBuild(hero.id, baseName(hero, base), describe(text, baseMarker(hero.id, base.style.key)), base, assets);
+  return toHeroBuild(
+    hero.id,
+    baseName(hero, base, assets, isMain),
+    describe(text, baseMarker(hero.id, base.style.key)),
+    base,
+    assets,
+    buildTags(base, assets),
+  );
 }
 
 /**
- * "« HAZE » Match Gun | Hexed". The ending is never translated and never changes, because the mod and the builds that
- * are already in the game are found by it. A long hero name gives way.
+ * "✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed" (Base) and "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed" (Match).
+ * The style badge and ending stay intact; long focus/hero names give way so every name fits within MAX_NAME_CHARS.
  */
-function named(hero: string, ending: string): string {
-  const [open, close] = ["« ", ` »${ending}`];
-  return open + hero.toUpperCase().slice(0, MAX_NAME_CHARS - open.length - close.length) + close;
+function named(hero: string, focus: string | undefined, ending: string, isMain: boolean): string {
+  const star = isMain ? MAIN_STAR : ALT_STAR;
+  const prefix = `${star} `;
+  const budget = MAX_NAME_CHARS - prefix.length - ending.length;
+  const full = focus ? `${focus} ${hero}` : hero;
+  if (full.length <= budget) return `${prefix}${full}${ending}`;
+  if (focus && focus.length <= budget) return `${prefix}${focus}${ending}`;
+  const label = focus ?? hero;
+  const trimmed = budget > 1 ? `${label.slice(0, budget - 1).trimEnd()}…` : label.slice(0, Math.max(0, budget));
+  return `${prefix}${trimmed}${ending}`;
 }
-export const baseName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
-  named(hero.name, ` Base ${style.name}${NAME_SUFFIX}`);
-/** One name per style, so a hero that is played in more than one way has more than one match build. The mod looks for this ending. */
-export const matchName = (hero: Pick<Hero, "name">, { style }: BaseBuild): string =>
-  named(hero.name, ` Match ${style.name}${NAME_SUFFIX}`);
+function focusNameOf(
+  base: Pick<BaseBuild, "heroId" | "abilityOrder">,
+  assets?: Pick<Assets, "heroes" | "abilities">,
+): string | undefined {
+  const id = focusAbilityId(base, assets);
+  return id === undefined ? undefined : assets?.abilities.find((ability) => ability.id === id)?.name;
+}
+export const baseName = (
+  hero: Pick<Hero, "name">,
+  base: BaseBuild,
+  assets?: Pick<Assets, "heroes" | "abilities">,
+  isMain = true,
+): string => named(hero.name, focusNameOf(base, assets), ` ${STYLE_MARK[base.style.key]}${NAME_SUFFIX}`, isMain);
+/** One name per style, so a hero that is played in more than one way has more than one match build. */
+export const matchName = (
+  hero: Pick<Hero, "name">,
+  base: BaseBuild,
+  assets?: Pick<Assets, "heroes" | "abilities">,
+  isMain = true,
+): string =>
+  named(hero.name, focusNameOf(base, assets), ` ${STYLE_MARK[base.style.key]} · Match${NAME_SUFFIX}`, isMain);
 
 /** A match build before the first match: same items as its base, so that it can always be selected. */
-export function seedHeroBuild(base: BaseBuild, assets: Assets): HeroBuild {
+export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): HeroBuild {
   const hero = heroOf(assets, base.heroId);
   const text = t("A copy of the base until your next match starts. Then Hexed changes it for the enemy team.");
   return toHeroBuild(
     hero.id,
-    matchName(hero, base),
+    matchName(hero, base, assets, isMain),
     describe(text, matchMarker(base.style.key, EMPTY_MATCH)),
     base,
     assets,
+    buildTags(base, assets),
   );
 }
 
-export function matchHeroBuild(build: MatchBuild, assets: Assets): HeroBuild {
+export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true): HeroBuild {
   const names = build.enemies.map((id) => nameOf(assets.heroes, id, "hero"));
   const { length } = build.swaps;
   const against = t("Against {heroes}.", { heroes: list(names) });
@@ -396,5 +495,12 @@ export function matchHeroBuild(build: MatchBuild, assets: Assets): HeroBuild {
   const hero = heroOf(assets, build.heroId);
   const content = { ...build, abilityOrder: build.base.abilityOrder };
   const marker = matchMarker(build.base.style.key, build.matchId);
-  return toHeroBuild(hero.id, matchName(hero, build.base), describe(text, marker), content, assets);
+  return toHeroBuild(
+    hero.id,
+    matchName(hero, build.base, assets, isMain),
+    describe(text, marker),
+    content,
+    assets,
+    buildTags(build.base, assets),
+  );
 }

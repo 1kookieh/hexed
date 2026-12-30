@@ -5,6 +5,7 @@ import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, Source, tint } from "../design/ui.tsx";
 import { count, percent, picture, points } from "../format.ts";
+import { ALT_STAR, MAIN_STAR } from "../../core/present.ts";
 import { plural, t } from "../../core/text.ts";
 import { Broker } from "./Broker.tsx";
 import { Summary, useProfile } from "./Person.tsx";
@@ -210,9 +211,9 @@ export function useStyles(build: BuildView | null): [BuildView | null, ReactNode
   const shown = all.find(({ style }) => style.key === wanted) ?? build;
   const buttons = (
     <div className="pair" role="group" aria-label={t("Ways to play this match")}>
-      {all.map(({ style, swaps }) => (
+      {all.map(({ style, swaps }, at) => (
         <button key={style.key} type="button" aria-pressed={style === shown.style} onClick={() => setWanted(style.key)}>
-          <strong>{t(style.name)}</strong>
+          <strong>{`${at === 0 ? MAIN_STAR : ALT_STAR} ${t(style.name)}`}</strong>
           <span>{plural(swaps.length, "1 change", "{n} changes")}</span>
         </button>
       ))}

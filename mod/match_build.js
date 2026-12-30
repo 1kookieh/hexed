@@ -19,10 +19,18 @@
   const IMPORT_MS = 18000; // Longer than all the waits of one import together, shorter than the loan of the clipboard.
   const MAX_TRIES = 3; // Per match. After that the player pastes by hand.
   const MIN_TEAM = 4; // The Hideout also has a clock, a store and a scoreboard, with a bot.
-  /** The end of the name of a match build. A hero that is played in two ways has one per style. */
-  const MATCH_BUILD = / Match [A-Z][a-z]+ \| Hexed$/;
-  /** A build of Hexed, with the end of its name. The base gives its place to the match build of its style. */
-  const OURS = / (?:Base|Match) ([A-Z][a-z]+ \| Hexed)$/;
+  /** A match build made by Hexed, in the current ("· Match | Hexed") or legacy ("Match Gun | Hexed") format. */
+  const MATCH_BUILD = /(?: (?:»|❖|◈|■|✚) [A-Z]+ · Match| Match [A-Z][a-z]+) \| Hexed$/;
+  /** Legacy Hexed build ending, kept so older builds are still recognized and upgraded in place. */
+  const LEGACY_OURS = / (?:Base|Match) ([A-Z][a-z]+) \| Hexed$/;
+  /** Style word of a Hexed build, in lowercase ("gun", "spirit", ...). */
+  function styleOf(name) {
+    const styled = / (?:»|❖|◈|■|✚) ([A-Z]+)(?: · Match)? \| Hexed$/.exec(name);
+    if (styled) return styled[1].toLowerCase();
+    const legacy = LEGACY_OURS.exec(name);
+    return legacy ? legacy[1].toLowerCase() : "";
+  }
+  const isOurs = (name) => / \| Hexed$/.test(name) && styleOf(name) !== "";
 
   /** Items and heroes by name, and what to write on the cards of the Broker. Null without an event. */
   const LABELS = __LABELS__;
@@ -236,34 +244,98 @@
     return text;
   }
 
+  /** Decodes a UTF-8 byte array without TextDecoder (which Panorama's JS engine may omit). */
+  function utf8(bytes, start, end) {
+    let out = "";
+    for (let i = start; i < end;) {
+      const a = bytes[i++];
+      if (a < 0x80) out += String.fromCharCode(a);
+      else if (a < 0xe0) out += String.fromCharCode(((a & 0x1f) << 6) | (bytes[i++] & 0x3f));
+      else if (a < 0xf0)
+        out += String.fromCharCode(((a & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));
+      else {
+        const cp =
+          (((a & 0x07) << 18) | ((bytes[i++] & 0x3f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f)) -
+          0x10000;
+        out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+      }
+    }
+    return out;
+  }
+
   /**
-   * End of the name of the match build inside a code, or nothing when the code is not ours. The app stores the
-   * build without compression, so the name is readable inside the base64.
+   * Full name of the match build inside a code, or nothing when the code is not ours. The app stores the build in one
+   * uncompressed zstd block (12-byte header), so field 5 (name) of CMsgHeroBuild can be read straight from base64.
    */
   function nameIn(code) {
     if (!/^[A-Za-z0-9+/]{40,}={0,2}$/.test(code)) return "";
     const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let [bits, size, text] = [0, 0, ""];
+    const bytes = [];
+    let [bits, size] = [0, 0];
     for (const char of code.replace(/=+$/, "")) {
       bits = ((bits << 6) | digits.indexOf(char)) & 0xffff;
       size += 6;
       if (size >= 8) {
         size -= 8;
-        text += String.fromCharCode((bits >> size) & 0xff);
+        bytes.push((bits >> size) & 0xff);
       }
     }
-    const found = / Match [A-Z][a-z]+ \| Hexed/.exec(text);
-    return found ? found[0] : "";
+    // Check zstd magic (28 b5 2f fd) and skip the 12-byte stored-block header.
+    if (bytes.length < 16 || bytes[0] !== 0x28 || bytes[1] !== 0xb5 || bytes[2] !== 0x2f || bytes[3] !== 0xfd)
+      return "";
+    let at = 12;
+    const varint = () => {
+      let [value, shift] = [0, 0];
+      while (at < bytes.length) {
+        const b = bytes[at++];
+        value += (b & 0x7f) * 2 ** shift;
+        if (b < 0x80) return value;
+        shift += 7;
+      }
+      return -1;
+    };
+    while (at < bytes.length) {
+      const key = varint();
+      if (key <= 0) break;
+      const [field, wire] = [Math.floor(key / 8), key & 7];
+      if (wire === 0) {
+        if (varint() < 0) break;
+      } else if (wire === 2) {
+        const len = varint();
+        if (len < 0 || at + len > bytes.length) break;
+        if (field === 5) {
+          const name = utf8(bytes, at, at + len);
+          return MATCH_BUILD.test(name) ? name : "";
+        }
+        at += len;
+      } else if (wire === 5) at += 4;
+      else if (wire === 1) at += 8;
+      else break;
+    }
+    return "";
   }
 
   // ---- One import
 
   let busySince = 0; // An import that stopped halfway must not block the next ones.
   let tries = 0;
-  let wanted = ""; // End of the name of the build that is going in.
+  let wanted = ""; // Full name of the match build that is going in.
   let own = ""; // Name of the build that was selected before this import.
   let owed = ""; // The same, when it could not be selected again.
-  const isWanted = (name) => MATCH_BUILD.test(name) && name.endsWith(wanted);
+  /** Matches the exact build name, or a legacy Hexed match build of the same style. */
+  const isWanted = (name) => {
+    if (!MATCH_BUILD.test(name)) return false;
+    if (name === wanted) return true;
+    const legacy = LEGACY_OURS.test(name) || LEGACY_OURS.test(wanted);
+    return legacy && styleOf(name) !== "" && styleOf(name) === styleOf(wanted);
+  };
+  /** True when the player had the base or match build corresponding to "wanted". */
+  const matchesWanted = (mine) => {
+    if (!isOurs(mine)) return false;
+    if (mine === wanted || mine.replace(/ \| Hexed$/, " · Match | Hexed") === wanted) return true;
+    const legacy = LEGACY_OURS.test(mine) || LEGACY_OURS.test(wanted);
+    return legacy && styleOf(mine) === styleOf(wanted);
+  };
   function finish(error) {
     if (!busySince) return; // It ended before, because it took too long.
     const done = () => {
@@ -277,9 +349,8 @@
     // Once per import: the time limit can come here again while the list is still opening.
     const mine = own;
     own = "";
-    const ours = OURS.exec(mine);
     // Who had the base or the match build of this style stays on what just came in, with it in Quick Buy.
-    if (!error && ours && wanted === ` Match ${ours[1]}`) return queue(done);
+    if (!error && matchesWanted(mine)) return queue(done);
     giveBack(mine, done);
   }
 
@@ -354,7 +425,7 @@
         const list = inStore("FavoriteBuildList");
         if (!list || !list.visible) return failed("the build list did not open");
         // A build that is not in the list could not be selected again, so it is not left for another one.
-        if (own && !OURS.test(own) && !rows().some(({ name }) => name === own)) {
+        if (own && !isOurs(own) && !rows().some(({ name }) => name === own)) {
           if (!wasOpen || rows().length > 0) toggle();
           return failed("the build of the player is not in the list");
         }

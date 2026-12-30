@@ -422,8 +422,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     return others.length > 0 ? { ...build, others } : build;
   }
 
+  const isMainBase = (base: BaseBuild): boolean => {
+    const entry = bases?.results.find((item) => item.heroId === base.heroId);
+    return !entry || !("build" in entry) || entry.build.style.key === base.style.key;
+  };
   const codeOf = (build: MatchBuild, list: Assets): string =>
-    encodeBuildCode({ ...matchHeroBuild(build, list), id: CODE_ID, updatedAt: Math.floor(builtAt / 1000) });
+    encodeBuildCode({
+      ...matchHeroBuild(build, list, isMainBase(build.base)),
+      id: CODE_ID,
+      updatedAt: Math.floor(builtAt / 1000),
+    });
 
   // ---- bases
 
@@ -583,7 +591,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const builds = current.results.flatMap((entry) => {
       if (!("build" in entry) || !playable.has(entry.heroId)) return [];
       const own = allOf(entry);
-      return [...own.map((base) => baseHeroBuild(base, list)), ...own.map((base) => seedHeroBuild(base, list))];
+      return [
+        ...own.map((base, i) => baseHeroBuild(base, list, i === 0)),
+        ...own.map((base, i) => seedHeroBuild(base, list, i === 0)),
+      ];
     });
     const result = await installBases(target, builds, {
       now: Math.floor(now() / 1000),
@@ -899,7 +910,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     async copyBase(heroId, style) {
       const base = baseOf(heroId, style);
       if (!base || !assets) throw new Error(say("This hero has no build yet"));
-      await copyBuild(baseHeroBuild(base, assets));
+      await copyBuild(baseHeroBuild(base, assets, isMainBase(base)));
     },
     async plan(roster) {
       const result = bases?.results.find((entry) => entry.heroId === roster.heroId);

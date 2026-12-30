@@ -547,7 +547,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (!planned || !assets) throw new Error(t("Choose a hero and a team first."));
         const all = [planned, ...(planned.others ?? [])];
         const wanted = all.find(({ base }) => base.style.key === action.style) ?? planned;
-        await orchestrator.copyBuild(matchHeroBuild(wanted, assets));
+        await orchestrator.copyBuild(matchHeroBuild(wanted, assets, wanted === planned));
         return copied();
       }
       case "play": {

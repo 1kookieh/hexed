@@ -225,6 +225,14 @@ export const MAX_ANNOTATION_BYTES = 240;
 export const MAX_COPIED_NOTE_BYTES = 1024;
 /** Local build IDs that the game uses in "My Builds". */
 export const MAX_LOCAL_ID = 1000;
+/** Official Deadlock build tag IDs (from /v1/assets/build-tags) for the first icon slot of a build. */
+export const STYLE_TAGS = {
+  gun: 47026193,
+  spirit: 36498494,
+  melee: 3401565923,
+  tank: 4213205702,
+  support: 38758251,
+} as const;
 
 /** Category size in the build editor, measured on published builds: one row holds up to 11 items in one or two categories. */
 export const CATEGORY_ROW = 11;

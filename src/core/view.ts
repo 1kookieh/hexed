@@ -206,7 +206,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?:
   const levels = levelsOf(base.abilityOrder, table);
   return {
     kind: match ? "match" : "base",
-    title: match ? matchName(hero, base) : baseName(hero, base),
+    title: match ? matchName(hero, base, assets) : baseName(hero, base, assets),
     style: base.style,
     hero,
     steps: STEPS.map((step) => ({
