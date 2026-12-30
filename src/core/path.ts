@@ -21,6 +21,7 @@ import {
   MIN_KEPT_SHARE,
   MIN_PATH_SHARE,
   MIN_SALES_MATCHES,
+  SELL_REFUND,
   SIMILAR_BUY_TIME_S,
   STAPLE_SHARE,
 } from "./config.ts";
@@ -198,7 +199,7 @@ function waiting(data: HeroData, ordered: readonly { entry: BuildItem; moment: n
     const mid: number[] = [];
     let isShort = false;
     for (const { entry, moment } of ordered) {
-      const phase = phaseAt(moment);
+      const phase = data.placed?.get(entry.itemId) ?? phaseAt(moment);
       if (phase === "late" || waits.has(entry.itemId)) continue;
       const next = buy(data, owned, entry.itemId);
       [owned, spent] = [next.owned, spent + next.price];
@@ -284,12 +285,12 @@ function sellRates(data: HeroData): (itemId: number) => number {
     tiers.set(tier, { sold: total.sold + sold, matches: total.matches + matches });
   }
   const rateOf = (itemId: number): number => {
+    const base = everybody.get(itemId) ?? tiers.get(data.items.get(itemId)?.tier ?? 0);
+    const prior = base ? base.sold / base.matches : 0;
     const row = own?.get(itemId);
-    const found =
-      row && row.matches >= MIN_SALES_MATCHES
-        ? row
-        : (everybody.get(itemId) ?? tiers.get(data.items.get(itemId)?.tier ?? 0));
-    return found ? found.sold / found.matches : 0;
+    if (!row || row.matches <= 0) return prior;
+    const weight = Math.min(1, row.matches / MIN_SALES_MATCHES);
+    return weight * (row.sold / row.matches) + (1 - weight) * prior;
   };
   knownRates.set(data, rateOf);
   return rateOf;
@@ -374,11 +375,6 @@ export function walk(data: HeroData, path: Path): Walk {
       owned = next.owned;
       spent += next.price;
       clock = Math.max(clock, paidAt(data, itemId));
-      // Late items only have to fit in a long match: which one comes first depends on the match.
-      const end = data.matchLength === undefined ? null : data.matchLength + LATE_EXTRA_S;
-      const moment = step === "late" ? end : step === "hyper" ? null : clock + BUDGET_SLACK_S;
-      const souls = moment === null ? null : soulsAt(data, moment);
-      if (souls !== null && spent > souls) return { works: false, trades };
 
       for (;;) {
         const active = owned.filter(isActive);
@@ -391,8 +387,15 @@ export function walk(data: HeroData, path: Path): Walk {
         const out = able.find((id) => !core.has(id)) ?? able.find(isBetter);
         if (out === undefined) return { works: false, trades };
         trades.push({ out, in: itemId });
+        spent = Math.max(0, spent - Math.floor((items.get(out)?.cost ?? 0) * SELL_REFUND));
         owned = owned.filter((id) => id !== out);
       }
+
+      // Late items only have to fit in a long match: which one comes first depends on the match.
+      const end = data.matchLength === undefined ? null : data.matchLength + LATE_EXTRA_S;
+      const moment = step === "late" ? end : step === "hyper" ? null : clock + BUDGET_SLACK_S;
+      const souls = moment === null ? null : soulsAt(data, moment);
+      if (souls !== null && spent > souls) return { works: false, trades };
     }
   }
   return { works: true, trades };

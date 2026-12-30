@@ -120,10 +120,22 @@ test("build names use Hexed stars and badges, fit 50 chars, and emit 3 icon tags
     `${MAIN_STAR} Charged Shot Grey Talon ◎ GUN | Hexed`,
   );
   expect(baseName({ name: "Grey Talon" }, { ...base, style: { key: "support", name: "Support" } }, assets, true)).toBe(
-    `${MAIN_STAR} Charged Shot Grey Talon ✚ SUPPORT | Hexed`,
+    `${MAIN_STAR} Charged Shot ✚ SUPPORT | Hexed`,
   );
   expect(buildTags({ ...base, focus: 104 }, assets)).toEqual([STYLE_TAGS.spirit, 104, 900]);
   expect(baseHeroBuild(base, assets, true).tags).toEqual([STYLE_TAGS.spirit, 101, 900]);
+  for (const [key, name] of [
+    ["gun", "Gun"],
+    ["melee", "Melee"],
+    ["tank", "Tank"],
+    ["support", "Support"],
+  ] as const) {
+    const pasted = matchName({ name: "Grey Talon" }, { ...base, style: { key, name } }, assets, true);
+    expect(markerOf({ heroId: 17, name: pasted, originId: CODE_ID, categories: [], abilitySteps: [] })).toMatchObject({
+      kind: "match",
+      style: key,
+    });
+  }
   expect(markerOf({ heroId: 17, name: match, originId: CODE_ID, categories: [], abilitySteps: [] })).toEqual({
     kind: "match",
     style: "spirit",

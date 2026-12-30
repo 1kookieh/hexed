@@ -212,12 +212,12 @@ export function useStyles(build: BuildView | null): [BuildView | null, ReactNode
   const shown = all.find((entry) => keyOf(entry) === wanted) ?? build;
   const buttons = (
     <div className="pair" role="group" aria-label={t("Ways to play this match")}>
-      {all.map((entry, at) => {
+      {all.map((entry) => {
         const key = keyOf(entry);
         const title = entry.focus ? `${entry.focus} · ${t(entry.style.name)}` : t(entry.style.name);
         return (
           <button key={key} type="button" aria-pressed={entry === shown} onClick={() => setWanted(key)}>
-            <strong>{`${at === 0 ? MAIN_STAR : ALT_STAR} ${title}`}</strong>
+            <strong>{`${entry.isMain !== false ? MAIN_STAR : ALT_STAR} ${title}`}</strong>
             <span>{plural(entry.swaps.length, "1 change", "{n} changes")}</span>
           </button>
         );

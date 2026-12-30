@@ -512,3 +512,25 @@ test("when every item of a tier is bought more against the enemies, none of them
   const [first] = buildMatch({ ...input, data: against((id) => (id === 45 ? 2.2 : 1.3)) }).swaps;
   expect(first?.inItemId).toBe(45);
 });
+
+test("enemies outside the player's lane do not cancel a needed early lane counter", () => {
+  const data = world([item(12, 1)], [stat(12, 1500, 300)]);
+  // Enemy 2 is in the player's lane and strongly calls for item 12; enemies 3 and 4 are in other lanes and avoid it.
+  const matchups = {
+    2: matchup(data, { 12: 2.2 }),
+    3: matchup(data, { 12: 0.4 }),
+    4: matchup(data, { 12: 0.4 }),
+  };
+  const withoutLane = run(data, matchups, { laneEnemies: [] });
+  expect(withoutLane.swaps).toEqual([]);
+  const withLane = run(data, matchups, { laneEnemies: [2] });
+  expect(withLane.swaps.map(({ inItemId }) => inItemId)).toContain(12);
+  expect(ids(withLane.path.early)).toContain(12);
+});
+
+test("an upgrade counter brings its missing component into the path when slots allow", () => {
+  const data = world([item(15, 1), item(25, 3, { components: [15] })], [stat(15, 1200, 400), stat(25, 1200, 1000)]);
+  const build = run(data, { 2: matchup(data, { 25: 3 }), 3: matchup(data), 4: matchup(data) });
+  expect(build.swaps.map(({ inItemId }) => inItemId)).toContain(25);
+  expect(ids([...build.path.early, ...build.path.mid])).toEqual(expect.arrayContaining([15, 25]));
+});

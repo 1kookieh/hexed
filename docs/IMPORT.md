@@ -7,7 +7,7 @@
 
 ## Names and icons
 - Base: `✦ <Ability> <Hero> <Badge> | Hexed` for the main build, and `✧` for secondary builds, where `<Badge>` is `◎ GUN`, `❖ SPIRIT`, `◈ MELEE`, `■ TANK` or `✚ SUPPORT`. Example: `✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed`.
-- Match: `✦ <Ability> <Hero> <Badge> · Match | Hexed`, one for each style of the hero. Example: `✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed`.
+- Match: `✦ <Ability> <Hero> <Badge> · Match | Hexed`, one for each base of the hero. Example: `✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed`. A long name is cut at the same place in both, so that the mod finds the base of a match build.
 - Each build sets up to three `tags` icons in `CMsgHeroBuild`: the style tag (`Weapon`, `Spirit`, `Melee`, `Vitality` or `Healing`), the focus ability ID, and the key final item ID.
 - Older names (`« CALICO » Base Gun | Hexed`, `Calico Base Gun | Hexed`) are still recognized by the installer and the mod, and are renamed in place on the next installation with the game closed.
 - The last line of the description carries the marker `[mf:base:<hero>:<style>:<format>]` or `[mf:match:<style>:<match id>]`, where the style is `gun`, `spirit`, `melee`, `tank`, `support`, or `<style>-<abilityId>` for same-style ability variants. Example: `[mf:match:gun:77]`. Versions up to 1.5 wrote `other` for every style without guns. Those markers are still read, and replaced at the next installation. A match build that has not met a match yet uses `none` as its match ID. Only builds that have the marker and belong to the local account can be changed.
@@ -60,7 +60,7 @@ A line holds 11 items. A phase with more items breaks into rows, and its options
 The previous build with `mf:match` for the same hero and style is replaced, so each hero has one match build per style. The full history stays in the app. The history keeps `halfwayAt`, the time of the first import, and `placed`, the number of builds the game took, for matches that had more than one build. Not tested in the game.
 
 ## Without the mod
-When the mod is not active and was not set up, the app copies the build of the match to the clipboard by itself (setting `autoCopy`, on by default). It does this once the team is complete, because a copied build does not change. The clipboard holds one build at a time, so only the first build of the match is copied by itself. The window then says: "Build copied. In the shop, edit `<Hero> Match <Style> | Hexed`, paste and save."
+When the mod is not active and was not set up, the app copies the build of the match to the clipboard by itself (setting `autoCopy`, on by default). It does this once the team is complete, because a copied build does not change. The clipboard holds one build at a time, so only the first build of the match is copied by itself. The window then says: "Build copied. In the shop, edit `<name of the match build>`, paste and save."
 1. Open the shop and edit the Match build of the hero for that style.
 2. Paste the build (the paste button of the game).
 3. Save.

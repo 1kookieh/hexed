@@ -288,6 +288,8 @@ test("the ending of a name survives the longest hero name", () => {
   const name = matchName({ name: "Straße ".repeat(12) }, base);
   expect(name).toHaveLength(MAX_NAME_CHARS);
   expect(name).toMatch(/^✦ Straße .* ◎ GUN · Match \| Hexed$/);
+  // The mod finds the base by the name of its match build.
+  expect(baseName({ name: "Straße ".repeat(12) }, base).replace(" | Hexed", " · Match | Hexed")).toBe(name);
   // A word of another alphabet, as the game has them.
   expect(baseName({ name: "Седьмой" }, base)).toBe("✦ Седьмой ◎ GUN | Hexed");
 });
@@ -512,4 +514,22 @@ test("in the late game, an item that most players buy comes before a rare one th
     [item(3, 4), 50, 500],
   ]);
   expect(ids(arrange(data, list(1, 2, 3)).late)).toEqual([2, 1, 3]);
+});
+
+test("selling an item refunds half its cost toward later purchases", () => {
+  // 8 cheap lane items (8 * 800 = 6,400) + 1 mid item (1,600) = 8,000; 10th item (3,200) sells one T1 (+400 refund) -> net 10,800.
+  const rows: Row[] = [
+    ...Array.from({ length: 8 }, (_, n): Row => [item(n + 1, 1), 1 + n / 10]),
+    [item(20, 2), 11],
+    [item(21, 3), 12],
+  ];
+  const exactIncome = [
+    { time: 0, souls: 0 },
+    { time: 60, souls: 8_000 },
+    { time: 720, souls: 10_800 },
+    { time: 3600, souls: 10_800 },
+  ];
+  const data = world(rows, { income: exactIncome, matchLength: 1980 });
+  const path = { early: list(1, 2, 3, 4, 5, 6, 7, 8), mid: list(20, 21), late: [], hyper: [] };
+  expect(walk(data, path)).toEqual({ works: true, trades: [{ out: 1, in: 21 }] });
 });

@@ -47,7 +47,9 @@ const PROTECTS = /Barrier$|Reflected|^Deflection|Parry|^DeathImmunity/;
 /** Weaker healing, damage, resistance or movement of the enemy, or damage by the health that the enemy has. */
 const HINDERS =
   /^HealAmp\w*Penalty|Slow(Percent)?$|^GroundDashReduction|^Stun|^Freeze|^Silence|^OutgoingDamagePenalty|(Power|Damage|Resist|Armor)Reduction$|MaxHealth(Damage|PercentAs)|^CurrentHealthDamage|^DotHealth|^HealthSteal/;
-const RESISTS = /^(Bullet|Tech|Melee|Status|Slow)Resist(ance)?(Percent)?$/;
+const RESISTS = /^(Max)?(Bullet|Tech|Melee|Status|Slow)Resist(ance)?(Percent|PerStack)?$/;
+/** Counters whose effect is not expressed in numeric properties (armor penetration, ally rescue, silence actives). */
+const NAMED_COUNTERS = /silence|^upgrade_aprounds$|^upgrade_rescue_beam$/;
 const WEAPON_DAMAGE = /WeaponPower$|^BaseAttackDamagePercent$/;
 const SUSTAINS = /Lifesteal|^HealAmp(Cast|Regen)Percent$/;
 
@@ -65,8 +67,7 @@ function isCounter(raw: RawItem, slot: Item["slot"]): boolean {
     has(PROTECTS) ||
     has(HINDERS) ||
     has(RESISTS, isDefense ? MIN_RESIST.vitality : MIN_RESIST.other) ||
-    // The API gives no number for a silence that an active item causes.
-    /silence/.test(raw.class_name)
+    NAMED_COUNTERS.test(raw.class_name)
   );
 }
 

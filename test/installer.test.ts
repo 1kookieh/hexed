@@ -379,6 +379,34 @@ test("a match build that the game changed is still ours: no copy stays, and the 
   expect(await installed()).toEqual([]);
 });
 
+test("pasted match builds of two abilities of one style both stay, with their IDs", async () => {
+  const slots = [
+    ["spirit:101", "✦ One Hero ❖ SPIRIT"],
+    ["spirit:102", "✧ Two Hero ❖ SPIRIT"],
+  ] as const;
+  const builds = [
+    ...slots.map(([slot, name]) => ({
+      ...base(1),
+      name: `${name} | Hexed`,
+      description: `Text\n${baseMarker(1, slot)}`,
+    })),
+    ...slots.map(([slot, name]) => ({
+      ...base(1),
+      name: `${name} · Match | Hexed`,
+      description: `Text\n${matchMarker(slot, "none")}`,
+    })),
+  ];
+  // The game keeps the name of a pasted build, and can lose its description.
+  const pasted = slots.map(([, name], index) => ({
+    ...{ ...base(1, 300), id: 6 + index, authorId: ACCOUNT, originId: 1 },
+    ...{ name: `${name} · Match | Hexed`, description: "" },
+  }));
+  await writeFile(target.file, encodeKv3(cache(pasted.map(blob))));
+  expect(await installBases(target, builds, { now: 1 })).toMatchObject({ created: 2, updated: 0, removed: 0 });
+  expect((await installed()).slice(0, 2)).toEqual(pasted);
+  expect(await installBases(target, builds, { now: 2 })).toMatchObject({ status: "unchanged" });
+});
+
 test("builds with the names of an older version get the new ones in their place, and undo removes both", async () => {
   const older = [styled(1, "gun", 100), styled(1, "gun", 100, "none")];
   const renamed = older.map((build) => ({ ...build, name: build.name.replace("Hero 1", "« HERO 1 »") }));

@@ -45,7 +45,7 @@ During an event, the script writes a grade from S to F, the share of the picks a
 
 ## Rules
 - One import per match, only while the store is open.
-- The mod finds a match build by its name, which ends in ` Match <Style> | Hexed`. A hero with more than one base has one per style, up to three.
+- The mod finds a match build by its name, which ends in ` <Badge> · Match | Hexed` (`IMPORT.md`, "Names and icons"), or ` Match <Style> | Hexed` in builds up to 2.2.1. A hero with more than one base has one per base, up to three. The ability and the star in the name can change with the builds of the day, while the ones in the game wait for it to close. So without the exact name, the script edits the only match build with the same badge and star, and creates one when there is none or more than one.
 - When a build of a match is in, the app may ask for the next one. The game only edits the build that is selected, so the one that the player had comes back after each import. There is one exception: who had the Hexed base, or an older match build, of the style that just came in stays on the new match build, with it in Quick Buy. The script never goes from a build of the player to one of Hexed. If the build of the player is not in the list, the script does not start, because it could not go back. A build is found by its name: of two with the same name, the first one in the list is selected. Checked on the imitation of Panorama, not in the game.
 - A clock running backwards means a new match: reset the state, and forget which build came first.
 - Each wait has a limit. On failure: discard the edit, close the list, log the reason.

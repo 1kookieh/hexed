@@ -11,7 +11,7 @@ import { insightsOf } from "../core/insights.ts";
 import { itemText, withGameWords } from "../core/itemText.ts";
 import { matchHeroBuild } from "../core/present.ts";
 import { type Mark, markOf } from "../core/rising.ts";
-import { basesOf, slotKey } from "../core/style.ts";
+import { basesOf, mainSlotOf, slotKey } from "../core/style.ts";
 import type { BaseBuild, BaseResult, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
@@ -548,7 +548,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const all = [planned, ...(planned.others ?? [])];
         const wanted =
           all.find(({ base }) => slotKey(base) === action.style || base.style.key === action.style) ?? planned;
-        await orchestrator.copyBuild(matchHeroBuild(wanted, assets, wanted === planned));
+        const main = mainSlotOf(orchestrator.state.bases?.results, planned.heroId) ?? slotKey(planned.base);
+        await orchestrator.copyBuild(matchHeroBuild(wanted, assets, slotKey(wanted.base) === main));
         return copied();
       }
       case "play": {
@@ -766,7 +767,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const now = marksNow();
         const marks = builds.map((build) => now.get(build) ?? null);
         const shown = orchestrator.state.shownRank;
-        const views = builds.map((build) => viewOf(build, assets, shown));
+        const views = builds.map((build) => viewOf(build, assets, shown, mainSlotOf(bases?.results, heroId)));
         return heroPage(heroId, { assets, meta, community, patches, bases: views, marks, shown });
       },
       async broker(request) {
@@ -825,7 +826,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (!assets) throw new Error(t("The heroes are not loaded yet."));
         // A slow answer for a team that is no longer on the screen must not be the one to copy.
         if (turn === plans) planned = build;
-        return buildView(build, assets, orchestrator.state.shownRank);
+        const { bases, shownRank } = orchestrator.state;
+        return buildView(build, assets, shownRank, mainSlotOf(bases?.results, heroId));
       },
       history: () => historyRows(history.list(), orchestrator.state.assets),
       past(matchId) {

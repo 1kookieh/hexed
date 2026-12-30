@@ -81,6 +81,8 @@ export interface BuildView {
   style: Style;
   /** Unique slot key ("gun", "support", or "spirit:548943648"). */
   slot?: string;
+  /** False for the other ways to play the hero. The name in the game has a star of its own for them. */
+  isMain?: boolean;
   /** Focus ability name when the hero has more than one base of the same style. */
   focus?: string;
   hero: HeroView;
@@ -159,7 +161,8 @@ export function heroView(assets: Assets, id: number): HeroView {
 const isMatch = (build: BaseBuild | MatchBuild): build is MatchBuild => "matchId" in build;
 
 /** "shown" is the rank that the screen of this build already says. */
-export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?: number): BuildView {
+/** "mainSlot" is the slot of the main base of the hero. Without it, the first build of a match is the main one. */
+export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?: number, mainSlot?: string): BuildView {
   const match = isMatch(build) ? build : null;
   const base = match ? match.base : (build as BaseBuild);
   const content: BuildContent & Pick<BaseBuild, "abilityOrder"> = { ...build, abilityOrder: base.abilityOrder };
@@ -209,12 +212,14 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?:
   const owner = assets.heroes.find(({ id }) => id === base.heroId);
   const table = owner?.levels ?? [];
   const levels = levelsOf(base.abilityOrder, table);
+  const isMain = mainSlot === undefined || slotKey(base) === mainSlot;
   const focus = base.focus === undefined ? undefined : assets.abilities.find(({ id }) => id === base.focus)?.name;
   return {
     kind: match ? "match" : "base",
-    title: match ? matchName(hero, base, assets) : baseName(hero, base, assets),
+    title: match ? matchName(hero, base, assets, isMain) : baseName(hero, base, assets, isMain),
     style: base.style,
     slot: slotKey(base),
+    isMain,
     ...(focus ? { focus } : {}),
     hero,
     steps: STEPS.map((step) => ({
@@ -240,7 +245,9 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?:
     source: origin + people,
     scope: match ? t("Numbers against the enemies: {scope}", { scope: scopeText(assets, match.scope, shown) }) : null,
     missing: base.missing.map((name) => missingText(name)),
-    ...(match?.others ? { others: match.others.map((other) => buildView(other, assets, shown)) } : {}),
+    ...(match?.others
+      ? { others: match.others.map((other) => buildView(other, assets, shown, mainSlot ?? slotKey(base))) }
+      : {}),
   };
 }
 

@@ -94,6 +94,11 @@ export const slotKey = ({ style, focus }: Pick<BaseBuild, "style" | "focus">): s
 export const allOf = <T>({ build, others = [] }: { build: T; others?: readonly T[] }): T[] => [build, ...others];
 export const basesOf = (result: BaseResult | undefined): BaseBuild[] =>
   result && "build" in result ? allOf(result) : [];
+/** Slot of the main base of a hero, which the builds in the game mark with a star of its own. */
+export function mainSlotOf(results: readonly BaseResult[] | undefined, heroId: number): string | undefined {
+  const [main] = basesOf(results?.find((entry) => entry.heroId === heroId));
+  return main && slotKey(main);
+}
 
 /**
  * The base that the player wants for a hero, or the main one. Versions up to 1.5 only knew "gun" and "other": who

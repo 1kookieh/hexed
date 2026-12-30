@@ -71,6 +71,8 @@ export const phaseText = (step: Step): string => {
 
 /** Ends the name of every build made by Hexed. */
 export const NAME_SUFFIX = " | Hexed";
+/** And tells a match build from its base, before the end. */
+const MATCH_MARK = " · Match";
 
 /** Encodes a slot key ("gun" or "spirit:548943648") for the marker line ("gun" or "spirit-548943648"). */
 const encodeSlot = (slot: string): string => slot.replace(":", "-");
@@ -115,7 +117,7 @@ export const CODE_ID = 1;
 export function markerOf({ name, description, originId }: HeroBuild): Marker | null {
   if (originId !== CODE_ID) return readMarker(description);
   // New format: "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed"
-  const styled = / (?:»|❖|◈|■|✚) ([A-Z]+) · Match \| Hexed$/.exec(name);
+  const styled = / (?:◎|❖|◈|■|✚) ([A-Z]+) · Match \| Hexed$/.exec(name);
   if (styled) {
     const style = STYLE_KEYS.find((key) => key === styled[1]?.toLowerCase()) ?? "other";
     return { kind: "match", style, matchId: "pasted" };
@@ -447,12 +449,14 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
 
 /**
  * "✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed" (Base) and "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed" (Match).
- * The style badge and ending stay intact; long focus/hero names give way so every name fits within MAX_NAME_CHARS.
+ * The style badge and ending stay intact; long focus/hero names give way so every name fits within MAX_NAME_CHARS. Both
+ * are cut at the same place, because the mod finds the base of a match build by what comes before the ending.
  */
-function named(hero: string, focus: string | undefined, ending: string, isMain: boolean): string {
-  const star = isMain ? MAIN_STAR : ALT_STAR;
-  const prefix = `${star} `;
-  const budget = MAX_NAME_CHARS - prefix.length - ending.length;
+function named(hero: string, focus: string | undefined, style: StyleKey, isMatch: boolean, isMain: boolean): string {
+  const prefix = `${isMain ? MAIN_STAR : ALT_STAR} `;
+  const longest = ` ${STYLE_MARK[style]}${MATCH_MARK}${NAME_SUFFIX}`;
+  const ending = isMatch ? longest : ` ${STYLE_MARK[style]}${NAME_SUFFIX}`;
+  const budget = MAX_NAME_CHARS - prefix.length - longest.length;
   const full = focus ? `${focus} ${hero}` : hero;
   if (full.length <= budget) return `${prefix}${full}${ending}`;
   if (focus && focus.length <= budget) return `${prefix}${focus}${ending}`;
@@ -472,15 +476,14 @@ export const baseName = (
   base: BaseBuild,
   assets?: Pick<Assets, "heroes" | "abilities">,
   isMain = true,
-): string => named(hero.name, focusNameOf(base, assets), ` ${STYLE_MARK[base.style.key]}${NAME_SUFFIX}`, isMain);
+): string => named(hero.name, focusNameOf(base, assets), base.style.key, false, isMain);
 /** One name per style, so a hero that is played in more than one way has more than one match build. */
 export const matchName = (
   hero: Pick<Hero, "name">,
   base: BaseBuild,
   assets?: Pick<Assets, "heroes" | "abilities">,
   isMain = true,
-): string =>
-  named(hero.name, focusNameOf(base, assets), ` ${STYLE_MARK[base.style.key]} · Match${NAME_SUFFIX}`, isMain);
+): string => named(hero.name, focusNameOf(base, assets), base.style.key, true, isMain);
 
 /** A match build before the first match: same items as its base, so that it can always be selected. */
 export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): HeroBuild {

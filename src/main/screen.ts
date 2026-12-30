@@ -15,7 +15,7 @@ import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
-import { basesOf, chosenBase, slotKey } from "../core/style.ts";
+import { basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
@@ -25,12 +25,15 @@ import { spoken, t } from "../core/text.ts";
 const noAssets: Assets = { heroes: [], items: [], abilities: [], ranks: [] };
 
 /** The view of a build is large, and the state goes out several times per second while something runs. */
-const views = new WeakMap<BaseBuild | MatchBuild, { assets: Assets; shown: number | undefined; view: BuildView }>();
-export function viewOf(build: BaseBuild | MatchBuild, assets: Assets, shown?: number): BuildView {
+const views = new WeakMap<
+  BaseBuild | MatchBuild,
+  { assets: Assets; shown: number | undefined; main: string | undefined; view: BuildView }
+>();
+export function viewOf(build: BaseBuild | MatchBuild, assets: Assets, shown?: number, main?: string): BuildView {
   const known = views.get(build);
-  if (known?.assets === assets && known.shown === shown) return known.view;
-  const view = buildView(build, assets, shown);
-  views.set(build, { assets, shown, view });
+  if (known?.assets === assets && known.shown === shown && known.main === main) return known.view;
+  const view = buildView(build, assets, shown, main);
+  views.set(build, { assets, shown, main, view });
   return view;
 }
 
@@ -45,7 +48,7 @@ function matchView(core: CoreState, assets: Assets): MatchView | null {
     enemies: (match.roster?.enemies ?? []).map((id) => heroView(assets, id)),
     laneEnemies: match.roster?.laneEnemies ?? [],
     partial: match.partial,
-    build: match.build && viewOf(match.build, assets),
+    build: match.build && viewOf(match.build, assets, undefined, mainSlotOf(core.bases?.results, match.build.heroId)),
   };
 }
 

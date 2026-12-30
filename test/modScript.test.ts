@@ -320,6 +320,48 @@ test("styled UTF-8 build names distinguish two builds of the same style", () => 
   expect(hud.queue.GetChildCount()).toBe(1);
 });
 
+test("a match build of every style goes in, and takes the place of its base", () => {
+  for (const badge of ["◎ GUN", "❖ SPIRIT", "◈ MELEE", "■ TANK", "✚ SUPPORT"]) {
+    const [base, match] = [`✦ Sample ${badge} | Hexed`, `✦ Sample ${badge} · Match | Hexed`];
+    const hud = game({ builds: [base, match] });
+    hud.run(3);
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(match));
+    hud.run(8);
+    expect(hud.fired).toContain("EditSelectedBuild");
+    expect(hud.saved).toEqual([base, match]);
+    expect(hud.selectedName()).toBe(match);
+  }
+});
+
+test("a match build with another ability since the last installation is edited, unless it is not clear which one", () => {
+  const paste = (builds: string[], name: string) => {
+    const hud = game({ builds });
+    hud.run(3);
+    hud.openShop(true);
+    hud.run(1);
+    hud.copy(code(name));
+    hud.run(8);
+    return hud;
+  };
+  const [base, old, now] = [
+    "✦ One Hero ◎ GUN | Hexed",
+    "✦ One Hero ◎ GUN · Match | Hexed",
+    "✦ Two Hero ◎ GUN · Match | Hexed",
+  ];
+  const other = "✧ Three Hero ◎ GUN · Match | Hexed";
+  const hud = paste([base, old, other], now);
+  expect(hud.saved).toEqual([base, now, other]);
+  // The player had the base of the build that just changed its name.
+  expect(hud.selectedName()).toBe(now);
+  const two = [other, "✧ Four Hero ◎ GUN · Match | Hexed"];
+  expect(paste([...two], "✧ Five Hero ◎ GUN · Match | Hexed").saved).toEqual([
+    ...two,
+    "✧ Five Hero ◎ GUN · Match | Hexed",
+  ]);
+});
+
 test("a refused build closes the editor, says why, and stops after three tries in the match", () => {
   const hud = game({ refuses: true });
   hud.run(3);

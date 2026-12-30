@@ -121,6 +121,10 @@ export function planInstall(
   renew = false,
 ): CachePlan {
   const wanted = new Map(builds.map((build) => [keyOf(build), build]));
+  /** The name of a pasted build says its style but not its ability, which two builds of one style differ in. */
+  const named = new Map(builds.map((build) => [`${build.heroId}:${build.name}`, keyOf(build)]));
+  const slotOf = (own: HeroBuild): string =>
+    (own.originId === CODE_ID ? named.get(`${own.heroId}:${own.name}`) : undefined) ?? keyOf(own);
   /** Main base of each hero. */
   const main = new Map<number, string>();
   for (const [key, { heroId }] of wanted) if (key.startsWith("base:") && !main.has(heroId)) main.set(heroId, key);
@@ -140,14 +144,14 @@ export function planInstall(
   const age = (build: HeroBuild): number =>
     (markerOf(build)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) + (build.updatedAt ?? 0);
   for (const { own } of installed) {
-    const other = own && newest.get(keyOf(own));
-    if (own?.id && (!other || age(own) > age(other))) newest.set(keyOf(own), own);
+    const other = own && newest.get(slotOf(own));
+    if (own?.id && (!other || age(own) > age(other))) newest.set(slotOf(own), own);
   }
   // A match build signed in a way that is not known. It is not ours to change, but the hero already has its match build.
   const taken = new Set<string>();
   for (const { entry, own } of installed) {
     const build = own ? null : readBuild(entry);
-    if (build?.name.endsWith(NAME_SUFFIX) && markerOf(build)?.kind === "match") taken.add(keyOf(build));
+    if (build?.name.endsWith(NAME_SUFFIX) && markerOf(build)?.kind === "match") taken.add(slotOf(build));
   }
   const note = (build: HeroBuild, id: number): void => {
     if (markerOf(build)?.kind === "base") plan.ids.set(keyOf(build).slice("base:".length), id);
@@ -159,11 +163,11 @@ export function planInstall(
       list.push(entry);
       continue;
     }
-    const build = wanted.get(keyOf(own));
-    const style = markerOf(own)?.style;
+    const slot = slotOf(own);
+    const build = wanted.get(slot);
     const isOldStyle =
-      main.has(own.heroId) && !wanted.has(`base:${own.heroId}:${style}`) && !incomplete.has(own.heroId);
-    if (newest.get(keyOf(own)) !== own || isOldStyle) {
+      main.has(own.heroId) && !wanted.has(slot.replace(/^match:/, "base:")) && !incomplete.has(own.heroId);
+    if (newest.get(slot) !== own || isOldStyle) {
       gone.set(own.id, own);
       plan.removed++;
       continue;
@@ -201,7 +205,7 @@ export function planInstall(
   for (const [className, id] of last) {
     const old = gone.get(id);
     if (old) {
-      const twin = newest.get(keyOf(old));
+      const twin = newest.get(slotOf(old));
       selected.set(className, (twin === old ? mainId(old.heroId) : twin?.id) ?? 0);
     }
   }

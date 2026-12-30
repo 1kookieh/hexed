@@ -40,7 +40,7 @@ import {
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import { baseHeroBuild, CODE_ID, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
-import { allOf, basesOf, chosenBase, slotKey } from "../core/style.ts";
+import { allOf, basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
 import type { Assets, BaseBuild, BaseResult, Item, MatchBuild, Meta, Roster } from "../core/types.ts";
 import type { BaseRequest } from "../data/bases.ts";
 import type { LiveTeams } from "../data/live.ts";
@@ -422,10 +422,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     return others.length > 0 ? { ...build, others } : build;
   }
 
-  const isMainBase = (base: BaseBuild): boolean => {
-    const entry = bases?.results.find((item) => item.heroId === base.heroId);
-    return !entry || !("build" in entry) || slotKey(entry.build) === slotKey(base);
-  };
+  const isMainBase = (base: BaseBuild): boolean =>
+    (mainSlotOf(bases?.results, base.heroId) ?? slotKey(base)) === slotKey(base);
   const codeOf = (build: MatchBuild, list: Assets): string =>
     encodeBuildCode({
       ...matchHeroBuild(build, list, isMainBase(build.base)),

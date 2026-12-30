@@ -46,8 +46,10 @@ export const CORE_SHARE = 0.4;
 export const CORE_SELL_RATE = 0.05;
 /** Share of the purchases that must not become an upgrade before the sales of an item say something. */
 export const MIN_KEPT_SHARE = 0.2;
-/** Purchases by the players of a build at which they say alone how often it sells an item. */
+/** Purchases by the players of a build at which their sell rate weighs as much as everybody's. */
 export const MIN_SALES_MATCHES = 200;
+/** Share of an item's cost returned in souls when selling it in the game. */
+export const SELL_REFUND = 0.5;
 /** Tier 3 items that a build replaces at most. Even after 50 minutes, players sell one in ten. */
 export const MAX_REPLACED = 2;
 /** Longest list of items to sell. */
@@ -207,6 +209,11 @@ export const MIN_DRIFT_ITEMS = 8;
 export const MAX_SWAPS = 6;
 /** Weight of the lane enemies for early items. It only ranks the items and never shows up in a number. */
 export const LANE_WEIGHT = 2;
+/** Weight of the lane enemies for early-mid transition counters (items bought up to LANE_COUNTER_END_S). */
+export const LANE_MID_WEIGHT = 1.5;
+export const LANE_COUNTER_END_S = 780;
+/** Reduced positive weight of enemies outside the player's lane for early-game items, so other lanes never cancel a lane counter. */
+export const NON_LANE_EARLY_WEIGHT = 0.25;
 /** Enemies in a complete roster. */
 export const TEAM_SIZE = 6;
 /** Imports that the app accepts to fail before it asks for a manual copy. */

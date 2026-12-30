@@ -4,6 +4,8 @@
  */
 import {
   KEEP_TIER,
+  LANE_COUNTER_END_S,
+  LANE_MID_WEIGHT,
   LANE_WEIGHT,
   MAX_HYPER,
   MAX_HYPER_ANSWERS,
@@ -12,11 +14,13 @@ import {
   MIN_ADOPTION,
   MIN_DEFENSE_ADOPTION,
   MIN_LIFT,
+  NON_LANE_EARLY_WEIGHT,
   STAPLE_SHARE,
   STRONG_LIFT,
 } from "./config.ts";
 import {
   adoption,
+  buyTime,
   clearlyWorse,
   factsOf,
   type HeroData,
@@ -39,6 +43,7 @@ import {
   mapGroups,
   sellOrder,
   usualItems,
+  withItem,
   withTarget,
 } from "./path.ts";
 import type { BaseBuild, BuildItem, Item, MatchBuild, Phase, Roster, Swap } from "./types.ts";
@@ -102,16 +107,33 @@ export function buildMatch(input: MatchInput): MatchBuild {
    */
   const score = (itemId: number, phase: Phase): number => {
     const tier = data.items.get(itemId)?.tier ?? 0;
+    const earlyMid = phase === "mid" && (buyTime(data, itemId) ?? Infinity) <= LANE_COUNTER_END_S;
+    const hasLane = laneEnemies.length > 0;
     return enemies.reduce((sum, enemy) => {
       const lift = liftAgainst(data, itemId, enemy);
-      const weight = phase === "early" && laneEnemies.includes(enemy) ? LANE_WEIGHT : 1;
-      return lift ? sum + weight * (lift.value - (drifts.get(enemy)?.get(tier) ?? 0)) : sum;
+      if (!lift) return sum;
+      const net = lift.value - (drifts.get(enemy)?.get(tier) ?? 0);
+      const inLane = laneEnemies.includes(enemy);
+      if (phase === "early" && hasLane) {
+        return sum + (inLane ? LANE_WEIGHT * net : Math.max(0, NON_LANE_EARLY_WEIGHT * net));
+      }
+      const weight = earlyMid && inLane ? LANE_MID_WEIGHT : 1;
+      return sum + weight * net;
     }, 0);
   };
   /** Share of the matches against this whole team in which the item would be bought. The lane never counts here. */
-  const expected = (itemId: number): number =>
-    popularity(data, itemId) *
-    Math.exp(enemies.reduce((sum, enemy) => sum + (liftAgainst(data, itemId, enemy)?.value ?? 0), 0));
+  const expected = (itemId: number): number => {
+    const tier = data.items.get(itemId)?.tier ?? 0;
+    return (
+      popularity(data, itemId) *
+      Math.exp(
+        enemies.reduce((sum, enemy) => {
+          const lift = liftAgainst(data, itemId, enemy);
+          return lift ? sum + lift.value - (drifts.get(enemy)?.get(tier) ?? 0) : sum;
+        }, 0),
+      )
+    );
+  };
 
   /** A defense answers the team and not the hero, so what counts is that some players of the hero do buy it. */
   const isAnswer = (item: Item): boolean =>
@@ -169,12 +191,26 @@ export function buildMatch(input: MatchInput): MatchBuild {
       if (!team) continue;
       const add = (way: Way, out?: (typeof leaving)[number]): void => {
         const later = way === Way.Delay;
-        const next = out ? list.map((old) => (old === out.entry ? entry : old)) : [...list, entry];
+        const plain = out ? list.map((old) => (old === out.entry ? entry : old)) : [...list, entry];
+        const expanded = out
+          ? withItem(
+              data,
+              list.filter((old) => old !== out.entry),
+              entry,
+            )
+          : withItem(data, list, entry);
         const after = out && later ? shorten([out.entry, ...rest]) : rest;
         const swap: Swap = { phase, inItemId: item.id, score: own, team, later };
         if (out) swap.outItemId = out.item.id;
         answers.add(item.id);
-        if (fits(data, next, after)) found.push({ swap, next, hyper: after, own, leaving: out?.share ?? 0, way });
+        // Prefer bringing missing components so the player gets the early step, falling back to the direct upgrade when slots are full.
+        const chosen =
+          expanded.length > plain.length && fits(data, expanded, after)
+            ? expanded
+            : fits(data, plain, after)
+              ? plain
+              : null;
+        if (chosen) found.push({ swap, next: chosen, hyper: after, own, leaving: out?.share ?? 0, way });
         answers.delete(item.id);
       };
       add(Way.Room);

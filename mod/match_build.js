@@ -20,12 +20,12 @@
   const MAX_TRIES = 3; // Per match. After that the player pastes by hand.
   const MIN_TEAM = 4; // The Hideout also has a clock, a store and a scoreboard, with a bot.
   /** A match build made by Hexed, in the current ("· Match | Hexed") or legacy ("Match Gun | Hexed") format. */
-  const MATCH_BUILD = /(?: (?:»|❖|◈|■|✚) [A-Z]+ · Match| Match [A-Z][a-z]+) \| Hexed$/;
+  const MATCH_BUILD = /(?: (?:◎|❖|◈|■|✚) [A-Z]+ · Match| Match [A-Z][a-z]+) \| Hexed$/;
   /** Legacy Hexed build ending, kept so older builds are still recognized and upgraded in place. */
   const LEGACY_OURS = / (?:Base|Match) ([A-Z][a-z]+) \| Hexed$/;
   /** Style word of a Hexed build, in lowercase ("gun", "spirit", ...). */
   function styleOf(name) {
-    const styled = / (?:»|❖|◈|■|✚) ([A-Z]+)(?: · Match)? \| Hexed$/.exec(name);
+    const styled = / (?:◎|❖|◈|■|✚) ([A-Z]+)(?: · Match)? \| Hexed$/.exec(name);
     if (styled) return styled[1].toLowerCase();
     const legacy = LEGACY_OURS.exec(name);
     return legacy ? legacy[1].toLowerCase() : "";
@@ -322,17 +322,26 @@
   let wanted = ""; // Full name of the match build that is going in.
   let own = ""; // Name of the build that was selected before this import.
   let owed = ""; // The same, when it could not be selected again.
-  /** Matches the exact build name, or a legacy Hexed match build of the same style. */
+  let replaced = ""; // Name of the match build that "wanted" takes the place of.
+  /**
+   * A match build that can be "wanted" under another name. The name has the ability and the star of the build, and both
+   * can change with the builds of the day, while the ones in the game wait for it to close. Older names have no star.
+   */
   const isWanted = (name) => {
-    if (!MATCH_BUILD.test(name)) return false;
-    if (name === wanted) return true;
-    const legacy = LEGACY_OURS.test(name) || LEGACY_OURS.test(wanted);
-    return legacy && styleOf(name) !== "" && styleOf(name) === styleOf(wanted);
+    if (!MATCH_BUILD.test(name) || styleOf(name) !== styleOf(wanted)) return false;
+    return LEGACY_OURS.test(name) || LEGACY_OURS.test(wanted) || name[0] === wanted[0];
   };
+  /** The build to edit: the one with the same name, or the only one that it can be. */
+  function rowToEdit(list) {
+    const same = list.find(({ name }) => name === wanted);
+    const close = list.filter(({ name }) => isWanted(name));
+    return same || (close.length === 1 ? close[0] : undefined);
+  }
   /** True when the player had the base or match build corresponding to "wanted". */
   const matchesWanted = (mine) => {
     if (!isOurs(mine)) return false;
-    if (mine === wanted || mine.replace(/ \| Hexed$/, " · Match | Hexed") === wanted) return true;
+    const match = MATCH_BUILD.test(mine) ? mine : mine.replace(/ \| Hexed$/, " · Match | Hexed");
+    if (match === wanted || match === replaced) return true;
     const legacy = LEGACY_OURS.test(mine) || LEGACY_OURS.test(wanted);
     return legacy && styleOf(mine) === styleOf(wanted);
   };
@@ -404,16 +413,21 @@
     tries += 1;
     own = (MATCH_BUILD.test(selected()) && owed) || selected();
     owed = "";
+    replaced = "";
     pick(
-      isWanted,
-      () => edit(true),
+      (name) => name === wanted,
+      () => {
+        replaced = selected();
+        edit(true);
+      },
       finish,
       () => edit(false),
+      rowToEdit,
     );
   }
 
-  /** Selects a build by its name. "missing" runs when the player does not have it. */
-  function pick(isIt, found, failed, missing = failed) {
+  /** Selects a build by its name. "missing" runs when the player does not have it, and "choose" finds it in the list. */
+  function pick(isIt, found, failed, missing = failed, choose = (list) => list.find(({ name }) => isIt(name))) {
     if (isIt(selected())) return found();
     const toggle = () => fire("CitadelHudHeroBuildsToggleFavoriteSelector", "SelectedBuildOuter");
     const wasOpen = rows().length > 0;
@@ -429,7 +443,7 @@
           if (!wasOpen || rows().length > 0) toggle();
           return failed("the build of the player is not in the list");
         }
-        const row = rows().find(({ name }) => isIt(name));
+        const row = choose(rows());
         if (!row) {
           // An empty list also has to close again.
           if (!wasOpen || rows().length > 0) toggle();
