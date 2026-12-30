@@ -2,6 +2,27 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## 2.2.2 - 2026-12-30
+
+### Major Changes
+
+- New names and icons for the builds in the game: `✦ Sleep Dagger Haze ◎ GUN | Hexed`. The name has the ability that the build maxes first and the style. `✦` is the main build of the hero, and `✧` is another way to play it. The builds that you already have give their place to the new ones the next time Hexed runs with Deadlock closed. The builds that you made stay as they are.
+
+### Minor Changes
+
+- Support builds, for heroes that players also take to heal and protect the team, such as Rem.
+- A hero can have two builds of the same style for different abilities, such as Grey Talon with Charged Shot or Guided Owl.
+- Four builds for ways to play that few people know, each one from the list of a player of that style: Haze gun with Fixation, Rem spirit with Pillow Toss, Mirage spirit with Djinn's Mark, and melee Infernus. The app shows how many matches each one has.
+- The latest changes of each hero are in the language of the app, with the words of the notes of Valve. A patch without a translation stays in English.
+- In the early game, the items against the enemies of your lane count more than the ones against the rest of the team.
+- Answers to the enemies: an item that is made of another one can bring it along, and Armor Piercer, Rescue Beam and Escalating Resilience can enter too.
+- Choose "Select Hexed builds by default" in the first setup too, and not only in Settings.
+
+### Patch Changes
+
+- The souls that you get back for a sold item now count for the next ones.
+- "Copy to game" in the Planner copies the build that is on the screen, also when the hero has two of the same style.
+
 ## 2.2.1 - 2026-12-28
 
 ### Minor Changes

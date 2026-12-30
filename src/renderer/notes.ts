@@ -11,6 +11,15 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
+    version: "2.2.2",
+    day: "2026-12-30",
+    points: [
+      t("More builds: support, and a second build for another ability of the same hero."),
+      t("Hexed builds have new names and icons in the game, such as ✦ Sleep Dagger Haze ◎ GUN."),
+      t("The latest changes of each hero are in your language, with the words of Valve."),
+    ],
+  },
+  {
     version: "2.2.1",
     day: "2026-12-28",
     points: [
