@@ -367,6 +367,18 @@ export const BROKER_MIN_TIER = 400;
 /** Picks of a hero in all tiers below which the next lower rank is asked for too. */
 export const BROKER_MIN_HERO = 4 * BROKER_MIN_TIER;
 
+// ---- Street Brawl
+
+/** The same as BROKER_DAYS, for the drafts of Street Brawl: about 175 MB of the hourly limit of the API for each call. */
+export const BRAWL_DAYS = 7;
+/**
+ * The same as BROKER_PICK_WORTH. A tier has up to 46 items here and hundreds of thousands of picks, so the results
+ * speak for themselves: with the value of the Broker, 18% of the S and A went to items that win less than usual.
+ */
+export const BRAWL_PICK_WORTH = 0.003;
+/** Part of the usual share of its tier below which an item does not reach S. */
+export const BRAWL_COMMON_SHARE = 0.5;
+
 // ---- Tier list
 
 /** Where S, A, B, C and D begin, in usual distances from the middle of the group. The rest is F. */

@@ -43,7 +43,7 @@ function PatchSelect({ value, onChange }: { value: number | null; onChange(patch
 }
 
 /** One line for each letter. A letter that nobody got stays away. */
-function Rows<Row extends { grade: Grade | null }>({
+export function Rows<Row extends { grade: Grade | null }>({
   rows,
   strips = false,
   children,
@@ -71,7 +71,7 @@ function Rows<Row extends { grade: Grade | null }>({
   );
 }
 
-const Nothing = ({ view }: { view: null | undefined }) =>
+export const Nothing = ({ view }: { view: null | undefined }) =>
   view === undefined ? (
     <p className="dim tier-wait">{t("Loading the grades.")}</p>
   ) : (
@@ -146,7 +146,7 @@ interface ItemGroup {
 }
 
 /** "from" is the price or the tier, when the list has all of them. */
-function TierItem({
+export function TierItem({
   item,
   pick,
   matches,

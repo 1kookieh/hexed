@@ -13,6 +13,7 @@ const bridge: Bridge = {
   },
   hero: (heroId) => call("hero", heroId),
   broker: (request) => call("broker", request),
+  brawl: (heroId) => call("brawl", heroId),
   tiers: (request) => call("tiers", request),
   patches: () => call("patches"),
   itemTexts: () => call("itemTexts"),

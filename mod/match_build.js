@@ -32,7 +32,7 @@
   }
   const isOurs = (name) => / \| Hexed$/.test(name) && styleOf(name) !== "";
 
-  /** Items and heroes by name, and what to write on the cards of the Broker. Null without an event. */
+  /** Items and heroes by name, and what to write on the cards of Street Brawl and the Broker. Null when turned off. */
   const LABELS = __LABELS__;
 
   const here = $.GetContextPanel();
@@ -536,7 +536,7 @@
   const COLORS = { S: "#1dff8a", A: "#a8ff2b", B: "#ffe12b", C: "#ffa01f", D: "#ff6a2b", F: "#ff3355" };
 
   /**
-   * Grade and share of the picks under each item that the Broker offers, on the screen that Street Brawl also uses. The
+   * Grade and share of the picks under each item of a draft. Street Brawl and the Broker use the same screen. The
    * labels live inside the cards, so they go away with them. They only repeat what the app shows, and nothing here
    * touches the choice.
    */

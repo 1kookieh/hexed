@@ -349,7 +349,9 @@ function ItemTip({ item, note, at }: { item: ItemView; note: string; at: Element
     <span ref={box} popover="manual" role="tooltip" className={`tip ${item.slot}`}>
       <strong className="tip-name">{item.name}</strong>
       <span className="tip-price">
-        {t("{price} souls, tier {tier} {slot}", { price: item.price, tier: item.tier, slot: SLOT[item.slot] })}
+        {item.price > 0
+          ? t("{price} souls, tier {tier} {slot}", { price: item.price, tier: item.tier, slot: SLOT[item.slot] })
+          : t("Legendary, {slot}", { slot: SLOT[item.slot] })}
       </span>
       {item.isAnswer && <span className="tip-tag">{t("For this enemy team")}</span>}
       {item.imbue && <span>{t("Imbue {imbue}.", { imbue: item.imbue })}</span>}

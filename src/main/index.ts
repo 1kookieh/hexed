@@ -26,7 +26,7 @@ import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
 import { createFeedback } from "../data/feedback.ts";
-import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
+import { loadBrawl, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { hasLog, restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames } from "../game/heroNames.ts";
@@ -412,6 +412,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     onState({ match, startedAt }) {
       windows?.apply(screen());
       announce(match, startedAt);
+      if (isActive(match)) return;
+      const { minBadge } = orchestrator.state.bases ?? settings.value;
+      void shopMod
+        .firstLabels({ minBadge, now: Math.floor(env.now() / 1000) })
+        .catch((error: unknown) => log(`broker labels: ${String(error)}`));
     },
     onLine: (line, at) =>
       line === null ? teller.restarted() : teller.line(line, at, orchestrator.installation?.accountId ?? null),
@@ -775,6 +780,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (!assets) return null;
         return loadBroker(api, assets, { ...request, now: Math.floor(env.now() / 1000) }).catch((error: unknown) => {
           log(`broker: ${String(error)}`);
+          return null;
+        });
+      },
+      async brawl(heroId) {
+        const { assets } = orchestrator.state;
+        if (!assets) return null;
+        return loadBrawl(api, assets, { heroId, now: Math.floor(env.now() / 1000) }).catch((error: unknown) => {
+          log(`street brawl: ${String(error)}`);
           return null;
         });
       },

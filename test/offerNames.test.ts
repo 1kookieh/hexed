@@ -36,7 +36,7 @@ test("event names come from the folder of the game that has them, in every langu
     ["haze", new Set(["hero_haze"])],
     ["both", new Set(["hero_haze", "hero_holliday"])],
   ]);
-  const labels = labelsOf(assets, names, heroNames, { 13: { 501: ["A", 7, 54] } });
+  const labels = labelsOf(assets, offers, names, heroNames, { 13: { 501: ["A", 7, 54] } });
   expect(labels).toEqual({
     items: { "snow day": 501, "dia de neve": 501 },
     heroes: { haze: 13 },

@@ -21,7 +21,7 @@ import { openBudget } from "../src/data/budget.ts";
 import { createClient } from "../src/data/client.ts";
 import { computeMatch } from "../src/data/matchups.ts";
 import { openPublished } from "../src/data/published.ts";
-import { loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../src/data/meta.ts";
+import { loadBrawl, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../src/data/meta.ts";
 import { readPool } from "../src/data/pool.ts";
 import { rankRows } from "../src/main/screen.ts";
 
@@ -246,6 +246,9 @@ for (const badge of [minBadge, 111])
   for (const heroId of graded)
     taken[`${heroId} ${badge}`] = await loadBroker(api, assets, { heroId, minBadge: badge, now });
 await save("broker.json", taken);
+const brawl: Record<string, unknown> = {};
+for (const heroId of wanted) brawl[heroId] = await loadBrawl(api, assets, { heroId, now });
+await save("brawl.json", brawl);
 const tiers: Record<string, unknown> = {};
 for (const heroId of graded)
   tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now, shown: minBadge });

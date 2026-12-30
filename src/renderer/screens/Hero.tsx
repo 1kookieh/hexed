@@ -4,14 +4,20 @@ import type { Mark } from "../../core/rising.ts";
 import { ALT_STAR, MAIN_STAR } from "../../core/style.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
-import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
+import { bridge, morph, remembered, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture, Source } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
 import { Drawing, Flame, NAMES, share, why } from "../design/Marks.tsx";
 import { compact, count, day, MEASURES, percent, picture, points } from "../format.ts";
+import { Brawl } from "./Brawl.tsx";
 import { Broker } from "./Broker.tsx";
 import { Changes } from "./Changes.tsx";
 import "./hero.css";
+
+const TABS = { builds: t("Builds"), brawl: t("Street Brawl") };
+type Tab = keyof typeof TABS;
+// Who plays Street Brawl stays in it from one hero to the next.
+const kept = remembered("hero", { tab: "builds" as Tab });
 
 export function Hero({ heroId }: { heroId: number }) {
   const { heroes, data } = useAppState();
@@ -21,6 +27,7 @@ export function Hero({ heroId }: { heroId: number }) {
     about: String(heroId),
   });
   const [picked, setPicked] = useState<number | null>(null);
+  const [tab, setTab] = useState(kept.tab);
   if (!row)
     return (
       <div className="page">
@@ -44,54 +51,74 @@ export function Hero({ heroId }: { heroId: number }) {
       <Banner
         row={row}
         scope={data.scope}
-        hasTop={top.length > 0}
-        changedAt={page?.changes[0]?.at}
+        hasTop={tab === "builds" && top.length > 0}
+        changedAt={tab === "builds" ? page?.changes[0]?.at : undefined}
         places={{
           wins: nth(({ numbers }) => numbers?.winRate ?? 0),
           pick: nth(({ numbers }) => numbers?.pick ?? 0),
           of: heroes.filter(({ numbers }) => numbers).length,
         }}
       />
-      <div className="page">
-        {row.styles.length > 0 && (
-          <Styles
-            row={row}
-            marks={page?.marks ?? row.styles.map(({ mark }) => mark)}
-            index={index}
-            onPick={(next) => morph(() => setPicked(next))}
-          />
-        )}
-        {build ? (
-          <Base build={build} />
-        ) : page === undefined ? (
-          <Shape />
-        ) : (
-          <Empty title={page || data.at === null ? t("No build for this hero yet") : t("It did not work. Try again.")}>
-            <p className="dim">
-              {row.reason ??
-                (data.at === null
-                  ? t("The data of this hero has not arrived yet. The build shows up by itself.")
-                  : t("Check back after the next daily update."))}
-            </p>
-          </Empty>
-        )}
-        {page && (
-          <>
-            <Changes changes={page.changes} hero={row.image} />
-            <Community builds={top} title={t("Top builds right now")} text={top[0]?.result.scope ?? ""} />
-            <div className="hero-numbers">
-              <Measures page={page} />
-              <Matchups page={page} />
-            </div>
-            <Broker key={heroId} heroId={heroId} name={row.name} />
-            <Community
-              builds={common}
-              title={t("Community builds for {name}", { name: row.name })}
-              text={t("Most played, {scope}", { scope: common[0]?.result.scope ?? "" })}
-            />
-          </>
-        )}
+      <div className="hero-tabs" role="group" aria-label={row.name}>
+        {(Object.keys(TABS) as Tab[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={key === tab}
+            onClick={() => morph(() => setTab((kept.tab = key)))}
+          >
+            {TABS[key]}
+          </button>
+        ))}
       </div>
+      {tab === "brawl" ? (
+        <div className="page">
+          <Brawl heroId={heroId} />
+        </div>
+      ) : (
+        <div className="page">
+          {row.styles.length > 0 && (
+            <Styles
+              row={row}
+              marks={page?.marks ?? row.styles.map(({ mark }) => mark)}
+              index={index}
+              onPick={(next) => morph(() => setPicked(next))}
+            />
+          )}
+          {build ? (
+            <Base build={build} />
+          ) : page === undefined ? (
+            <Shape />
+          ) : (
+            <Empty
+              title={page || data.at === null ? t("No build for this hero yet") : t("It did not work. Try again.")}
+            >
+              <p className="dim">
+                {row.reason ??
+                  (data.at === null
+                    ? t("The data of this hero has not arrived yet. The build shows up by itself.")
+                    : t("Check back after the next daily update."))}
+              </p>
+            </Empty>
+          )}
+          {page && (
+            <>
+              <Changes changes={page.changes} hero={row.image} />
+              <Community builds={top} title={t("Top builds right now")} text={top[0]?.result.scope ?? ""} />
+              <div className="hero-numbers">
+                <Measures page={page} />
+                <Matchups page={page} />
+              </div>
+              <Broker key={heroId} heroId={heroId} name={row.name} />
+              <Community
+                builds={common}
+                title={t("Community builds for {name}", { name: row.name })}
+                text={t("Most played, {scope}", { scope: common[0]?.result.scope ?? "" })}
+              />
+            </>
+          )}
+        </div>
+      )}
     </article>
   );
 }
@@ -170,6 +197,48 @@ function Banner({
   );
 }
 
+type Style = HeroRow["styles"][number];
+const lookOf = (mark: Mark | null | undefined): string => (mark ? `stands-out mark-${mark.kind}` : "");
+function wordsOf({ name, focus, winRate, matches }: Style, at: number, mark: Mark | null | undefined) {
+  const title = focus ? `${focus} · ${t(name)}` : t(name);
+  const label = `${at === 0 ? MAIN_STAR : ALT_STAR} ${title}`;
+  return (
+    <>
+      {mark ? <Sign mark={mark} name={label} /> : <strong>{label}</strong>}
+      <span>{plural(matches, "{rate} in 1 match", "{rate} in {n} matches", { rate: percent(winRate) })}</span>
+    </>
+  );
+}
+
+/** One button for each way to play a hero. */
+export const Ways = ({
+  styles,
+  marks,
+  index,
+  onPick,
+  label,
+}: {
+  styles: Style[];
+  marks: HeroPage["marks"];
+  index: number;
+  onPick(index: number): void;
+  label: string;
+}) => (
+  <div role="group" aria-label={label}>
+    {styles.map((entry, at) => (
+      <button
+        key={entry.key}
+        type="button"
+        className={lookOf(marks[at])}
+        aria-pressed={at === index}
+        onClick={() => onPick(at)}
+      >
+        {wordsOf(entry, at, marks[at])}
+      </button>
+    ))}
+  </div>
+);
+
 function Styles({
   row,
   marks,
@@ -190,35 +259,12 @@ function Styles({
   const style = row.styles[index];
   if (!style) return null;
   const heroId = row.id;
-  const lookOf = (at: number): string => (marks[at] ? `stands-out mark-${marks[at].kind}` : "");
-  const words = ({ name, focus, winRate, matches }: HeroRow["styles"][number], at = 0) => {
-    const title = focus ? `${focus} · ${t(name)}` : t(name);
-    const label = `${at === 0 ? MAIN_STAR : ALT_STAR} ${title}`;
-    return (
-      <>
-        {marks[at] ? <Sign mark={marks[at]} name={label} /> : <strong>{label}</strong>}
-        <span>{plural(matches, "{rate} in 1 match", "{rate} in {n} matches", { rate: percent(winRate) })}</span>
-      </>
-    );
-  };
   return (
     <div className="styles" ref={band}>
       {row.styles.length > 1 ? (
-        <div role="group" aria-label={t("Ways to play")}>
-          {row.styles.map((entry, at) => (
-            <button
-              key={entry.key}
-              type="button"
-              className={lookOf(at)}
-              aria-pressed={at === index}
-              onClick={() => onPick(at)}
-            >
-              {words(entry, at)}
-            </button>
-          ))}
-        </div>
+        <Ways styles={row.styles} marks={marks} index={index} onPick={onPick} label={t("Ways to play")} />
       ) : (
-        <div className={`only ${lookOf(0)}`}>{words(style)}</div>
+        <div className={`only ${lookOf(marks[0])}`}>{wordsOf(style, 0, marks[0])}</div>
       )}
       <div className="styles-actions">
         {row.styles.length > 1 &&

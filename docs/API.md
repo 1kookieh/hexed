@@ -33,6 +33,8 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 
 **Purchasable items**: `shopable` and not `disabled`, except images in `/items/seasonal/` and `/items/brawl/`.
 
+**Street Brawl**: `item-stats` with `game_mode=street_brawl`, `bucket=hero` and `min_matches=1` returns what players took in the drafts, for every hero in one call. It refuses `min_average_badge`, so the numbers are of all ranks. Seven days read about 175 MB and answer in 3 s with 1.8 MB (2026-12-30). Kept for 6 hours (`DAILY_TTL`), so at most four calls a day.
+
 **Broker**: `item-stats` with `corrupted_items=only` and `min_matches=1` returns the items that players took from the Broker, one row per pick. `bucket=hero` covers all heroes in one call: 509 MB for all ranks, 349 MB from Oracle, 30 MB from Eternus, with two days of event (2026-12-24). The app asks for the last 7 days once a day, and for another rank only when the player opens it. `/v1/assets/items` lists these items as shopable, with a picture under `/items/seasonal/`, and with the class name as the name, so the names come from the files of the game.
 
 **Mains**: `item-stats`, `hero-stats` and `hero-build-stats` accept `account_ids` with 500 IDs in the URL (about 5,200 characters). `player-performance-curve` with that filter answers 504. The IDs are public, stay only in memory and in the disk cache of the player and lobby lists, and never go to logs, fixtures or screens.

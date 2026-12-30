@@ -3,6 +3,8 @@
  * and the player takes one. The API only knows what was taken, so an item competes with the others of its tier.
  */
 import {
+  BRAWL_COMMON_SHARE,
+  BRAWL_PICK_WORTH,
   BROKER_MIN_PICKS,
   BROKER_MIN_TIER,
   BROKER_PICK_WORTH,
@@ -11,7 +13,7 @@ import {
   S_MIN_PICK,
 } from "./config.ts";
 import { type Grade, gradesOf, rateError } from "./tiers.ts";
-import type { Assets, ItemStat, Scope } from "./types.ts";
+import type { Assets, Item, ItemStat, Scope } from "./types.ts";
 import { period } from "./present.ts";
 import type { ItemView } from "./view.ts";
 
@@ -36,6 +38,16 @@ export interface BrokerView {
   /** All the items that somebody took, the most picked first. */
   tiers: { tier: number; matches: number; offers: OfferView[] }[];
 }
+
+/** What the grades make of the picks. */
+interface Weights {
+  /** See BROKER_PICK_WORTH. */
+  pickWorth: number;
+  /** Share of the picks that an S needs, in a tier with this many items. */
+  commonShare(items: number): number;
+}
+const BROKER: Weights = { pickWorth: BROKER_PICK_WORTH, commonShare: () => S_MIN_PICK.offer };
+const BRAWL: Weights = { pickWorth: BRAWL_PICK_WORTH, commonShare: (items) => BRAWL_COMMON_SHARE / items };
 
 /** Everything taken by every hero together. */
 export function sumStats(heroes: Iterable<Stats>): Map<number, ItemStat> {
@@ -71,7 +83,13 @@ function liftsOf(assets: Assets, stats: Stats): Map<number, number> {
  * Null when there is no event, or when nobody of this rank took anything yet. "all" are the picks of every hero: one
  * hero has few of each item, so its results start from what the item does for everybody.
  */
-export function brokerView(assets: Assets, stats: Stats, scope: Scope, all?: Stats): BrokerView | null {
+export function brokerView(
+  assets: Assets,
+  stats: Stats,
+  scope: Scope,
+  all?: Stats,
+  { pickWorth, commonShare } = BROKER,
+): BrokerView | null {
   const [lifts, usual] = [liftsOf(assets, stats), liftsOf(assets, all ?? new Map())];
   const taken = (assets.offers ?? []).flatMap((item) => {
     const stat = stats.get(item.id);
@@ -103,9 +121,9 @@ export function brokerView(assets: Assets, stats: Stats, scope: Scope, all?: Sta
       const grades = gradesOf(
         known.map(({ lift, winRate, share, matches: picks }) => ({
           // What players take over the usual share counts too: they know the item better than its results tell.
-          effect: lift + BROKER_PICK_WORTH * (share * offers.length - 1),
+          effect: lift + pickWorth * (share * offers.length - 1),
           error: rateError(winRate, picks + BROKER_STRENGTH),
-          isCommon: share >= S_MIN_PICK.offer,
+          isCommon: share >= commonShare(offers.length),
         })),
       );
       if (known.length >= MIN_GRADED_GROUP) known.forEach((offer, index) => (offer.grade = grades[index] ?? null));
@@ -120,7 +138,11 @@ export type BrokerMark = [grade: Grade | "", share: number, won: number | null];
 export type BrokerMarks = Record<string, Record<string, BrokerMark>>;
 
 /** "ranks" goes from the wanted rank down. A hero takes each tier from the first rank with enough picks. */
-export function brokerMarks(assets: Assets, ranks: readonly ReadonlyMap<number, Stats>[]): BrokerMarks {
+export function brokerMarks(
+  assets: Assets,
+  ranks: readonly ReadonlyMap<number, Stats>[],
+  weights = BROKER,
+): BrokerMarks {
   const marks: BrokerMarks = {};
   const scope: Scope = { minBadge: 0, since: 0, until: 0 };
   const totals = ranks.map((rank) => sumStats(rank.values()));
@@ -128,8 +150,13 @@ export function brokerMarks(assets: Assets, ranks: readonly ReadonlyMap<number, 
     const own: BrokerMarks[string] = {};
     const done = new Set<number>();
     for (const [index, rank] of ranks.entries())
-      for (const { tier, matches, offers } of brokerView(assets, rank.get(id) ?? new Map(), scope, totals[index])
-        ?.tiers ?? []) {
+      for (const { tier, matches, offers } of brokerView(
+        assets,
+        rank.get(id) ?? new Map(),
+        scope,
+        totals[index],
+        weights,
+      )?.tiers ?? []) {
         if (done.has(tier) || matches < BROKER_MIN_TIER) continue;
         done.add(tier);
         for (const { item, grade, share, winRate } of offers) {
@@ -140,4 +167,28 @@ export function brokerMarks(assets: Assets, ranks: readonly ReadonlyMap<number, 
     if (done.size > 0) marks[id] = own;
   }
   return marks;
+}
+
+/** Everything that a draft of Street Brawl can offer: the items of the shop and the legendaries, as tier 5. */
+export const brawlItems = ({ items, legendaries = [] }: Assets): Item[] => [...items, ...legendaries];
+const inBrawl = (assets: Assets): Assets => ({ ...assets, offers: brawlItems(assets) });
+
+/** The items of Street Brawl for a hero. The draft works like the Broker: a few random items, and the player keeps one. */
+export const brawlView = (
+  assets: Assets,
+  heroes: ReadonlyMap<number, Stats>,
+  heroId: number,
+  scope: Scope,
+): BrokerView | null =>
+  brokerView(inBrawl(assets), heroes.get(heroId) ?? new Map(), scope, sumStats(heroes.values()), BRAWL);
+
+export const brawlMarks = (assets: Assets, heroes: ReadonlyMap<number, Stats>): BrokerMarks =>
+  brokerMarks(inBrawl(assets), [heroes], BRAWL);
+
+/** The Broker and Street Brawl never offer the same item. */
+export function joinMarks(...all: readonly (BrokerMarks | null)[]): BrokerMarks | null {
+  const joined: BrokerMarks = {};
+  for (const [hero, own] of all.flatMap((marks) => Object.entries(marks ?? {})))
+    joined[hero] = { ...joined[hero], ...own };
+  return Object.keys(joined).length > 0 ? joined : null;
 }

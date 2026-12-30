@@ -102,7 +102,7 @@ export const settingsSchema = z.object({
   startWithWindows: z.boolean(),
   /** Without the mod, the build of the match goes to the clipboard as soon as it is ready. */
   autoCopy: z.boolean(),
-  /** The mod writes the grade and the share of the picks under what the Broker offers. */
+  /** The mod writes the grade and the share of the picks on the cards of Street Brawl and of the Broker. */
   brokerLabels: z.boolean(),
   /** A Windows notification when the build of the match is ready. */
   notify: z.boolean(),
@@ -324,6 +324,8 @@ export interface Bridge {
   itemTexts(): Promise<Record<number, ItemText>>;
   /** What players take from the Broker during an event. Null without one. */
   broker(request: BrokerRequest): Promise<BrokerView | null>;
+  /** The items of Street Brawl for a hero, at all ranks. Null while there are no numbers. */
+  brawl(heroId: number): Promise<BrokerView | null>;
   history(): Promise<HistoryRow[]>;
   past(matchId: string): Promise<BuildView | null>;
   backups(): Promise<BackupRow[]>;
@@ -352,6 +354,7 @@ export type CallName =
   | "state"
   | "hero"
   | "broker"
+  | "brawl"
   | "tiers"
   | "patches"
   | "itemTexts"

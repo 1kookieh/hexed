@@ -2,6 +2,7 @@
 import {
   BADGE_FALLBACK,
   BADGE_ORACLE,
+  BRAWL_DAYS,
   BROKER_DAYS,
   BROKER_MIN_HERO,
   COMMUNITY_BUILDS,
@@ -11,7 +12,15 @@ import {
   RISING_DAYS,
 } from "../core/config.ts";
 import { type Bought, risingBuilds, type Span, type Spans } from "../core/rising.ts";
-import { type BrokerMarks, brokerMarks, type BrokerView, brokerView, sumStats } from "../core/broker.ts";
+import {
+  brawlMarks,
+  brawlView,
+  type BrokerMarks,
+  brokerMarks,
+  type BrokerView,
+  brokerView,
+  sumStats,
+} from "../core/broker.ts";
 import { type TierList, tierList } from "../core/tiers.ts";
 import type { Assets, CommunityBuild, Meta, Rise } from "../core/types.ts";
 import type { Api, BuildCandidate } from "./api.ts";
@@ -89,6 +98,26 @@ export async function loadBroker(
   return heroId === null
     ? brokerView(assets, all, scope)
     : brokerView(assets, heroes.get(heroId) ?? new Map(), scope, all);
+}
+
+/** All ranks: the API has no other numbers for Street Brawl. */
+const brawlPeriod = (now: number): Period => {
+  const since = Math.floor(now / DAY_S - BRAWL_DAYS) * DAY_S;
+  return { minBadge: 0, since, until: now, variant: `brawl-${BRAWL_DAYS}d` };
+};
+
+/** The tier list of a hero in Street Brawl. */
+export async function loadBrawl(
+  api: Api,
+  assets: Assets,
+  { heroId, now }: { heroId: number; now: number },
+): Promise<BrokerView | null> {
+  const { heroes, scope } = await api.brawlStats(brawlPeriod(now));
+  return brawlView(assets, heroes, heroId, scope);
+}
+/** The same for every hero, as the mod writes it in the game. */
+export async function loadBrawlMarks(api: Api, assets: Assets, now: number): Promise<BrokerMarks> {
+  return brawlMarks(assets, (await api.brawlStats(brawlPeriod(now))).heroes);
 }
 
 /**

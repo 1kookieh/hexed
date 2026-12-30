@@ -1,0 +1,100 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, onTestFinished, test } from "vitest";
+import type { Assets, Hero, Item, ItemStat } from "../src/core/types.ts";
+import type { Api } from "../src/data/api.ts";
+import { readLabels, writeLabels } from "../src/data/brokerLabels.ts";
+import { openShopMod } from "../src/main/shopMod.ts";
+import { openSettings } from "../src/main/store.ts";
+
+const item = (id: number, tier: number): Item => ({
+  ...{ id, className: `upgrade_${id}`, name: `Item ${id}`, tier, cost: 800, slot: "spirit" },
+  ...{ active: false, melee: false, counter: false, imbue: false, components: [], image: null },
+});
+const assets: Assets = {
+  ...{ ranks: [], abilities: [], heroes: [{ id: 13, className: "hero_haze", name: "Haze" } as Hero] },
+  items: [1, 2, 3, 4].map((id) => item(id, 1)),
+  legendaries: [item(50, 5)],
+};
+const NOW = 1_798_070_400;
+const request = { minBadge: 81, now: NOW };
+
+async function start(old: Parameters<typeof writeLabels>[1] = null) {
+  const folder = await mkdtemp(join(tmpdir(), "hexed-shop-mod-"));
+  onTestFinished(() => rm(folder, { recursive: true, force: true }));
+  const names = join(folder, "resource", "localization", "citadel_gc_mod_names");
+  await mkdir(names, { recursive: true });
+  const write = (language: string, text: string) =>
+    writeFile(join(names, `citadel_gc_mod_names_${language}.txt`), text);
+  await write("english", '"upgrade_1" "Item One"\n"upgrade_50" "Legend"');
+  await write("brazilian", '"upgrade_1" "Item Um"\n"upgrade_50" "Lendário"');
+  const file = join(folder, "broker.json");
+  await writeLabels(file, old);
+  const settings = await openSettings(folder);
+  await settings.update({ modWanted: true });
+  const asked = { count: 0, fails: false, changed: 0 };
+  const daily = {
+    brawlStats: () => {
+      asked.count++;
+      if (asked.fails) return Promise.reject(new Error("no network"));
+      const own = new Map(
+        [1, 2, 3, 4, 50].map((itemId): [number, ItemStat] => [
+          itemId,
+          { itemId, matches: 5000, wins: 2300 + itemId * 100, buyTime: 0 },
+        ]),
+      );
+      return Promise.resolve({
+        heroes: new Map([[13, own]]),
+        scope: { minBadge: 0, since: NOW - 600_000, until: NOW },
+      });
+    },
+  } as unknown as Api;
+  const shopMod = await openShopMod({
+    ...{ dataDir: folder, script: "", version: "1", settings, daily },
+    orchestrator: () =>
+      ({ state: { assets }, installation: { citadel: folder }, modChanged: () => asked.changed++ }) as never,
+  });
+  onTestFinished(() => settings.settled());
+  return { shopMod, asked, settings, file };
+}
+
+test("who updated gets the grades of Street Brawl at once, in the language of the game, and only once", async () => {
+  // What 2.2.2 left after the Broker went away.
+  const old = { items: { "snow day": 900 }, heroes: {}, marks: {}, words: { picked: "picked", won: "won" } };
+  const { shopMod, asked, file } = await start(old);
+  expect(shopMod.source.labels?.items).toEqual(old.items);
+  await shopMod.firstLabels(request);
+  await shopMod.firstLabels({ ...request, now: NOW + 7200 });
+  expect(asked).toMatchObject({ count: 1, changed: 1 });
+  const { labels } = shopMod.source;
+  expect(labels?.items).toEqual({ "item one": 1, "item um": 1, legend: 50, lendário: 50 });
+  expect(Object.keys(labels?.marks[13] ?? {})).toEqual(["1", "2", "3", "4", "50"]);
+  expect(await readLabels(file)).toEqual(labels);
+});
+
+test("without an answer the old grades stay, and it is asked again an hour later", async () => {
+  const { shopMod, asked } = await start();
+  asked.fails = true;
+  await expect(shopMod.firstLabels(request)).rejects.toThrow("no network");
+  await shopMod.firstLabels({ ...request, now: NOW + 60 });
+  expect(asked).toMatchObject({ count: 1, changed: 0 });
+  asked.fails = false;
+  await shopMod.firstLabels({ ...request, now: NOW + 3600 });
+  expect(asked).toMatchObject({ count: 2, changed: 1 });
+  asked.fails = true;
+  const before = shopMod.source;
+  await expect(shopMod.refreshLabels(request)).rejects.toThrow("no network");
+  expect(shopMod.source).toBe(before);
+});
+
+test("the switch takes the grades out, and then nothing is asked for", async () => {
+  const { shopMod, asked, settings, file } = await start();
+  await shopMod.firstLabels(request);
+  await settings.update({ brokerLabels: false });
+  await shopMod.refreshLabels(request);
+  await shopMod.firstLabels({ ...request, now: NOW + 7200 });
+  expect(asked.count).toBe(1);
+  expect(shopMod.source.labels).toBeNull();
+  expect(await readLabels(file)).toBeNull();
+});

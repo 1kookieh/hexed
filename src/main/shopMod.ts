@@ -1,13 +1,14 @@
-/** The mod of the shop as this app wants it: its script, and what it shows in the window of the Broker. */
+/** The mod of the shop as this app wants it: its script, and what it shows on the cards of Street Brawl and the Broker. */
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { brawlItems, joinMarks } from "../core/broker.ts";
 import { BROKER_IS_OPEN } from "../core/config.ts";
 import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
 import { plural, spoken, t } from "../core/text.ts";
-import type { Assets } from "../core/types.ts";
+import type { Assets, Item } from "../core/types.ts";
 import type { Api } from "../data/api.ts";
 import { readLabels, writeLabels } from "../data/brokerLabels.ts";
-import { loadMarks } from "../data/meta.ts";
+import { loadBrawlMarks, loadMarks } from "../data/meta.ts";
 import type { SettingsContext } from "../game/gameSettings.ts";
 import { readHeroNames } from "../game/heroNames.ts";
 import { installMod } from "../game/mod.ts";
@@ -25,11 +26,16 @@ export interface ShopModDeps {
   orchestrator(): Pick<Orchestrator, "state" | "installation" | "modChanged">;
 }
 
+/** After a try without numbers. */
+const TRY_AGAIN_S = 3600;
+
 export interface ShopMod {
   /** What goes into the game. */
   readonly source: ModSource;
   eventAssets(): Promise<Assets | null>;
   refreshLabels(request: { minBadge: number; now: number }): Promise<void>;
+  /** The first labels, for who just updated Hexed or installed the mod: the next daily run can be a day away. */
+  firstLabels(request: { minBadge: number; now: number }): Promise<void>;
   putMod(context: SettingsContext): Promise<string>;
 }
 
@@ -47,6 +53,8 @@ export async function openShopMod({
   // The names and the numbers are the same in every language.
   let mod = modWith(savedLabels && { ...savedLabels, words: labelWords() });
   let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
+  /** What the cards can show, with its names. They only change with the lists of the API. */
+  let offered: { assets: Assets; items: Item[]; names: OfferNames } | null = null;
 
   /** The items of the event with the names that the game gives them. */
   async function eventAssets(): Promise<Assets | null> {
@@ -58,17 +66,44 @@ export async function openShopMod({
     return withNames(assets, offerNames.names);
   }
 
-  /** What the mod shows in the window of the Broker. It changes with the daily run while he is in the game. */
+  /** What the mod shows on the cards of Street Brawl, and of the Broker while he is in the game. It changes every day. */
   async function refreshLabels(request: { minBadge: number; now: number }): Promise<void> {
-    if (!BROKER_IS_OPEN) return;
-    const assets = await eventAssets();
+    const { assets } = orchestrator().state;
     const citadel = orchestrator().installation?.citadel;
     if (!assets || !citadel || !settings.value.modWanted) return;
-    const isOn = settings.value.brokerLabels;
-    const marks = isOn ? await loadMarks(daily, assets, request) : null;
-    if (isOn && !marks && assets.offers) return; // An event without picks yet. The labels only leave when the event ends.
-    const labels = marks && offerNames ? labelsOf(assets, offerNames.names, await readHeroNames(citadel), marks) : null;
+    const labels = settings.value.brokerLabels ? await makeLabels(assets, citadel, request) : null;
+    if (settings.value.brokerLabels && !labels) return; // No numbers yet: the ones of the last day stay.
     if (useMod(modWith(labels))) await writeLabels(labelsFile, labels);
+  }
+
+  let triedAt = -Infinity;
+  async function firstLabels(request: { minBadge: number; now: number }): Promise<void> {
+    const { assets } = orchestrator().state;
+    const { modWanted, brokerLabels } = settings.value;
+    if (!assets || !orchestrator().installation || !modWanted || !brokerLabels) return;
+    if (request.now - triedAt < TRY_AGAIN_S) return;
+    // Up to 2.2.2 the labels only had the items of the Broker.
+    const known = new Set(Object.values(mod.labels?.items ?? {}));
+    if (assets.items.some(({ id }) => known.has(id))) return;
+    triedAt = request.now;
+    await refreshLabels(request);
+  }
+
+  async function makeLabels(
+    assets: Assets,
+    citadel: string,
+    request: { minBadge: number; now: number },
+  ): Promise<BrokerLabels | null> {
+    const marks = joinMarks(
+      await loadBrawlMarks(daily, assets, request.now),
+      BROKER_IS_OPEN ? await loadMarks(daily, assets, request) : null,
+    );
+    if (!marks) return null;
+    if (offered?.assets !== assets) {
+      const items = [...brawlItems(assets), ...(BROKER_IS_OPEN ? (assets.offers ?? []) : [])];
+      offered = { assets, items, names: await loadOfferNames(citadel, items) };
+    }
+    return labelsOf(assets, offered.items, offered.names, await readHeroNames(citadel), marks);
   }
 
   /** False when the mod is already like this. A new one goes in when the game is closed. */
@@ -95,6 +130,7 @@ export async function openShopMod({
     },
     eventAssets,
     refreshLabels,
+    firstLabels,
     putMod,
   };
 }

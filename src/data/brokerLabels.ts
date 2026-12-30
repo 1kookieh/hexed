@@ -1,4 +1,4 @@
-/** File with what the mod writes on the cards of the Broker. A restart then makes the same mod, byte for byte. */
+/** File with what the mod writes on the cards of Street Brawl and the Broker. A restart then makes the same mod, byte for byte. */
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";

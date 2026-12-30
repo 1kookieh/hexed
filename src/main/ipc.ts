@@ -40,6 +40,7 @@ export interface Handlers {
   state(): AppState;
   hero(heroId: number): Promise<HeroPage | null>;
   broker(request: BrokerRequest): Promise<BrokerView | null>;
+  brawl(heroId: number): Promise<BrokerView | null>;
   tiers(request: TierRequest): Promise<TierList | null>;
   patches(): Promise<Patch[]>;
   itemTexts(): Promise<Record<number, ItemText>>;
@@ -73,6 +74,7 @@ export function registerIpc(handlers: Handlers, isAllowed: (page: WebContents, n
   answer("state", () => handlers.state());
   answer("hero", (request) => handlers.hero(heroId.parse(request)));
   answer("broker", (request) => handlers.broker(brokerSchema.parse(request)));
+  answer("brawl", (request) => handlers.brawl(heroId.parse(request)));
   answer("history", () => handlers.history());
   answer("past", (request) => handlers.past(matchId.parse(request)));
   answer("backups", () => handlers.backups());

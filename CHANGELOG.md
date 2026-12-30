@@ -8,6 +8,8 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 - The match build explains itself in the game: each item says what it does, when to use it, why it is there, when players buy it and what it becomes or makes room for. The first text of the build lists what changed for this match.
 - For new players: every item of every build now says in simple words what it gives you, and each phase of the build has one tip on how to play it.
+- Street Brawl: a tab on the page of each hero with the tier list of the items, legendaries too. The numbers are of all ranks in the last 7 days.
+- Street Brawl in the game: the grade, the pick rate and the win rate on each card of the draft. It needs the shop mod, and a switch in Settings turns it off.
 
 ## 2.2.2 - 2026-12-30
 

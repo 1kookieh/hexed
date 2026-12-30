@@ -230,7 +230,7 @@ export function createApi(client: Client) {
       };
     },
 
-    /** Descriptions of the items that the shop and the Broker sell, as the API writes them. */
+    /** Descriptions of the items of the shop, the Broker and Street Brawl, as the API writes them. */
     async itemWords(): Promise<RawItemWords[]> {
       const { data } = await client.get({
         path: "/v1/assets/items",
@@ -455,6 +455,16 @@ export function createApi(client: Client) {
      */
     async brokerStats(period: Period): Promise<{ heroes: Map<number, Map<number, ItemStat>>; scope: Scope }> {
       const extra = { bucket: "hero", min_matches: 1, corrupted_items: "only" };
+      const result = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { ttlMs: DAILY_TTL });
+      return { heroes: byHero(result.data, toStat), scope: sentScope(result, period) };
+    },
+
+    /**
+     * What players took in the drafts of Street Brawl, for all heroes in one call: hero -> item -> result. The API
+     * refuses a rank for this mode, so these are all of them.
+     */
+    async brawlStats(period: Period): Promise<{ heroes: Map<number, Map<number, ItemStat>>; scope: Scope }> {
+      const extra = { game_mode: "street_brawl", min_average_badge: undefined, bucket: "hero", min_matches: 1 };
       const result = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { ttlMs: DAILY_TTL });
       return { heroes: byHero(result.data, toStat), scope: sentScope(result, period) };
     },

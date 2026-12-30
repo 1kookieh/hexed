@@ -146,6 +146,11 @@ export function openSample(): Bridge {
       await wait(minBadge === start.settings.minBadge ? 0 : 400);
       return views[`${heroId} ${minBadge}`] ?? null;
     },
+    async brawl(heroId) {
+      const views = (await import("./brawl.json")).default as unknown as Record<string, BrokerView>;
+      await wait(300);
+      return views[heroId] ?? null;
+    },
     patches: () =>
       Promise.resolve([
         { start: 1_795_716_000, name: null },

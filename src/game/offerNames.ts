@@ -1,9 +1,9 @@
-/** Names of the items of an event in every language of the game. The API gets them days later, or never. */
+/** Names of items in every language of the game. For an event, the API gets them days later, or never. */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { BrokerMarks } from "../core/broker.ts";
 import type { BrokerLabels } from "../core/modPackage.ts";
-import type { Assets } from "../core/types.ts";
+import type { Assets, Item } from "../core/types.ts";
 import { t } from "../core/text.ts";
 import { fold } from "./heroNames.ts";
 
@@ -78,16 +78,17 @@ export const withNames = (assets: Assets, { names }: OfferNames): Assets => ({
     : {}),
 });
 
-/** What the script of the mod needs. A name that two heroes share is left out. */
+/** What the script of the mod needs. "offered" is what the cards can show. A name that two heroes share is left out. */
 export function labelsOf(
-  assets: Assets,
+  assets: Pick<Assets, "heroes">,
+  offered: readonly Item[],
   { classes }: OfferNames,
   heroNames: ReadonlyMap<string, ReadonlySet<string>>,
   marks: BrokerMarks,
 ): BrokerLabels {
   const byClass = (list: readonly { id: number; className: string }[]) =>
     new Map(list.map(({ id, className }) => [className, id]));
-  const [items, heroes] = [byClass(assets.offers ?? []), byClass(assets.heroes)];
+  const [items, heroes] = [byClass(offered), byClass(assets.heroes)];
   return {
     items: Object.fromEntries([...classes].flatMap(([name, token]) => pair(name, items.get(token)))),
     heroes: Object.fromEntries(
