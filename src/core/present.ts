@@ -31,14 +31,12 @@ import type {
   StyleKey,
 } from "./types.ts";
 import { STYLE_KEYS, STEPS } from "./types.ts";
-import { slotKey } from "./style.ts";
+import { ALT_STAR, MAIN_STAR, slotKey } from "./style.ts";
+export { ALT_STAR, MAIN_STAR };
 import { list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout or naming changes, so installed bases are written again. */
 const FORMAT_VERSION = 8;
-/** Star markers for primary vs secondary builds in the game and in the app (distinct from Blitz's ★/☆). */
-export const MAIN_STAR = "✦";
-export const ALT_STAR = "✧";
 /** Style badges used in build names (distinct from Blitz's ►/◆). */
 const STYLE_MARK: Record<StyleKey, string> = {
   gun: "◎ GUN",

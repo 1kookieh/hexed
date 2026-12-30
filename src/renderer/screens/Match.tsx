@@ -5,7 +5,7 @@ import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Picture, Source, tint } from "../design/ui.tsx";
 import { count, percent, picture, points } from "../format.ts";
-import { ALT_STAR, MAIN_STAR } from "../../core/present.ts";
+import { ALT_STAR, MAIN_STAR } from "../../core/style.ts";
 import { plural, t } from "../../core/text.ts";
 import { Broker } from "./Broker.tsx";
 import { Summary, useProfile } from "./Person.tsx";

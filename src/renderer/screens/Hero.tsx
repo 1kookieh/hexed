@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { HeroRow } from "../../core/contract.ts";
 import type { Mark } from "../../core/rising.ts";
-import { ALT_STAR, MAIN_STAR } from "../../core/present.ts";
+import { ALT_STAR, MAIN_STAR } from "../../core/style.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
 import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";

@@ -12,6 +12,9 @@ import {
 import { type Item, STEPS, type BaseResult, type BaseBuild, type Style, type StyleKey } from "./types.ts";
 
 const NAMES = { gun: "Gun", spirit: "Spirit", melee: "Melee", tank: "Tank", support: "Support" } as const;
+/** Star markers for primary vs secondary builds in the game and in the app (distinct from Blitz's ★/☆). */
+export const MAIN_STAR = "✦";
+export const ALT_STAR = "✧";
 
 /** Souls of a list of items by what they are for. Melee and support items are tracked alongside the base slots. */
 function soulsOf(list: Iterable<Item>): Record<StyleKey, number> & { total: number } {
