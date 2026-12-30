@@ -5,7 +5,7 @@ import { type BaseBuild, type MatchBuild, type Style, STYLE_KEYS } from "./types
 /** Raise it when BaseBuild or MatchBuild changes meaning. Older bases are calculated again, older matches leave the list. */
 export const BUILD_SHAPE = 4;
 /** Raise it when the same data gives other bases. The saved ones stay in use until the new run replaces them. */
-export const BASE_RULES = 4;
+export const BASE_RULES = 5;
 /** Folder of the published files that this version reads. */
 export const PUBLISHED_VERSION = `${BUILD_SHAPE}-${BASE_RULES}`;
 
@@ -46,7 +46,7 @@ const scope = { minBadge: z.number(), since: z.number(), until: z.number() };
 
 /** The name says the key, because versions up to 1.5 called every style without guns "other". */
 const style = z
-  .object({ name: z.enum(["Gun", "Spirit", "Melee", "Tank"]) })
+  .object({ name: z.enum(["Gun", "Spirit", "Melee", "Tank", "Support"]) })
   .transform(({ name }): Style => ({ key: STYLE_KEYS.find((key) => key === name.toLowerCase()) ?? "gun", name }));
 
 /** Versions up to 1.5 knew one more style at most, in "alt". */
@@ -60,6 +60,7 @@ export const baseBuildSchema: z.ZodType<BaseBuild> = z.object({
   ...content,
   heroId: id,
   style,
+  focus: id.optional(),
   source: z.object({
     kind: z.enum(["published", "computed"]),
     buildId: id.optional(),

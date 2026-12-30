@@ -145,8 +145,9 @@ export const topShare = (data: HeroData, itemId: number): number =>
  * True for an item that the style is about. A tank takes damage of any kind, and a melee build uses its abilities. The
  * melee items that the store sells as spirit ones belong to a spirit build too.
  */
-export function belongs(style: StyleKey, { melee, slot }: Item): boolean {
+export function belongs(style: StyleKey, { melee, support, slot }: Item): boolean {
   if (style === "tank") return true;
+  if (style === "support") return support === true || slot === "spirit" || (slot === "vitality" && !melee);
   if (style === "gun") return !melee && slot !== "spirit";
   if (style === "melee") return melee === true || slot !== "weapon";
   return slot === "spirit" || (slot === "vitality" && !melee);

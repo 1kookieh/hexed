@@ -3,11 +3,14 @@ import {
   buildBase,
   commonBuilds,
   companions,
+  firstMaxedAbility,
+  focusVariants,
   likeness,
   otherStyles,
   playsStyle,
   rankCandidates,
   rankMainsBuilds,
+  styleWinFloor,
 } from "../core/base.ts";
 import {
   BADGE_FALLBACK,
@@ -18,7 +21,6 @@ import {
   MIN_BUILD_MATCHES,
   MIN_BUILD_PLAYERS,
   MIN_POOL_HEROES,
-  MIN_STYLE_WIN_RATE,
   NEW_STYLE_DAYS,
   SHORT_PERIOD_DAYS,
 } from "../core/config.ts";
@@ -70,6 +72,7 @@ async function finish(
   style?: StyleKey,
   also: readonly PublishedBuild[] = [],
   anchor?: number,
+  focus?: number,
 ): Promise<BaseBuild | null> {
   const [{ data, mains, joined }, tree] = await Promise.all([
     withBuild(api, period, hero, mainsData, published, {
@@ -88,6 +91,7 @@ async function finish(
     ...(published ? { published } : {}),
     ...(style ? { style } : {}),
     ...(anchor === undefined ? {} : { anchor }),
+    ...(focus === undefined ? {} : { focus }),
     also: also.filter(({ buildId }) => joined.includes(buildId)),
   });
 }
@@ -176,9 +180,10 @@ async function allStyles(
     key: StyleKey,
     lead: (typeof opened)[number],
     others: typeof opened,
+    focus?: number,
   ): Promise<BaseBuild | null> => {
     const lists = others.map(({ published }) => published);
-    return finish(job, players, together([lead, ...others]), lead.published, key, lists);
+    return finish(job, players, together([lead, ...others]), lead.published, key, lists, undefined, focus);
   };
 
   const lead = opened.find((entry) => entry.buildId === first.source.buildId);
@@ -190,10 +195,21 @@ async function allStyles(
     const base = await another(key, candidates.slice(0, MAX_CANDIDATES));
     if (base) bases.push(base);
   }
+  const mainFocus =
+    (lead && firstMaxedAbility(job.data.hero, lead.published.abilityOrder)) ??
+    firstMaxedAbility(job.data.hero, bases[0].abilityOrder);
+  for (const { focus, candidates } of focusVariants(job.data, main, mainFocus, opened)) {
+    if (bases.length >= MAX_STYLES) break;
+    const base = await anotherFocus(main, focus, candidates.slice(0, MAX_CANDIDATES));
+    if (base) {
+      if (bases[0].focus === undefined && mainFocus !== undefined) bases[0] = { ...bases[0], focus: mainFocus };
+      bases.push(base);
+    }
+  }
   for (const key of STYLE_KEYS) {
     if (bases.length >= MAX_STYLES) break;
-    // A tank next to a gun and a spirit build has nothing new.
-    if (key === "tank" || bases.some(({ style }) => style.key === key)) continue;
+    // Tank and support items are shared across builds, so emerging anchors only look for damage styles.
+    if (key === "tank" || key === "support" || bases.some(({ style }) => style.key === key)) continue;
     const base = await emerging(key);
     if (base) bases.push(base);
   }
@@ -201,6 +217,7 @@ async function allStyles(
   /** A style that people started to play before a published build of it got its matches. */
   async function emerging(key: StyleKey): Promise<BaseBuild | null> {
     const { api, data, fresh } = job;
+    const floor = styleWinFloor(data);
     const period = lastDays(job.period, NEW_STYLE_DAYS);
     const [totals, purchases] = await Promise.all([
       patient(api.heroStats(period, fresh)),
@@ -211,7 +228,7 @@ async function allStyles(
     for (const anchor of anchorsOf(data, { matches, stats }, key)) {
       const group = await patient(api.itemStatsHaving(period, data.hero.id, anchor, fresh));
       const own = group?.get(anchor);
-      if (!group || !own || own.wins / own.matches < MIN_STYLE_WIN_RATE) continue;
+      if (!group || !own || own.wins / own.matches < floor) continue;
       const { wins, matches } = own;
       if (!playsStyle(data.items, { matches, stats: group }, key)) continue;
       const { minBadge, since, until } = period;
@@ -222,9 +239,13 @@ async function allStyles(
   }
 
   /** A clear example of its style that is not another base with a new name. */
-  function fitsIn(base: BaseBuild, key: StyleKey): boolean {
+  function fitsIn(base: BaseBuild, key: StyleKey, allowSameStyle = false): boolean {
     const { items } = job.data;
-    return base.style.key === key && isClearBase(base, items) && !bases.some((other) => isTwin(base, other, items));
+    return (
+      base.style.key === key &&
+      isClearBase(base, items) &&
+      (allowSameStyle || !bases.some((other) => isTwin(base, other, items)))
+    );
   }
 
   /** The best clear base of a style that differs from the ones already there. */
@@ -236,6 +257,20 @@ async function allStyles(
         // Without mains: most of them play the first style, and their purchases would bring its items back.
         const base = await join(undefined, key, candidate, others);
         if (base && fitsIn(base, key)) return base;
+      }
+    }
+    return null;
+  }
+
+  /** A distinct ability-focused build within the main style (e.g. Grey Talon Guided Owl alongside Charged Shot). */
+  async function anotherFocus(key: StyleKey, focus: number, candidates: typeof opened): Promise<BaseBuild | null> {
+    for (const candidate of candidates) {
+      const sameFocus = (await close(key, candidate)).filter(
+        (other) => firstMaxedAbility(job.data.hero, other.published.abilityOrder) === focus,
+      );
+      for (const others of sameFocus.length > 0 ? [sameFocus, []] : [sameFocus]) {
+        const base = await join(undefined, key, candidate, others, focus);
+        if (base && fitsIn(base, key, true)) return base;
       }
     }
     return null;

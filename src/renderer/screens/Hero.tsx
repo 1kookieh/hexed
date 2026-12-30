@@ -191,8 +191,9 @@ function Styles({
   if (!style) return null;
   const heroId = row.id;
   const lookOf = (at: number): string => (marks[at] ? `stands-out mark-${marks[at].kind}` : "");
-  const words = ({ name, winRate, matches }: HeroRow["styles"][number], at = 0) => {
-    const label = `${at === 0 ? MAIN_STAR : ALT_STAR} ${t(name)}`;
+  const words = ({ name, focus, winRate, matches }: HeroRow["styles"][number], at = 0) => {
+    const title = focus ? `${focus} · ${t(name)}` : t(name);
+    const label = `${at === 0 ? MAIN_STAR : ALT_STAR} ${title}`;
     return (
       <>
         {marks[at] ? <Sign mark={marks[at]} name={label} /> : <strong>{label}</strong>}

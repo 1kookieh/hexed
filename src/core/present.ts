@@ -31,6 +31,7 @@ import type {
   StyleKey,
 } from "./types.ts";
 import { STYLE_KEYS, STEPS } from "./types.ts";
+import { slotKey } from "./style.ts";
 import { list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout or naming changes, so installed bases are written again. */
@@ -40,10 +41,11 @@ export const MAIN_STAR = "✦";
 export const ALT_STAR = "✧";
 /** Style badges used in build names (distinct from Blitz's ►/◆). */
 const STYLE_MARK: Record<StyleKey, string> = {
-  gun: "» GUN",
+  gun: "◎ GUN",
   spirit: "❖ SPIRIT",
   melee: "◈ MELEE",
   tank: "■ TANK",
+  support: "✚ SUPPORT",
 };
 /** Names that the game translates, the same ones that published builds use. */
 const STEP_TITLES: Record<Step, string> = {
@@ -72,24 +74,35 @@ export const phaseText = (step: Step): string => {
 /** Ends the name of every build made by Hexed. */
 export const NAME_SUFFIX = " | Hexed";
 
-export const baseMarker = (heroId: number, style: StyleKey): string => `[mf:base:${heroId}:${style}:${FORMAT_VERSION}]`;
+/** Encodes a slot key ("gun" or "spirit:548943648") for the marker line ("gun" or "spirit-548943648"). */
+const encodeSlot = (slot: string): string => slot.replace(":", "-");
+const decodeSlot = (raw: string): string | null => {
+  const [head, focus] = raw.split("-");
+  const valid = [...STYLE_KEYS, "other" as const].find((key) => key === head);
+  if (!valid) return null;
+  if (focus !== undefined && !/^\d+$/.test(focus)) return null;
+  return focus === undefined ? valid : `${valid}:${focus}`;
+};
+
+export const baseMarker = (heroId: number, slot: string): string =>
+  `[mf:base:${heroId}:${encodeSlot(slot)}:${FORMAT_VERSION}]`;
 /** Match of a match build that no match has filled yet. */
 export const EMPTY_MATCH = "none";
-export const matchMarker = (style: StyleKey, matchId: string): string => `[mf:match:${style}:${matchId}]`;
+export const matchMarker = (slot: string, matchId: string): string => `[mf:match:${encodeSlot(slot)}:${matchId}]`;
 
 export interface Marker {
   kind: "base" | "match";
-  /** Versions up to 1.5 called every style without guns "other". */
-  style: StyleKey | "other";
+  /** Slot key: "gun", "spirit", "support", "spirit:548943648", or legacy "other". */
+  style: string;
   /** Match that filled a match build. */
   matchId?: string;
 }
 export function readMarker(description: string | undefined): Marker | null {
   const text = description?.trimEnd() ?? "";
-  const match = /(?:^|\n)\[mf:(?:base:\d+:(\w+):\d+|match:(\w+):(\w+))\]$/.exec(text);
+  const match = /(?:^|\n)\[mf:(?:base:\d+:([a-z]+(?:-\d+)?):\d+|match:([a-z]+(?:-\d+)?):(\w+))\]$/.exec(text);
   if (!match) return null;
   const [, base, own, matchId] = match;
-  const style = [...STYLE_KEYS, "other" as const].find((key) => key === (base ?? own));
+  const style = decodeSlot(base ?? own ?? "");
   if (!style) return null;
   return base ? { kind: "base", style } : { kind: "match", style, matchId };
 }
@@ -343,11 +356,12 @@ function toHeroBuild(
   };
 }
 
-/** First ability of the hero to reach 4 points (unlock + 3 upgrades) in the build's ability order. */
+/** Explicit focus ability (for sub-builds), or the first ability of the hero to reach 4 points. */
 export function focusAbilityId(
-  base: Pick<BaseBuild, "heroId" | "abilityOrder">,
+  base: Pick<BaseBuild, "heroId" | "abilityOrder" | "focus">,
   assets?: Pick<Assets, "heroes">,
 ): number | undefined {
+  if (base.focus !== undefined) return base.focus;
   const own = assets?.heroes.find(({ id }) => id === base.heroId)?.abilities;
   const valid = own && own.length > 0 ? new Set(own) : null;
   const counts = new Map<number, number>();
@@ -426,7 +440,7 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
   return toHeroBuild(
     hero.id,
     baseName(hero, base, assets, isMain),
-    describe(text, baseMarker(hero.id, base.style.key)),
+    describe(text, baseMarker(hero.id, slotKey(base))),
     base,
     assets,
     buildTags(base, assets),
@@ -449,7 +463,7 @@ function named(hero: string, focus: string | undefined, ending: string, isMain: 
   return `${prefix}${trimmed}${ending}`;
 }
 function focusNameOf(
-  base: Pick<BaseBuild, "heroId" | "abilityOrder">,
+  base: Pick<BaseBuild, "heroId" | "abilityOrder" | "focus">,
   assets?: Pick<Assets, "heroes" | "abilities">,
 ): string | undefined {
   const id = focusAbilityId(base, assets);
@@ -477,7 +491,7 @@ export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
   return toHeroBuild(
     hero.id,
     matchName(hero, base, assets, isMain),
-    describe(text, matchMarker(base.style.key, EMPTY_MATCH)),
+    describe(text, matchMarker(slotKey(base), EMPTY_MATCH)),
     base,
     assets,
     buildTags(base, assets),
@@ -494,7 +508,7 @@ export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true)
   const text = `${against} ${changed} ${sampleText(assets, build.base.sample)}.`;
   const hero = heroOf(assets, build.heroId);
   const content = { ...build, abilityOrder: build.base.abilityOrder };
-  const marker = matchMarker(build.base.style.key, build.matchId);
+  const marker = matchMarker(slotKey(build.base), build.matchId);
   return toHeroBuild(
     hero.id,
     matchName(hero, build.base, assets, isMain),

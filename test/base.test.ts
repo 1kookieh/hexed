@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { NO_ART } from "./helpers.ts";
-import { buildBase, completeAbilityOrder, likeness, rankCandidates, rankMainsBuilds } from "../src/core/base.ts";
+import {
+  buildBase,
+  completeAbilityOrder,
+  firstMaxedAbility,
+  focusVariants,
+  likeness,
+  rankCandidates,
+  rankMainsBuilds,
+  styleWinFloor,
+} from "../src/core/base.ts";
 import { FINAL_SLOTS, MAX_ACTIVE } from "../src/core/config.ts";
 import { adoption, type HeroData, popularity, wantedShare } from "../src/core/heroData.ts";
 import { allItems, finalItems, walk } from "../src/core/path.ts";
@@ -416,4 +425,33 @@ test("Hyper Late asks all the mains when the players of the build buy no other l
   expect(ids(alone?.waiting ?? [])).toEqual(expect.arrayContaining([304, 305]));
   const rest = [...Object.values(alone?.options ?? {}).flat(), ...(alone?.situational ?? [])];
   expect(ids(rest).filter((id) => rare.has(id))).toEqual([]);
+});
+
+test("styleWinFloor drops with weak-meta heroes and focusVariants splits distinct ability focuses", () => {
+  expect(styleWinFloor({ heroTotal: { ...sample, wins: 520, matches: 1000 } })).toBe(0.45);
+  expect(styleWinFloor({ heroTotal: { ...sample, wins: 440, matches: 1000 } })).toBeCloseTo(0.4);
+  expect(firstMaxedAbility(hero, [11, 12, 11, 13, 11, 11, 14, 14, 14, 14])).toBe(11);
+  expect(firstMaxedAbility(hero, [11, 12, 13, 14])).toBeUndefined();
+
+  const spiritItems = [...world().items.values()].map((entry): Item => ({ ...entry, slot: "spirit" }));
+  const data = world(spiritItems);
+  const candidate = (buildId: number, focus: number, matches: number, wins: number) => ({
+    buildId,
+    matches,
+    wins,
+    published: {
+      ...published([
+        ["Early", [100, 101, 102, 103]],
+        ["Mid", [200, 201, 202, 203]],
+      ]),
+      buildId,
+      abilityOrder: [focus, focus, focus, focus],
+    },
+  });
+  const variants = focusVariants(data, "spirit", 11, [
+    candidate(1, 11, 4000, 2000),
+    candidate(2, 14, 1400, 700),
+    candidate(3, 12, 400, 220),
+  ]);
+  expect(variants.map(({ focus }) => focus)).toEqual([14]);
 });

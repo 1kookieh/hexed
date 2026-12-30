@@ -18,8 +18,11 @@ import {
   MIN_ANCHOR_SHARE,
   MIN_CANDIDATE_ITEMS,
   MAX_JOINED_BUILDS,
+  MAX_STYLE_WR_DROP,
   MIN_JOINED_LIKENESS,
   MIN_BUILD_MATCHES,
+  MIN_FOCUS_MATCHES,
+  MIN_FOCUS_SHARE,
   MIN_LIFT,
   MIN_PATH_SHARE,
   MIN_PHASE_ITEMS,
@@ -218,6 +221,25 @@ function classify(items: HeroData["items"], build: PublishedBuild): { main: Buil
 const itemsOf = (data: Pick<HeroData, "items">, list: readonly BuildItem[]): Item[] =>
   list.flatMap(({ itemId }) => data.items.get(itemId) ?? []);
 
+/** Minimum win rate for a secondary style or ability variant: drops with weak-meta heroes so they keep valid builds. */
+export function styleWinFloor(data: Pick<HeroData, "heroTotal">): number {
+  const heroRate = rate(data.heroTotal);
+  return heroRate === null ? MIN_STYLE_WIN_RATE : Math.min(MIN_STYLE_WIN_RATE, heroRate - MAX_STYLE_WR_DROP);
+}
+
+/** First ability belonging to the hero that reaches 4 points (unlock + 3 upgrades) in an ability order. */
+export function firstMaxedAbility(hero: Pick<Hero, "abilities">, order: readonly number[]): number | undefined {
+  const own = new Set(hero.abilities);
+  const counts = new Map<number, number>();
+  for (const id of order) {
+    if (own.size > 0 && !own.has(id)) continue;
+    const count = (counts.get(id) ?? 0) + 1;
+    counts.set(id, count);
+    if (count >= STEPS_PER_ABILITY) return id;
+  }
+  return undefined;
+}
+
 /**
  * The other ways to play the hero, the most played first, with the published builds that are a clear example of each
  * one: the common ones by result, and then the rest. A style is left out when all its builds together have too few
@@ -229,11 +251,11 @@ export function otherStyles<T extends WinCount & { buildId: number; published: P
   candidates: readonly T[],
 ): { key: StyleKey; candidates: T[] }[] {
   const groups = new Map<StyleKey, T[]>();
+  const floor = styleWinFloor(data);
   for (const candidate of candidates) {
     const { main } = classify(data.items, candidate.published);
     const { key, isClear } = readStyle(itemsOf(data, main));
-    // A tank is only a base when it is how the mains play: next to a gun and a spirit build it has nothing new.
-    if (main.length < MIN_CANDIDATE_ITEMS || !isClear || key === first || key === "tank") continue;
+    if (main.length < MIN_CANDIDATE_ITEMS || !isClear || key === first) continue;
     groups.set(key, [...(groups.get(key) ?? []), candidate]);
   }
   const played = (list: readonly T[]): number => list.reduce((sum, { matches }) => sum + matches, 0);
@@ -241,10 +263,50 @@ export function otherStyles<T extends WinCount & { buildId: number; published: P
     .filter(([, list]) => played(list) >= MIN_STYLE_MATCHES)
     .sort(([, a], [, b]) => played(b) - played(a))
     .map(([key, list]) => {
-      const good = list.filter(({ wins, matches }) => wins / matches >= MIN_STYLE_WIN_RATE);
+      const good = list.filter(({ wins, matches }) => wins / matches >= floor);
       const common = commonBuilds(good);
       return {
         key,
+        candidates: [...rankCandidates(common), ...rankCandidates(good.filter((c) => !common.includes(c)))],
+      };
+    });
+}
+
+/**
+ * Alternative ability-focused builds within the same style (e.g. Grey Talon [4] Guided Owl alongside [1] Charged Shot).
+ * Requires enough total matches and share of the style so minor 1-point swaps never split a single build.
+ */
+export function focusVariants<T extends WinCount & { buildId: number; published: PublishedBuild }>(
+  data: HeroData,
+  style: StyleKey,
+  mainFocus: number | undefined,
+  candidates: readonly T[],
+): { focus: number; candidates: T[] }[] {
+  if (mainFocus === undefined) return [];
+  const floor = styleWinFloor(data);
+  const groups = new Map<number, T[]>();
+  let styleTotal = 0;
+  for (const candidate of candidates) {
+    const { main } = classify(data.items, candidate.published);
+    const { key, isClear } = readStyle(itemsOf(data, main));
+    if (main.length < MIN_CANDIDATE_ITEMS || !isClear || key !== style) continue;
+    styleTotal += candidate.matches;
+    const focus = firstMaxedAbility(data.hero, candidate.published.abilityOrder);
+    if (focus === undefined || focus === mainFocus) continue;
+    groups.set(focus, [...(groups.get(focus) ?? []), candidate]);
+  }
+  const played = (list: readonly T[]): number => list.reduce((sum, { matches }) => sum + matches, 0);
+  return [...groups]
+    .filter(([, list]) => {
+      const total = played(list);
+      return total >= MIN_FOCUS_MATCHES && total >= styleTotal * MIN_FOCUS_SHARE;
+    })
+    .sort(([, a], [, b]) => played(b) - played(a))
+    .map(([focus, list]) => {
+      const good = list.filter(({ wins, matches }) => wins / matches >= floor);
+      const common = commonBuilds(good);
+      return {
+        focus,
         candidates: [...rankCandidates(common), ...rankCandidates(good.filter((c) => !common.includes(c)))],
       };
     });
@@ -510,6 +572,8 @@ export function buildBase(
     anchor?: number;
     /** The way to play that is wanted. Without one, it is the way of the players in the data. */
     style?: StyleKey;
+    /** Explicit focus ability ID when separating two builds of the same style. */
+    focus?: number;
   },
 ): BaseBuild | null {
   const { published, also = [] } = options;
@@ -572,6 +636,7 @@ export function buildBase(
   return {
     heroId: data.hero.id,
     style: styleOf(itemsOf(data, usualItems(path))),
+    ...(options.focus === undefined ? {} : { focus: options.focus }),
     source: published
       ? {
           kind: "published",

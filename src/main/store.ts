@@ -9,8 +9,8 @@ import { type SetupStep, settingsSchema as chosenSchema, setupStepSchema } from 
 import { LANGUAGE_CODES, type LanguageCode } from "../core/text.ts";
 import type { Delivery } from "../core/matchState.ts";
 import { BUILD_SHAPE, baseBuildSchema, matchBuildSchema, withOthers } from "../core/saved.ts";
-import { allOf, isTwin } from "../core/style.ts";
-import { type BaseResult, type MatchBuild, STYLE_KEYS } from "../core/types.ts";
+import { allOf, isTwin, slotKey } from "../core/style.ts";
+import { type BaseResult, type MatchBuild } from "../core/types.ts";
 
 /** An antivirus or a backup program holds a file for a moment, and Windows then refuses to replace it. */
 const HELD = new Set(["EPERM", "EACCES", "EBUSY"]);
@@ -98,8 +98,8 @@ const settingsSchema = z.strictObject({
   languageAsked: z.number().nullable(),
   /** Times in a row that every installed base disappeared. */
   cloudStrikes: z.number().int().nonnegative(),
-  /** Style that the match build starts from, by hero. Without one, it is the main base. */
-  styles: z.record(z.string(), z.enum([...STYLE_KEYS, "other"])),
+  /** Style slot that the match build starts from, by hero. Without one, it is the main base. */
+  styles: z.record(z.string(), z.string().regex(/^(?:(?:gun|spirit|melee|tank|support)(?::\d+)?|other)$/)),
   /** Encrypted by Windows for this user, in base64. */
   apiKey: z.string().nullable(),
 });
@@ -290,7 +290,9 @@ export function mergeBases(
     const oldest = entry.build.sample.until - KEEP_STYLE_MS / 1000;
     const all = allOf(entry);
     for (const build of allOf(kept)) {
-      const isNew = all.every((other) => other.style.key !== build.style.key && !isTwin(other, build, items));
+      const isNew = all.every(
+        (other) => slotKey(other) !== slotKey(build) && (build.focus !== undefined || !isTwin(other, build, items)),
+      );
       if (isNew && all.length < MAX_STYLES && build.sample.until > oldest) all.push(build);
     }
     return all.length > 1 ? { ...entry, others: all.slice(1) } : entry;

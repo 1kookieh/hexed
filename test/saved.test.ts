@@ -6,11 +6,12 @@ import { matchBuildSchema } from "../src/core/saved.ts";
 import type { StyleKey } from "../src/core/types.ts";
 import { readBases } from "../src/main/store.ts";
 
-const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank"> = {
+const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank" | "Support"> = {
   gun: "Gun",
   spirit: "Spirit",
   melee: "Melee",
   tank: "Tank",
+  support: "Support",
 };
 const baseOf = (style: StyleKey) => ({
   heroId: 1,

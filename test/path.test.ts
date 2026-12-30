@@ -278,8 +278,8 @@ test("every phase after the lane says what to sell, late game with what the mid 
 test("the match build exists before the first match, with the same items as the base", () => {
   const base = longBase();
   const [first, second] = [baseHeroBuild(base, assets), seedHeroBuild(base, assets)];
-  expect(first.name).toBe("✦ Ability 11 Test » GUN | Hexed");
-  expect(second.name).toBe("✦ Ability 11 Test » GUN · Match | Hexed");
+  expect(first.name).toBe("✦ Ability 11 Test ◎ GUN | Hexed");
+  expect(second.name).toBe("✦ Ability 11 Test ◎ GUN · Match | Hexed");
   expect(second.categories).toEqual(first.categories);
 });
 
@@ -287,9 +287,9 @@ test("the ending of a name survives the longest hero name", () => {
   const base = longBase();
   const name = matchName({ name: "Straße ".repeat(12) }, base);
   expect(name).toHaveLength(MAX_NAME_CHARS);
-  expect(name).toMatch(/^✦ Straße .* » GUN · Match \| Hexed$/);
+  expect(name).toMatch(/^✦ Straße .* ◎ GUN · Match \| Hexed$/);
   // A word of another alphabet, as the game has them.
-  expect(baseName({ name: "Седьмой" }, base)).toBe("✦ Седьмой » GUN | Hexed");
+  expect(baseName({ name: "Седьмой" }, base)).toBe("✦ Седьмой ◎ GUN | Hexed");
 });
 
 test("a note only says why the item is there, and always fits the limit of the game", () => {

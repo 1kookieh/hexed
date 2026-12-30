@@ -4,7 +4,7 @@ import { NO_ART } from "./helpers.ts";
 import { companions, otherStyles, rankCandidates } from "../src/core/base.ts";
 import { MIN_BUILD_PLAYERS } from "../src/core/config.ts";
 import { type HeroData, joinPurchases, suitsStyle } from "../src/core/heroData.ts";
-import { chosenBase, isClearBase, isTwin, readStyle, styleOf } from "../src/core/style.ts";
+import { chosenBase, isClearBase, isTwin, readStyle, slotKey, styleOf } from "../src/core/style.ts";
 import type { BaseBuild, Item, ItemStat, PublishedBuild, Style, StyleKey } from "../src/core/types.ts";
 import { mergeBases } from "../src/main/store.ts";
 
@@ -27,11 +27,12 @@ const { items, heroes } = JSON.parse(
   await readFile(new URL("./fixtures/styles.json", import.meta.url), "utf8"),
 ) as Fixture;
 
-const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank"> = {
+const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank" | "Support"> = {
   gun: "Gun",
   spirit: "Spirit",
   melee: "Melee",
   tank: "Tank",
+  support: "Support",
 };
 const DAY_S = 86_400;
 
@@ -98,7 +99,7 @@ const statOf = (itemId: number, matches: number): ItemStat => ({
   matches,
   buyTime: 0,
 });
-const item = (id: number, slot: Item["slot"], cost: number, melee = false): Item => ({
+const item = (id: number, slot: Item["slot"], cost: number, melee = false, support = false): Item => ({
   id,
   className: "",
   name: "",
@@ -107,6 +108,7 @@ const item = (id: number, slot: Item["slot"], cost: number, melee = false): Item
   slot,
   active: false,
   melee,
+  ...(support ? { support: true } : {}),
   counter: true,
   imbue: false,
   components: [],
@@ -166,7 +168,7 @@ test("gun, spirit, melee and tank are read from where the souls go", () => {
   expect(styleOf([])).toEqual({ key: "gun", name: "Gun" });
 });
 
-test("a tank is never offered as another style, and a style with under 300 matches is not offered", () => {
+test("a clear tank is offered as another style with enough matches, and a style with under 300 matches is not offered", () => {
   const hero = heroes[0];
   if (!hero) throw new Error("no hero");
   const data = dataOf(hero);
@@ -187,10 +189,31 @@ test("a tank is never offered as another style, and a style with under 300 match
       categories: [{ name: "Early", optional: false, mods: ids.map((itemId) => ({ itemId })) }],
     } as PublishedBuild,
   });
-  expect(otherStyles(data, "gun", [built(1, ofSlot("vitality", 8), 500)])).toEqual([]);
+  expect(otherStyles(data, "gun", [built(1, ofSlot("vitality", 8), 500)]).map(({ key }) => key)).toEqual(["tank"]);
   expect(otherStyles(data, "gun", [built(2, ofSlot("spirit", 8), 200)])).toEqual([]);
   const spirit = otherStyles(data, "gun", [built(2, ofSlot("spirit", 8), 200), built(3, ofSlot("spirit", 8), 200)]);
   expect(spirit.map(({ key }) => key)).toEqual(["spirit"]);
+});
+
+test("support is read from ally-healing/barrier share, tolerates higher spirit overlap, and slotKey distinguishes ability focuses", () => {
+  const heal = item(1, "vitality", 1600, false, true);
+  const spiritItem = item(2, "spirit", 8400);
+  expect(readStyle([heal, spiritItem])).toEqual({ key: "support", name: "Support", isClear: true });
+  expect(readStyle([item(1, "vitality", 1000, false, true), item(2, "spirit", 9000)]).key).toBe("spirit");
+
+  const costs = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
+  const sup = base("support", 10, range(1, 20));
+  const spClose = base("spirit", 10, range(8, 27)); // 13 of 20 = 65% shared (< 72% for support/spirit).
+  const spTooClose = base("spirit", 10, range(6, 25)); // 15 of 20 = 75% shared (> 72%).
+  expect(isTwin(sup, spClose, costs)).toBe(false);
+  expect(isTwin(sup, spTooClose, costs)).toBe(true);
+
+  const shot: BaseBuild = { ...base("spirit", 10), focus: 101 };
+  const owl: BaseBuild = { ...base("spirit", 10), focus: 104 };
+  expect(slotKey(shot)).toBe("spirit:101");
+  expect(slotKey(owl)).toBe("spirit:104");
+  expect(chosenBase([shot, owl], "spirit:104")).toBe(owl);
+  expect(chosenBase([shot, owl], "spirit")).toBe(shot);
 });
 
 const pathOf = (ids: number[]): BaseBuild["path"] => ({

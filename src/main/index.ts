@@ -11,7 +11,7 @@ import { insightsOf } from "../core/insights.ts";
 import { itemText, withGameWords } from "../core/itemText.ts";
 import { matchHeroBuild } from "../core/present.ts";
 import { type Mark, markOf } from "../core/rising.ts";
-import { basesOf } from "../core/style.ts";
+import { basesOf, slotKey } from "../core/style.ts";
 import type { BaseBuild, BaseResult, MatchBuild } from "../core/types.ts";
 import { buildView, heroPage } from "../core/view.ts";
 import { createApi } from "../data/api.ts";
@@ -546,7 +546,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         const { assets } = orchestrator.state;
         if (!planned || !assets) throw new Error(t("Choose a hero and a team first."));
         const all = [planned, ...(planned.others ?? [])];
-        const wanted = all.find(({ base }) => base.style.key === action.style) ?? planned;
+        const wanted =
+          all.find(({ base }) => slotKey(base) === action.style || base.style.key === action.style) ?? planned;
         await orchestrator.copyBuild(matchHeroBuild(wanted, assets, wanted === planned));
         return copied();
       }

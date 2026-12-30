@@ -695,6 +695,7 @@
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Planlar Deadlock'a girmedi. Hexed denemeye devam ediyor. Bu düzelmezse yeni bir Hexed sürümü arayın.",
   "Hexed tries again in a minute.": "Hexed bir dakika içinde yeniden dener.",
   "Tank": "Tank",
+  "Support": "Destek",
   "All the builds are in the game.": "Tüm planlar oyunda.",
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Oyun sonraki planı almadı. “Oyuna kopyala” kullanıp Planlarım'a yapıştırın.",
   "{name} is in the game. The next style follows while the shop is open.": "{name} oyunda. Mağaza açıkken sıradaki tarz gelir.",

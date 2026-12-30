@@ -46,6 +46,8 @@ export interface Item {
   active: boolean;
   /** Makes melee attacks stronger, whatever its slot. */
   melee: boolean;
+  /** Heals, shields or buffs allies (e.g. Healing Nova, Rescue Beam, Divine Barrier, Healing Tempo). */
+  support?: boolean;
   /** Protects from enemies or hinders them. The others are bought for the own hero, whoever the enemies are. */
   counter: boolean;
   /** Item that needs a target ability, and whether that can be the ultimate. */
@@ -199,11 +201,11 @@ export interface BuildItem {
 export type MissingData = "mains" | "income" | "power" | "imbue" | "matchups";
 
 /** Way to play a hero. The key names the slot in "My Builds". */
-export const STYLE_KEYS = ["gun", "spirit", "melee", "tank"] as const;
+export const STYLE_KEYS = ["gun", "spirit", "melee", "tank", "support"] as const;
 export type StyleKey = (typeof STYLE_KEYS)[number];
 export interface Style {
   key: StyleKey;
-  name: "Gun" | "Spirit" | "Melee" | "Tank";
+  name: "Gun" | "Spirit" | "Melee" | "Tank" | "Support";
 }
 
 export interface BuildSource {
@@ -252,6 +254,8 @@ export interface BuildContent {
 export interface BaseBuild extends BuildContent {
   heroId: number;
   style: Style;
+  /** Focus ability ID when a hero has more than one base of the same style (e.g. Grey Talon 1 vs 4). */
+  focus?: number;
   source: BuildSource;
   /** Up to 16 ability IDs: the first occurrence unlocks, the others upgrade. */
   abilityOrder: number[];

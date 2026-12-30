@@ -40,8 +40,8 @@ import {
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import { baseHeroBuild, CODE_ID, matchHeroBuild, seedHeroBuild } from "../core/present.ts";
-import { allOf, basesOf, chosenBase } from "../core/style.ts";
-import type { Assets, BaseBuild, BaseResult, Item, MatchBuild, Meta, Roster, StyleKey } from "../core/types.ts";
+import { allOf, basesOf, chosenBase, slotKey } from "../core/style.ts";
+import type { Assets, BaseBuild, BaseResult, Item, MatchBuild, Meta, Roster } from "../core/types.ts";
 import type { BaseRequest } from "../data/bases.ts";
 import type { LiveTeams } from "../data/live.ts";
 import type { MatchRequest } from "../data/matchups.ts";
@@ -138,14 +138,14 @@ export interface Orchestrator {
   /** Runs one write to Steam or game files at a time. Setup and mod removal go through here too. */
   exclusive<T>(work: () => Promise<T>): Promise<T>;
   /** Without a style, the build that the match starts from. */
-  copyMatch(style?: StyleKey): Promise<void>;
-  copyBase(heroId: number, style: StyleKey): Promise<void>;
+  copyMatch(style?: string): Promise<void>;
+  copyBase(heroId: number, style: string): Promise<void>;
   /** The build against any team, without a match. It changes nothing. */
   plan(roster: Roster): Promise<MatchBuild>;
   /** Puts any build in the clipboard, for the paste button of the game. */
   copyBuild(build: HeroBuild): Promise<void>;
-  /** Style that the match build of the hero starts from. During a match with the hero, the build is made again. */
-  setStyle(heroId: number, style: StyleKey): Promise<void>;
+  /** Style slot that the match build of the hero starts from. During a match with the hero, the build is made again. */
+  setStyle(heroId: number, style: string): Promise<void>;
   rebuildMatch(): void;
   enableInstall(): Promise<void>;
   removeBuilds(): Promise<void>;
@@ -424,7 +424,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   const isMainBase = (base: BaseBuild): boolean => {
     const entry = bases?.results.find((item) => item.heroId === base.heroId);
-    return !entry || !("build" in entry) || entry.build.style.key === base.style.key;
+    return !entry || !("build" in entry) || slotKey(entry.build) === slotKey(base);
   };
   const codeOf = (build: MatchBuild, list: Assets): string =>
     encodeBuildCode({
@@ -435,12 +435,12 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   // ---- bases
 
-  const pick = (result: BaseResult | undefined, heroId: number, style?: StyleKey): BaseBuild | null => {
+  const pick = (result: BaseResult | undefined, heroId: number, style?: string): BaseBuild | null => {
     const all = basesOf(result);
-    if (style) return all.find((base) => base.style.key === style) ?? null;
+    if (style) return all.find((base) => slotKey(base) === style || base.style.key === style) ?? null;
     return chosenBase(all, settings.value.styles[heroId]) ?? null;
   };
-  const baseOf = (heroId: number, style?: StyleKey): BaseBuild | null =>
+  const baseOf = (heroId: number, style?: string): BaseBuild | null =>
     pick(
       bases?.results.find((entry) => entry.heroId === heroId),
       heroId,
@@ -901,7 +901,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     async copyMatch(style) {
       const { build } = match;
       const all = build ? [build, ...(build.others ?? [])] : [];
-      const wanted = all.find(({ base }) => base.style.key === style) ?? build;
+      const wanted = all.find(({ base }) => slotKey(base) === style || base.style.key === style) ?? build;
       if (!wanted || !assets) throw new Error(say("There is no match build yet"));
       if (clipboard.active) throw new Error(say("The game is taking the build right now"));
       await clipboard.copy(codeOf(wanted, assets));
@@ -923,7 +923,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       await settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
       dirty = true;
       const { roster, matchId, build, delivery, placed } = match;
-      if (!isActive(match) || roster?.heroId !== heroId || build?.base.style.key === style) return;
+      if (!isActive(match) || roster?.heroId !== heroId || (build && slotKey(build.base) === style)) return;
       // Every style is already on its way to the game, so there is nothing to make again.
       if (build?.others && (placed > 0 || delivery !== "none")) return;
       if (clipboard.active)

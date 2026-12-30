@@ -129,7 +129,7 @@ function Live({ match }: { match: MatchView }) {
           icon="copy"
           disabled={!shown}
           busy={busy}
-          onClick={() => void run({ type: "copy", ...(shown && { style: shown.style.key }) })}
+          onClick={() => void run({ type: "copy", ...(shown && { style: shown.slot ?? shown.style.key }) })}
         >
           {t("Copy to game")}
         </Button>
@@ -208,15 +208,20 @@ export function useStyles(build: BuildView | null): [BuildView | null, ReactNode
   const [wanted, setWanted] = useState<string | null>(null);
   if (!build?.others) return [build, null];
   const all = [build, ...build.others];
-  const shown = all.find(({ style }) => style.key === wanted) ?? build;
+  const keyOf = (entry: BuildView): string => entry.slot ?? entry.style.key;
+  const shown = all.find((entry) => keyOf(entry) === wanted) ?? build;
   const buttons = (
     <div className="pair" role="group" aria-label={t("Ways to play this match")}>
-      {all.map(({ style, swaps }, at) => (
-        <button key={style.key} type="button" aria-pressed={style === shown.style} onClick={() => setWanted(style.key)}>
-          <strong>{`${at === 0 ? MAIN_STAR : ALT_STAR} ${t(style.name)}`}</strong>
-          <span>{plural(swaps.length, "1 change", "{n} changes")}</span>
-        </button>
-      ))}
+      {all.map((entry, at) => {
+        const key = keyOf(entry);
+        const title = entry.focus ? `${entry.focus} · ${t(entry.style.name)}` : t(entry.style.name);
+        return (
+          <button key={key} type="button" aria-pressed={entry === shown} onClick={() => setWanted(key)}>
+            <strong>{`${at === 0 ? MAIN_STAR : ALT_STAR} ${title}`}</strong>
+            <span>{plural(entry.swaps.length, "1 change", "{n} changes")}</span>
+          </button>
+        );
+      })}
     </div>
   );
   return [shown, buttons];

@@ -726,6 +726,7 @@
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Las builds no entraron en Deadlock. Hexed sigue intentándolo. Si esto no se resuelve, busca una versión nueva de Hexed.",
   "Hexed tries again in a minute.": "Hexed vuelve a intentarlo en un minuto.",
   "Tank": "Tanque",
+  "Support": "Soporte",
   "All the builds are in the game.": "Todas las guías están en el juego.",
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "El juego no aceptó la siguiente guía. Usa Copiar al juego y pégala en Mis guías.",
   "{name} is in the game. The next style follows while the shop is open.": "{name} está en el juego. El siguiente estilo se añade mientras la tienda esté abierta.",

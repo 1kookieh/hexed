@@ -137,12 +137,16 @@ export const MELEE_SHARE = 0.3;
 export const MIN_MELEE_SOULS = 0.12;
 /** Share of all the souls that makes a tank, when guns and spirit stay under the share of a clear style. */
 export const TANK_SHARE = 0.55;
+/** Share of all the souls in ally-healing/barrier support items that makes a support build. */
+export const SUPPORT_SHARE = 0.14;
 /** Share of the souls for damage in one kind that makes a build a clear example of its style. */
 export const MIN_CLEAR_SHARE = 0.55;
 /** And share of all the souls. With less, it is a tank with a few items of that kind. */
 export const MIN_STYLE_SOULS = 0.25;
 /** Two bases that share more of their souls than this are the same build. */
 export const MAX_SHARED_SOULS = 0.55;
+/** Support and Spirit builds share core spirit/utility items, so they may overlap slightly more before counting as twins. */
+export const MAX_SUPPORT_SPIRIT_SHARED = 0.72;
 /** Bases of a hero, the main one included. */
 export const MAX_STYLES = 3;
 /** Share of the players of the build, and of the mains, that must buy an item of the other style. Few matches reach the late items. */
@@ -157,6 +161,11 @@ export const MIN_STYLE_MATCHES = 300;
 /** And the build that it starts from: players, and a win rate that is not a clear loss. */
 export const MIN_STYLE_PLAYERS = 30;
 export const MIN_STYLE_WIN_RATE = 0.45;
+/** Maximum drop below the hero's own win rate for another style, so weak-meta heroes still get valid alternatives. */
+export const MAX_STYLE_WR_DROP = 0.04;
+/** Second ability focus within the same style (e.g. Grey Talon Charged Shot vs Guided Owl): matches and share of style. */
+export const MIN_FOCUS_MATCHES = 1200;
+export const MIN_FOCUS_SHARE = 0.15;
 /** A style that has no published build yet shows in the purchases of the last days first. */
 export const NEW_STYLE_DAYS = 7;
 /** What the item that stands for it needs in those days: matches, share of the matches of the hero, and an early purchase. */

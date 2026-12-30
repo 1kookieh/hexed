@@ -1,43 +1,54 @@
 /** How a build plays. Some heroes are played in more than one way, and each one deserves its own base. */
 import {
   MAX_SHARED_SOULS,
+  MAX_SUPPORT_SPIRIT_SHARED,
   MELEE_SHARE,
   MIN_CLEAR_SHARE,
   MIN_MELEE_SOULS,
   MIN_STYLE_SOULS,
+  SUPPORT_SHARE,
   TANK_SHARE,
 } from "./config.ts";
 import { type Item, STEPS, type BaseResult, type BaseBuild, type Style, type StyleKey } from "./types.ts";
 
-const NAMES = { gun: "Gun", spirit: "Spirit", melee: "Melee", tank: "Tank" } as const;
+const NAMES = { gun: "Gun", spirit: "Spirit", melee: "Melee", tank: "Tank", support: "Support" } as const;
 
-/** Souls of a list of items by what they are for. A melee item is not a gun, although the store sells it as one. */
-function soulsOf(list: Iterable<Item>): Record<StyleKey, number> {
-  const souls = { gun: 0, spirit: 0, melee: 0, tank: 0 };
-  for (const { melee, slot, cost } of list)
+/** Souls of a list of items by what they are for. Melee and support items are tracked alongside the base slots. */
+function soulsOf(list: Iterable<Item>): Record<StyleKey, number> & { total: number } {
+  const souls = { gun: 0, spirit: 0, melee: 0, tank: 0, support: 0, total: 0 };
+  for (const { melee, support, slot, cost } of list) {
+    souls.total += cost;
+    if (support) souls.support += cost;
     souls[melee ? "melee" : slot === "weapon" ? "gun" : slot === "spirit" ? "spirit" : "tank"] += cost;
+  }
   return souls;
 }
 
 /**
  * Style of a list of items, from where the souls go, and whether nobody would call it another one. The store has few
- * melee items, so a third of the souls for damage already makes a melee build. A tank buys mostly vitality, and no
- * kind of damage stands out.
+ * melee items, so a third of the souls for damage already makes a melee build. Support builds spend at least
+ * SUPPORT_SHARE of all souls on ally-healing/barrier items. A tank buys mostly vitality, and no kind of damage stands out.
  */
 export function readStyle(list: Iterable<Item>): Style & { isClear: boolean } {
-  const { gun, spirit, melee, tank } = soulsOf(list);
+  const { gun, spirit, melee, tank, support, total } = soulsOf(list);
   const damage = gun + spirit + melee || 1;
-  const all = damage + tank;
+  const all = total || 1;
   const top = Math.max(gun, spirit) / damage;
   const key: StyleKey =
-    melee / damage >= MELEE_SHARE && melee / all >= MIN_MELEE_SOULS
-      ? "melee"
-      : tank / all >= TANK_SHARE && top < MIN_CLEAR_SHARE
-        ? "tank"
-        : gun >= spirit
-          ? "gun"
-          : "spirit";
-  return { key, name: NAMES[key], isClear: key === "melee" || key === "tank" || top >= MIN_CLEAR_SHARE };
+    support / all >= SUPPORT_SHARE
+      ? "support"
+      : melee / damage >= MELEE_SHARE && melee / all >= MIN_MELEE_SOULS
+        ? "melee"
+        : tank / all >= TANK_SHARE && top < MIN_CLEAR_SHARE
+          ? "tank"
+          : gun >= spirit
+            ? "gun"
+            : "spirit";
+  return {
+    key,
+    name: NAMES[key],
+    isClear: key === "support" || key === "melee" || key === "tank" || top >= MIN_CLEAR_SHARE,
+  };
 }
 export function styleOf(list: Iterable<Item>): Style {
   const { key, name } = readStyle(list);
@@ -51,8 +62,9 @@ const pathIds = ({ path }: BaseBuild): Set<number> =>
 /** True when the items are about the style: a clear example of it, with enough souls in that kind of item. */
 export function isAbout(style: StyleKey, list: readonly Item[]): boolean {
   const { key, isClear } = readStyle(list);
-  const all = list.reduce((sum, { cost }) => sum + cost, 0);
-  return isClear && key === style && soulsOf(list)[key] >= MIN_STYLE_SOULS * all;
+  const souls = soulsOf(list);
+  const min = style === "support" ? SUPPORT_SHARE : style === "melee" ? MIN_MELEE_SOULS : MIN_STYLE_SOULS;
+  return isClear && key === style && souls[key] >= min * souls.total;
 }
 export const isClearBase = (base: BaseBuild, items: ReadonlyMap<number, Item>): boolean =>
   isAbout(
@@ -65,8 +77,15 @@ export function isTwin(a: BaseBuild, b: BaseBuild, costs: ReadonlyMap<number, { 
   const [one, two] = [pathIds(a), pathIds(b)];
   const souls = (ids: Iterable<number>): number => [...ids].reduce((sum, id) => sum + (costs.get(id)?.cost ?? 0), 0);
   const shared = souls([...one].filter((id) => two.has(id)));
-  return shared > MAX_SHARED_SOULS * Math.min(souls(one), souls(two));
+  const supportSpirit =
+    (a.style.key === "support" && b.style.key === "spirit") || (a.style.key === "spirit" && b.style.key === "support");
+  const limit = supportSpirit ? MAX_SUPPORT_SPIRIT_SHARED : MAX_SHARED_SOULS;
+  return shared > limit * Math.min(souls(one), souls(two));
 }
+
+/** Unique slot identifier for a base: "gun", "support", or "spirit:548943648" when a hero has two bases of one style. */
+export const slotKey = ({ style, focus }: Pick<BaseBuild, "style" | "focus">): string =>
+  focus === undefined ? style.key : `${style.key}:${focus}`;
 
 /** Every base of a hero, or every build of a match, the main one first. */
 export const allOf = <T>({ build, others = [] }: { build: T; others?: readonly T[] }): T[] => [build, ...others];
@@ -80,6 +99,7 @@ export const basesOf = (result: BaseResult | undefined): BaseBuild[] =>
 export function chosenBase(bases: readonly BaseBuild[], wanted: string | undefined): BaseBuild | undefined {
   const isGun = wanted === undefined || wanted === "gun";
   return (
+    bases.find((base) => slotKey(base) === wanted) ??
     bases.find(({ style }) => style.key === wanted) ??
     (isGun ? undefined : bases.find(({ style }) => style.key !== "gun")) ??
     bases[0]

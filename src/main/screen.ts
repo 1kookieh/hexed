@@ -15,7 +15,7 @@ import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive } from "../core/matchState.ts";
 import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
-import { basesOf, chosenBase } from "../core/style.ts";
+import { basesOf, chosenBase, slotKey } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
@@ -187,15 +187,20 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
         art: hero.art,
         numbers: own ? { winRate: own.wins / own.matches, matches: own.matches, pick: own.pick } : null,
         base: chosen ? BASE[core.install] : "none",
-        styles: list.map((base) => ({
-          key: base.style.key,
-          name: base.style.name,
-          winRate: base.sample.wins / Math.max(1, base.sample.matches),
-          matches: base.sample.matches,
-          at: base.sample.until * 1000,
-          chosen: base === chosen,
-          mark: marks?.get(base) ?? null,
-        })),
+        styles: list.map((base) => {
+          const focus =
+            base.focus === undefined ? undefined : assets.abilities.find(({ id }) => id === base.focus)?.name;
+          return {
+            key: slotKey(base),
+            name: base.style.name,
+            ...(focus ? { focus } : {}),
+            winRate: base.sample.wins / Math.max(1, base.sample.matches),
+            matches: base.sample.matches,
+            at: base.sample.until * 1000,
+            chosen: base === chosen,
+            mark: marks?.get(base) ?? null,
+          };
+        }),
         reason: entry && "reason" in entry ? whyNone(entry) : null,
         lastMatchAt: history.find((record) => record.build.heroId === hero.id)?.startedAt ?? null,
       };

@@ -757,6 +757,7 @@
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "Билды не попали в Deadlock. Hexed продолжает попытки. Если это не пройдёт, поищите новую версию Hexed.",
   "Hexed tries again in a minute.": "Hexed попробует снова через минуту.",
   "Tank": "Танк",
+  "Support": "Поддержка",
   "All the builds are in the game.": "Все сборки в игре.",
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "Игра не приняла следующую сборку. Используйте «Копировать в игру» и вставьте её в «Мои сборки».",
   "{name} is in the game. The next style follows while the shop is open.": "{name} уже в игре. Следующий стиль подтянется, пока открыт магазин.",

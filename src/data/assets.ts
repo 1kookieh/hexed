@@ -31,6 +31,16 @@ const isMelee = (raw: RawItem): boolean =>
       /melee/i.test(name) && !/resist|armor/i.test(name) && Number.parseFloat(String(property?.value ?? 0)) > 0,
   );
 
+/** True when the item heals, shields or buffs allies (support builds on Rem, Nurse Harrow, Paige, Dynamo). */
+function isSupport(raw: RawItem): boolean {
+  if (raw.class_name === "upgrade_dps_aura") return true; // Heroic Aura
+  const num = (name: string): number => Number.parseFloat(String(raw.properties?.[name]?.value ?? 0)) || 0;
+  if (num("HealAmpCastPercent") > 0 || num("HealPerStack") > 0 || num("HealPercentAmount") > 0) return true;
+  if (num("GuardianWardCombatBarrier") > 0) return true;
+  const ranged = num("AbilityCastRange") > 0 || num("AuraRadius") > 0;
+  return ranged && (num("TotalHealthRegen") > 0 || num("CombatBarrier") > 0);
+}
+
 /** Farming items, which also pay with a weakness or work on troopers. */
 const FARMS = /Gold|Souls|^NonPlayer/;
 const PROTECTS = /Barrier$|Reflected|^Deflection|Parry|^DeathImmunity/;
@@ -92,6 +102,7 @@ export function toAssets(heroes: RawHero[], raw: RawItem[], ranks: Assets["ranks
       slot,
       active: entry.is_active_item === true,
       melee: isMelee(entry),
+      ...(isSupport(entry) ? { support: true } : {}),
       counter: isCounter(entry, slot),
       imbue: !entry.imbue ? false : entry.imbue.includes("non_ult") ? "non-ultimate" : "any",
       components: (entry.component_items ?? []).flatMap((name) => byClass.get(name)?.id ?? []),

@@ -664,6 +664,7 @@
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "出装未能写入 Deadlock。Hexed 会继续尝试。如果一直这样，请查找 Hexed 的新版本。",
   "Hexed tries again in a minute.": "Hexed 将在一分钟后重试。",
   "Tank": "坦克",
+  "Support": "辅助",
   "All the builds are in the game.": "所有出装都已放入游戏。",
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "游戏未能接收下一套出装。请使用复制到游戏，并粘贴到我的出装中。",
   "{name} is in the game. The next style follows while the shop is open.": "{name} 已放入游戏。商店打开时，下一种风格会随之放入。",

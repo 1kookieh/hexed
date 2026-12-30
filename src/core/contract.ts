@@ -4,7 +4,7 @@ import { z } from "zod";
 import { BADGE_ORACLE } from "./config.ts";
 import { LANGUAGE_CODES, type LanguageCode } from "./text.ts";
 import type { Delivery, MatchStatus } from "./matchState.ts";
-import { type HeroArt, STYLE_KEYS, type StyleKey } from "./types.ts";
+import { type HeroArt } from "./types.ts";
 import type { ItemText } from "./itemText.ts";
 import type { Insights } from "./insights.ts";
 import type { Lobby } from "./lobby.ts";
@@ -54,8 +54,10 @@ export interface HeroRow extends HeroView {
   base: "installed" | "waiting" | "preparing" | "off" | "none";
   /** One base per way to play the hero, the main one first. The match build starts from the chosen one. */
   styles: {
-    key: StyleKey;
+    key: string;
     name: string;
+    /** Focus ability name when the hero has more than one base of the same style. */
+    focus?: string;
     winRate: number;
     matches: number;
     at: number;
@@ -198,6 +200,9 @@ export const FEEDBACK_KINDS = ["bug", "idea", "opinion"] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export const FEEDBACK_LENGTH = { text: 2000, contact: 100 };
 
+/** Slot key of a base: "gun", "support", or "spirit:548943648" for ability-focused sub-builds. */
+export const styleSlotSchema = z.string().regex(/^(?:gun|spirit|melee|tank|support)(?::\d+)?$/);
+
 export const actionSchema = z.discriminatedUnion("type", [
   /** Only the steps that the player chose. The account always goes along. */
   z.object({ type: z.literal("setup"), steps: z.array(z.enum(SETUP_STEPS)).min(1).max(SETUP_STEPS.length) }),
@@ -205,17 +210,17 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("settings"), settings: settingsSchema.partial() }),
   z.object({ type: z.literal("api-key"), key: z.string().regex(/^[\x21-\x7e]{0,200}$/) }),
   /** One of the builds of the match. */
-  z.object({ type: z.literal("copy"), style: z.enum(STYLE_KEYS).optional() }),
-  z.object({ type: z.literal("copy-base"), heroId: z.number().int().positive(), style: z.enum(STYLE_KEYS) }),
+  z.object({ type: z.literal("copy"), style: styleSlotSchema.optional() }),
+  z.object({ type: z.literal("copy-base"), heroId: z.number().int().positive(), style: styleSlotSchema }),
   z.object({ type: z.literal("copy-community"), buildId: z.number().int().positive() }),
   /** The last build made in the Planner. */
-  z.object({ type: z.literal("copy-plan"), style: z.enum(STYLE_KEYS).optional() }),
+  z.object({ type: z.literal("copy-plan"), style: styleSlotSchema.optional() }),
   /** Puts the builds in the game first, and then opens it. */
   z.object({ type: z.literal("play") }),
   /** Looks for a new version of the app, or restarts into the one that is ready. */
   z.object({ type: z.literal("update"), step: z.enum(["check", "apply"]) }),
   /** Which base the match build of this hero starts from. */
-  z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: z.enum(STYLE_KEYS) }),
+  z.object({ type: z.literal("style"), heroId: z.number().int().positive(), style: styleSlotSchema }),
   z.object({ type: z.literal("rebuild") }),
   z.object({ type: z.literal("restart") }),
   z.object({ type: z.literal("mod"), install: z.boolean() }),

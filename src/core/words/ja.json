@@ -664,6 +664,7 @@
   "The builds did not go into Deadlock. Hexed keeps trying. If this stays, look for a new version of Hexed.": "ビルドを Deadlock に入れられませんでした。Hexed は再試行を続けます。直らない場合は Hexed の新しいバージョンを探してください。",
   "Hexed tries again in a minute.": "Hexed は1分後に再試行します。",
   "Tank": "タンク",
+  "Support": "サポート",
   "All the builds are in the game.": "すべてのビルドがゲームに入りました。",
   "The game did not take the next build. Use Copy to game and paste it in My Builds.": "ゲームが次のビルドを受け取りませんでした。ゲームへコピーを使い、マイビルドに貼り付けてください。",
   "{name} is in the game. The next style follows while the shop is open.": "{name}はゲームに入りました。ショップを開いている間、次のスタイルも続きます。",

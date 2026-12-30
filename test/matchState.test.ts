@@ -4,11 +4,12 @@ import { type MatchEvent, type MatchState, idle, nextBuild, nextState } from "..
 import type { BaseBuild, MatchBuild, Roster, StyleKey } from "../src/core/types.ts";
 
 const ROSTER: Roster = { heroId: 1, enemies: [2, 3, 4, 5, 6, 7], laneEnemies: [2] };
-const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank"> = {
+const NAMES: Record<StyleKey, "Gun" | "Spirit" | "Melee" | "Tank" | "Support"> = {
   gun: "Gun",
   spirit: "Spirit",
   melee: "Melee",
   tank: "Tank",
+  support: "Support",
 };
 const baseOf = (style: StyleKey): BaseBuild => ({
   heroId: 1,

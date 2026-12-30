@@ -1,6 +1,7 @@
 /** What the screens show about a build: names, images, prices and texts, ready to draw. */
 import { hyperItems } from "./path.ts";
 import { levelsOf } from "./abilities.ts";
+import { slotKey } from "./style.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import {
   baseName,
@@ -78,6 +79,10 @@ export interface BuildView {
   title: string;
   /** Way to play the hero. In a match build, the one of the base that it started from. */
   style: Style;
+  /** Unique slot key ("gun", "support", or "spirit:548943648"). */
+  slot?: string;
+  /** Focus ability name when the hero has more than one base of the same style. */
+  focus?: string;
   hero: HeroView;
   steps: { step: Step; title: string; text: string; items: ItemView[]; options: ItemView[]; sell: ItemView[] }[];
   situational: ItemView[];
@@ -204,10 +209,13 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?:
   const owner = assets.heroes.find(({ id }) => id === base.heroId);
   const table = owner?.levels ?? [];
   const levels = levelsOf(base.abilityOrder, table);
+  const focus = base.focus === undefined ? undefined : assets.abilities.find(({ id }) => id === base.focus)?.name;
   return {
     kind: match ? "match" : "base",
     title: match ? matchName(hero, base, assets) : baseName(hero, base, assets),
     style: base.style,
+    slot: slotKey(base),
+    ...(focus ? { focus } : {}),
     hero,
     steps: STEPS.map((step) => ({
       step,

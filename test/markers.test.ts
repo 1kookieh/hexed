@@ -17,8 +17,16 @@ import type { Assets, BaseBuild } from "../src/core/types.ts";
 
 test("the base marker and the match marker read back as they were written", () => {
   expect(readMarker(`Text\n${baseMarker(13, "gun")}`)).toEqual({ kind: "base", style: "gun" });
+  expect(readMarker(`Text\n${baseMarker(17, "spirit:548943648")}`)).toEqual({
+    kind: "base",
+    style: "spirit:548943648",
+  });
   expect(readMarker(`Text\n${matchMarker("gun", "none")}`)).toEqual({ kind: "match", style: "gun", matchId: "none" });
-  expect(readMarker(`Text\n${matchMarker("spirit", "77")}`)).toEqual({ kind: "match", style: "spirit", matchId: "77" });
+  expect(readMarker(`Text\n${matchMarker("spirit:548943648", "77")}`)).toEqual({
+    kind: "match",
+    style: "spirit:548943648",
+    matchId: "77",
+  });
   // Versions up to 1.5 wrote "other" for every style without guns.
   expect(readMarker("Text\n[mf:base:13:other:1]")).toEqual({ kind: "base", style: "other" });
   expect(readMarker("Text\n[mf:match:other:77]")).toEqual({ kind: "match", style: "other", matchId: "77" });
@@ -108,6 +116,13 @@ test("build names use Hexed stars and badges, fit 50 chars, and emit 3 icon tags
   expect(match).toBe(`${MAIN_STAR} Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed`);
   expect(match.length).toBeLessThanOrEqual(50);
   expect(buildTags(base, assets)).toEqual([STYLE_TAGS.spirit, 101, 900]);
+  expect(baseName({ name: "Grey Talon" }, { ...base, style: { key: "gun", name: "Gun" } }, assets, true)).toBe(
+    `${MAIN_STAR} Charged Shot Grey Talon ◎ GUN | Hexed`,
+  );
+  expect(baseName({ name: "Grey Talon" }, { ...base, style: { key: "support", name: "Support" } }, assets, true)).toBe(
+    `${MAIN_STAR} Charged Shot Grey Talon ✚ SUPPORT | Hexed`,
+  );
+  expect(buildTags({ ...base, focus: 104 }, assets)).toEqual([STYLE_TAGS.spirit, 104, 900]);
   expect(baseHeroBuild(base, assets, true).tags).toEqual([STYLE_TAGS.spirit, 101, 900]);
   expect(markerOf({ heroId: 17, name: match, originId: CODE_ID, categories: [], abilitySteps: [] })).toEqual({
     kind: "match",
