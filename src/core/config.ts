@@ -253,6 +253,13 @@ export const MAX_BUILD_BYTES = 16_000;
 export const MAX_NAME_CHARS = 50;
 export const MAX_DESCRIPTION_BYTES = 1024;
 export const MAX_ANNOTATION_BYTES = 240;
+/** A match build says more: popular builds of the game have notes of 361 bytes, and more text than this in all. */
+export const MAX_MATCH_NOTE_BYTES = 360;
+export const MAX_MATCH_NOTES_BYTES = 11_000;
+/** What changed in a match build, in the text of its first category. */
+export const MAX_CHANGES_BYTES = 480;
+/** What an item does, in its note: that many sentences. */
+export const MAX_NOTE_EFFECTS = 2;
 /** Longest note accepted from the build of another player. Real ones go past 360 bytes. */
 export const MAX_COPIED_NOTE_BYTES = 1024;
 /** Local build IDs that the game uses in "My Builds". */

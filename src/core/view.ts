@@ -13,7 +13,7 @@ import {
   scopeText,
   sellIn,
   phaseText,
-  teamText,
+  swapReason,
 } from "./present.ts";
 import type {
   Assets,
@@ -239,7 +239,7 @@ export function buildView(build: BaseBuild | MatchBuild, assets: Assets, shown?:
       ),
       out: swap.outItemId === undefined ? null : single(swap.outItemId),
       later: swap.later,
-      reason: teamText(swap.team, assets.heroes),
+      reason: swapReason(swap, assets.heroes),
     })),
     sample: sampleText(assets, base.sample, shown),
     source: origin + people,

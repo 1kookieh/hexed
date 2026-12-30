@@ -197,6 +197,13 @@ export function createApi(client: Client) {
         ttlMs: ASSETS_TTL,
         fresh,
       };
+      const itemRequest = {
+        path: "/v1/assets/items",
+        params: { language },
+        schema: itemSchema,
+        ttlMs: ASSETS_TTL,
+        fresh,
+      };
       const [heroes, items, ranks] = await Promise.all([
         client.get(heroRequest).then((known) =>
           // Kept by a version before 2.0.3, which left the models out. Without network, they stay as they are.
@@ -204,13 +211,12 @@ export function createApi(client: Client) {
             ? known
             : client.get({ ...heroRequest, ttlMs: 0, fresh: true }),
         ),
-        client.get({
-          path: "/v1/assets/items",
-          params: { language },
-          schema: itemSchema,
-          ttlMs: ASSETS_TTL,
-          fresh,
-        }),
+        client.get(itemRequest).then((known) =>
+          // Kept by a version before 2.2.3, which left out what an item does only when it is used.
+          fresh || known.stale || known.data.some(({ tooltip_sections }) => tooltip_sections)
+            ? known
+            : client.get({ ...itemRequest, ttlMs: 0, fresh: true }),
+        ),
         client.get({ path: "/v1/assets/ranks", params: { language }, schema: rankSchema, ttlMs: ASSETS_TTL, fresh }),
       ]);
       return {

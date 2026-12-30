@@ -32,6 +32,7 @@ export const heroSchema = z.array(
   }),
 );
 
+const names = z.array(z.string()).nullish();
 export const itemSchema = z.array(
   z.object({
     id,
@@ -53,10 +54,20 @@ export const itemSchema = z.array(
     disabled: flag,
     imbue: text,
     component_items: z.array(z.string()).nullish(),
+    // Only the names, to tell what an item does by itself from what it does when the player uses it.
+    tooltip_sections: z
+      .array(
+        z.object({
+          section_type: text,
+          section_attributes: z
+            .array(z.object({ properties: names, elevated_properties: names, important_properties: names }))
+            .nullish(),
+        }),
+      )
+      .nullish(),
   }),
 );
 /** What the description of an item is made of. Big, so only the screens that show it ask for it. */
-const words = z.array(z.string()).nullish();
 export const itemTextSchema = z.array(
   z.object({
     id,
@@ -75,9 +86,9 @@ export const itemTextSchema = z.array(
             .array(
               z.object({
                 loc_string: text,
-                properties: words,
-                elevated_properties: words,
-                important_properties: words,
+                properties: names,
+                elevated_properties: names,
+                important_properties: names,
                 important_properties_with_icon: z.array(z.object({ name: z.string(), localized_name: text })).nullish(),
               }),
             )

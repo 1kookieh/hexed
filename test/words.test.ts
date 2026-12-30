@@ -14,8 +14,10 @@ import {
   t,
   type Words,
 } from "../src/core/text.ts";
-import { itemNote } from "../src/core/present.ts";
-import type { Assets } from "../src/core/types.ts";
+import { MAX_BUILD_BYTES, MAX_CHANGES_BYTES, MAX_MATCH_NOTE_BYTES } from "../src/core/config.ts";
+import { encodeHeroBuild } from "../src/core/heroBuild.ts";
+import { baseHeroBuild, changesText, itemNote, matchHeroBuild } from "../src/core/present.ts";
+import type { Assets, BaseBuild, MatchBuild } from "../src/core/types.ts";
 
 /** Texts that reach t() as data. */
 const FROM_DATA = ["Gun", "Spirit", "Melee", "Tank", "Support", "Not enough matches at any rank in the last 30 days."];
@@ -122,4 +124,60 @@ it.each(LANGUAGE_CODES)("the note of an answer is never empty and fits the game 
   );
   expect(note).not.toBe("");
   expect(Buffer.byteLength(note)).toBeLessThanOrEqual(240);
+});
+
+it.each(LANGUAGE_CODES)("the longest match build stays inside the limits of the game in %s", async (code) => {
+  await speak(code);
+  const ids = Array.from({ length: 60 }, (_, index) => index + 1);
+  const long = (id: number): string => `Ж${id} `.padEnd(26, "Ж");
+  const assets = {
+    heroes: ids.map((id) => ({ id, name: long(id), abilities: [1, 2, 3, 4] })),
+    items: ids.map((id) => ({
+      id,
+      name: long(id),
+      tier: 4,
+      counter: true,
+      // The longest sentences, with one of each kind.
+      effects: ["parry"],
+      gives: ["pierce", "crit"],
+      use: "ally",
+      components: [],
+    })),
+    ...{ abilities: [{ id: 1, name: long(1) }], ranks: [] },
+  } as unknown as Assets;
+  const lane = [1, 2].map((heroId) => ({ heroId, ratio: 12.3, matches: 1_000_000, everyone: true as const }));
+  const team = { ratio: 12.3, matches: 1_000_000, everyone: true as const, top: [1, 2], lane };
+  const facts = { share: 0.5, matches: 1_000_000, group: "all" as const, buyTime: 1500 };
+  const entries = (from: number, to: number) =>
+    ids.slice(from, to).map((itemId) => ({ itemId, facts, team, imbueAbilityId: 1 }));
+  const content = {
+    path: { early: entries(0, 10), mid: entries(10, 20), late: entries(20, 30), hyper: entries(30, 36) },
+    options: { early: entries(36, 40), mid: entries(40, 44), late: entries(44, 48) },
+    ...{ situational: entries(48, 60), sell: ids.slice(0, 8), heroId: 1 },
+  };
+  const base = {
+    ...content,
+    ...{
+      style: { key: "spirit", name: "Spirit" },
+      source: { kind: "computed" },
+      abilityOrder: [1, 2, 3, 4],
+      core: [5],
+    },
+    sample: { wins: 1, matches: 2, minBadge: 81, since: 0, until: 1 },
+  };
+  const swaps = ids.slice(10, 20).map((inItemId) => ({
+    ...{ inItemId, outItemId: inItemId + 20, later: true, phase: "mid", score: 1, team, strong: [1, 2] },
+  }));
+  const build = { ...content, base, swaps, matchId: "7", enemies: ids.slice(1, 7), laneEnemies: [], strong: [1, 2] };
+  const made = matchHeroBuild(build as unknown as MatchBuild, assets);
+  expect(encodeHeroBuild(made).length).toBeLessThan(MAX_BUILD_BYTES);
+  const own = baseHeroBuild({ ...base, options: content.options } as unknown as BaseBuild, assets);
+  expect(encodeHeroBuild(own).length).toBeLessThan(MAX_BUILD_BYTES);
+  const notes = made.categories.flatMap(({ mods }) => mods.map(({ note }) => note ?? ""));
+  expect(notes.filter((note) => note === "")).toEqual([]);
+  for (const note of notes) expect(Buffer.byteLength(note)).toBeLessThanOrEqual(MAX_MATCH_NOTE_BYTES);
+  expect(Buffer.byteLength(made.categories[0]?.description ?? "")).toBeLessThanOrEqual(MAX_CHANGES_BYTES + 400);
+  // Popular builds of the game reach 1,945 bytes in one category.
+  for (const { description } of made.categories) expect(Buffer.byteLength(description ?? "")).toBeLessThan(1200);
+  expect(changesText(build as unknown as MatchBuild, assets)).toMatch(/\d/);
 });

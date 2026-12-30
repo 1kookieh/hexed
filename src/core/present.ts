@@ -1,5 +1,5 @@
 /** Turns a base or a match build into the message that the game stores. */
-import { hyperItems } from "./path.ts";
+import { allItems, hyperItems } from "./path.ts";
 import {
   CATEGORY_ITEM_WIDTH,
   CATEGORY_PADDING,
@@ -7,8 +7,12 @@ import {
   CATEGORY_ROW_HEIGHT,
   EARLY_END_S,
   MAX_ANNOTATION_BYTES,
+  MAX_CHANGES_BYTES,
   MAX_DESCRIPTION_BYTES,
+  MAX_MATCH_NOTE_BYTES,
+  MAX_MATCH_NOTES_BYTES,
   MAX_NAME_CHARS,
+  MAX_NOTE_EFFECTS,
   MID_END_S,
   NEW_STYLE_DAYS,
   STYLE_TAGS,
@@ -21,7 +25,10 @@ import type {
   BuildContent,
   BuildItem,
   BuildSource,
+  Effect,
   EnemyLift,
+  Gain,
+  Swap,
   TeamLift,
   Hero,
   MatchBuild,
@@ -29,6 +36,7 @@ import type {
   Scope,
   Step,
   StyleKey,
+  Use,
 } from "./types.ts";
 import { STYLE_KEYS, STEPS } from "./types.ts";
 import { ALT_STAR, MAIN_STAR, slotKey } from "./style.ts";
@@ -110,6 +118,12 @@ export function readMarker(description: string | undefined): Marker | null {
 /** ID inside every build code of Hexed. The game refuses 0, and gives the build a local ID when it saves. */
 export const CODE_ID = 1;
 
+/** Style in the name of a build of Hexed, or nothing. */
+export const styleInName = (name: string): StyleKey | undefined => {
+  const word = / (?:◎|❖|◈|■|✚) ([A-Z]+)(?: · Match)? \| Hexed$/.exec(name)?.[1]?.toLowerCase();
+  return STYLE_KEYS.find((key) => key === word);
+};
+
 /**
  * The marker of a build that Hexed made. The game writes that a build pasted from a code comes from build CODE_ID, and
  * can lose the description with the marker. The name still tells what it is, and a match filled it.
@@ -117,11 +131,8 @@ export const CODE_ID = 1;
 export function markerOf({ name, description, originId }: HeroBuild): Marker | null {
   if (originId !== CODE_ID) return readMarker(description);
   // New format: "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed"
-  const styled = / (?:◎|❖|◈|■|✚) ([A-Z]+) · Match \| Hexed$/.exec(name);
-  if (styled) {
-    const style = STYLE_KEYS.find((key) => key === styled[1]?.toLowerCase()) ?? "other";
-    return { kind: "match", style, matchId: "pasted" };
-  }
+  const styled = name.endsWith(MATCH_MARK + NAME_SUFFIX) && styleInName(name);
+  if (styled) return { kind: "match", style: styled, matchId: "pasted" };
   // Legacy formats up to 2.2.1: "« HAZE » Match Gun | Hexed" or "Haze Match | Hexed".
   const found = / Match(?: ([A-Z][a-z]+))? \| Hexed$/.exec(name);
   if (!found) return null;
@@ -129,12 +140,14 @@ export function markerOf({ name, description, originId }: HeroBuild): Marker | n
   return { kind: "match", style, matchId: "pasted" };
 }
 
+const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
+
 /** Cuts text to a byte limit without breaking a character. */
 export function cut(text: string, maxBytes: number): string {
   let bytes = 0;
   let end = 0;
   for (const char of text) {
-    bytes += new TextEncoder().encode(char).length;
+    bytes += bytesOf(char);
     if (bytes > maxBytes) break;
     end += char.length;
   }
@@ -216,12 +229,148 @@ const optionTitle = (step: Step): string =>
 export const mainsText = ({ players, matches }: NonNullable<BaseBuild["mains"]>, hero: string): string =>
   t("Items and order from {players} players who main {hero}, in {matches} matches.", { players, hero, matches });
 
+/** A month can end in a dot of its own: "30 de dez." */
+const closed = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
+
 type Content = BuildContent & Pick<BaseBuild, "abilityOrder">;
 
-/** Why an item is in the build: the enemies that call for it, how many matches have it, and how much it wins. */
-export function itemNote({ itemId, against, team, facts }: BuildItem, assets: Assets): string {
+const effectText = (effect: Effect): string =>
+  ({
+    healing: t("Cuts enemy healing."),
+    silence: t("Stops enemy abilities."),
+    stun: t("Stuns enemies."),
+    damage: t("Makes enemies deal less damage."),
+    fireRate: t("Slows enemy fire rate."),
+    health: t("Its damage grows with enemy health."),
+    bulletShred: t("Lowers enemy Bullet Resist."),
+    spiritShred: t("Lowers enemy Spirit Resist."),
+    parry: t("Your parry also blocks abilities and items."),
+    death: t("Keeps you alive at a killing blow."),
+    cleanse: t("Removes or blocks debuffs."),
+    returns: t("Hits back at who damages you."),
+    barrier: t("Gives a barrier."),
+    bullets: t("Protects from bullets."),
+    spirit: t("Protects from spirit damage."),
+    melee: t("Protects from melee."),
+    debuffs: t("Shortens debuffs."),
+    slow: t("Slows enemies."),
+  })[effect];
+
+const gainText = (gain: Gain): string =>
+  ({
+    again: t("Lets you use an ability again."),
+    souls: t("Earns you more souls."),
+    monsters: t("More damage to troopers and neutral camps."),
+    invisible: t("Makes you hard to see."),
+    allies: t("Heals you and your allies."),
+    heals: t("Heals you."),
+    chain: t("Your shots also hit enemies near the target."),
+    crit: t("Some of your shots deal much more damage."),
+    headshot: t("Your headshots deal more damage."),
+    spiritShots: t("Some of your shots add spirit damage."),
+    pierce: t("Your bullets ignore part of the enemy resistance."),
+    close: t("Your gun deals more damage up close."),
+    far: t("Your gun deals more damage from far away."),
+    charges: t("More uses of abilities that have charges."),
+    cooldown: t("Your abilities come back sooner."),
+    duration: t("Your abilities last longer."),
+    range: t("Your abilities reach farther."),
+    abilityHeal: t("Damage from your abilities heals you."),
+    bulletHeal: t("Your bullets heal you."),
+    meleeHeal: t("Your melee hits heal you."),
+    healing: t("Your healing is stronger."),
+    melee: t("Your melee hits deal more damage."),
+    gun: t("Your bullets deal more damage."),
+    fireRate: t("You shoot faster."),
+    ammo: t("More bullets before you reload."),
+    velocity: t("Faster bullets, easier to land."),
+    power: t("Your abilities get stronger."),
+    stamina: t("More stamina to dash and jump."),
+    speed: t("You move faster."),
+    regen: t("You recover health over time."),
+    health: t("More health."),
+    weapon: t("Makes your gun better."),
+    vitality: t("Makes you harder to kill."),
+    spirit: t("Makes your abilities better."),
+  })[gain];
+
+const useText = (use: Use): string =>
+  ({
+    before: t("Use it before enemies stun or silence you."),
+    after: t("Use it after your abilities: they are blocked while it is on."),
+    cleanse: t("Use it when enemies slow or weaken you."),
+    move: t("Use it to reach an enemy or to get away."),
+    attack: t("Use it when a fight starts."),
+    ally: t("Use it when you or an ally is low on health."),
+    guard: t("Use it when enemies start to hit you."),
+    enemy: t("Use it on enemies in a fight."),
+    any: t("Part of it only works when you use it."),
+  })[use];
+
+/** What a new player should do in a phase. Only what stays true from patch to patch: no numbers of the game. */
+const lessonText = (step: Step): string =>
+  ({
+    early: t("In your lane, finish troopers and shoot the orbs that float up. Buy from left to right."),
+    mid: t("Help your team destroy Walkers: each one opens an item slot for all of you."),
+    late: t("Dying costs more time now. Stay near your team, and spend your souls before a big fight."),
+    hyper: t("With full slots, sell an item before you buy the next."),
+  })[step];
+
+/** "Haze is strong in this match." */
+const strongText = (strong: readonly number[], heroes: Assets["heroes"]): string =>
+  plural(strong.length, "{heroes} is strong in this match.", "{heroes} are strong in this match.", {
+    heroes: list(strong.map((id) => nameOf(heroes, id, "hero"))),
+  });
+/** Why an item entered or moved in a match build. */
+export const swapReason = ({ strong, team }: Swap, heroes: Assets["heroes"]): string =>
+  [...(strong ? [strongText(strong, heroes)] : []), teamText(team, heroes)].join(" ");
+
+/** What an item did to a match build, in one sentence. */
+function swapText({ outItemId, later, sooner, strong }: Swap, { items, heroes }: Assets): string {
+  const name = outItemId === undefined ? "" : nameOf(items, outItemId, "item");
+  const change = sooner
+    ? t("Moved up in this match.")
+    : !name
+      ? t("Added for this match.")
+      : later
+        ? t("Added for this match, before {item}.", { item: name })
+        : t("In this match it takes the place of {item}.", { item: name });
+  return strong ? `${change} ${strongText(strong, heroes)}` : change;
+}
+
+/** What the note of an item says about its place in a match build, the most important first. */
+function placeText(itemId: number, build: MatchBuild, assets: Assets): { first: string[]; last: string[] } {
+  const nameIn = (id: number): string => nameOf(assets.items, id, "item");
+  const [first, last]: [string[], string[]] = [[], []];
+  const own = build.swaps.find(({ inItemId }) => inItemId === itemId);
+  const sale = build.trades?.find(({ out }) => out === itemId);
+  const moved = build.swaps.find(({ outItemId, later }) => later && outItemId === itemId);
+  if (own) first.push(swapText(own, assets));
+  else if (moved) first.push(t("Later in this match, because {item} comes first.", { item: nameIn(moved.inItemId) }));
+  else if (build.base.core.includes(itemId) && !build.sell.includes(itemId) && !sale)
+    first.push(t("Core item of this build: do not sell it."));
+  const upgrade = allItems(build.path).find((entry) =>
+    assets.items.find(({ id }) => id === entry.itemId)?.components.includes(itemId),
+  );
+  if (upgrade) last.push(t("Becomes {item} later, and you pay only the difference.", { item: nameIn(upgrade.itemId) }));
+  if (sale) last.push(t("Sell it to make room for {item}.", { item: nameIn(sale.in) }));
+  return { first, last };
+}
+
+/**
+ * Why an item is in the build: what it does, when to use it, the enemies that call for it, how many matches have it, and
+ * how much it wins. A match build is read during the match: it starts with what changed, and the numbers come last.
+ */
+export function itemNote(entry: BuildItem, assets: Assets, build?: MatchBuild, limit = MAX_ANNOTATION_BYTES): string {
+  const { itemId, against, team, facts } = entry;
+  const place = build && placeText(itemId, build, assets);
   const parts: string[] = [];
   const item = assets.items.find(({ id }) => id === itemId);
+  const does = [...(item?.effects ?? []).map(effectText), ...(item?.gives ?? []).map(gainText)];
+  const lesson = does.slice(0, MAX_NOTE_EFFECTS);
+  if (item?.use) lesson.push(useText(item.use));
+  const ability = build && assets.abilities.find(({ id }) => id === entry.imbueAbilityId)?.name;
+  if (ability) lesson.push(t("Put it on {ability}.", { ability }));
   if (team) parts.push(...teamSentences(team, assets.heroes));
   // An item that does nothing to the enemies is no answer to them, however often players buy it there.
   else if (against?.length && item?.counter) parts.push(liftText(against, assets.heroes));
@@ -240,7 +389,7 @@ export function itemNote({ itemId, against, team, facts }: BuildItem, assets: As
       );
     const tier = item?.tier;
     const { power } = facts;
-    if (tier && power && power.low > 0) {
+    if (!build && tier && power && power.low > 0) {
       parts.push(
         plural(
           power.purchases,
@@ -251,13 +400,42 @@ export function itemNote({ itemId, against, team, facts }: BuildItem, assets: As
       );
     }
   }
+  const isAnswer = team !== undefined || (against?.length && item?.counter);
+  const reason = isAnswer || !build ? parts.splice(0, 1) : [];
+  if (build && facts) parts.unshift(t("Usually bought around minute {minute}.", { minute: minute(facts.buyTime) }));
+  const all = [...(place?.first ?? []), ...lesson, ...reason, ...(place?.last ?? []), ...parts];
   // Whole sentences only: one that does not fit is left out.
   let note = "";
-  for (const part of parts) {
+  for (const part of all) {
     const longer = note ? `${note} ${part}` : part;
-    if (new TextEncoder().encode(longer).length <= MAX_ANNOTATION_BYTES) note = longer;
+    if (bytesOf(longer) <= limit) note = longer;
   }
   return note;
+}
+
+/** Every change of a match build, in few words: "Haze is strong in this match. Changed: Healbane (Decay later)." */
+export function changesText(build: MatchBuild, assets: Assets): string {
+  const { swaps, strong = [] } = build;
+  const same = `${t("Same as the base")}.`;
+  if (swaps.length === 0) return same;
+  const parts = swaps.map(({ inItemId, outItemId, later, sooner }) => {
+    const values = {
+      item: nameOf(assets.items, inItemId, "item"),
+      other: outItemId === undefined ? "" : nameOf(assets.items, outItemId, "item"),
+    };
+    if (sooner) return t("{item} (sooner)", values);
+    if (outItemId === undefined) return t("{item} (new)", values);
+    return later ? t("{item} (before {other})", values) : t("{item} (instead of {other})", values);
+  });
+  const answered = strong.filter((id) => swaps.some((swap) => swap.strong?.includes(id)));
+  const start = answered.length > 0 ? `${strongText(answered, assets.heroes)} ` : "";
+  for (let count = parts.length; count > 0; count--) {
+    const rest = parts.length - count;
+    const shown = [...parts.slice(0, count), ...(rest > 0 ? [t("{n} more", { n: rest })] : [])];
+    const text = start + t("Changed for this match: {changes}.", { changes: shown.join(", ") });
+    if (bytesOf(text) <= MAX_CHANGES_BYTES) return text;
+  }
+  return same;
 }
 
 /**
@@ -282,7 +460,7 @@ export function stepText(step: Step, content: BuildContent, assets: Pick<Assets,
   return `${phaseText(step)} ${t("Sell priority: {items}.", { items: names.join(" > ") })}`;
 }
 
-const optionalText = (): string => t("Auto-buy skips these.");
+const optionalText = (): string => t("Auto-buy skips these. Take one only when its note fits your match.");
 
 /** Category with room for that many items per row. Without a size, the game hides the items. */
 function category(
@@ -326,24 +504,42 @@ function toHeroBuild(
   content: Content,
   assets: Assets,
   tags?: number[],
+  match?: MatchBuild,
 ): HeroBuild {
   const { path, options, counters = [], situational, abilityOrder } = content;
+  const everything = [
+    ...allItems(path),
+    ...Object.values(options).flat(),
+    ...hyperItems(content),
+    ...counters,
+    ...situational,
+  ];
+  // The longest notes with which the whole build stays inside what the game takes.
+  const limits = [...(match ? [MAX_MATCH_NOTE_BYTES, 300] : []), MAX_ANNOTATION_BYTES, 180, 120, 60];
+  const limit =
+    limits.find(
+      (own) =>
+        everything.reduce((sum, entry) => sum + bytesOf(itemNote(entry, assets, match, own)), 0) <=
+        MAX_MATCH_NOTES_BYTES,
+    ) ?? limits[limits.length - 1];
   const mods = (entries: readonly BuildItem[]): BuildCategory["mods"] =>
     entries.map((entry) => {
-      const note = itemNote(entry, assets);
+      const note = itemNote(entry, assets, match, limit);
       const { itemId, imbueAbilityId } = entry;
       return { itemId, ...(note ? { note } : {}), ...(imbueAbilityId === undefined ? {} : { imbueAbilityId }) };
     });
+  const taught = (step: Step): string =>
+    `${step === "early" ? phaseText(step) : stepText(step, content, assets)} ${lessonText(step)}`;
   return {
     heroId,
     name: name.slice(0, MAX_NAME_CHARS),
     description,
     language: 0,
     categories: [
-      ...line("early", mods(path.early), mods(options.early), phaseText("early")),
-      ...line("mid", mods(path.mid), mods(options.mid), stepText("mid", content, assets)),
-      ...line("late", mods(path.late), mods(options.late), stepText("late", content, assets)),
-      ...line("hyper", mods(hyperItems(content)), mods(counters), stepText("hyper", content, assets)),
+      ...line("early", mods(path.early), mods(options.early), taught("early")),
+      ...line("mid", mods(path.mid), mods(options.mid), taught("mid")),
+      ...line("late", mods(path.late), mods(options.late), taught("late")),
+      ...line("hyper", mods(hyperItems(content)), mods(counters), taught("hyper")),
       ...(situational.length > 0
         ? [
             category(t("Any time"), mods(situational), Math.min(situational.length, CATEGORY_ROW), {
@@ -438,7 +634,7 @@ export function baseHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
         : t("Based on published build {id}.", { id })
       : computedText(base.source, assets);
   const mains = base.mains ? ` ${mainsText(base.mains, hero.name)}` : "";
-  const text = `${t("{style} build, updated every day.", { style: t(base.style.name) })} ${sampleText(assets, base.sample)}. ${source}${mains}`;
+  const text = `${t("{style} build, updated every day.", { style: t(base.style.name) })} ${closed(sampleText(assets, base.sample))} ${source}${mains}`;
   return toHeroBuild(
     hero.id,
     baseName(hero, base, assets, isMain),
@@ -490,7 +686,10 @@ export const matchName = (
 /** A match build before the first match: same items as its base, so that it can always be selected. */
 export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): HeroBuild {
   const hero = heroOf(assets, base.heroId);
-  const text = t("A copy of the base until your next match starts. Then Hexed changes it for the enemy team.");
+  // The game can keep this text after a match filled the build, so it has to stay true.
+  const text = t(
+    "Hexed fits this build to the enemy team in each match. The first text of the build says what changed.",
+  );
   return toHeroBuild(
     hero.id,
     matchName(hero, base, assets, isMain),
@@ -503,21 +702,24 @@ export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
 
 export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true): HeroBuild {
   const names = build.enemies.map((id) => nameOf(assets.heroes, id, "hero"));
-  const { length } = build.swaps;
   const against = t("Against {heroes}.", { heroes: list(names) });
-  const changed = plural(length, "1 item changed from the {style} base.", "{n} items changed from the {style} base.", {
-    style: t(build.base.style.name),
-  });
-  const text = `${against} ${changed} ${sampleText(assets, build.base.sample)}.`;
+  const changes = changesText(build, assets);
+  const text = `${against} ${changes} ${closed(sampleText(assets, build.base.sample))}`;
   const hero = heroOf(assets, build.heroId);
   const content = { ...build, abilityOrder: build.base.abilityOrder };
   const marker = matchMarker(slotKey(build.base), build.matchId);
-  return toHeroBuild(
+  const made = toHeroBuild(
     hero.id,
     matchName(hero, build.base, assets, isMain),
     describe(text, marker),
     content,
     assets,
     buildTags(build.base, assets),
+    build,
   );
+  // The game loses the description of a pasted build, but keeps the text of its categories.
+  const [first, ...others] = made.categories;
+  return first
+    ? { ...made, categories: [{ ...first, description: `${changes} ${first.description ?? ""}`.trim() }, ...others] }
+    : made;
 }

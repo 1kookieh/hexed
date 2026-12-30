@@ -268,9 +268,9 @@ test("every phase after the lane says what to sell, late game with what the mid 
   const build = baseHeroBuild(content, assets);
   const orders = build.categories.flatMap(({ description }) => /Sell priority: .*/.exec(description ?? "")?.[0] ?? []);
   expect(orders).toEqual([
-    "Sell priority: Item 100.",
-    "Sell priority: Item 100 > Item 101.",
-    "Sell priority: Item 102.",
+    "Sell priority: Item 100. Help your team destroy Walkers: each one opens an item slot for all of you.",
+    "Sell priority: Item 100 > Item 101. Dying costs more time now. Stay near your team, and spend your souls before a big fight.",
+    "Sell priority: Item 102. With full slots, sell an item before you buy the next.",
   ]);
   for (const { mods } of build.categories) for (const mod of mods) expect(mod.sellPriority).toBeUndefined();
 });

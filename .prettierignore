@@ -2,3 +2,4 @@ src/renderer/sample/*.json
 docs/
 out/
 release/
+test/fixtures/api-item-values.json

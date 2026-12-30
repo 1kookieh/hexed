@@ -36,6 +36,67 @@ export interface Hero {
   model?: string;
 }
 
+/** What an item does to the enemies or against them, the most telling first. */
+export const EFFECTS = [
+  "healing",
+  "silence",
+  "stun",
+  "damage",
+  "fireRate",
+  "health",
+  "bulletShred",
+  "spiritShred",
+  "parry",
+  "death",
+  "cleanse",
+  "returns",
+  "barrier",
+  "bullets",
+  "spirit",
+  "melee",
+  "debuffs",
+  "slow",
+] as const;
+export type Effect = (typeof EFFECTS)[number];
+
+/** What an item gives to who buys it. */
+export type Gain =
+  | "again"
+  | "souls"
+  | "monsters"
+  | "invisible"
+  | "allies"
+  | "heals"
+  | "chain"
+  | "crit"
+  | "headshot"
+  | "spiritShots"
+  | "pierce"
+  | "close"
+  | "far"
+  | "charges"
+  | "cooldown"
+  | "duration"
+  | "range"
+  | "abilityHeal"
+  | "bulletHeal"
+  | "meleeHeal"
+  | "healing"
+  | "melee"
+  | "gun"
+  | "fireRate"
+  | "ammo"
+  | "velocity"
+  | "power"
+  | "stamina"
+  | "speed"
+  | "regen"
+  | "health"
+  | SlotType;
+
+/** When to use an item that the player has to activate. */
+export type Use = "before" | "after" | "cleanse" | "move" | "attack" | "ally" | "guard" | "enemy" | "any";
+
 export interface Item {
   id: number;
   className: string;
@@ -50,6 +111,12 @@ export interface Item {
   support?: boolean;
   /** Protects from enemies or hinders them. The others are bought for the own hero, whoever the enemies are. */
   counter: boolean;
+  /** What it does as an answer, when its numbers say so. */
+  effects?: Effect[];
+  /** What it gives to who buys it, the most important first. */
+  gives?: Gain[];
+  /** When to use it. Absent when it works by itself. */
+  use?: Use;
   /** Item that needs a target ability, and whether that can be the ultimate. */
   imbue: false | "any" | "non-ultimate";
   /** IDs of the components that the upgrade consumes. */
@@ -79,6 +146,8 @@ export interface Assets {
   abilities: Ability[];
   /** Items that only the Broker gives, during an event. No build can buy them. */
   offers?: Item[];
+  /** Items that only Street Brawl gives, without a price. No build can buy them. */
+  legendaries?: Item[];
 }
 
 /** Rank and period actually used. Every statistic carries one. */
@@ -312,6 +381,10 @@ export interface Swap {
   later: boolean;
   /** What the whole team does to the purchases of the item that enters. */
   team: TeamLift;
+  /** Enemies far ahead in souls, who made the item enter in the middle of the match. */
+  strong?: number[];
+  /** It was in the build for later, and that enemy makes it the next purchase. */
+  sooner?: true;
 }
 
 export interface Roster {
@@ -327,6 +400,8 @@ export interface MatchBuild extends Roster, BuildContent {
   swaps: Swap[];
   /** True when the read time ran out before the roster was complete. */
   partial: boolean;
+  /** Enemies who were far ahead in souls at some moment of the match, and that this build already answers. */
+  strong?: number[];
   /** Rank and period of the results against the enemies. */
   scope: Scope;
   /** The builds of the other styles against the same team, for a hero that is played in more than one way. */

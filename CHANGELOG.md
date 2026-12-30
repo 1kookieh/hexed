@@ -2,6 +2,13 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## Next version
+
+### Minor Changes
+
+- The match build explains itself in the game: each item says what it does, when to use it, why it is there, when players buy it and what it becomes or makes room for. The first text of the build lists what changed for this match.
+- For new players: every item of every build now says in simple words what it gives you, and each phase of the build has one tip on how to play it.
+
 ## 2.2.2 - 2026-12-30
 
 ### Major Changes
