@@ -175,7 +175,8 @@ export function createClient(options: ClientOptions): Client {
       for (const [name, value] of Object.entries(params)) {
         if (value !== undefined) url.searchParams.set(name, String(value));
       }
-      const key = options.apiKey?.();
+      // Never send the deadlock-api key to another host (such as Steam News).
+      const key = url.origin === BASE_URL ? options.apiKey?.() : undefined;
       let response: Response | undefined;
       let text: string;
       try {

@@ -25,7 +25,7 @@ function Line({ text }: { text: string }) {
   );
 }
 
-function Skill({ group, hero }: { group: Group; hero: string | null }) {
+function Skill({ group, hero, english }: { group: Group; hero: string | null; english?: boolean }) {
   const { ability, lines } = group;
   return (
     <li className="skill-row">
@@ -33,8 +33,7 @@ function Skill({ group, hero }: { group: Group; hero: string | null }) {
         <Picture src={ability ? ability.image : hero} />
       </span>
       <h3>{ability?.name ?? t("Base stats")}</h3>
-      {/* The notes are in English in every language of the app. */}
-      <ul lang="en">
+      <ul lang={english ? "en" : undefined}>
         {lines.map((line, index) => (
           <Line key={index} text={line} />
         ))}
@@ -49,7 +48,7 @@ function When({ patch }: { patch: PatchView }) {
   return (
     <div className="skill-when">
       <time dateTime={new Date(patch.at * 1000).toISOString().slice(0, 10)}>{fullDay(patch.at * 1000)}</time>
-      {patch.name && <strong lang="en">{patch.name}</strong>}
+      {patch.name && <strong lang={patch.english ? "en" : undefined}>{patch.name}</strong>}
       <span>{plural(countOf(patch), "1 change", "{n} changes")}</span>
     </div>
   );
@@ -63,7 +62,7 @@ export function Changes({ changes, hero }: { changes: PatchView[]; hero: string 
   const skills = (patch: PatchView) => (
     <ul className="skill-list">
       {patch.groups.map((group) => (
-        <Skill key={group.ability?.id ?? "self"} group={group} hero={hero} />
+        <Skill key={group.ability?.id ?? "self"} group={group} hero={hero} english={patch.english} />
       ))}
     </ul>
   );
@@ -72,9 +71,7 @@ export function Changes({ changes, hero }: { changes: PatchView[]; hero: string 
       <header>
         <div>
           <h2>{t("Latest changes")}</h2>
-          <p className="dim">
-            {t("From the patch notes of Valve, in English. General changes are in the full notes.")}
-          </p>
+          <p className="dim">{t("From the patch notes of Valve. General changes are in the full notes.")}</p>
         </div>
         <Button busy={busy} onClick={() => void run({ type: "open-link", to: "game-news" })}>
           {t("Full patch notes")}

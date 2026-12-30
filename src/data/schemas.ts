@@ -107,6 +107,21 @@ export type RawHero = z.infer<typeof heroSchema>[number];
 export type RawItem = z.infer<typeof itemSchema>[number];
 
 export const patchSchema = z.array(z.object({ title: z.string(), pub_date: z.string(), content: text }));
+export const steamEventsSchema = z.object({
+  events: z.array(
+    z.object({
+      gid: z.string(),
+      event_name: z.string(),
+      rtime32_start_time: z.number(),
+      announcement_body: z
+        .object({
+          posttime: z.number().optional(),
+          body: text,
+        })
+        .nullish(),
+    }),
+  ),
+});
 export const crowdRowSchema = z.array(
   z.object({
     ...{ account_id: id, matches_played: count, wins: count, time_played: count },

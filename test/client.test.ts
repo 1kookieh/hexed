@@ -53,6 +53,23 @@ const offline = () => {
   throw new TypeError("fetch failed");
 };
 
+test("the API key is never sent to another host", async () => {
+  const sentHeaders: Record<string, string>[] = [];
+  const custom = createClient({
+    cacheDir,
+    now: () => clock,
+    apiKey: () => "secret-key",
+    fetch: async (_url, init) => {
+      sentHeaders.push((init?.headers ?? {}) as Record<string, string>);
+      return Response.json([{ id: 1 }]);
+    },
+  });
+  await custom.get({ ...request, path: "/v1/thing" });
+  await custom.get({ ...request, path: "https://store.steampowered.com/events/test" });
+  expect(sentHeaders[0]?.["X-API-KEY"]).toBe("secret-key");
+  expect(sentHeaders[1]?.["X-API-KEY"]).toBeUndefined();
+});
+
 test("429 waits for Retry-After and tries again", async () => {
   const { data } = await client([status(429, { "retry-after": "7" }), ok([{ id: 1 }])]).get(request);
   expect(data).toEqual([{ id: 1 }]);

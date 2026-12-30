@@ -111,6 +111,8 @@ export interface PatchView {
   /** Day of the patch, in seconds. */
   at: number;
   name: string | null;
+  /** True when the notes of this patch stayed in English. */
+  english?: boolean;
   /** Without an ability, the lines are about the hero itself. */
   groups: { ability: AbilityView | null; lines: string[] }[];
 }
@@ -278,7 +280,12 @@ export function heroPage(
     marks: readonly (Mark | null)[];
     meta: Meta | null;
     community: readonly CommunityBuild[];
-    patches?: readonly { at: number; name: string | null; groups: { abilityId: number | null; lines: string[] }[] }[];
+    patches?: readonly {
+      at: number;
+      name: string | null;
+      english?: boolean;
+      groups: { abilityId: number | null; lines: string[] }[];
+    }[];
     /** The rank that the screen already says. */
     shown?: number;
   },
@@ -290,9 +297,10 @@ export function heroPage(
   const rate = own ? own.wins / own.matches : 0;
   return {
     id: heroId,
-    changes: (data.patches ?? []).map(({ at, name, groups }) => ({
+    changes: (data.patches ?? []).map(({ at, name, english, groups }) => ({
       at,
       name,
+      ...(english ? { english } : {}),
       groups: groups.map(({ abilityId, lines }) => ({
         ability: abilityId === null ? null : abilityView(assets, heroId, abilityId),
         lines,

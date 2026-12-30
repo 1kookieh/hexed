@@ -34,7 +34,7 @@ import type {
 import { originOf, toAssets } from "./assets.ts";
 import { toHeroBuild, toPublished } from "./builds.ts";
 import { ApiError, type Client, type Params } from "./client.ts";
-import { countChanges, type HeroPatch, heroPatches, patchList } from "./patches.ts";
+import { countChanges, type HeroPatch, heroPatches, localizedHeroPatches, patchList } from "./patches.ts";
 import { type Period, sentScope } from "./periods.ts";
 import {
   authoredSchema,
@@ -64,6 +64,7 @@ import {
   profileSchema,
   rankSchema,
   seasonSchema,
+  steamEventsSchema,
   treeSchema,
   wholeBuildSchema,
   type RawItemWords,
@@ -235,9 +236,15 @@ export function createApi(client: Client) {
       return data.filter((entry) => originOf(entry) !== null);
     },
 
-    /** What the last patches changed in a hero. The notes are in English, so the names are looked up in English. */
+    /**
+     * What the last patches changed in a hero. Uses Valve's localized Steam announcements when the app is not in
+     * English, and falls back to English notes from deadlock-api when Steam is unreachable or has no translation.
+     */
     async heroPatches(heroId: number): Promise<HeroPatch[]> {
       const english = { language: "english" };
+      const language = spoken().game;
+      const steamUrl = "https://store.steampowered.com/events/ajaxgetpartnereventspageable";
+      const steamParams = (l: string) => ({ clan_accountid: 45164767, offset: 0, count: 30, l });
       const [heroes, items, feed] = await Promise.all([
         client.get({
           path: "/v1/assets/heroes",
@@ -254,7 +261,54 @@ export function createApi(client: Client) {
       const abilities = [1, 2, 3, 4].flatMap(
         (slot) => items.data.find((item) => item.class_name === hero.items?.[`signature${slot}`]) ?? [],
       );
-      return heroPatches(feed.data, hero.name, abilities);
+      if (language === "english") return heroPatches(feed.data, hero.name, abilities);
+
+      const [locHeroes, locItems, enSteam, locSteam] = await Promise.all([
+        client
+          .get({
+            path: "/v1/assets/heroes",
+            params: { only_active: true, language },
+            schema: heroSchema,
+            variant: "levels",
+            ttlMs: ASSETS_TTL,
+          })
+          .catch(() => null),
+        client
+          .get({ path: "/v1/assets/items", params: { language }, schema: itemSchema, ttlMs: ASSETS_TTL })
+          .catch(() => null),
+        client
+          .get({
+            path: steamUrl,
+            params: steamParams("english"),
+            schema: steamEventsSchema,
+            ttlMs: STATS_TTL,
+          })
+          .catch(() => null),
+        client
+          .get({
+            path: steamUrl,
+            params: steamParams(language),
+            schema: steamEventsSchema,
+            ttlMs: STATS_TTL,
+          })
+          .catch(() => null),
+      ]);
+      if (!enSteam || !locSteam) {
+        return heroPatches(feed.data, hero.name, abilities).map((patch) => ({ ...patch, english: true }));
+      }
+      const locHero = locHeroes?.data.find(({ id }) => id === heroId);
+      const locItemById = new Map(locItems?.data.map((item) => [item.id, item.name]));
+      return localizedHeroPatches({
+        englishEvents: enSteam.data.events,
+        localizedEvents: locSteam.data.events,
+        fallbackFeed: feed.data,
+        hero: { en: hero.name, local: locHero?.name ?? hero.name },
+        abilities: abilities.map((ability) => ({
+          id: ability.id,
+          en: ability.name,
+          local: locItemById.get(ability.id) ?? ability.name,
+        })),
+      });
     },
 
     /** Start of the last balance patch in seconds, or null when none is recognized. */
