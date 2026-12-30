@@ -893,6 +893,7 @@
   "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "Una guía de partida por héroe. Cámbiala en la pantalla Partida o selecciona otra base en la tienda, y vuelve a abrir la tienda.",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "Selecciona una guía de Hexed en la tienda. La guía abierta no está en Mis guías, así que la guía de partida está esperando.",
   "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "Cada objeto dice qué hace y por qué está ahí, con consejos para quien empieza. La guía responde a un enemigo que se hace fuerte y Street Brawl tiene una lista de niveles para cada héroe.",
+  "Fixed: Heroes could show no grades for Street Brawl.": "Corregido: Héroes podía no mostrar las notas de Pelea callejera.",
   "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "Corregido: la guía de partida podía dejar de entrar después de Copiar al juego o al cerrar la tienda demasiado pronto.",
   "Lets you use an ability again.": "Te permite usar una habilidad otra vez.",
   "Earns you more souls.": "Te da más almas.",

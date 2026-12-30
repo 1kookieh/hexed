@@ -862,6 +862,7 @@
   "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "Karakter başına bir maç planı. Maç ekranından değiştirin veya mağazada başka bir temel plan seçin, sonra mağazayı yeniden açın.",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "Mağazada bir Hexed planı seçin. Açık olan plan Planlarım listesinde yok, bu yüzden maç planı bekliyor.",
   "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "Her eşya ne yaptığını ve neden orada olduğunu söyler, yeni oyuncular için ipuçları da var. Plan güçlenen düşmana karşılık verir ve Street Brawl'da her karakter için bir kademe listesi var.",
+  "Fixed: Heroes could show no grades for Street Brawl.": "Düzeltildi: Kahramanlar sayfasında Sokak Kavgası notları görünmeyebiliyordu.",
   "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "Düzeltildi: “Oyuna kopyala” sonrasında veya mağaza çok erken kapatıldığında maç planı gelmeyebiliyordu.",
   "Lets you use an ability again.": "Bir yeteneği yeniden kullanmanızı sağlar.",
   "Earns you more souls.": "Size daha çok ruh kazandırır.",

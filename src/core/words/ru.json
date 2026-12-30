@@ -924,6 +924,7 @@
   "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "Одна сборка матча на героя. Смените её на экране «Матч» или выберите в магазине другую основную сборку, затем откройте магазин снова.",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "Выберите в магазине сборку Hexed. Открытой сборки нет в «Моих сборках», поэтому сборка матча ждёт.",
   "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "Каждый предмет объясняет, что он делает и зачем он нужен, с советами для новичков. Сборка отвечает врагу, который становится сильным, а для Street Brawl есть тир-лист каждого героя.",
+  "Fixed: Heroes could show no grades for Street Brawl.": "Исправлено: в разделе «Герои» могли не показываться оценки режима «Уличная стычка».",
   "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "Исправлено: сборка матча могла перестать появляться после «Копировать в игру» или если магазин закрыли слишком рано.",
   "Lets you use an ability again.": "Позволяет применить способность ещё раз.",
   "Earns you more souls.": "Приносит больше душ.",

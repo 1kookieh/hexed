@@ -924,6 +924,7 @@
   "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "Jeden build meczu na bohatera. Zmień go na ekranie Mecz albo wybierz inną bazę w sklepie, a potem otwórz sklep ponownie.",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "Wybierz build Hexed w sklepie. Otwartego buildu nie ma w „Moich schematach”, więc build meczu czeka.",
   "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "Każdy przedmiot mówi, co robi i dlaczego tam jest, z radami dla nowych graczy. Build odpowiada na wroga, który rośnie w siłę, a Street Brawl ma tierlistę dla każdego bohatera.",
+  "Fixed: Heroes could show no grades for Street Brawl.": "Naprawiono: w Bohaterach mogło brakować ocen Ulicznej bójki.",
   "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "Naprawiono: build meczu mógł przestać się pojawiać po użyciu „Kopiuj do gry” albo po zbyt szybkim zamknięciu sklepu.",
   "Lets you use an ability again.": "Pozwala użyć umiejętności jeszcze raz.",
   "Earns you more souls.": "Daje ci więcej dusz.",

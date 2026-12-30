@@ -831,6 +831,7 @@
   "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "每位英雄只有一套本局出装。在“比赛”页面更换，或在商店里选择另一套基础出装，然后重新打开商店。",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "请在商店里选择一套 Hexed 出装。当前打开的出装不在“我的出装”中，本局出装正在等待。",
   "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "每件物品都会说明作用和理由，并附有新手提示。出装会针对变强的敌人调整，Street Brawl 为每位英雄提供了评级表。",
+  "Fixed: Heroes could show no grades for Street Brawl.": "修复：“英雄”页面可能不显示街头乱斗的评级。",
   "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "已修复：使用“复制到游戏”后，或过早关闭商店时，本局出装可能不再导入。",
   "Lets you use an ability again.": "让你再次使用一个技能。",
   "Earns you more souls.": "让你获得更多魂魄。",

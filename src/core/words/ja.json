@@ -831,6 +831,7 @@
   "One match build per hero. Change it on the Match screen or select another base in the shop, then open the shop again.": "試合用ビルドはヒーローごとに1つ。マッチ画面で変更するか、ショップで別のベースを選び、ショップを開き直します。",
   "Select a build of Hexed in the shop. The open build is not in My Builds, so the match build is waiting.": "ショップでHexedのビルドを選んでください。開いているビルドがマイビルドにないため、試合用ビルドは待機中です。",
   "Each item says what it does and why it is there, with tips for new players. The build answers an enemy who gets strong, and Street Brawl has a tier list for each hero.": "各アイテムに効果と理由が付き、初心者向けのヒントもあります。強くなった敵にビルドが対応し、Street Brawlにはヒーローごとのティアリストがあります。",
+  "Fixed: Heroes could show no grades for Street Brawl.": "修正：「ヒーロー」でストリートブロウルの評価が表示されないことがありました。",
   "Fixed: the match build could stop coming in after Copy to game, or when the shop was closed too early.": "修正：「ゲームへコピー」の後や、ショップを早く閉じたときに、試合用ビルドが入らなくなることがありました。",
   "Lets you use an ability again.": "アビリティをもう一度使える。",
   "Earns you more souls.": "ソウルを多く得られる。",

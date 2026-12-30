@@ -11,6 +11,11 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
+    version: "2.2.4",
+    day: "2026-12-30",
+    points: [t("Fixed: Heroes could show no grades for Street Brawl.")],
+  },
+  {
     version: "2.2.3",
     day: "2026-12-30",
     points: [
