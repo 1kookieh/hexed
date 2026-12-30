@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { type AppState, type Bridge, type CallName, channelOf, STATE_CHANNEL } from "../core/contract.ts";
+import { type CallName, channelOf, STATE_CHANNEL } from "../core/channels.ts";
+import type { AppState, Bridge } from "../core/contract.ts";
 
 const call = <T>(name: CallName, request?: unknown): Promise<T> =>
   ipcRenderer.invoke(channelOf(name), request) as Promise<T>;

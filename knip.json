@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.{ts,mts,tsx}", "website/*.js"],
+  "entry": ["scripts/*.{ts,mts,tsx,mjs}", "website/*.js"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["@fontsource-variable/big-shoulders-display", "@fontsource-variable/outfit"]
 }

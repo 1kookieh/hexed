@@ -3,7 +3,7 @@ import { brawlMarks, brawlView, joinMarks } from "../src/core/broker.ts";
 import type { Assets, Hero, Item, ItemStat } from "../src/core/types.ts";
 import { createApi } from "../src/data/api.ts";
 import type { Client } from "../src/data/client.ts";
-import { loadBrawl } from "../src/data/meta.ts";
+import { loadBrawl, loadBrawlTiers } from "../src/data/meta.ts";
 import { toAssets } from "../src/data/assets.ts";
 import type { RawItem } from "../src/data/schemas.ts";
 
@@ -72,6 +72,34 @@ test("the question about Street Brawl has no rank, which the API refuses", async
   expect(await loadBrawl(createApi(client), assets, { heroId: 13, now: 1_798_070_400 })).toBeNull();
   expect(asked).toHaveLength(1);
   expect(asked[0]).toMatchObject({ game_mode: "street_brawl", bucket: "hero" });
+  expect(asked[0]?.min_average_badge).toBeUndefined();
+});
+
+test("the heroes of Street Brawl have their own numbers, with 8 players in a match and no rank", async () => {
+  const asked: Record<string, unknown>[] = [];
+  const rows = [
+    [13, 600, 1000],
+    [14, 500, 1000],
+    [15, 400, 6000],
+  ].map(([hero_id, wins, matches]) => ({ hero_id, wins, matches, losses: 0 }));
+  const client = {
+    get(request: { params: Record<string, unknown> }) {
+      asked.push(request.params);
+      const { min_unix_timestamp } = request.params;
+      return Promise.resolve({ data: rows, at: 1_798_070_400_000, stale: false, sent: { min_unix_timestamp } });
+    },
+  } as unknown as Client;
+  const three: Assets = { ...assets, heroes: [13, 14, 15].map((id) => ({ id }) as Hero) };
+  const view = await loadBrawlTiers(createApi(client), three, 1_798_070_400);
+  // 8,000 places are 1,000 matches.
+  expect(view?.heroes.map(({ heroId, winRate, pick }) => [heroId, winRate, pick])).toEqual([
+    [13, 0.6, 1],
+    [14, 0.5, 1],
+    [15, 400 / 6000, 6],
+  ]);
+  expect(view?.items).toEqual([]);
+  expect(view?.scope).toMatch(/^All ranks, /);
+  expect(asked[0]).toMatchObject({ game_mode: "street_brawl" });
   expect(asked[0]?.min_average_badge).toBeUndefined();
 });
 

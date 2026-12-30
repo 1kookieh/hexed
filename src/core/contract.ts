@@ -299,6 +299,8 @@ export const tierSchema = z.object({
   heroId: heroOrAll,
   /** Start of an older patch, one of "patches". Null for the current one. */
   patch: z.number().int().positive().nullable(),
+  /** The heroes in Street Brawl, at all ranks in the last days. The rest of the request does not count then. */
+  brawl: z.boolean().optional(),
 });
 export type TierRequest = z.infer<typeof tierSchema>;
 
@@ -350,27 +352,3 @@ export interface Bridge {
   /** Only with sample data: changes the state shown. */
   scenario?(name: string): Promise<void>;
 }
-
-export const STATE_CHANNEL = "hexed:state";
-/** One channel per question, plus "act". */
-export type CallName =
-  | "state"
-  | "hero"
-  | "broker"
-  | "brawl"
-  | "tiers"
-  | "patches"
-  | "itemTexts"
-  | "diagnosis"
-  | "history"
-  | "past"
-  | "backups"
-  | "mods"
-  | "insights"
-  | "profile"
-  | "board"
-  | "players"
-  | "lobby"
-  | "plan"
-  | "act";
-export const channelOf = (name: CallName): string => `hexed:${name}`;

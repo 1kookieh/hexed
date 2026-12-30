@@ -250,26 +250,28 @@ export function OwnRank() {
 
 /**
  * Where the numbers of a screen come from: their days, and the box that chooses their rank. "scope" also names the rank
- * when it is not the chosen one. A screen with a rank of its own gives its box.
+ * when it is not the chosen one. A screen with a rank of its own gives its box, and numbers of all ranks have none.
  */
 export function Source({
   scope,
   isOld = false,
+  hasRank = true,
   children,
 }: {
   scope: string | null | undefined;
+  hasRank?: boolean;
   /** The days of other numbers, which only keep their place while the new ones load. */
   isOld?: boolean;
   children?: ReactNode;
 }) {
   const { rankChange } = useAppState();
-  const change = children ? null : rankChange;
+  const change = children || !hasRank ? null : rankChange;
   return (
     <div className="source">
       <p className={isOld && !change ? "old" : undefined} role="status">
         {change ?? scope}
       </p>
-      {children || <OwnRank />}
+      {children || (hasRank && <OwnRank />)}
     </div>
   );
 }

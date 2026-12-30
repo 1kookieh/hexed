@@ -408,12 +408,15 @@ export function createApi(client: Client) {
         }));
     },
 
-    async heroStats(period: Period, fresh = false): Promise<Map<number, HeroNumbers>> {
-      const result = await stats("/v1/analytics/hero-stats", heroStatSchema, period, {}, { fresh });
+    /** "isBrawl" asks for Street Brawl, at all ranks: the API refuses a rank for that mode. */
+    async heroStats(period: Period, fresh = false, isBrawl = false): Promise<Map<number, HeroNumbers>> {
+      const extra = isBrawl ? { game_mode: "street_brawl", min_average_badge: undefined } : {};
+      const options = isBrawl ? { ttlMs: DAILY_TTL } : { fresh };
+      const result = await stats("/v1/analytics/hero-stats", heroStatSchema, period, extra, options);
       const scope = sentScope(result, period);
       const rows = result.data.filter(({ matches }) => matches > 0);
-      // Each match has 12 heroes, all different.
-      const total = rows.reduce((sum, { matches }) => sum + matches, 0) / 12;
+      // Each match has 12 heroes, all different. Street Brawl has 8.
+      const total = rows.reduce((sum, { matches }) => sum + matches, 0) / (isBrawl ? 8 : 12);
       return new Map(
         rows.map((row) => {
           const { wins, matches } = row;

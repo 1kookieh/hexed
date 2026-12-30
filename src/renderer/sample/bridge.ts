@@ -183,9 +183,9 @@ export function openSample(): Bridge {
         { start: 1_789_581_600, name: null },
       ]),
     itemTexts: async () => (await import("./item-texts.json")).default as unknown as Record<number, ItemText>,
-    async tiers({ heroId }) {
+    async tiers({ heroId, brawl }) {
       const views = (await import("./tiers.json")).default as unknown as Record<string, TierList>;
-      return views[String(heroId)] ?? null;
+      return views[brawl ? "brawl" : String(heroId)] ?? null;
     },
     history: () => Promise.resolve(history),
     past: (matchId) => Promise.resolve(builds[matchId] ?? null),

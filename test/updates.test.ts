@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,7 +32,7 @@ vi.mock("electron-updater", () => ({
     },
   },
 }));
-const { createUpdates } = await import("../src/main/updates.ts");
+const { createUpdates, forgetInstallers } = await import("../src/main/updates.ts");
 const { packageData } = await import("../src/main/edition.ts");
 
 const pair = () => {
@@ -386,4 +386,15 @@ it("finds the folder that Windows keeps for a package", () => {
     "C:\\AppData\\Local\\Packages\\1kookieh.Hexed_abc123\\LocalCache\\Roaming",
   );
   expect(() => packageData("C:\\Hexed\\Hexed.exe", "C:\\AppData\\Local")).toThrow("Microsoft Store");
+});
+
+it("deletes the installers of this version and of older ones, and nothing else", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "hexed-pending-"));
+  const kept = ["Hexed-1.10.0-setup.exe", "current.blockmap", "temp-Hexed-1.5.0-setup.exe", "update-info.json"];
+  for (const name of [...kept, "Hexed-1.6.0-setup.exe", "Hexed-1.5.9-setup.exe"])
+    writeFileSync(join(folder, name), "x");
+  await forgetInstallers(folder, "1.6.0");
+  expect(readdirSync(folder).toSorted()).toEqual(kept);
+  rmSync(folder, { recursive: true });
+  await expect(forgetInstallers(folder, "1.6.0")).resolves.toBeUndefined();
 });

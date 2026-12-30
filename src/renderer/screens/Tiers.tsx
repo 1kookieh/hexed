@@ -1,7 +1,7 @@
 /** Tier lists, a way to look at the heroes and at the items. */
 import { type ReactNode, useState } from "react";
 import type { Patch } from "../../core/contract.ts";
-import type { Grade } from "../../core/tiers.ts";
+import type { Grade, TierList } from "../../core/tiers.ts";
 import type { ItemView } from "../../core/view.ts";
 import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
 import { GRADES, GradeMark } from "../design/icons.tsx";
@@ -82,29 +82,34 @@ export const Nothing = ({ view }: { view: null | undefined }) =>
 
 /** "wanted" is what the search of the screen left, and "nothing" shows when it left nobody. */
 export function HeroTiers({ wanted, nothing }: { wanted: ReadonlySet<number>; nothing: ReactNode }) {
-  const { heroes, data } = useAppState();
+  const { data } = useAppState();
   const [patch, setPatch] = useState(kept.patch);
   const view = useLoaded(() => bridge.tiers({ heroId: null, patch }), `all ${patch} ${data.key}`, {
     name: "hero-tiers",
     about: String(patch),
   });
-  const byId = new Map(heroes.map((hero) => [hero.id, hero]));
-  const filters = (
-    <div className="filters">
-      <PatchSelect value={patch} onChange={(next) => morph(() => setPatch((kept.patch = next)))} />
-      <Source scope={view?.scope} />
-    </div>
-  );
-  if (!view || wanted.size === 0)
-    return (
-      <>
-        {filters}
-        {wanted.size === 0 ? nothing : <Nothing view={view === null ? null : undefined} />}
-      </>
-    );
   return (
     <>
-      {filters}
+      <div className="filters">
+        <PatchSelect value={patch} onChange={(next) => morph(() => setPatch((kept.patch = next)))} />
+        <Source scope={view?.scope} />
+      </div>
+      <HeroRows {...{ view, wanted, nothing }} />
+    </>
+  );
+}
+
+export function HeroRows({
+  view,
+  wanted,
+  nothing,
+}: Parameters<typeof HeroTiers>[0] & { view: TierList | null | undefined }) {
+  const { heroes } = useAppState();
+  const byId = new Map(heroes.map((hero) => [hero.id, hero]));
+  if (wanted.size === 0) return nothing;
+  if (!view) return <Nothing view={view} />;
+  return (
+    <>
       <Rows strips rows={view.heroes.filter(({ heroId }) => wanted.has(heroId))}>
         {({ heroId, winRate, pick, matches }) => {
           const hero = byId.get(heroId);

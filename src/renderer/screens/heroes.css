@@ -212,16 +212,20 @@
 .hero-table .meter i {
   background: color-mix(in oklch, var(--dim), transparent 45%);
 }
-.hero-table td:nth-child(3) .meter i {
+.hero-table .wins .meter i {
   background: var(--hero);
 }
-.hero-table td:nth-child(2) {
+.hero-table .builds {
   color: var(--dim);
 }
 /* The title leaves room for the search in the longer languages. */
 @container window (width < 1180px) {
   .heroes-head h1 {
     font-size: 54px;
+  }
+  .heroes-head .modes button {
+    padding: 0 26px 0 24px;
+    font-size: 21px;
   }
   .heroes-head .heroes-find {
     flex: 1 1 140px;
@@ -230,7 +234,7 @@
   .hero-table .meter {
     width: 64px;
   }
-  .hero-table td:nth-child(4) .meter {
+  .hero-table .picks .meter {
     display: none;
   }
   .hero-table td strong {

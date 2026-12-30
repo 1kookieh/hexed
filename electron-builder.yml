@@ -23,6 +23,8 @@ extraFiles:
 # The languages of the app. The other 43 are only for the menus of a browser.
 electronLanguages: [en-US, pt-BR, es, es-419, fr, de, pl, tr, ru, zh-CN, ko, ja]
 asar: true
+# What Electron brings and Hexed never uses.
+afterPack: scripts/afterPack.mjs
 # The program runs only as Hexed, and only with the pages and the code that came with it.
 electronFuses:
   runAsNode: false

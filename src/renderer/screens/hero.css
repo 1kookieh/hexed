@@ -110,35 +110,12 @@
 .hero .empty {
   min-height: 0;
 }
-/* Two pages of the same hero, on slanted plates like the grades. */
-.hero-tabs {
-  display: flex;
+/* The tabs of the modes, under the banner. */
+.hero > .modes {
   padding: 14px max(var(--side), calc((100% - var(--page)) / 2 + var(--side))) 0;
 }
-.hero-tabs button {
-  min-height: 50px;
-  margin-right: -10px;
-  padding: 0 34px 0 32px;
-  background: var(--panel);
-  border: 0;
-  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
-  color: var(--dim);
-  font: 800 25px/1 var(--display);
-  text-transform: uppercase;
-  transition: background var(--fast);
-}
-.hero-tabs button:hover {
-  background: var(--raised);
-  color: var(--bone);
-}
-.hero-tabs [aria-pressed="true"],
-.hero-tabs [aria-pressed="true"]:hover {
-  background: var(--hero);
-  color: #000;
-}
-/* The slant cuts an outline, so the mark of the keyboard goes inside. */
-.hero-tabs button:focus-visible {
-  outline-offset: -6px;
+.banner .waits dd {
+  visibility: hidden;
 }
 .brawl > header {
   display: flex;

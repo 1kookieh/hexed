@@ -11,8 +11,6 @@ import {
   type TierRequest,
   tierSchema,
   brokerSchema,
-  type CallName,
-  channelOf,
   planSchema,
   type Plan,
   type Patch,
@@ -24,6 +22,7 @@ import {
   type ProfileRequest,
   profileSchema,
 } from "../core/contract.ts";
+import { type CallName, channelOf } from "../core/channels.ts";
 import type { ItemText } from "../core/itemText.ts";
 import { SEARCH_LENGTH } from "../core/config.ts";
 import type { Board } from "../core/board.ts";

@@ -26,7 +26,7 @@ import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
 import { createFeedback } from "../data/feedback.ts";
-import { loadBrawl, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
+import { loadBrawl, loadBrawlTiers, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { hasLog, restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
 import { loadHeroNames } from "../game/heroNames.ts";
@@ -68,7 +68,7 @@ import { runSetup } from "./setup.ts";
 import { openHistory, openSettings, readBases, wantsHardwareAcceleration, withoutTexts, writeBases } from "./store.ts";
 import { hasChanges, undoAll } from "./undo.ts";
 import { uninstall } from "./uninstall.ts";
-import { createUpdates } from "./updates.ts";
+import { createUpdates, forgetInstallers } from "./updates.ts";
 import { wipeData } from "./wipe.ts";
 import { createAnnouncer } from "./announce.ts";
 import { createDiscord } from "./discord.ts";
@@ -278,6 +278,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     }
     await backups.prune();
     await cleanCache(cacheDir, env.now(), isFirst);
+    // The folder of electron-updater, which belongs to the app of the player and never to a test.
+    const local = env.real && edition !== "store" && process.env.LOCALAPPDATA;
+    if (local) await forgetInstallers(join(local, "hexed-updater", "pending"), app.getVersion());
     if (isFirst) await settings.update({ cleaned: true });
   }
   const quietlyClean = (): void => void cleanUp().catch((error: unknown) => log(`cleanup: ${String(error)}`));
@@ -814,17 +817,19 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           ]),
         );
       },
-      async tiers({ heroId, patch }) {
+      async tiers({ heroId, patch, brawl }) {
         const { assets, bases } = orchestrator.state;
         if (!assets) return null;
         const { minBadge } = bases ?? settings.value;
         const shown = orchestrator.state.shownRank;
-        return loadTiers(api, assets, { heroId, minBadge, patch, shown, now: Math.floor(env.now() / 1000) }).catch(
-          (error: unknown) => {
-            log(`tiers: ${String(error)}`);
-            return null;
-          },
-        );
+        const now = Math.floor(env.now() / 1000);
+        const list = brawl
+          ? loadBrawlTiers(api, assets, now)
+          : loadTiers(api, assets, { heroId, minBadge, patch, shown, now });
+        return list.catch((error: unknown) => {
+          log(`tiers: ${String(error)}`);
+          return null;
+        });
       },
       insights() {
         const { assets, bases, meta, metaKey } = orchestrator.state;

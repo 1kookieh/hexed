@@ -3,6 +3,8 @@
  * Deadlock is closed and opens again. A copy that came as a zip or as one file waits for a click, and then runs the same
  * installer: from there on it is installed.
  */
+import { readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { app, shell } from "electron";
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 import type { UpdateView } from "../core/contract.ts";
@@ -78,6 +80,19 @@ async function newestVersion(): Promise<string | null> {
   const signal = AbortSignal.timeout(LOOK_TIMEOUT_MS);
   const { headers } = await fetch(PAGE, { method: "HEAD", redirect: "manual", signal });
   return /\/releases\/tag\/v([\d.]+)$/.exec(headers.get("location") ?? "")?.[1] ?? null;
+}
+
+/**
+ * Deletes the installers of this version and of older ones from where the updater downloads them. The updater keeps
+ * another copy one folder above, and only that one makes the next download small.
+ */
+export async function forgetInstallers(folder: string, current: string): Promise<void> {
+  for (const name of await readdir(folder).catch(() => [] as string[])) {
+    const version = /^Hexed-([\d.]+)-setup\.exe$/.exec(name)?.[1];
+    if (!version || !isVersion(version) || isNewer(version, current)) continue;
+    // The one that just installed this version can still be running: the next day tries again.
+    await rm(join(folder, name), { force: true }).catch(() => undefined);
+  }
 }
 
 export function createUpdates(deps: {

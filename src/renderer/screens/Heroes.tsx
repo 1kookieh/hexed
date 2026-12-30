@@ -6,7 +6,8 @@ import { Icon } from "../design/icons.tsx";
 import { Tag } from "../design/Marks.tsx";
 import { Choice, Empty, Face, Picture, Source, tint } from "../design/ui.tsx";
 import { compact, percent, styleNames } from "../format.ts";
-import { HeroTiers } from "./Tiers.tsx";
+import { ModeTabs, useCast, useMode } from "./Modes.tsx";
+import { HeroRows, HeroTiers, Nothing } from "./Tiers.tsx";
 import "./heroes.css";
 
 const SORTS = {
@@ -42,7 +43,9 @@ const LOOKS = { cards: t("Cards"), table: t("Table"), tiers: t("Tier list") };
 type Look = keyof typeof LOOKS;
 
 export function Heroes() {
-  const { heroes, loaded, data } = useAppState();
+  const { loaded } = useAppState();
+  const { isBrawl, ...tabs } = useMode();
+  const { heroes, scope, view } = useCast(isBrawl);
   const [search, setSearch] = useState(kept.search);
   const [sort, setSort] = useState(kept.sort);
   const { heroesTable } = useAppState().settings;
@@ -64,6 +67,7 @@ export function Heroes() {
     <div className="page">
       <header className="heroes-head">
         <h1>{t("Heroes")}</h1>
+        <ModeTabs {...tabs} label={t("Mode")} />
         <Choice<Look>
           options={LOOKS}
           value={look}
@@ -86,23 +90,29 @@ export function Heroes() {
           />
         </label>
       </header>
-      {look !== "tiers" && (
+      {(isBrawl || look !== "tiers") && (
         <div className="filters">
-          <Choice
-            options={LABELS}
-            value={sort}
-            onChange={(key) => morph(() => setSort((kept.sort = key)))}
-            label={t("Order")}
-          />
-          <Source scope={data.scope} />
+          {look !== "tiers" && (
+            <Choice
+              options={LABELS}
+              value={sort}
+              onChange={(key) => morph(() => setSort((kept.sort = key)))}
+              label={t("Order")}
+            />
+          )}
+          <Source scope={scope} hasRank={!isBrawl} />
         </div>
       )}
-      {look === "tiers" ? (
+      {look === "tiers" && !isBrawl ? (
         <HeroTiers wanted={new Set(shown.map(({ id }) => id))} nothing={nothing} />
+      ) : look === "tiers" ? (
+        <HeroRows view={view} wanted={new Set(shown.map(({ id }) => id))} nothing={nothing} />
+      ) : isBrawl && !view ? (
+        <Nothing view={view} />
       ) : shown.length === 0 ? (
         nothing
       ) : look === "table" ? (
-        <Table heroes={shown} />
+        <Table heroes={shown} all={heroes} hasBuilds={!isBrawl} />
       ) : (
         <ul className="cast">
           {shown.map((hero) => (
@@ -125,7 +135,7 @@ export function Heroes() {
                       <span className="dim">{t("No data")}</span>
                     )}
                   </span>
-                  <span>{BASE[hero.base] || styleNames(hero.styles).join(", ")}</span>
+                  {!isBrawl && <span>{BASE[hero.base] || styleNames(hero.styles).join(", ")}</span>}
                 </span>
               </a>
             </li>
@@ -148,10 +158,9 @@ function Marks({ hero }: { hero: HeroRow }) {
 }
 
 /** The same heroes as numbers. Each bar goes from the lowest hero to the highest one. */
-function Table({ heroes }: { heroes: HeroRow[] }) {
-  const all = useAppState().heroes.flatMap(({ numbers }) => numbers ?? []);
+function Table({ heroes, all, hasBuilds }: { heroes: HeroRow[]; all: HeroRow[]; hasBuilds: boolean }) {
   const place = (value: number, key: "winRate" | "pick"): number => {
-    const values = all.map((numbers) => numbers[key]);
+    const values = all.flatMap(({ numbers }) => numbers?.[key] ?? []);
     const [low, high] = [Math.min(...values), Math.max(...values)];
     return high > low ? 0.1 + (0.9 * (value - low)) / (high - low) : 1;
   };
@@ -160,7 +169,7 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
       <thead>
         <tr>
           <th scope="col">{t("Hero")}</th>
-          <th scope="col">{t("Builds")}</th>
+          {hasBuilds && <th scope="col">{t("Builds")}</th>}
           <th scope="col">{t("Win rate")}</th>
           <th scope="col">{t("Picked in")}</th>
           <th scope="col">{t("Matches")}</th>
@@ -177,14 +186,14 @@ function Table({ heroes }: { heroes: HeroRow[] }) {
                 </div>
               </a>
             </th>
-            <td>{styleNames(hero.styles).join(", ") || BASE[hero.base]}</td>
+            {hasBuilds && <td className="builds">{styleNames(hero.styles).join(", ") || BASE[hero.base]}</td>}
             {hero.numbers ? (
               <>
-                <td>
+                <td className="wins">
                   <strong>{percent(hero.numbers.winRate)}</strong>
                   <Meter at={place(hero.numbers.winRate, "winRate")} />
                 </td>
-                <td>
+                <td className="picks">
                   <strong>{percent(hero.numbers.pick, 0)}</strong>
                   <Meter at={place(hero.numbers.pick, "pick")} />
                 </td>

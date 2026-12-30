@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { app, BrowserWindow, screen, Tray, type WebContents } from "electron";
 import { WINDOWS_ID } from "./edition.ts";
 import { PAGES_URL } from "./pages.ts";
-import { type AppState, type CallName, STATE_CHANNEL } from "../core/contract.ts";
+import { type CallName, STATE_CHANNEL } from "../core/channels.ts";
+import type { AppState } from "../core/contract.ts";
 
 /** The first launch is a small window, like the last step of the installer. */
 const SIZE = {

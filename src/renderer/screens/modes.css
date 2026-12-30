@@ -1,0 +1,29 @@
+/* The modes of the game, on slanted plates like the grades. */
+.modes {
+  display: flex;
+}
+.modes button {
+  min-height: 50px;
+  margin-right: -10px;
+  padding: 0 34px 0 32px;
+  background: var(--panel);
+  border: 0;
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  color: var(--dim);
+  font: 800 25px/1 var(--display);
+  text-transform: uppercase;
+  transition: background var(--fast);
+}
+.modes button:hover {
+  background: var(--raised);
+  color: var(--bone);
+}
+.modes [aria-pressed="true"],
+.modes [aria-pressed="true"]:hover {
+  background: var(--hero);
+  color: #000;
+}
+/* The slant cuts an outline, so the mark of the keyboard goes inside. */
+.modes button:focus-visible {
+  outline-offset: -6px;
+}

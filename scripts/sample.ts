@@ -21,7 +21,15 @@ import { openBudget } from "../src/data/budget.ts";
 import { createClient } from "../src/data/client.ts";
 import { computeMatch } from "../src/data/matchups.ts";
 import { openPublished } from "../src/data/published.ts";
-import { loadBrawl, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../src/data/meta.ts";
+import {
+  loadBrawl,
+  loadBrawlTiers,
+  loadBroker,
+  loadCommunity,
+  loadMeta,
+  loadSpans,
+  loadTiers,
+} from "../src/data/meta.ts";
 import { readPool } from "../src/data/pool.ts";
 import { rankRows } from "../src/main/screen.ts";
 
@@ -252,6 +260,7 @@ await save("brawl.json", brawl);
 const tiers: Record<string, unknown> = {};
 for (const heroId of graded)
   tiers[String(heroId)] = await loadTiers(api, assets, { heroId, minBadge, now, shown: minBadge });
+tiers.brawl = await loadBrawlTiers(api, assets, now);
 await save("tiers.json", tiers);
 for (const heroId of wanted) {
   const used = basesFor(heroId).flatMap(({ source }) => source.buildId ?? []);

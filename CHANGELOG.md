@@ -12,7 +12,8 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 - The match build explains itself in the game: each item says what it does, when to use it, why it is there, when players buy it and what it becomes or makes room for. The first text of the build lists what changed for this match.
 - For new players: every item of every build now says in simple words what it gives you, and each phase of the build has one tip on how to play it.
-- Street Brawl: a tab on the page of each hero with the tier list of the items, legendaries too. The numbers are of all ranks in the last 7 days.
+- Street Brawl: Heroes has two tabs, Ranked and Street Brawl. The second one has the win rate, the picks and the tier list of the heroes in that mode, and the page of each hero has the tier list of the items there, legendaries too. The numbers are of all ranks in the last 7 days.
+- A smaller app: the download is 6% smaller, the installed app takes 27 MB less, and the installer of the last update no longer stays on the disk, which frees about 110 MB more. The update itself still downloads only a few MB.
 - Street Brawl in the game: the grade, the pick rate and the win rate on each card of the draft. It needs the shop mod, and a switch in Settings turns it off.
 - An enemy who gets strong: from minute 10 the shop mod reads the souls on the scoreboard every 5 minutes. When an enemy is far ahead, up to two answers to that enemy become your next purchases the next time you open the shop. What you already bought never moves.
 - The match build is there sooner: at the start of the match it goes in with the shop closed. If the game does not take it then, it comes in when you open the shop, as before.
@@ -22,7 +23,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 ### Patch Changes
 
 - After "Copy to game", the shop got no build for the rest of the match. Now it still comes in by itself the next time you open the shop.
-- Closing the shop and opening it again within 20 seconds could leave the match build out, and three times ended the attempts for the match. Closing the shop too early no longer uses up an attempt.
+- Closing the shop and opening it again within 20 seconds could leave the match build out, and three times ended the attempts for the match. Closing the shop too early no longer uses up an attempt, and opening it again at any moment brings the build in.
 - With a community build open that is not in My Builds, the match build gave up after three openings of the shop. Now it comes in as soon as you select another build and open the shop, and the app tells you so.
 - A build that arrived late in the shop could miss the clipboard, and what you had copied could be lost when another program was using it.
 

@@ -115,6 +115,11 @@ export async function loadBrawl(
   const { heroes, scope } = await api.brawlStats(brawlPeriod(now));
   return brawlView(assets, heroes, heroId, scope);
 }
+/** The heroes of Street Brawl with their grades. The items have a list for each hero. */
+export async function loadBrawlTiers(api: Api, assets: Assets, now: number): Promise<TierList | null> {
+  const heroes = await api.heroStats(brawlPeriod(now), false, true);
+  return tierList(assets, { heroes, items: new Map(), power: new Map() }, null);
+}
 /** The same for every hero, as the mod writes it in the game. */
 export async function loadBrawlMarks(api: Api, assets: Assets, now: number): Promise<BrokerMarks> {
   return brawlMarks(assets, (await api.brawlStats(brawlPeriod(now))).heroes);

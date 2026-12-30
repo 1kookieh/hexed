@@ -4,7 +4,7 @@ import type { Mark } from "../../core/rising.ts";
 import { ALT_STAR, MAIN_STAR } from "../../core/style.ts";
 import { decimal, number, plural, t } from "../../core/text.ts";
 import type { BuildView, CommunityView, HeroPage, ItemView } from "../../core/view.ts";
-import { bridge, morph, remembered, useAction, useAppState, useLoaded } from "../bridge.ts";
+import { bridge, morph, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { AbilityOrder, Answer, BuildPath, Button, Empty, Face, ItemCard, Picture, Source } from "../design/ui.tsx";
 import { Icon } from "../design/icons.tsx";
 import { Drawing, Flame, NAMES, share, why } from "../design/Marks.tsx";
@@ -12,12 +12,8 @@ import { compact, count, day, MEASURES, percent, picture, points } from "../form
 import { Brawl } from "./Brawl.tsx";
 import { Broker } from "./Broker.tsx";
 import { Changes } from "./Changes.tsx";
+import { ModeTabs, useCast, useMode } from "./Modes.tsx";
 import "./hero.css";
-
-const TABS = { builds: t("Builds"), brawl: t("Street Brawl") };
-type Tab = keyof typeof TABS;
-// Who plays Street Brawl stays in it from one hero to the next.
-const kept = remembered("hero", { tab: "builds" as Tab });
 
 export function Hero({ heroId }: { heroId: number }) {
   const { heroes, data } = useAppState();
@@ -27,7 +23,8 @@ export function Hero({ heroId }: { heroId: number }) {
     about: String(heroId),
   });
   const [picked, setPicked] = useState<number | null>(null);
-  const [tab, setTab] = useState(kept.tab);
+  const { isBrawl, ...tabs } = useMode();
+  const cast = useCast(isBrawl);
   if (!row)
     return (
       <div className="page">
@@ -44,34 +41,26 @@ export function Hero({ heroId }: { heroId: number }) {
   const build = page?.bases[index];
   const top = page?.community.filter(({ rise }) => rise) ?? [];
   const common = page?.community.filter(({ rise }) => !rise) ?? [];
+  const shown = cast.heroes.find(({ id }) => id === heroId) ?? row;
   const nth = (value: (hero: HeroRow) => number): number =>
-    heroes.filter((hero) => value(hero) > value(row)).length + 1;
+    cast.heroes.filter((hero) => value(hero) > value(shown)).length + 1;
   return (
     <article className="hero">
       <Banner
-        row={row}
-        scope={data.scope}
-        hasTop={tab === "builds" && top.length > 0}
-        changedAt={tab === "builds" ? page?.changes[0]?.at : undefined}
+        row={shown}
+        scope={cast.scope}
+        isBrawl={isBrawl}
+        isLoading={isBrawl && cast.view === undefined}
+        hasTop={!isBrawl && top.length > 0}
+        changedAt={isBrawl ? undefined : page?.changes[0]?.at}
         places={{
           wins: nth(({ numbers }) => numbers?.winRate ?? 0),
           pick: nth(({ numbers }) => numbers?.pick ?? 0),
-          of: heroes.filter(({ numbers }) => numbers).length,
+          of: cast.heroes.filter(({ numbers }) => numbers).length,
         }}
       />
-      <div className="hero-tabs" role="group" aria-label={row.name}>
-        {(Object.keys(TABS) as Tab[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === tab}
-            onClick={() => morph(() => setTab((kept.tab = key)))}
-          >
-            {TABS[key]}
-          </button>
-        ))}
-      </div>
-      {tab === "brawl" ? (
+      <ModeTabs {...tabs} label={row.name} />
+      {isBrawl ? (
         <div className="page">
           <Brawl heroId={heroId} />
         </div>
@@ -126,12 +115,17 @@ export function Hero({ heroId }: { heroId: number }) {
 function Banner({
   row,
   scope,
+  isBrawl,
+  isLoading,
   hasTop,
   changedAt,
   places,
 }: {
   row: HeroRow;
   scope: string | null;
+  isBrawl: boolean;
+  /** The numbers keep their place until they arrive. */
+  isLoading: boolean;
   hasTop: boolean;
   /** Day of the last patch that changed the hero, in seconds. */
   changedAt: number | undefined;
@@ -146,26 +140,26 @@ function Banner({
       </div>
       <div className="banner-text">
         <h1>{art.logo ? <img src={picture(art.logo)} alt={row.name} /> : row.name}</h1>
-        {numbers && (
-          <dl>
+        {(numbers || isLoading) && (
+          <dl className={numbers ? undefined : "waits"}>
             <div>
               <dt>{t("Win rate")}</dt>
-              <dd>{percent(numbers.winRate)}</dd>
+              <dd>{percent(numbers?.winRate ?? 0)}</dd>
               <dd className="place">{t("Rank {rank} of {of}", { rank: places.wins, of: places.of })}</dd>
             </div>
             <div>
               <dt>{t("Picked in")}</dt>
-              <dd>{percent(numbers.pick, 0)}</dd>
+              <dd>{percent(numbers?.pick ?? 0, 0)}</dd>
               <dd className="place">{t("Rank {rank} of {of}", { rank: places.pick, of: places.of })}</dd>
             </div>
             <div>
               <dt>{t("Matches")}</dt>
-              <dd>{compact(numbers.matches)}</dd>
+              <dd>{compact(numbers?.matches ?? 0)}</dd>
             </div>
           </dl>
         )}
         <div className="banner-foot">
-          <Source scope={scope} />
+          <Source scope={scope} hasRank={!isBrawl} />
           {hasTop && (
             <button
               type="button"
