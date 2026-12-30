@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { z } from "zod";
 import { readBody } from "./body.ts";
 import { type Budget, isFree, openBudget } from "./budget.ts";
-import type { Published } from "./published.ts";
+import { type Published, publishedRank } from "./published.ts";
 
 export const BASE_URL = "https://api.deadlock-api.com";
 export const USER_AGENT = "Hexed/0.1";
@@ -302,8 +302,8 @@ export function createClient(options: ClientOptions): Client {
 
   /** The published answer, when it is newer than the one here. A request without a lifetime wants the API itself. */
   async function fromProject<T>(req: Request<T>, file: string, old: Fetched<T> | null): Promise<Fetched<T> | null> {
-    const minBadge = req.params?.min_average_badge;
-    if (!options.published || req.personal || req.ttlMs <= 0 || typeof minBadge !== "number") return null;
+    const minBadge = publishedRank(req.params ?? {});
+    if (!options.published || req.personal || req.ttlMs <= 0 || minBadge === null) return null;
     const found = await options.published.answer(minBadge, basename(file), old?.at ?? 0);
     if (found === "same") return old;
     const entry = entrySchema.safeParse(found);

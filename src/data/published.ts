@@ -6,7 +6,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { DAY_S, PUBLISHED_KEEP_MS } from "../core/config.ts";
+import { BADGE_ORACLE, DAY_S, PUBLISHED_KEEP_MS } from "../core/config.ts";
 import { type Crowd, crowdSchema } from "../core/crowd.ts";
 import type { Pool } from "../core/pool.ts";
 import { baseBuildSchema } from "../core/saved.ts";
@@ -117,6 +117,16 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
   };
 }
 
+/**
+ * The rank whose files have the answer to a request, or null when none has. Street Brawl has no ranks, so its numbers
+ * go out once, with the lowest rank that is published.
+ */
+export function publishedRank(params: Record<string, unknown>): number | null {
+  const { min_average_badge: badge, game_mode: mode } = params;
+  if (typeof badge === "number") return badge;
+  return badge === undefined && mode === "street_brawl" ? BADGE_ORACLE : null;
+}
+
 /** Answers that tell who somebody is have no place in a public file. */
 const PRIVATE = /account_id|personaname|steamid/i;
 
@@ -139,7 +149,7 @@ export async function writePublished(
     if (!/^(analytics|scoreboards)-[\w-]+\.json$/.test(name)) continue;
     const text = await readFile(join(cacheDir, name), "utf8");
     const { at: time, sent } = JSON.parse(text) as { at: number; sent: Record<string, unknown> };
-    if (sent.min_average_badge !== minBadge || time < at - DAY_S * 1000) continue;
+    if (publishedRank(sent) !== minBadge || time < at - DAY_S * 1000) continue;
     await put(name, text);
     answers[name] = time;
   }

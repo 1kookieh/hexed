@@ -84,6 +84,24 @@ test("an app reads the bases and the statistics of the project, and asks the API
   ]);
 });
 
+test("Street Brawl has no ranks, and its numbers come from the project too", async () => {
+  const brawl = { ...request, params: { game_mode: "street_brawl", min_average_badge: undefined } };
+  const theirs = clientOf("theirs");
+  await theirs.get(brawl);
+  // Without a rank, only Street Brawl is known to be the same for everybody.
+  const other = { ...request, params: { game_mode: "normal" } };
+  await theirs.get(other);
+  const run = { at: clock, results: [], pool: new Map() };
+  expect(await writePublished(join(folder, "none"), join(folder, "theirs"), { ...run, minBadge: 91 })).toBe(0);
+  expect(await writePublished(join(folder, "out"), join(folder, "theirs"), { ...run, minBadge: 81 })).toBe(1);
+  api = 0;
+  const client = clientOf("mine", reader());
+  expect(await client.get(brawl)).toMatchObject({ data: [{ id: 1 }], stale: false });
+  expect(api).toBe(0);
+  await client.get(other);
+  expect(api).toBe(1);
+});
+
 test("old, broken or missing files leave the work to the API", async () => {
   expect(await reader().bases(81)).toBeNull();
   await publish();
