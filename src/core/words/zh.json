@@ -933,5 +933,17 @@
   "Sinner's Sacrifice": "迷失者抉择",
   "Plaza and tower": "广场与塔",
   "Boxes": "箱子",
-  "Alive": "存活"
+  "Alive": "存活",
+  "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.": "顶部新增“游戏内叠加”按钮，集中管理游戏内显示：街头乱斗评级、下一个技能、目标和终极技能计时。",
+  "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.": "更多配装：Jar of Dead Graves、近战 Apollo 和 Baba、辅助 Ivy。配装也可以从 Ritualist 或 Emissary 段位开始。",
+  "The matches of a profile are grouped by day.": "个人资料中的比赛按天分组。",
+  "The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.": "配装和统计也可以从 Ritualist 或 Emissary 段位开始。默认仍是 Oracle。",
+  "Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.": "Graves 新增第三套配装，围绕 Jar of Dead，与 Grasping Hands 加终极技能的配装并存。",
+  "Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.": "Apollo 和 Baba 新增近战配装，Ivy 新增辅助配装。如果你的段位中这样玩的人太少，结果会取自更低的段位，应用会注明。",
+  "Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.": "街头乱斗：每张选取卡牌在深色底板上显示评级、胜率（WR）和选取率（PR）。强化物品上，它位于游戏文字下方。",
+  "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "街头乱斗：Hexed 按效果最好的顺序标出下一个技能。技能点仍由你自己加。",
+  "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "个人资料中的比赛按天分组。每天显示胜场、败场、KDA 和英雄。",
+  "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "齿轮旁新增“游戏内叠加”按钮，包含商店模组在游戏内显示的所有内容，每项都有单独开关。街头乱斗评级已从设置移到这里。",
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "小地图旁的目标计时，使用游戏图标：桥上增益、中区头目、裂隙、迷失者抉择，以及首批营地和箱子（出现后即消失）。默认关闭，需手动开启。",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "在你队伍的头像下方显示终极技能计时。默认关闭，需手动开启。"
 }

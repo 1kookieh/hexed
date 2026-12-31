@@ -1026,5 +1026,17 @@
   "Sinner's Sacrifice": "Sinner's Sacrifice",
   "Plaza and tower": "Площадь и башня",
   "Boxes": "Ящики",
-  "Alive": "Жив"
+  "Alive": "Жив",
+  "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.": "Новая кнопка «Оверлей» вверху собирает всё, что видно в игре: оценки «Уличной стычки», следующую способность, таймеры целей и ультимейтов.",
+  "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.": "Больше билдов: Graves с Jar of Dead, Apollo и Baba ближнего боя, Ivy поддержки. Билды теперь можно брать и с ранга Ritualist или Emissary.",
+  "The matches of a profile are grouped by day.": "Матчи в профиле сгруппированы по дням.",
+  "The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.": "Билды и статистику теперь можно брать и с ранга Ritualist или Emissary. По умолчанию остаётся Oracle.",
+  "Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.": "У Graves появился третий билд, для Jar of Dead, рядом с билдом для Grasping Hands и ультимейта.",
+  "Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.": "У Apollo и Baba есть билд ближнего боя, а у Ivy билд поддержки. Если на вашем ранге так играют слишком мало людей, результат берётся с более низкого ранга, и приложение его называет.",
+  "Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.": "«Уличная стычка»: каждая карта выбора показывает оценку, долю побед (WR) и частоту выбора (PR) на тёмной плашке. У улучшенного предмета она стоит под словом игры.",
+  "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "«Уличная стычка»: Hexed отмечает следующую способность в порядке с лучшими результатами. Очки вы по-прежнему тратите сами.",
+  "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Матчи в профиле сгруппированы по дням. Для каждого дня видны победы, поражения, KDA и герои.",
+  "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Новая кнопка «Оверлей» рядом с шестерёнкой содержит всё, что мод магазина показывает в игре, у каждой функции свой переключатель. Оценки «Уличной стычки» переехали туда из настроек.",
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Таймеры целей рядом с мини-картой, со значками игры: усиления на мосту, центральный босс, разлом, Sinner's Sacrifice, а также первые лагеря и ящики, которые исчезают из списка после появления. Выключено, пока вы не включите.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Таймеры ультимейтов под портретами вашей команды. Выключено, пока вы не включите."
 }

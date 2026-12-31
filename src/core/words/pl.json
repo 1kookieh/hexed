@@ -1026,5 +1026,17 @@
   "Sinner's Sacrifice": "Ofiara Grzesznika",
   "Plaza and tower": "Plac i wieża",
   "Boxes": "Skrzynie",
-  "Alive": "Żyje"
+  "Alive": "Żyje",
+  "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.": "Nowy przycisk Nakładka u góry zbiera to, co widać w grze: oceny Ulicznej bójki, następną umiejętność oraz czasy celów i superumiejętności.",
+  "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.": "Więcej buildów: Graves z Jar of Dead, Apollo i Baba w zwarciu, Ivy jako wsparcie. Buildy mogą też zaczynać się od rangi Ritualist lub Emissary.",
+  "The matches of a profile are grouped by day.": "Mecze w profilu są pogrupowane według dni.",
+  "The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.": "Buildy i statystyki mogą też zaczynać się od rangi Ritualist lub Emissary. Domyślna pozostaje Oracle.",
+  "Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.": "Graves ma trzeci build, pod Jar of Dead, obok buildu pod Grasping Hands i superumiejętność.",
+  "Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.": "Apollo i Baba mają build do walki wręcz, a Ivy build wsparcia. Gdy na twojej randze gra tak zbyt mało osób, wynik pochodzi z niższej rangi, a aplikacja ją podaje.",
+  "Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.": "Uliczna bójka: każda karta wyboru pokazuje ocenę, odsetek wygranych (WR) i częstość wyboru (PR) na ciemnej płytce. Na ulepszonym przedmiocie jest ona pod słowem z gry.",
+  "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "Uliczna bójka: Hexed oznacza następną umiejętność, w kolejności z najlepszymi wynikami. Punkty nadal wydajesz samodzielnie.",
+  "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Mecze w profilu są pogrupowane według dni. Każdy dzień pokazuje wygrane, przegrane, KDA i bohaterów.",
+  "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Nowy przycisk Nakładka obok koła zębatego zawiera wszystko, co mod sklepu pokazuje w grze, każdą rzecz z osobnym przełącznikiem. Oceny Ulicznej bójki przeniesiono tam z Ustawień.",
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Czasy celów obok minimapy, z ikonami z gry: wzmocnienia z mostu, boss na środku, wyrwa, Ofiara Grzesznika oraz pierwsze obozy i skrzynie, które znikają, gdy już są. Wyłączone, dopóki ich nie włączysz.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Czasy superumiejętności pod portretami twojej drużyny. Wyłączone, dopóki ich nie włączysz."
 }

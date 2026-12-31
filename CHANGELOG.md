@@ -2,7 +2,7 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
+## 2.2.6 - 2026-12-31
 
 ### Minor Changes
 
@@ -10,7 +10,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.
 - Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.
 - Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.
-- Street Brawl: the game marks the next ability to take, in the order with the best results. You still spend the points yourself.
+- Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.
 - The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.
 - The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.
 - Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.

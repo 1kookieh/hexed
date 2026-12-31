@@ -995,5 +995,17 @@
   "Sinner's Sacrifice": "Distributeur d'âmes",
   "Plaza and tower": "Place et tour",
   "Boxes": "Caisses",
-  "Alive": "En vie"
+  "Alive": "En vie",
+  "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.": "Le nouveau bouton Overlay, en haut, réunit ce que le jeu affiche : notes de Bagarre de rue, prochaine compétence, minuteurs d’objectifs et d’ultimes.",
+  "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.": "Plus de builds : Graves avec Jar of Dead, Apollo et Baba au corps à corps, Ivy en soutien. Les builds peuvent aussi partir de Ritualist ou d’Emissary.",
+  "The matches of a profile are grouped by day.": "Les matchs d’un profil sont regroupés par jour.",
+  "The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.": "Les builds et les statistiques peuvent aussi partir de Ritualist ou d’Emissary. Oracle reste le choix par défaut.",
+  "Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.": "Graves a un troisième build, pour Jar of Dead, à côté de celui de Grasping Hands et de son ultime.",
+  "Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.": "Apollo et Baba ont un build de corps à corps, et Ivy un build de soutien. Quand trop peu de joueurs jouent un tel build à votre rang, son résultat vient d’un rang inférieur, et l’app le nomme.",
+  "Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.": "Bagarre de rue : chaque carte de la sélection affiche la note, le taux de victoire (WR) et le taux de choix (PR) sur une plaque sombre. Sur un objet amélioré, elle se place sous le mot du jeu.",
+  "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "Bagarre de rue : Hexed indique la prochaine compétence, dans l’ordre qui donne les meilleurs résultats. Vous dépensez toujours les points vous-même.",
+  "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Les matchs d’un profil sont regroupés par jour. Chaque jour affiche ses victoires, ses défaites, son KDA et ses héros.",
+  "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Le nouveau bouton Overlay, à côté de l’engrenage, contient tout ce que le mod de la boutique affiche dans le jeu, chaque chose avec son interrupteur. Les notes de Bagarre de rue y ont quitté les Paramètres.",
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Minuteurs d’objectifs à côté de la minicarte, avec les icônes du jeu : bonus du pont, boss du milieu, faille, Distributeur d'âmes, et les premiers camps et caisses, qui disparaissent une fois là. Désactivé tant que vous ne l’activez pas.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Minuteurs d’ultimes sous les portraits de votre équipe. Désactivé tant que vous ne l’activez pas."
 }

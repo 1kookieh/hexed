@@ -933,5 +933,17 @@
   "Sinner's Sacrifice": "영혼 슬롯머신",
   "Plaza and tower": "광장과 탑",
   "Boxes": "상자",
-  "Alive": "생존"
+  "Alive": "생존",
+  "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.": "위쪽의 새 오버레이 버튼에 게임 내 표시가 모여 있어요. 길거리 난투 평가, 다음 능력, 목표와 궁극기 타이머예요.",
+  "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.": "빌드 추가: Jar of Dead Graves, 근접 Apollo와 Baba, 지원 Ivy. 빌드를 Ritualist나 Emissary부터 볼 수도 있어요.",
+  "The matches of a profile are grouped by day.": "프로필의 경기를 날짜별로 묶었어요.",
+  "The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.": "빌드와 통계를 Ritualist나 Emissary부터 볼 수도 있어요. 기본값은 그대로 Oracle이에요.",
+  "Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.": "Graves에 Jar of Dead용 세 번째 빌드가 생겼어요. Grasping Hands와 궁극기 빌드도 그대로 있어요.",
+  "Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.": "Apollo와 Baba에 근접 빌드, Ivy에 지원 빌드가 생겼어요. 내 랭크에서 쓰는 사람이 너무 적으면 더 낮은 랭크의 결과를 쓰고, 앱이 그 랭크를 알려 줘요.",
+  "Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.": "길거리 난투: 드래프트 카드마다 어두운 판에 등급, 승률(WR), 선택률(PR)을 표시해요. 강화 아이템에서는 게임 글자 아래에 표시돼요.",
+  "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "길거리 난투: Hexed가 결과가 가장 좋은 순서로 다음 능력을 표시해요. 포인트는 계속 직접 써요.",
+  "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "프로필의 경기를 날짜별로 묶었어요. 날마다 승리, 패배, KDA, 영웅을 보여 줘요.",
+  "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "톱니바퀴 옆의 새 오버레이 버튼에 상점 모드가 게임 안에 보여 주는 모든 것이 있고, 각각 켜고 끌 수 있어요. 길거리 난투 평가는 설정에서 여기로 옮겼어요.",
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "미니맵 옆에 게임 아이콘과 함께 목표 타이머를 표시해요: 다리 강화 효과, 중앙 보스, 균열, 영혼 슬롯머신, 그리고 나타나면 사라지는 첫 캠프와 상자. 켜기 전에는 꺼져 있어요.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "우리 팀 초상화 아래에 궁극기 타이머를 표시해요. 켜기 전에는 꺼져 있어요."
 }

@@ -933,5 +933,17 @@
   "Sinner's Sacrifice": "罪人の供物",
   "Plaza and tower": "広場と塔",
   "Boxes": "箱",
-  "Alive": "出現中"
+  "Alive": "出現中",
+  "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.": "上部の新しい「オーバーレイ」ボタンに、ゲーム内の表示をまとめました。ストリートブロウルの評価、次のアビリティ、オブジェクトとアルティメットのタイマーです。",
+  "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.": "ビルドを追加：Jar of DeadのGraves、近接のApolloとBaba、サポートのIvy。RitualistやEmissaryからのビルドも選べます。",
+  "The matches of a profile are grouped by day.": "プロフィールの試合を日ごとにまとめました。",
+  "The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.": "ビルドと統計をRitualistまたはEmissaryからも始められます。初期設定は引き続きOracleです。",
+  "Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.": "GravesにJar of Deadの3つ目のビルドを追加しました。Grasping Handsとアルティメットのビルドも残ります。",
+  "Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.": "ApolloとBabaに近接ビルド、Ivyにサポートビルドを追加しました。あなたのランクで使う人が少なすぎる場合、結果は下のランクのものになり、アプリがそのランクを示します。",
+  "Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.": "ストリートブロウル：ドラフトの各カードの暗いプレートに、評価、勝率（WR）、選択率（PR）を表示します。強化アイテムではゲームの文字の下に表示されます。",
+  "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "ストリートブロウル：Hexedが最も結果の良い順番で次のアビリティを示します。ポイントを使うのは引き続きあなたです。",
+  "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "プロフィールの試合を日ごとにまとめました。各日に勝敗、KDA、ヒーローを表示します。",
+  "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "歯車の横の新しい「オーバーレイ」ボタンに、ショップMODがゲーム内に表示するものがすべてあり、それぞれ切り替えられます。ストリートブロウルの評価は設定からここへ移りました。",
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "ミニマップの横にオブジェクトのタイマーをゲームのアイコン付きで表示します：ブリッジバフ、ミッド・ボス、裂け目、罪人の供物、最初のキャンプと箱（出現すると消えます）。オンにするまでオフです。",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "味方のポートレートの下にアルティメットのタイマーを表示します。オンにするまでオフです。"
 }

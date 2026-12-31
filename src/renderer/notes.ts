@@ -11,6 +11,19 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
+    version: "2.2.6",
+    day: "2026-12-31",
+    points: [
+      t(
+        "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.",
+      ),
+      t(
+        "More builds: Jar of Dead Graves, melee Apollo and Baba, support Ivy. The builds can also start from Ritualist or Emissary.",
+      ),
+      t("The matches of a profile are grouped by day."),
+    ],
+  },
+  {
     version: "2.2.5",
     day: "2026-12-31",
     points: [
