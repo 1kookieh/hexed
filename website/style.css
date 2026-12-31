@@ -40,7 +40,7 @@
   --raised: #231f30;
   --bone: #f4f1ea;
   --dim: #cfc9da;
-  --red: #ff4b2e;
+  --red: #ff3038;
   /* The Discord of Hexed, and nothing else. */
   --discord: #5865f2;
   --cut: 14px;
@@ -116,7 +116,7 @@ a {
   text-underline-offset: 0.2em;
 }
 a:hover {
-  color: #ff8a66;
+  color: #ff7a80;
 }
 :focus-visible {
   outline: 3px solid #fff;
@@ -173,7 +173,7 @@ section {
     color 160ms;
 }
 .button:hover {
-  background: #ff7a5c;
+  background: #ff6a70;
   color: #000;
 }
 .button.big {
@@ -279,7 +279,7 @@ section {
   display: none;
 }
 .pick summary:hover {
-  color: #ff8a66;
+  color: #ff7a80;
 }
 .pick img {
   width: 24px;
@@ -567,7 +567,7 @@ h1 span {
   justify-self: start;
   align-self: start;
   padding: 5px 14px;
-  background: #ffa41f;
+  background: var(--red);
   color: #000;
   font-size: 17px;
   font-weight: 700;
@@ -797,7 +797,7 @@ h1 span {
   display: none;
 }
 .questions summary:hover {
-  color: #ff8a66;
+  color: #ff7a80;
 }
 /* A plus that turns into a minus. */
 .questions summary::after {
@@ -1023,7 +1023,7 @@ footer p {
       cursor: pointer;
     }
     .menu:hover {
-      color: #ff8a66;
+      color: #ff7a80;
     }
     .menu::before,
     .menu::after {
