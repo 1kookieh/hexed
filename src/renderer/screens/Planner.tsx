@@ -53,7 +53,7 @@ export function Planner() {
     <Plan key={`${me} ${enemies.toSorted((a, b) => a - b).join()}`} hero={mine} enemies={enemies} />
   );
   return (
-    <div className="page planner" style={tint(mine?.art.color)}>
+    <div className="page planner">
       <header className="planner-head">
         <h1>{t("Planner")}</h1>
         {match?.hero && match.enemies.length > 0 && (

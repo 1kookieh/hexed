@@ -389,8 +389,8 @@ function Version() {
 const SCREENS: Record<Values["startScreen"], string> = {
   match: t("Match"),
   lobby: t("Lobby"),
-  planner: t("Planner"),
   heroes: t("Heroes"),
+  planner: t("Planner"),
   items: t("Items"),
   profile: t("Profile"),
 };

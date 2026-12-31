@@ -3,7 +3,7 @@ import type { Action, Settings, SetupStep, SetupStepId } from "../../core/contra
 import { LANGUAGE_CODES, LANGUAGES, t } from "../../core/text.ts";
 import { bridge, useAction, useAppState } from "../bridge.ts";
 import { Icon, Wordmark } from "../design/icons.tsx";
-import { Answer, Button, tint } from "../design/ui.tsx";
+import { Answer, Button } from "../design/ui.tsx";
 import { Scenarios } from "../App.tsx";
 import "./setup.css";
 
@@ -36,7 +36,7 @@ const STATE: Record<Exclude<SetupStep["state"], "pending">, string> = {
 };
 
 export function Setup() {
-  const { setup, heroes, gameOpen, settings, folders, edition } = useAppState();
+  const { setup, gameOpen, settings, folders, edition } = useAppState();
   const { run, busy, result } = useAction();
   const { steps, running } = setup;
   const [chosen, setChosen] = useState<SetupStepId[]>(["log", "mod", "builds", "startup"]);
@@ -81,9 +81,8 @@ export function Setup() {
     location.hash = "heroes";
     act({ type: "setup-close", done: true });
   };
-  const popular = heroes.toSorted((a, b) => (b.numbers?.pick ?? 0) - (a.numbers?.pick ?? 0))[0];
   return (
-    <div className="setup" style={tint(popular?.art.color)}>
+    <div className="setup">
       <div className="setup-drag" />
       <main>
         <header>

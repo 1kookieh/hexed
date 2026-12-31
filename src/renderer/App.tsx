@@ -24,7 +24,7 @@ import { Settings } from "./screens/Settings.tsx";
 import { Setup } from "./screens/Setup.tsx";
 
 const SCREENS: Record<string, { name: string; icon: IconName; tone: string; Screen: ComponentType }> = {
-  match: { name: t("Match"), icon: "match", tone: "#ff4b2e", Screen: Match },
+  match: { name: t("Match"), icon: "match", tone: "#ff3038", Screen: Match },
   lobby: { name: t("Lobby"), icon: "lobby", tone: "#ff8a3d", Screen: Lobby },
   planner: { name: t("Planner"), icon: "planner", tone: "#2fd6ff", Screen: Planner },
   heroes: { name: t("Heroes"), icon: "heroes", tone: "#ffc21f", Screen: Heroes },
@@ -32,12 +32,8 @@ const SCREENS: Record<string, { name: string; icon: IconName; tone: string; Scre
   profile: { name: t("Profile"), icon: "person", tone: "#6be82f", Screen: Profile },
   notes: { name: t("Patch notes"), icon: "notes", tone: "#ff6fae", Screen: Notes },
 };
-/** In the order of use: to play, to look something up, the player, and what is new in Hexed. */
-const MAIN = [
-  ["match", "lobby", "planner"],
-  ["heroes", "items"],
-  ["profile", "notes"],
-];
+/** In the order of use: the match, what to look up, and the player. The patch notes are in the footer. */
+const MAIN = [["match", "lobby"], ["heroes", "planner", "items"], ["profile"]];
 const here = (): string => location.hash.slice(1);
 /** "#settings-game" opens Settings at its part "game", over the screen that is there. */
 const partOf = (address: string): string | null => /^settings(?:-|$)(.*)/.exec(address)?.[1] ?? null;
@@ -91,9 +87,9 @@ export function App() {
     );
   const Screen = SCREENS[current]?.Screen ?? Heroes;
   const { updating, data, heroes, match } = state;
-  const shown = heroes.find(({ id }) => id === (heroId || match?.hero?.id));
+  const own = heroes.find(({ id }) => id === heroId)?.art.color;
   return (
-    <div className="shell" style={tint(shown?.art.color)}>
+    <div className="shell">
       <header className="bar">
         <a href="#heroes" className="brand">
           <Icon name="logo" size={34} />
@@ -102,7 +98,7 @@ export function App() {
         <Finder heroes={heroes} me={state.settings.accountId} />
         {/* During a match, the Match screen says it beside the hero. */}
         {!(match && current === "match") && (
-          <p className={`status ${match ? "live" : ""}`} role="status">
+          <p className={`status ${state.gameOpen && !state.paused ? "live" : ""}`} role="status">
             {state.status}
           </p>
         )}
@@ -122,7 +118,7 @@ export function App() {
           <span style={{ scale: `${updating.done / Math.max(1, updating.total)} 1` }} />
         </div>
       )}
-      <main key={place} ref={main} tabIndex={-1} inert={part !== null}>
+      <main style={own ? tint(own) : undefined} key={place} ref={main} tabIndex={-1} inert={part !== null}>
         {isSnowing && <div className="lights" aria-hidden />}
         <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
@@ -132,7 +128,11 @@ export function App() {
       <Settings part={part} onClose={() => (location.hash = screen)} />
       <footer>
         <p>
-          <b>Hexed {state.update.version}</b>{" "}
+          <b>Hexed {state.update.version}</b>
+          <a href="#notes" className="to-notes" aria-current={current === "notes" ? "page" : undefined}>
+            <Icon name="notes" size={18} />
+            {t("Patch notes")}
+          </a>
           <span id="progress">
             {updating
               ? plural(

@@ -32,7 +32,7 @@ const LABELS = Object.fromEntries(Object.entries(SORTS).map(([key, { label }]) =
 >;
 const BASE = {
   installed: "",
-  waiting: t("Installs when Deadlock closes"),
+  waiting: "", // Every card would say the same.
   preparing: t("Installing"),
   off: t("Not in the game"),
   none: t("No build yet"),

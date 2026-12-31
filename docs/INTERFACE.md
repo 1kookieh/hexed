@@ -3,9 +3,9 @@
 Nothing here was tested in the real game unless a line says so.
 
 ## Navigation
-The rail is fixed at 92 px wide. It has three groups, in the order of use: Match, Lobby and Planner (to play), Heroes and Items (to look things up), and Profile and Patch notes (the player, and what is new in Hexed). Each one has an icon and a label. The Profile icon is the player's Steam picture, when it has loaded. The rail has no button to collapse it. A dot on Match shows that a match is running. Below the screens, the rail shows the last four heroes the player used. Settings is not in the rail. It opens from the gear at the top right as a panel over the screen, and the same gear closes it. The app opens on the screen of "Start screen" (`startScreen`, Match by default).
+The rail is fixed at 92 px wide. It has three groups, in the order of use: Match and Lobby (the match), Heroes, Planner and Items (to look things up), and Profile (the player). Patch notes opens from the footer, beside the version. Each one has an icon and a label. The Profile icon is the player's Steam picture, when it has loaded. The rail has no button to collapse it. A dot on Match shows that a match is running. Below the screens, the rail shows the last four heroes the player used. Settings is not in the rail. It opens from the gear at the top right as a panel over the screen, and the same gear closes it. The app opens on the screen of "Start screen" (`startScreen`, Match by default).
 
-Keys: Ctrl+1 to Ctrl+7 open the seven screens in the order of the rail, Ctrl+K finds a hero, an item or a player, and Ctrl+, opens Settings. Hero pages open from Heroes, from the search (Ctrl+K) and from the rail. An item found by the search opens in Items, at the address `#items-<id>`.
+Keys: Ctrl+1 to Ctrl+6 open the six screens in the order of the rail, Ctrl+K finds a hero, an item or a player, and Ctrl+, opens Settings. Hero pages open from Heroes, from the search (Ctrl+K) and from the rail. An item found by the search opens in Items, at the address `#items-<id>`.
 
 If one screen fails, it shows "This screen did not open" with "Reload". The rest of the app keeps working, and the message goes away when another screen opens. The setup screen has the same guard.
 
@@ -24,7 +24,7 @@ Launch options are stored in `userdata/<account>/config/localconfig.vdf`, which 
 
 The search lists at most 6 heroes and items, then every player found, the best rank first. A player opens a page like the Profile, without the refresh and without builds. The own account opens the Profile.
 
-The header holds the logo, the drawn name (see `DESIGN.md`, "Icons"), the search (Ctrl+K), the state in one sentence and the gear. The Play button is described above. On Match, during a match, the state is on the page, next to the actions. When a new version waits in a narrow window, its button takes the place of the state.
+The header holds the logo, the drawn name (see `DESIGN.md`, "Icons"), the search (Ctrl+K), the state in one sentence (with a green light while Deadlock is open and Hexed is not paused) and the gear. The Play button is described above. On Match, during a match, the state is on the page, next to the actions. When a new version waits in a narrow window, its button takes the place of the state.
 
 A problem that waits for the player, such as builds that Steam Cloud removed, has a row of its own under the page, so it never covers it. Other notices show in the corner until they are read.
 
@@ -104,7 +104,7 @@ Opened from the rail (Ctrl+6). The Profile is the one place for the player and f
 The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API.md`, "Player profile". The merge of the two lists is in `ARCHITECTURE.md`, "Profile flow".
 
 ## Patch notes
-Opened from the rail (Ctrl+7). Each version is a row, the newest first and larger, with its number, its day and up to three points: only what a player notices most. "See every change" opens the changelog in the browser. The list is in `src/renderer/notes.ts`. The app shows the versions up to its own, so the notes of the next one can wait there.
+Opened from the footer, beside the version. Each version is a row, the newest first and larger, with its number, its day and up to three points: only what a player notices most. "See every change" opens the changelog in the browser. The list is in `src/renderer/notes.ts`. The app shows the versions up to its own, so the notes of the next one can wait there.
 
 At the end is a word from who made it, with the texts of the website and one button: LivePix in Portuguese, Ko-fi in the other languages (`support`). It is here and in "Community" of Settings, so nobody passes by it on the way to a match, and one notice asks too, see below.
 
@@ -121,7 +121,7 @@ A panel at the right, over the screen that is open, which stays as it was. The b
 - **Community** (`community`): the invite of the Discord of Hexed and the way to support it, each one a button (`open-link` `discord` and `support`).
 - **Backups and data** (`care`, closed): the API key, "Initial setup", "Remove Hexed builds", the backups, the privacy policy, the page of deadlock-api to take matches out, the folder with the data, the support report (shown before it can be saved), "Undo all game changes" and "Delete my data", which waits until nothing of Hexed is in the game.
 
-At the bottom left of every screen is the version. The daily calculation, a missing build and heroes that wait for data show beside it. At the bottom right of every screen, a "Discord" button in the color of Discord opens the invite of the server of Hexed (`open-link` `discord`), and the screen of patch notes has a card with the same invite above the support card. Settings has both again, in "Community". "Report a bug" and "Suggest an idea" open the window for a message to the author (`src/renderer/Feedback.tsx`): bug, idea or opinion, the text, a contact and a switch that adds the support report, which can be read first. The versions of Hexed and Windows go along, and the window says so. The app sends only at "Send" (`feedback`). When it fails, the text stays, also after the window closes. How it travels is in `ARCHITECTURE.md`, "Messages to the author".
+At the bottom left of every screen are the version and the link to Patch notes. The daily calculation, a missing build and heroes that wait for data show beside it. At the bottom right of every screen, a "Discord" button in the color of Discord opens the invite of the server of Hexed (`open-link` `discord`), and the screen of patch notes has a card with the same invite above the support card. Settings has both again, in "Community". "Report a bug" and "Suggest an idea" open the window for a message to the author (`src/renderer/Feedback.tsx`): bug, idea or opinion, the text, a contact and a switch that adds the support report, which can be read first. The versions of Hexed and Windows go along, and the window says so. The app sends only at "Send" (`feedback`). When it fails, the text stays, also after the window closes. How it travels is in `ARCHITECTURE.md`, "Messages to the author".
 
 The version and "Check for updates" are always in sight at the foot of the panel.
 

@@ -4,11 +4,10 @@ import type { Action } from "../core/contract.ts";
 import { t } from "../core/text.ts";
 import { useAction, useAppState, useChoice } from "./bridge.ts";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
-import { tint } from "./design/ui.tsx";
 import "./design/tray.css";
 
 export function Tray() {
-  const { status, paused, gameOpen, match, heroes, update } = useAppState();
+  const { status, paused, gameOpen, match, update } = useAppState();
   const { run, busy, result } = useAction();
   // The menu stays open after a pause, so that the switch is seen to move.
   const pause = useChoice<boolean>(paused, (on) => ({ type: "pause", paused: on }));
@@ -36,7 +35,7 @@ export function Tray() {
   );
   const error = result && !result.ok ? result.text : null;
   return (
-    <div className="tray" style={tint(heroes.find(({ id }) => id === match?.hero?.id)?.art.color)}>
+    <div className="tray">
       <header>
         <Icon name="logo" size={28} />
         <div>

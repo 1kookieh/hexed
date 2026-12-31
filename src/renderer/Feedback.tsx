@@ -8,7 +8,7 @@ import { Answer, Button, Switch } from "./design/ui.tsx";
 import "./feedback.css";
 
 const KINDS: Record<FeedbackKind, { name: string; icon: IconName; tone: string; question: string }> = {
-  bug: { name: t("Bug"), icon: "bug", tone: "#ff4b2e", question: t("What happened, and what did you expect?") },
+  bug: { name: t("Bug"), icon: "bug", tone: "#ff3038", question: t("What happened, and what did you expect?") },
   idea: { name: t("Idea"), icon: "planner", tone: "#2fd6ff", question: t("What would help you?") },
   opinion: { name: t("Opinion"), icon: "talk", tone: "#ffc21f", question: t("What do you think of Hexed?") },
 };
@@ -50,7 +50,7 @@ function Form({ kind, onKind, onClose }: { kind: FeedbackKind; onKind(kind: Feed
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   useEffect(() => void Object.assign(draft, { text, contact }), [text, contact]);
-  const { tone, question } = KINDS[kind];
+  const { question } = KINDS[kind];
 
   const send = async (): Promise<void> => {
     if (busy || !text.trim()) return;
@@ -69,7 +69,6 @@ function Form({ kind, onKind, onClose }: { kind: FeedbackKind; onKind(kind: Feed
     <dialog
       ref={dialog}
       className="letter"
-      style={{ "--hero": tone } as CSSProperties}
       aria-labelledby="letter-title"
       onClose={onClose}
       // The form fills the dialog, so a press on the dialog itself is a press beside it.

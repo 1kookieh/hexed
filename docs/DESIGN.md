@@ -15,7 +15,7 @@ A black wall with the hero on it. The art of the game brings the color, and the 
 | Aspect | Direction |
 |---|---|
 | Theme | flat black background, with no glow behind the page, neutral surfaces with a trace of violet, one level lighter each. Christmas theme below |
-| Accent | the color that the game gives to the hero on screen. Red is for the brand and for what needs attention |
+| Accent | the red of the mask (`--red`), on every screen. The color of a hero stays on what belongs to that hero: its page (`main` in `App.tsx`), cards, strips, portraits. Each screen has an icon of its own color in the rail |
 | Builds that stand out | the button of a style keeps its size and place, and gets a drawing inside (`Marks.tsx`, `marks.css`): fire for "Trending", bolts for "New build", rays and the place for "Top win rate". In the lists, the plate of "Trending" has a flame over its start. Flat colors in facets, no glow, no outline, nothing outside of the button. Only for these builds: anywhere else, the drawings would mean nothing |
 | Tags and choices | a tag (`.mark-tag`) is a slanted plate in capitals of the display font, black on a flat color (`--ink`): the mark of a build, the phase of a changed item, "Your lane", the place in the profile. The chosen one of a `Choice` is the same plate in bone |
 | Categories | weapon, vitality and spirit in the colors players already know, always with a text or label |
@@ -46,7 +46,7 @@ Every screen and option has one emblem, on a grid of 48. All of them follow the 
 - **Settings parts:** a spell book for Builds, an eye for Appearance, a shield for Backups.
 - **Signs:** check, back, down, up, table and close are single lines on a grid of 24.
 - **Logo:** a mask cut in red facets lit from the left, with light eyes and nothing behind it (`resources/icon.svg`, and `icon.ico` for the window, the installer and the tray). In `icon.ico` the sizes up to 128 px are bitmaps and only 256 px is PNG: Brave (seen on 2026-12-26), and probably every browser with the engine of Chrome, shows the general icon of Windows in its download list when the small sizes are PNG. The hat is added only in the Christmas theme. Not tested in the game.
-- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the color of the hero. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.webp`. Not tested in the game.
+- **Name:** HEXED is drawn, not typed (`Wordmark` in `icons.tsx`). The horns sit on the first and the last letter. The middle bars of the two E are the eyes, in the accent. It is used in the header, on the first setup screen and in the opening. The README shows it in `docs/images/cover.webp`. Not tested in the game.
 
 The icons were drawn in code. Not tested in the game.
 
@@ -72,8 +72,8 @@ The layout follows the room that is left after the text size of Settings, which 
 ## Components
 In `src/renderer/design/ui.tsx`: item icon, hero face, button, switch, notice, answer of an action, empty state. The rail is fixed at 92 px, with an icon and a label on each screen. It does not fold. See `INTERFACE.md`, "Navigation".
 
-- **Search.** A field with an icon and rounded corners (`--r`), not a pill. Its border takes the hero's color when the field has focus (`.seek` in `ui.css`). Used in Heroes, Items, Planner and the header search (Ctrl+K). Not tested in the game.
-- **Hero list.** A native select with its own drawing (`appearance: base-select`): the picture of each hero, and a thin scrollbar in the color of the hero (`HeroSelect` in `ui.tsx`). Used in the tier list of items and in Profile. The list of ranks (`RankSelect`) is the same piece (`PictureSelect`), with the emblem of the rank and nothing behind it.
+- **Search.** A field with an icon and rounded corners (`--r`), not a pill. Its border takes the accent when the field has focus (`.seek` in `ui.css`). Used in Heroes, Items, Planner and the header search (Ctrl+K). Not tested in the game.
+- **Hero list.** A native select with its own drawing (`appearance: base-select`): the picture of each hero, and a thin scrollbar in the accent (`HeroSelect` in `ui.tsx`). Used in the tier list of items and in Profile. The list of ranks (`RankSelect`) is the same piece (`PictureSelect`), with the emblem of the rank and nothing behind it.
 - **Description of an item.** Plates over the raised ground of the tip, or under the ground of the panel. Words of a kind take its color: weapon, vitality, spirit. Main numbers in the display font. (`.words` in `ui.css`)
-- **Scrollbar.** A thin line in the color of the hero, a little thicker under the pointer, and in the color of the hero on hover (`src/renderer/design/tokens.css`). Not tested in the game.
+- **Scrollbar.** A thin line in the accent, a little thicker under the pointer, and brighter on hover (`src/renderer/design/tokens.css`). Not tested in the game.
 
