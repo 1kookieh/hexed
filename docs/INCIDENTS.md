@@ -26,7 +26,7 @@ One key can be a secret of the environment `release` on GitHub. The other stays 
 
 ## (c) A leaked token or GitHub account
 
-The workflows use only the token that GitHub gives each run (`github.token`). No secret is used in `release.yml` or `builds.yml`. Once the key is on GitHub, `publish.yml` signs with it after the owner approves, and the account of the owner can approve. So an account or a token in the hands of someone else is also case (b).
+The workflows use only the token that GitHub gives each run (`github.token`). `builds.yml` can use two keys of the deadlock-api (`DEADLOCK_API_KEY`, `DEADLOCK_API_KEY_2`): a leak of one only spends its limit, and the owner asks the API for a new one. Once the key is on GitHub, `publish.yml` signs with it after the owner approves, and the account of the owner can approve. So an account or a token in the hands of someone else is also case (b).
 
 - **Contain.** Revoke the token in GitHub settings. If the account is involved, change the password, end the other sessions and check that two-factor sign-in is on. Remove any token from the repository settings that is not needed.
 - **Check.** Look at the recent releases, tags, workflow runs and Pages deployments. Look at the settings and the list of people with access. Look at the security log of the account.
