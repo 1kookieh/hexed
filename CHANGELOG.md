@@ -2,6 +2,19 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## Next version
+
+### Minor Changes
+
+- Street Brawl in the Profile: a filter of its own, with the statistics, the heroes and the matches of that mode. "All matches" still has only the normal mode, unranked and ranked.
+- Click a player in the Lobby to open their profile.
+- A new rank without a restart of Deadlock: with the shop mod, open the shop in the Hideout, and the builds of your hero change there. The builds of the other heroes change when you open the shop with them, or when Deadlock closes.
+- A silent notice asks for a small donation when the app opens. You can donate, be reminded after the next match, or say no, and then it stays away until Hexed starts again.
+
+### Patch Changes
+
+- Heroes: the cards no longer pass over the bars of the window, and the page no longer jumps, when you change the tab or the order.
+
 ## 2.2.4 - 2026-12-30
 
 ### Patch Changes

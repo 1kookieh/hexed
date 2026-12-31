@@ -19,7 +19,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 | `/v1/analytics/hero-counter-stats` | matchups between heroes | 6 h |
 | `/v1/matches/demo/live/query` | live roster (SSE): teams, heroes and the accounts of the players. Used by the Lobby too. A second query, once for each match and only for Discord, reads its mode from `CCitadelGameRulesProxy`: `m_eMatchMode` 1 unranked and 4 ranked, `m_eGameMode` 1 normal and 4 Street Brawl, as the bytes of the number in hexadecimal | session, not on disk |
 | `/v1/players/steam-search` | players by name or account, for the search at the top. 100 at most, only with 5 matches or more in 30 days when it is a name | 5 min |
-| `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. Only the normal mode, unranked or ranked | 5 min |
+| `/v1/players/{account_id}/match-history` | matches of one player, for the Profile. The normal mode, unranked or ranked, and Street Brawl | 5 min |
 | `/v1/matches/{match_id}/metadata` | scoreboard of one match, for the history. 1.2 MB, 5 KB of the read budget. Healing is `player_healing` plus `player_barriering`, and the items at the end are the ones with `sold_time_s` 0 | 24 h, only in memory |
 | `/v1/players/{account_id}/rank` | badge and progress of one player, for the Profile | 5 min |
 | `/v1/assets/ranked-seasons` | seasons, and the points that each division takes | 24 h |
@@ -39,7 +39,7 @@ Single source of statistics and builds. Confirm parameters and responses in `/op
 
 **Mains**: `item-stats`, `hero-stats` and `hero-build-stats` accept `account_ids` with 500 IDs in the URL (about 5,200 characters). `player-performance-curve` with that filter answers 504. The IDs are public, stay only in memory and in the disk cache of the player and lobby lists, and never go to logs, fixtures or screens.
 
-**Player profile.** The Profile screen reads the three player endpoints above. Filters: `game_mode` 1, and `match_mode` 1 (unranked) or 4 (ranked). Other matches are left out.
+**Player profile.** The Profile screen reads the three player endpoints above. Filters: `game_mode` 1 with `match_mode` 1 (unranked) or 4 (ranked), and `game_mode` 4 (Street Brawl, `match_mode` 1, 8 players; checked with real rows on 2026-12-31). Other matches are left out.
 - Win or loss: `player_match_outcome` 1 is a win and 2 is a loss. 3 and above do not count. 0 is an old match: then the app compares `match_result` with `player_team`.
 - **Player search.** The API sorts by how much the name looks like the text, so the first 100 are not all the players with a common name. Nobody found is a 404. The ranks come from one call for all of them, and each account counts as one of the 100,000 per hour. Measured on 2026-12-24: 0.5 to 0.9 s with the ranks. The text goes only to deadlock-api, and never to the log.
 - The account ID goes only to deadlock-api. It is not written to logs, fixtures, docs or screens.
