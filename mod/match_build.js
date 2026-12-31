@@ -820,12 +820,15 @@
     if (clock >= at) return every ? every - ((clock - at) % every) : null;
     return at - clock <= EARLY_S ? at - clock : null;
   }
+  let bossSaid = "";
   /** The Mid Boss as the top bar of the game shows it: the time until he is back, or that he is there. */
   function bossNow() {
     const sign = hudPanel("RejuvenatorTimer");
     if (isUp(sign, "midboss_available")) return OPTIONS.objectives.up;
     const time = isUp(sign, "midboss_cooldown") ? plain(sign.FindChildTraverse("MidbossTimerLabel")) : "";
-    return /^\d+(?::\d{2})?$/.test(time) ? time : "";
+    if (/^\d+(?::\d{2})?$/.test(time)) return time;
+    if (time && time !== bossSaid) log(`boss time not read: ${(bossSaid = time).slice(0, 40)}`);
+    return "";
   }
 
   let objectives = null;
@@ -888,7 +891,7 @@
     return list;
   }
 
-  let ults = { at: -Infinity, cards: [] };
+  let ults = { at: -Infinity, cards: [], isWhole: false };
   let ultsSaid = [];
   /**
    * The time until the ultimate of each player of the own team, under the sign of the game for it. It is the number
@@ -897,14 +900,19 @@
   function showUlts() {
     if (!OPTIONS.ults) return;
     if (!team.line) return void (ultsSaid = []);
-    if (Date.now() - ults.at >= FIND_AGAIN_MS || !ults.cards.every(({ card }) => alive(card))) {
-      const sides = readSides();
-      ults = { at: Date.now(), cards: sides ? sides[0].map(ultOf).filter(Boolean) : [] };
+    // Once every card of the team is known, the search only comes back when one of them goes away.
+    const isWhole = ults.isWhole && ults.cards.every(({ card, timer, sign }) => [card, timer, sign].every(alive));
+    if (!isWhole && Date.now() - ults.at >= FIND_AGAIN_MS) {
+      const own = (readSides() || [[]])[0];
+      const cards = own.map(ultOf).filter(Boolean);
+      ults = { at: Date.now(), cards, isWhole: cards.length > 0 && cards.length === own.length };
     }
     const covered = isCovered();
     const top = isUp(hudPanel("TopBar"), "gStreetBrawl") ? "136px" : "151px";
     let [read, unread] = [0, 0];
+    let odd = "";
     for (const { card, icon, timer, sign } of ults.cards) {
+      if (![card, timer, sign].every(alive)) continue;
       const isWaiting = isUp(card, "UltimateUnlocked") && !isUp(card, "UltimateCooldownReady");
       // The class is on the icon or on a panel between it and the number.
       let panel = timer;
@@ -912,16 +920,20 @@
       const time = isWaiting && isUp(panel, "cooling_down") ? plain(timer) : "";
       const isTime = /^\d+(?:[:.,]\d+)?$/.test(time);
       if (isTime) read += 1;
-      else if (isWaiting) unread += 1;
+      else if (isWaiting) {
+        unread += 1;
+        odd = odd || plain(timer);
+      }
       write(sign, isTime ? time.replace(/[.,]\d+$/, "") : "");
-      sign.style.marginTop = top;
+      if (ults.top !== top) sign.style.marginTop = top;
       sign.visible = isTime && !covered;
     }
+    ults.top = top;
     // Only the real game shows whether it writes the number of the others. Once for each answer is enough to know.
     const said = read > 0 ? "read" : unread > 0 ? "unread" : "";
     if (!said || ultsSaid.includes(said)) return;
     ultsSaid.push(said);
-    log(`ults ${said} ${read}/${read + unread}`);
+    log(`ults ${said} ${read}/${read + unread}${odd && ` text=${odd.slice(0, 40)}`}`);
   }
   function ultOf(card) {
     const icon = card.FindChildTraverse("AbilityButton4");
