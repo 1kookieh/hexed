@@ -46,6 +46,35 @@
     <link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script src="/main.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://hexedcompanion.vercel.app/#site",
+            "name": "Hexed",
+            "alternateName": ["Hexed Companion", "Hexed Deadlock"],
+            "url": "https://hexedcompanion.vercel.app/"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Hexed",
+            "url": "https://hexedcompanion.vercel.app/ko/",
+            "inLanguage": "ko",
+            "description": "모든 Deadlock 영웅의 상위 랭크 빌드를 내 빌드에 넣고, 매치마다 적 팀에 맞춰 조정하는 무료 Windows 앱이에요.",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Windows",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+            "image": "https://hexedcompanion.vercel.app/media/share.jpg",
+            "downloadUrl": "https://hexedcompanion.vercel.app/download/Hexed-setup.exe",
+            "license": "https://github.com/1kookieh/hexed/blob/main/LICENSE",
+            "sameAs": ["https://github.com/1kookieh/hexed"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <a class="skip" href="#content">본문으로 건너뛰기</a>
