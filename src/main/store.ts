@@ -105,6 +105,8 @@ const settingsSchema = z.strictObject({
   styles: z.record(z.string(), z.string().regex(/^(?:(?:gun|spirit|melee|tank|support)(?::\d+)?|other)$/)),
   /** The player read that a hero has one match build now, and not one for each base as up to 2.2.2. */
   knowsOneBuild: z.boolean(),
+  /** The last day that the usage data went out, "2026-12-31". */
+  usageDay: z.string().nullable(),
   /** Encrypted by Windows for this user, in base64. */
   apiKey: z.string().nullable(),
 });
@@ -135,6 +137,8 @@ const defaultSettings: Settings = {
   objectiveTimers: false,
   ultTimers: false,
   heroesTable: false,
+  usage: null,
+  usageDay: null,
   paused: false,
   setupSteps: [],
   setupClosed: false,

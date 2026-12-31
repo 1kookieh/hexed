@@ -141,6 +141,8 @@ export const settingsSchema = z.object({
   strongContrast: z.boolean(),
   /** The Heroes screen as a table and not as cards. */
   heroesTable: z.boolean(),
+  /** Sends what "Usage" in src/data/feedback.ts says, once a day. Null until the player saw the question: nothing goes. */
+  usage: z.boolean().nullable(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -195,6 +197,8 @@ export interface AppState {
   heroes: HeroRow[];
   /** An event with the Broker is on. */
   hasBroker: boolean;
+  /** This copy of the app has where to send the usage data to. */
+  hasUsage: boolean;
   notices: Notice[];
   settings: Settings;
   ranks: { badge: number; name: string; image: string | null }[];

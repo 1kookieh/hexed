@@ -25,6 +25,8 @@ jobs:
       - run: npm run dist:store
         env:
           MAIN_VITE_FEEDBACK_WEBHOOK: ${{ secrets.FEEDBACK_WEBHOOK }}
+          # Optional. Without it the app does not offer to share usage data.
+          MAIN_VITE_USAGE_WEBHOOK: ${{ secrets.USAGE_WEBHOOK }}
       # Before the test, which signs a copy of its own with a certificate that nobody else trusts.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

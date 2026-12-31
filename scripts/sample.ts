@@ -164,6 +164,7 @@ const state: AppState = {
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en")),
+  hasUsage: true,
   hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,
   notices: [],
   rankChange: null,
@@ -177,6 +178,7 @@ const state: AppState = {
       textSize: 100,
       strongContrast: false,
       heroesTable: false,
+      usage: null,
       brokerLabels: true,
       brawlSkills: true,
       objectiveTimers: false,

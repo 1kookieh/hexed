@@ -420,7 +420,7 @@ function Uninstall() {
 }
 
 function App() {
-  const { settings, update, edition } = useAppState();
+  const { settings, update, edition, hasUsage } = useAppState();
   const first = useChoice(settings.startScreen, (startScreen) => change({ startScreen }));
   return (
     <>
@@ -472,6 +472,16 @@ function App() {
         on={settings.closeToTray}
         set={(closeToTray) => change({ closeToTray })}
       />
+      {hasUsage && (
+        <Toggle
+          name={t("Share anonymous usage data")}
+          text={t(
+            "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.",
+          )}
+          on={settings.usage === true}
+          set={(usage) => change({ usage })}
+        />
+      )}
       <Graphics />
       <Uninstall />
     </>

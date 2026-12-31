@@ -15,6 +15,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.
 - Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.
 - Ultimate timers under the portraits of your team. Off until you turn them on.
+- Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.
 
 ### Patch Changes
 

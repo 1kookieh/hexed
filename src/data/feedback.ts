@@ -33,6 +33,36 @@ export interface Feedback {
 const plain = (text: string): string => text.replaceAll("](", "]\\(");
 const tooMany = (): Error => new Error(t("Too many messages. Try again in 10 minutes."));
 
+/** Only the status is read: the text of an error could have the address in it. */
+const post = (webhook: string, body: FormData): Promise<number> =>
+  fetch(webhook, { method: "POST", body, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) }).then(
+    (response) => response.status,
+    () => 0,
+  );
+const isIn = (status: number): boolean => status === 200 || status === 204;
+
+/** Everything that the usage data has. Nothing here tells who the player is, nor one computer from another. */
+export interface Usage {
+  version: string;
+  edition: string;
+  windows: string;
+  language: string;
+  /** The names of the options that are on. */
+  options: string[];
+}
+
+/**
+ * One line in a channel of its own. True when it arrived.
+ * ponytail: a webhook takes about 30 messages a minute, and the others try again on another day. With thousands of
+ * players this needs a server that counts.
+ */
+export async function sendUsage(webhook: string, { options, ...facts }: Usage): Promise<boolean> {
+  const form = new FormData();
+  const content = [...Object.values(facts), options.join(", ")].join(" | ");
+  form.set("payload_json", JSON.stringify({ content, allowed_mentions: { parse: [] } }));
+  return isIn(await post(webhook, form));
+}
+
 /** The sender throws with what to do when the message did not arrive. */
 export function createFeedback(webhook: string, now: () => number = Date.now) {
   let sent: number[] = [];
@@ -48,18 +78,9 @@ export function createFeedback(webhook: string, now: () => number = Date.now) {
     // Without mentions, nobody can call everyone in the channel.
     form.set("payload_json", JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }));
     if (report) form.set("files[0]", new Blob([report.slice(-MAX_REPORT)], { type: "text/plain" }), "hexed-report.txt");
-    // Only the status is read: the text of an error could have the address in it.
-    const status = await fetch(webhook, {
-      method: "POST",
-      body: form,
-      redirect: "error",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    }).then(
-      (response) => response.status,
-      () => 0,
-    );
+    const status = await post(webhook, form);
     if (status === 429) throw tooMany();
-    if (status !== 200 && status !== 204)
+    if (!isIn(status))
       throw new Error(t("The message was not sent. Your text is still here, so try again in a moment."));
     sent.push(now());
   };

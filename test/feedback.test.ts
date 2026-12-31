@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { actionSchema } from "../src/core/contract.ts";
-import { createFeedback, type Feedback } from "../src/data/feedback.ts";
+import { createFeedback, sendUsage, type Feedback } from "../src/data/feedback.ts";
 
 /** What the false Discord got. */
 let got: { payload: { embeds: Record<string, unknown>[]; allowed_mentions: unknown }; report: string | null }[] = [];
@@ -104,4 +104,21 @@ test("the app refuses an empty or endless message", () => {
   expect(actionSchema.parse(action)).toMatchObject({ text: "more" });
   for (const wrong of [{ text: "  " }, { text: "a".repeat(2001) }, { contact: "a".repeat(101) }, { kind: "other" }])
     expect(actionSchema.safeParse({ ...action, ...wrong }).success).toBe(false);
+});
+
+test("the usage data is one line with only what the text of the option says, and tells whether it arrived", async () => {
+  const usage = {
+    version: "2.2.6",
+    edition: "setup",
+    windows: "10.0.26100",
+    language: "pt-BR",
+    options: ["modWanted"],
+  };
+  expect(await sendUsage(address, usage)).toBe(true);
+  expect(got[0]?.payload).toEqual({
+    content: "2.2.6 | setup | 10.0.26100 | pt-BR | modWanted",
+    allowed_mentions: { parse: [] },
+  });
+  answers = 429;
+  expect(await sendUsage(address, usage)).toBe(false);
 });

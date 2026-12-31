@@ -36,11 +36,12 @@ const STATE: Record<Exclude<SetupStep["state"], "pending">, string> = {
 };
 
 export function Setup() {
-  const { setup, gameOpen, settings, folders, edition } = useAppState();
+  const { setup, gameOpen, settings, folders, edition, hasUsage } = useAppState();
   const { run, busy, result } = useAction();
   const { steps, running } = setup;
   const [chosen, setChosen] = useState<SetupStepId[]>(["log", "mod", "builds", "startup"]);
   const [selects, setSelects] = useState(settings.keepSelected);
+  const [shares, setShares] = useState(settings.usage ?? true);
   const [asked, setAsked] = useState<Action["type"]>();
   const [tried, setTried] = useState(folders.game);
   const act = (action: Action): void => {
@@ -77,7 +78,9 @@ export function Setup() {
   // The marks and the list already show what went well.
   const answer = asked === "game-folder" || (result?.ok === false && (failed || asked !== "setup")) ? result : null;
   const reason = !isDone && gameOpen ? t("Close Deadlock to go on.") : null;
-  const leave = (): void => {
+  const leave = async (): Promise<void> => {
+    // The only way out of this page, so nothing goes before the player had the box in front of them.
+    if (hasUsage && !(await run({ type: "settings", settings: { usage: shares } }))) return setAsked("settings");
     location.hash = "heroes";
     act({ type: "setup-close", done: true });
   };
@@ -188,15 +191,39 @@ export function Setup() {
               );
             })}
           </ol>
+          {hasUsage && (
+            <ol>
+              <li>
+                <input
+                  type="checkbox"
+                  id="setup-usage"
+                  checked={shares}
+                  disabled={isBusy}
+                  onChange={({ target }) => setShares(target.checked)}
+                />
+                <div>
+                  <h2>
+                    <label htmlFor="setup-usage">{t("Share anonymous usage data")}</label>
+                  </h2>
+                  <p>
+                    {t(
+                      "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.",
+                    )}
+                  </p>
+                </div>
+              </li>
+            </ol>
+          )}
           <p className="setup-note">
             {t("Hexed backs up each file before changing it, and Settings can undo everything.")}{" "}
             {edition === "store"
               ? t(
-                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for the builds of the day. Its author only receives the messages that you send.",
+                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for the builds of the day.",
                 )
               : t(
-                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions. Its author only receives the messages that you send.",
+                  "It asks deadlock-api.com for statistics, with your Steam account number, and GitHub for new versions.",
                 )}{" "}
+            {!hasUsage && `${t("Its author only receives the messages that you send.")} `}
             <button className="link" onClick={() => act({ type: "open-link", to: "privacy" })}>
               {t("Privacy policy")}
             </button>
@@ -205,7 +232,7 @@ export function Setup() {
         <div className="setup-go">
           {reason ? <p>{reason}</p> : <Answer result={answer} />}
           {isDone ? (
-            <Button kind="main" onClick={leave}>
+            <Button kind="main" onClick={() => void leave()}>
               {t("Go to the app")}
             </Button>
           ) : (
@@ -213,7 +240,7 @@ export function Setup() {
               <Button kind="main" busy={isBusy} disabled={reason !== null} onClick={() => void setUp()}>
                 {running ? t("Setting up") : failed ? t("Try again") : t("Make these changes")}
               </Button>
-              <Button kind="quiet" disabled={isBusy} onClick={leave}>
+              <Button kind="quiet" disabled={isBusy} onClick={() => void leave()}>
                 {ran ? t("Go on without it") : t("Later")}
               </Button>
             </>

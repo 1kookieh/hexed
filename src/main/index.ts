@@ -25,7 +25,7 @@ import type { Pool } from "../core/pool.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
-import { createFeedback } from "../data/feedback.ts";
+import { createFeedback, sendUsage } from "../data/feedback.ts";
 import { loadBrawl, loadBrawlTiers, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { hasLog, restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
@@ -93,6 +93,8 @@ const PLAY_LIMIT_MS = 25_000;
 /** The built pages. */
 const PAGES = join(import.meta.dirname, "../renderer");
 const CLEAN_EVERY_MS = 24 * 3_600_000;
+/** It only sends when the day changed. */
+const USAGE_EVERY_MS = 6 * 3_600_000;
 const LINKS = {
   privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
   "api-privacy": "https://deadlock-api.com/data-privacy",
@@ -320,6 +322,25 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   });
   // Vite writes the value in when the app is built. A build without it says that the message was not sent.
   const sendFeedback = createFeedback(String(import.meta.env.MAIN_VITE_FEEDBACK_WEBHOOK ?? "").trim());
+  // A test never sends anything, and neither does a build without this address.
+  const usageHook = env.real ? String(import.meta.env.MAIN_VITE_USAGE_WEBHOOK ?? "").trim() : "";
+  let isSharing = false;
+  async function shareUsage(): Promise<void> {
+    const day = new Date(env.now()).toISOString().slice(0, 10);
+    const { value } = settings;
+    if (!usageHook || !value.usage || value.usageDay === day || isSharing) return;
+    isSharing = true;
+    try {
+      const options = [...MOD_OPTIONS, "modWanted" as const].filter((name) => value[name]);
+      const facts = { version: app.getVersion(), edition, windows: release(), language: spoken().code, options };
+      if (await sendUsage(usageHook, facts)) await settings.update({ usageDay: day });
+    } finally {
+      isSharing = false;
+    }
+  }
+  const quietlyShare = (): void => void shareUsage().catch((error: unknown) => log(`usage: ${String(error)}`));
+  quietlyShare();
+  setInterval(quietlyShare, USAGE_EVERY_MS).unref();
   const discord = createDiscord({
     // A test never speaks to the Discord of who runs it.
     clientId: env.real ? DISCORD_ID : "",
@@ -478,6 +499,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       edition: canUninstall || edition === "store" ? edition : "portable",
       hasOtherCopy: isTwice,
       asksSupport: support.isAsking(),
+      hasUsage: usageHook !== "",
       marks: marksNow(),
     });
 
@@ -537,6 +559,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         if (action.settings.language !== undefined)
           await settings.update({ setupSteps: withoutTexts(settings.value.setupSteps) });
+        if (action.settings.usage) quietlyShare();
         teller.update(orchestrator.state);
         orchestrator.settingsChanged();
         if (MOD_OPTIONS.some((name) => action.settings[name] !== undefined)) {

@@ -34,6 +34,8 @@ To use the newest code on your own computer without a release, close Hexed in th
 ## One time: the messages of the players
 "Report a bug" in the app writes to a webhook of Discord (`ARCHITECTURE.md`, "Messages to the author"). In Discord, copy the address of the webhook: the channel of the messages, "Edit Channel", "Integrations", "Webhooks". On GitHub, open "Settings", "Secrets and variables", "Actions", "New repository secret", with the name `FEEDBACK_WEBHOOK` and that address as the value. `release.yml` stops when the built app does not have it.
 
+The usage data (`ARCHITECTURE.md`, "Usage data") goes to a webhook of another channel, so that it does not hide the messages. Make it the same way, with the name `USAGE_WEBHOOK`. It is optional: without it the app does not offer the option.
+
 ## Each release
 
 1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`. A fix is a patch version, such as 1.8.1. See "Small versions" below.

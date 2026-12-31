@@ -503,6 +503,7 @@ export function Scenarios() {
     ways: "Three builds",
     news: "After the update",
     support: "Donation",
+    usage: "Usage data",
   };
   return (
     <label className="scenarios">

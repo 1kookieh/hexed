@@ -9,27 +9,36 @@ Rascunho. Não revisado por advogado.
 O Hexed é um programa gratuito para Windows. O responsável é 1kookieh, no GitHub: https://github.com/1kookieh
 Contato: um relato privado em https://github.com/1kookieh/hexed/security/advisories/new. Só você e o responsável podem ler. Sem conta no GitHub, use "Relatar um erro" no app.
 
-O Hexed não tem contas, anúncios nem telemetria. O autor só recebe as mensagens que você escreve e envia (seção 2, "Mensagens ao autor").
+O Hexed não tem contas nem anúncios. O autor recebe as mensagens que você escreve e envia (seção 2, "Mensagens ao autor"). Da versão 2.2.6 em diante, o autor também pode receber dados de uso anônimos, só se você deixar essa opção ligada quando o Hexed perguntar (seção 2, "Dados de uso"). Versões até a 2.2.5 não têm telemetria.
 
 ## 2. O que sai do seu computador, e para quem
 
 O Hexed envia dados só para os serviços abaixo. Cada serviço também vê o seu endereço IP, como qualquer site.
 
-| Serviço                                     | O que é enviado                                                                                                                                             | Para quê                                                                    |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| deadlock-api.com                            | O número da sua conta Steam. A partida em que você está, com os jogadores. O que você pesquisa. Sua chave da API, só se você digitou uma nas Configurações. | Estatísticas, builds, seu perfil, o Lobby e os times de uma partida.        |
-| deadlock-api.com (imagens)                  | O endereço de cada imagem de herói, item ou rank.                                                                                                           | Mostrar essas imagens.                                                      |
-| GitHub                                      | Uma consulta sobre a versão mais nova do Hexed. As builds diárias são lidas do GitHub Pages.                                                                | Verificar atualizações e obter as builds do dia. Nada sobre você é enviado. |
-| Steam (avatares e notícias da Steam)        | O endereço de cada imagem que o Hexed mostra, e o idioma do app ao ler notas de atualização do Deadlock.                                                      | Mostrar as imagens dos jogadores e as notas de atualização da Valve no seu idioma. Nada sobre você é enviado. |
-| Discord, se estiver aberto neste computador | O que você faz no Deadlock enquanto ele roda: seu herói, o tipo de partida, quantos estão no seu grupo e desde quando.                                      | Mostrar isso no seu perfil do Discord, com o ícone do Hexed.                |
+| Serviço                                     | O que é enviado                                                                                                                                             | Para quê                                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| deadlock-api.com                            | O número da sua conta Steam. A partida em que você está, com os jogadores. O que você pesquisa. Sua chave da API, só se você digitou uma nas Configurações. | Estatísticas, builds, seu perfil, o Lobby e os times de uma partida.                                          |
+| deadlock-api.com (imagens)                  | O endereço de cada imagem de herói, item ou rank.                                                                                                           | Mostrar essas imagens.                                                                                        |
+| GitHub                                      | Uma consulta sobre a versão mais nova do Hexed. As builds diárias são lidas do GitHub Pages.                                                                | Verificar atualizações e obter as builds do dia. Nada sobre você é enviado.                                   |
+| Steam (avatares e notícias da Steam)        | O endereço de cada imagem que o Hexed mostra, e o idioma do app ao ler notas de atualização do Deadlock.                                                    | Mostrar as imagens dos jogadores e as notas de atualização da Valve no seu idioma. Nada sobre você é enviado. |
+| Discord, se estiver aberto neste computador | O que você faz no Deadlock enquanto ele roda: seu herói, o tipo de partida, quantos estão no seu grupo e desde quando.                                      | Mostrar isso no seu perfil do Discord, com o ícone do Hexed.                                                  |
 
 Observações:
 
 - O texto da pesquisa e os números de conta vão só para a deadlock-api.com. Eles não são gravados no log.
 - O app lê as builds diárias que o projeto publica no GitHub Pages. Quando esses arquivos faltam ou estão antigos, o app pergunta diretamente à deadlock-api.com.
 - O Discord mostra essa atividade a outras pessoas, conforme a sua privacidade lá. Ela não tem nome, número de conta nem número de partida. Desligue em Configurações, Partidas. Versões até a 1.9.4 não têm isso.
-- O Hexed não envia sozinho seus arquivos, suas configurações nem seu log para ninguém. O relatório de suporte só vai junto de uma mensagem se você ligar essa opção.
+- O Hexed não envia sozinho seus arquivos nem seu log para ninguém. Das suas configurações, só saem as opções de "Dados de uso", quando isso está ligado. O relatório de suporte só vai junto de uma mensagem se você ligar essa opção.
 - Esses serviços podem tratar os dados fora do seu país. O autor não confirmou onde ficam os servidores.
+
+### Dados de uso
+
+Da versão 2.2.6 em diante. O Hexed pergunta na primeira configuração, em que a caixa já vem marcada, ou com um aviso depois de uma atualização. Nada é enviado antes de você sair da configuração ou responder ao aviso. Desligue quando quiser em Configurações, App. Uma cópia que não tem para onde enviar não mostra a opção.
+
+- **O que é enviado, uma vez por dia:** a versão do Hexed, de onde ele foi instalado (instalador, portátil ou Store), o número da versão do Windows, o idioma do app e quais destas opções estão ligadas: o mod da loja, as notas do Street Brawl, a próxima habilidade, os tempos dos objetivos e os tempos das ultimates.
+- **O que nunca é enviado:** seu nome, sua conta Steam, suas partidas, seus arquivos ou um número que diferencie o seu computador de outro.
+- **O caminho:** o app envia uma linha direto para um canal privado do autor no Discord. O Discord vê o seu endereço IP, como qualquer serviço. A linha no canal não mostra o seu IP.
+- **Por quanto tempo:** a linha fica nesse canal até o autor apagar. Nada nela diz qual é a sua, então o autor não consegue achar e apagar só a sua.
 
 ### Mensagens ao autor
 

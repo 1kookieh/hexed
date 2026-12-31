@@ -113,6 +113,9 @@ The app (`src/data/feedback.ts`) sends a message straight to a webhook of a priv
 - A message cannot mention anybody (`allowed_mentions`), and a link always shows its address.
 - A copy on test folders sends nothing. `test/feedback.test.ts` runs the sender against a false Discord.
 
+## Usage data
+`sendUsage` in `src/data/feedback.ts` sends one line to a second webhook, `MAIN_VITE_USAGE_WEBHOOK`. `index.ts` looks at the start and every 6 hours, and sends when `usage` is true and the day changed (`usageDay`). `usage` is null until the player answered, and null sends nothing. A failure waits for the next look. A webhook takes about 30 messages a minute, so thousands of players would need a server. Without the address, or on test folders, nothing is sent and the option is not shown.
+
 ## Updates and releases
 `src/main/updates.ts` uses `electron-updater`. The feed is the GitHub Releases of `1kookieh/hexed` (`publish` in `electron-builder.yml`).
 - The app checks 8 s after it starts. Then every 2 minutes it asks only for the number of the newest version: a `HEAD` of `releases/latest`, which answers with the tag and no body. A number that is new starts the whole check, with the signature. When that check or the download fails, the same version waits 30 minutes. The whole check also runs every 6 h. All of this runs only when "Automatic updates" is on and no match is running. "Check for updates" in Settings checks at any time.

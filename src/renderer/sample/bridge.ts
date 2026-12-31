@@ -12,7 +12,7 @@ import type { PlayerView } from "../../core/players.ts";
 import type { Crowd } from "../../core/crowd.ts";
 import type { Profile } from "../../core/profile.ts";
 import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
-import { supportNotice } from "../../core/support.ts";
+import { questionOf } from "../../core/support.ts";
 import sample from "./state.json";
 
 const pages = import.meta.glob<{ default: HeroPage }>("./hero-*.json");
@@ -141,7 +141,8 @@ export function openSample(): Bridge {
           },
         ],
       }),
-    support: () => set({ notices: [supportNotice()] }),
+    usage: () => set({ notices: questionOf(true, false) }),
+    support: () => set({ notices: questionOf(false, true) }),
     problems: () =>
       set({
         data: { ...start.data, at: Date.now() - 30 * 3_600_000, offline: true },

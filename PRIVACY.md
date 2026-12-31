@@ -9,7 +9,7 @@ Last change: see the history of this file and the CHANGELOG.md.
 Hexed is a free program for Windows. The person responsible is 1kookieh, on GitHub: https://github.com/1kookieh
 Contact: a private report at https://github.com/1kookieh/hexed/security/advisories/new. Only you and the person responsible can read it. Without an account on GitHub, use "Report a bug" in the app.
 
-Hexed has no accounts, no ads and no telemetry. The author only receives the messages that you write and send (section 2, "Messages to the author").
+Hexed has no accounts and no ads. The author receives the messages that you write and send (section 2, "Messages to the author"). From version 2.2.6 on, the author can also receive anonymous usage data, only if you leave that option on when Hexed asks (section 2, "Usage data"). Versions up to 2.2.5 have no telemetry.
 
 ## 2. What leaves your computer, and to whom
 
@@ -28,8 +28,17 @@ Notes:
 - The search text and the account numbers go only to deadlock-api.com. They are not written to the log.
 - The app reads daily builds that the project publishes on GitHub Pages. When these files are missing or old, the app asks deadlock-api.com itself.
 - Discord shows that activity to other people, as your privacy settings there say. It has no name, account number or match number. Turn it off in Settings, Matches. Versions up to 1.9.4 do not have it.
-- Hexed does not send your files, your settings or your log to anyone by itself. The support report goes along with a message only if you turn that on.
+- Hexed does not send your files or your log to anyone by itself. Of your settings, only the options in "Usage data" go out, when that is on. The support report goes along with a message only if you turn that on.
 - These services can process the data outside your country. The author did not confirm where their servers are.
+
+### Usage data
+
+From version 2.2.6 on. Hexed asks in the first setup, where the box starts checked, or with a notice after an update. Nothing is sent before you leave the setup or answer the notice. Turn it off at any time in Settings, App. A copy that has nowhere to send it does not show the option.
+
+- **What is sent, once a day:** the version of Hexed, where it was installed from (installer, portable or Store), the version number of Windows, the language of the app, and which of these options are on: the shop mod, the Street Brawl ratings, the next ability, the objective timers and the ultimate timers.
+- **What is never sent:** your name, your Steam account, your matches, your files, or a number that tells your computer from another.
+- **The way:** the app sends one line straight to a private Discord channel of the author. Discord sees your IP address, as any service does. The line in the channel does not show it.
+- **How long:** the line stays in that channel until the author deletes it. Nothing in it tells which one is yours, so the author cannot find and delete yours alone.
 
 ### Messages to the author
 

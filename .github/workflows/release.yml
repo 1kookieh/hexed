@@ -37,6 +37,8 @@ jobs:
       - run: npm run dist
         env:
           MAIN_VITE_FEEDBACK_WEBHOOK: ${{ secrets.FEEDBACK_WEBHOOK }}
+          # Optional. Without it the app does not offer to share usage data.
+          MAIN_VITE_USAGE_WEBHOOK: ${{ secrets.USAGE_WEBHOOK }}
       - name: Check that the app can send messages
         shell: bash
         run: grep -rqE 'discord(app)?\.com/api/webhooks/[0-9]' out/main

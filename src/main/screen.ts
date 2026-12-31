@@ -15,7 +15,7 @@ import { BADGE_LOWEST, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive, NOT_IN_LIST } from "../core/matchState.ts";
 import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
-import { supportNotice } from "../core/support.ts";
+import { questionOf } from "../core/support.ts";
 import { basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView } from "../core/view.ts";
@@ -91,7 +91,7 @@ export const ONE_BUILD = "one-build";
 function notices(
   core: CoreState,
   settings: Settings,
-  { hasOtherCopy, asksSupport }: Pick<ScreenContext, "hasOtherCopy" | "asksSupport">,
+  { hasOtherCopy, asksSupport, hasUsage }: Pick<ScreenContext, "hasOtherCopy" | "asksSupport" | "hasUsage">,
 ): Notice[] {
   const list: Notice[] = [];
   if (hasOtherCopy)
@@ -154,8 +154,10 @@ function notices(
         },
       ];
   // The first setup has the window for itself.
-  const support = asksSupport && settings.setupClosed ? [supportNotice()] : [];
-  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...news, ...core.notices, ...support];
+  const asked = settings.setupClosed
+    ? questionOf(hasUsage === true && settings.usage === null, asksSupport === true)
+    : [];
+  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...news, ...core.notices, ...asked];
 }
 
 export function setupSteps(
@@ -263,6 +265,7 @@ export interface ScreenContext {
   /** Another copy of Hexed writes the same files of the game. */
   hasOtherCopy: boolean;
   asksSupport?: boolean;
+  hasUsage?: boolean;
   /** Missing until the numbers of the last days are here. */
   marks?: ReadonlyMap<BaseBuild, Mark>;
 }
@@ -309,6 +312,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     updating: core.updating,
     heroes: heroRows(core, assets, context),
     hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,
+    hasUsage: context.hasUsage ?? false,
     notices: notices(core, settings, context),
     settings: chosenSchema.parse(settings),
     ranks: rankRows(assets),
