@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import {
   type CachePlan,
+  type Pasted,
   foreignContent,
   ownKeys,
   planInstall,
@@ -17,6 +18,8 @@ import type { Processes } from "./steam.ts";
 export interface InstallTarget {
   file: string;
   accountId: number;
+  /** Bases that the mod may have pasted since the last installation. */
+  pasted?: Pasted;
   backups: Backups;
   processes: Processes;
 }
@@ -41,7 +44,7 @@ const gameOpen = (processes: Processes) => async (): Promise<string | null> =>
   (await processes.isRunning("deadlock.exe")) ? "Deadlock" : null;
 
 async function apply(target: InstallTarget, plan: (document: Kv3Document) => CachePlan): Promise<InstallResult> {
-  const { file, accountId, backups, processes } = target;
+  const { file, accountId, pasted, backups, processes } = target;
   if (await processes.isRunning("deadlock.exe")) return { status: "deferred" };
   let expected: Buffer;
   try {
@@ -59,8 +62,8 @@ async function apply(target: InstallTarget, plan: (document: Kv3Document) => Cac
   const counts = { created, updated, removed, ids: Object.fromEntries(ids) };
   if (isDeepStrictEqual(document, before)) return { status: "unchanged", ...counts };
 
-  const others = foreignContent(before, accountId, selection);
-  if (!isDeepStrictEqual(foreignContent(document, accountId, selection), others)) {
+  const others = foreignContent(before, accountId, selection, pasted);
+  if (!isDeepStrictEqual(foreignContent(document, accountId, selection, pasted, before), others)) {
     throw new Error("A build that is not from Hexed would change");
   }
   try {
@@ -96,7 +99,7 @@ export function installBases(
 ): Promise<InstallResult> {
   const { now, keepSelected, incomplete, renew } = options;
   return apply(target, (document) =>
-    planInstall(document, target.accountId, bases, now, keepSelected, incomplete, renew),
+    planInstall(document, target.accountId, bases, now, keepSelected, incomplete, renew, target.pasted),
   );
 }
 
@@ -104,9 +107,10 @@ export function installBases(
 export async function installedKeys({
   file,
   accountId,
-}: Pick<InstallTarget, "file" | "accountId">): Promise<string[] | null> {
+  pasted,
+}: Pick<InstallTarget, "file" | "accountId" | "pasted">): Promise<string[] | null> {
   try {
-    return ownKeys(decodeKv3(await readFile(file)), accountId);
+    return ownKeys(decodeKv3(await readFile(file)), accountId, pasted);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
@@ -114,7 +118,7 @@ export async function installedKeys({
 }
 
 export function removeBuilds(target: InstallTarget): Promise<InstallResult> {
-  return apply(target, (document) => planRemoval(document, target.accountId));
+  return apply(target, (document) => planRemoval(document, target.accountId, target.pasted));
 }
 
 export async function restoreBuilds(target: InstallTarget, id: string): Promise<"restored" | "deferred"> {

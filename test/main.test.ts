@@ -1318,9 +1318,10 @@ test("after a change of rank, the open store of the Hideout gets the bases of it
     await rounds(3);
   };
   await chooseRank(91);
+  await settings.update({ modWanted: true });
   expect(rankChange(state, settings.value, "9.9.9")).toContain("In the Hideout, open the shop");
   expect(rankChange(state, settings.value, "10.0.0")).toContain("when Deadlock closes");
-  expect(rankChange(state, { minBadge: 91, autoInstall: false }, "9.9.9")).toBeNull();
+  expect(rankChange(state, { minBadge: 91, autoInstall: false, modWanted: true }, "9.9.9")).toBeNull();
 
   const offered = decodeBuildCode(await wants(2));
   expect(offered).toMatchObject({ heroId: 2, name: "✦ Hero 2 ◎ GUN | Hexed" });
@@ -1371,8 +1372,10 @@ test("after a change of rank, the open store of the Hideout gets the bases of it
   // A base that the player copies has no marker, so the mod leaves it alone.
   await orchestrator.copyBase(3, "gun");
   expect(decodeBuildCode(board.text).description).not.toContain("[mf:");
+  expect(settings.value.pastedBases).toEqual(["2:gun", "4:gun", "5:gun", "6:gun"]);
   running = false;
   await rounds(100);
+  expect(settings.value.pastedBases).toEqual([]);
   expect(state).toMatchObject({ install: "installed", oldRankInGame: false });
 });
 
@@ -1499,11 +1502,14 @@ test("a new rank says what it waits for: the end of a match, or the next day", a
   await rounds(3);
   // The project has no bases of this rank.
   expect(state.bases?.minBadge).toBe(81);
-  expect(rankChange(state, { minBadge: 91, autoInstall: true })).toContain("next daily update");
-  expect(rankChange(state, { minBadge: 81, autoInstall: true })).toBeNull();
-  expect(rankChange({ ...state, checkedRank: 81 }, { minBadge: 91, autoInstall: true })).toBeNull();
+  expect(rankChange(state, { minBadge: 91, autoInstall: true, modWanted: false })).toContain("next daily update");
+  expect(rankChange(state, { minBadge: 81, autoInstall: true, modWanted: false })).toBeNull();
+  expect(rankChange({ ...state, checkedRank: 81 }, { minBadge: 91, autoInstall: true, modWanted: false })).toBeNull();
   expect(
-    rankChange({ ...state, match: { ...state.match, status: "imported" } }, { minBadge: 91, autoInstall: true }),
+    rankChange(
+      { ...state, match: { ...state.match, status: "imported" } },
+      { minBadge: 91, autoInstall: true, modWanted: false },
+    ),
   ).toContain("match ends");
 });
 

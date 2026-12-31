@@ -20,7 +20,7 @@ The game reads `cached_hero_builds.kv3` only when it opens, so with the game ope
 3. The code goes to the clipboard like the one of a match, for 20 s at most. Its description has the marker `mf:base`, with the hero. "Copy" of the app leaves the marker out, so the mod never pastes what the player copied.
 4. The mod edits the base with the same name, or the only one of that style. When the scoreboard does not tell the hero, the app takes it from the log, and only the same name counts. It never creates one, and gives the selected build back. The next base goes in the same way.
 5. Two failures of one base in a session end the attempts. Two bases of one style are left for the closed game, because only the style tells them apart after a change of rank.
-6. When the game closes, the normal installation writes every base again. It knows a pasted base by its name and `origin_build_id` 1, as a pasted match build, and writes it in its place.
+6. When the game closes, the normal installation writes every base again. It writes a pasted base again in its place. That one has the name, `origin_build_id` 1, a style that the app lent since the last installation (`pastedBases` in the settings), and no installed base of the same style beside it. Any other base that came from a code is a copy that the player pasted: it never changes and never leaves.
 
 Tested with a fake Panorama and a simulated session. **Not tested in the game**: whether the store of the Hideout lets a build be edited and pasted is not confirmed.
 

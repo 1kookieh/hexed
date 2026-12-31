@@ -529,22 +529,32 @@ test("an old other base and match build are replaced by the new spirit and melee
   );
 });
 
-test("bases that the mod pasted are written again in their place, and copies of the player stay", async () => {
-  const wanted = (["gun", "spirit:101", "spirit:102"] as const).map((slot, index) => ({
+test("a base that the mod pasted is written again in its place, and a copy of the player never changes", async () => {
+  const styled = (slot: string, name: string): HeroBuild => ({
     ...base(1, 500),
-    name: ["✦ Hero 1 ◎ GUN | Hexed", "✧ One Hero 1 ❖ SPIRIT | Hexed", "✧ Two Hero 1 ❖ SPIRIT | Hexed"][index] ?? "",
+    name,
     description: `Text\n${baseMarker(1, slot)}`,
-  }));
-  const users = { ...pastedBuild(9, "✦ Hero 1 ◎ GUN | Hexed", 1), originId: 700 };
-  const pasted = wanted.map(({ name }, index) => pastedBuild(5 + index, name, 300));
-  // The gun base went in with the star of another rank.
-  const gun = { ...pasted[0], name: "✧ Shot Hero 1 ◎ GUN | Hexed" } as HeroBuild;
-  await writeFile(target.file, encodeKv3(cache([gun, ...pasted.slice(1), users].map(blob))));
-  expect(await installBases(target, wanted, { now: 1 })).toMatchObject({ created: 0, updated: 3, removed: 0 });
+  });
+  const wanted = [styled("gun", "✦ Hero 1 ◎ GUN | Hexed"), styled("spirit:101", "✧ One Hero 1 ❖ SPIRIT | Hexed")];
+  // The mod wrote over both, with the star of another rank. The player pasted a copy by hand, and changed it.
+  const pasted = [
+    pastedBuild(5, "✧ Shot Hero 1 ◎ GUN | Hexed", 300),
+    pastedBuild(6, "✧ One Hero 1 ❖ SPIRIT | Hexed", 300),
+  ];
+  const copy = pastedBuild(9, "✦ Hero 1 ◎ GUN | Hexed", 77);
+  const known = { ...target, pasted: new Set(["1:gun", "1:spirit"]) };
+  await writeFile(target.file, encodeKv3(cache([...pasted, copy].map(blob))));
+  expect(await installBases(known, wanted, { now: 1 })).toMatchObject({ created: 0, updated: 2, removed: 0 });
   expect((await installed()).map(({ id, name }) => [id, name])).toEqual([
-    ...wanted.map(({ name }, index) => [5 + index, name]),
-    [9, users.name],
+    [5, wanted[0]?.name],
+    [6, wanted[1]?.name],
+    [9, copy.name],
   ]);
-  expect((await installed())[3]).toEqual(users);
-  expect(await installBases(target, wanted, { now: 2 })).toMatchObject({ status: "unchanged" });
+  // The style leaves, comes back, and everything of Hexed is removed: the copy stays through all of it.
+  for (const builds of [[wanted[1] as HeroBuild], wanted]) await installBases(target, builds, { now: 2 });
+  expect((await installed()).find(({ id }) => id === 9)).toEqual(copy);
+  expect(await removeBuilds(known)).toMatchObject({ removed: 2 });
+  expect(await installed()).toEqual([copy]);
+  await installBases(target, wanted, { now: 3 });
+  expect((await installed())[0]).toEqual(copy);
 });

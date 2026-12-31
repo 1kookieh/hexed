@@ -45,6 +45,7 @@ import {
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import { hideoutHero, openPresence, presenceAfter } from "../core/presence.ts";
+import { pastedKey } from "../core/buildCache.ts";
 import { strongEnemies } from "../core/strong.ts";
 import { baseHeroBuild, baseName, CODE_ID, matchHeroBuild, seedHeroBuild, styleInName } from "../core/present.ts";
 import { allOf, basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
@@ -770,6 +771,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   const targetOf = (place: Installation): InstallTarget => ({
     file: buildCacheFile(place),
     accountId: place.accountId,
+    pasted: new Set(settings.value.pastedBases),
     backups: deps.backups,
     processes: deps.processes,
   });
@@ -813,6 +815,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     await settings.update({
       installedCount: Object.keys(result.ids).length,
       installedLanguage: language,
+      pastedBases: [],
       cloudStrikes: strikes,
     });
     if (lost)
@@ -894,7 +897,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
           if (accountId !== found.accountId)
             await settings.update({
               accountId: found.accountId,
-              ...(accountId === null ? {} : { installedCount: 0, cloudStrikes: 0 }),
+              ...(accountId === null ? {} : { installedCount: 0, cloudStrikes: 0, pastedBases: [] }),
             });
           heroIdOf = await deps.loadHeroNames(found.citadel);
           tail = createLogTail(consoleLogFile(found));
@@ -950,6 +953,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (due && assets && bases) {
       baseLoan = { key: due.key, minBadge: bases.minBadge };
       lentAt = loanAt = t;
+      // Before the loan: a base that went in and was never confirmed still has to be known at the next installation.
+      const known = pastedKey(due.base.heroId, due.base.style.key);
+      await settings.update({ pastedBases: [...new Set([...settings.value.pastedBases, known])] });
       await clipboard.lend(loanCode(baseHeroBuild(due.base, assets, isMainBase(due.base)))).catch((error: unknown) => {
         endBaseLoan(`clipboard: ${messageOf(error)}`);
       });

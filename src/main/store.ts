@@ -91,6 +91,8 @@ const settingsSchema = z.strictObject({
   forced: z.object({ version: z.string(), hidden: z.boolean() }).nullable(),
   /** Minutes after the hour of the daily run, by chance and for good, so that not every computer asks the API at once. */
   dailyDelay: z.number().int().min(0).max(DAILY_SPREAD_MIN).nullable(),
+  /** Bases that the mod may have pasted since the last installation, hero and style: "13:gun". */
+  pastedBases: z.array(z.string().max(40)),
   /** Bases that the last installation left in the file. */
   installedCount: z.number().int().nonnegative(),
   /** Language of the builds in the game. Null in versions up to 1.7, which left match builds in the old one. */
@@ -140,6 +142,7 @@ const defaultSettings: Settings = {
   cleaned: false,
   forced: null,
   dailyDelay: null,
+  pastedBases: [],
   installedCount: 0,
   installedLanguage: null,
   languageAsked: null,

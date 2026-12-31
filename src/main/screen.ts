@@ -238,14 +238,14 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
 /** What another rank waits for: its builds, and then the open game, which reads them only when it starts. */
 export function rankChange(
   core: CoreState,
-  { minBadge, autoInstall }: Pick<Settings, "minBadge" | "autoInstall">,
+  { minBadge, autoInstall, modWanted }: Pick<Settings, "minBadge" | "autoInstall" | "modWanted">,
   version?: string,
 ): string | null {
   if (!core.bases) return null;
   if (core.bases.minBadge === minBadge) {
     if (!core.oldRankInGame || !autoInstall) return null;
-    // The mod in an open game can be of the version before, which does not know this way.
-    return core.modVersion !== null && core.modVersion === version
+    // The mod only says its version when the shop opens. In an open game it can be of the version before, without this way.
+    return modWanted && (core.modVersion ?? version) === version
       ? t("In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.")
       : t("The builds of this rank go into the game when Deadlock closes.");
   }

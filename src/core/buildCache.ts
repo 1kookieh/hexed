@@ -49,6 +49,42 @@ function ownBuild(value: Kv3Value, accountId: number): HeroBuild | null {
   return build.name.endsWith(NAME_SUFFIX) && markerOf(build) ? build : null;
 }
 
+const unpublished = (document: Kv3Document): Kv3Value[] => section(document, UNPUBLISHED).value as Kv3Value[];
+
+/** Bases that the mod may have pasted since the last installation: hero and style, "13:gun". */
+export type Pasted = ReadonlySet<string>;
+export const pastedKey = (heroId: number, style: string): string => `${heroId}:${style}`;
+
+/**
+ * The builds of Hexed in the file. A base that came from a code can also be a copy that the player pasted and changed.
+ * It is ours only when the mod had it to paste. The mod writes over the installed base, so that one is not there
+ * anymore, and has the lowest ID of its style.
+ */
+function ownBuilds(document: Kv3Document, accountId: number, pasted: Pasted): Map<Kv3Value, HeroBuild> {
+  const own = new Map(
+    unpublished(document).flatMap((entry): [Kv3Value, HeroBuild][] => {
+      const build = ownBuild(entry, accountId);
+      return build ? [[entry, build]] : [];
+    }),
+  );
+  const styleKeyOf = (build: HeroBuild): string =>
+    pastedKey(build.heroId, markerOf(build)?.style.replace(/:.*/, "") ?? "");
+  const first = new Map<string, HeroBuild>();
+  for (const build of own.values()) {
+    if (markerOf(build)?.kind !== "base") continue;
+    const key = styleKeyOf(build);
+    const other = first.get(key);
+    const rank = (one: HeroBuild): number => (one.originId === CODE_ID ? 2 ** 40 : 0) + (one.id ?? 0);
+    if (!other || rank(build) < rank(other)) first.set(key, build);
+  }
+  for (const [entry, build] of own) {
+    if (markerOf(build)?.kind !== "base" || build.originId !== CODE_ID) continue;
+    const key = styleKeyOf(build);
+    if (first.get(key) !== build || !pasted.has(key)) own.delete(entry);
+  }
+  return own;
+}
+
 /** IDs in use anywhere in the file, including selections of builds that no longer exist. */
 function usedIds(document: Kv3Document): Set<number> {
   const used = new Set<number>();
@@ -123,6 +159,7 @@ export function planInstall(
   keepSelected: Selection = new Map(),
   incomplete: ReadonlySet<number> = new Set(),
   renew = false,
+  pasted: Pasted = new Set(),
 ): CachePlan {
   const wanted = new Map(builds.map((build) => [slotOf(build), build]));
   /** Main base of each hero. */
@@ -142,10 +179,8 @@ export function planInstall(
     tag: TAG.blob,
     value: wrapBuild(encodeHeroBuild({ ...build, id, authorId: accountId, updatedAt: now, version: 1 })),
   });
-  const installed = (section(document, UNPUBLISHED).value as Kv3Value[]).map((entry) => ({
-    entry,
-    own: ownBuild(entry, accountId),
-  }));
+  const ours = ownBuilds(document, accountId, pasted);
+  const installed = unpublished(document).map((entry) => ({ entry, own: ours.get(entry) ?? null }));
   // Two builds in one place can only be a leftover, or come from the versions that made a match build for each style. The
   // one of the wanted style stays, then one filled by a match, whatever date the game gave it, and then the newest.
   const newest = new Map<string, HeroBuild>();
@@ -240,11 +275,12 @@ export function planInstall(
 }
 
 /** Removes every build made by Hexed, and the selections that pointed to them. */
-export function planRemoval(document: Kv3Document, accountId: number): CachePlan {
+export function planRemoval(document: Kv3Document, accountId: number, pasted: Pasted = new Set()): CachePlan {
   const kept: Kv3Value[] = [];
   const gone = new Set<number>();
-  for (const entry of section(document, UNPUBLISHED).value as Kv3Value[]) {
-    const own = ownBuild(entry, accountId);
+  const ours = ownBuilds(document, accountId, pasted);
+  for (const entry of unpublished(document)) {
+    const own = ours.get(entry);
     if (own) gone.add(own.id ?? 0);
     else kept.push(entry);
   }
@@ -262,18 +298,28 @@ export function planRemoval(document: Kv3Document, accountId: number): CachePlan
 }
 
 /** Markers of the builds made by Hexed: "base:13:gun", "match:13:gun", and "match:13:gun:77" once match 77 filled it. */
-export function ownKeys(document: Kv3Document, accountId: number): string[] {
-  return (section(document, UNPUBLISHED).value as Kv3Value[]).flatMap((entry) => {
-    const own = ownBuild(entry, accountId);
-    if (!own) return [];
+export function ownKeys(document: Kv3Document, accountId: number, pasted: Pasted = new Set()): string[] {
+  return [...ownBuilds(document, accountId, pasted).values()].map((own) => {
     const { matchId = EMPTY_MATCH } = markerOf(own) ?? {};
-    return [matchId === EMPTY_MATCH ? keyOf(own) : `${keyOf(own)}:${matchId}`];
+    return matchId === EMPTY_MATCH ? keyOf(own) : `${keyOf(own)}:${matchId}`;
   });
 }
 
-/** Everything that does not belong to Hexed, to compare before and after a write. */
-export function foreignContent(document: Kv3Document, accountId: number, ignoreSelection: boolean): Kv3Value[] {
-  const others = (section(document, UNPUBLISHED).value as Kv3Value[]).filter((entry) => !ownBuild(entry, accountId));
+/**
+ * Everything that does not belong to Hexed, to compare before and after a write. "before" is the document of before the
+ * write, for the one of after it: what was not ours there does not become ours because another build left.
+ */
+export function foreignContent(
+  document: Kv3Document,
+  accountId: number,
+  ignoreSelection: boolean,
+  pasted: Pasted = new Set(),
+  before = document,
+): Kv3Value[] {
+  const theirs = new Set(unpublished(before));
+  for (const entry of ownBuilds(before, accountId, pasted).keys()) theirs.delete(entry);
+  const ours = ownBuilds(document, accountId, pasted);
+  const others = unpublished(document).filter((entry) => theirs.has(entry) || !ours.has(entry));
   const names = SECTIONS.filter((name) => name !== UNPUBLISHED && !(ignoreSelection && name === LAST_USED));
   return [...others, ...names.map((name) => section(document, name))];
 }
