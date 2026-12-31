@@ -201,7 +201,8 @@ test("takes the number after the last mod, and stays there when more mods come",
   await rm(join(addons, pak(12)));
   await put(99);
   expect(await place()).toBe("pak12_dir.vpk");
-});
+  // It writes about a hundred files, which is slow beside a game.
+}, 30_000);
 
 test("without gameinfo.gi the mod comes out, does not go in, and the file is not made", async () => {
   const { file } = await install(context);
