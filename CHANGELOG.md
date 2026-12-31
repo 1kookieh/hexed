@@ -2,7 +2,7 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## Next version
+## 2.2.5 - 2026-12-31
 
 ### Minor Changes
 
@@ -10,6 +10,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - Click a player in the Lobby to open their profile.
 - A new rank without a restart of Deadlock: with the shop mod, open the shop in the Hideout, and the builds of your hero change there. The builds of the other heroes change when you open the shop with them, or when Deadlock closes.
 - A silent notice asks for a small donation when the app opens. You can donate, be reminded after the next match, or say no, and then it stays away until Hexed starts again.
+- The icon of Hexed on your Discord profile opens the site of Hexed at a click.
 
 ### Patch Changes
 

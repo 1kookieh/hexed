@@ -11,8 +11,8 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
-    version: "2.3.0",
-    day: null,
+    version: "2.2.5",
+    day: "2026-12-31",
     points: [
       t("Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile."),
       t("After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart."),
