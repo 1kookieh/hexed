@@ -36,6 +36,8 @@ jobs:
       - run: npm run cli -- publish out/data --badge ${{ matrix.badge }}
       # Once is enough for everybody. "4-5" is PUBLISHED_VERSION in src/core/saved.ts, and a test compares them.
       - if: matrix.badge == 81
+        # A fault here must not throw away the files of the rank.
+        continue-on-error: true
         run: npm run cli -- crowd out/data/4-5/crowd.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -77,6 +79,9 @@ jobs:
               "url = \"\($from)/\(.)\"\noutput = \"\(.)\""' "$folder/index.json" |
               (cd "$folder" && curl -fsS --retry 3 --parallel --config -) || echo "Some files are missing"
           done
+      - run: |
+          file=site/data/4-5/crowd.json
+          test -e "$file" || curl -fsS --retry 3 https://1kookieh.github.io/hexed/data/4-5/crowd.json -o "$file" || rm -f "$file"
       # For the README. The files that the app itself reads at each start, such as latest.yml, are not downloads.
       - env:
           GH_TOKEN: ${{ github.token }}
