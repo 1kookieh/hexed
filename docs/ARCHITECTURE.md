@@ -82,7 +82,7 @@ The Lobby screen (`INTERFACE.md`, "Lobby") has two sources. Its logic is in `src
 - A change is sent at once. Discord takes 5 updates in 20 seconds: from the sixth on, the last one waits until it is allowed.
 - The hero of a match is the one of the match state. The kind of match is asked once, after the live roster answered and only while Discord is open, and a failure only leaves "Deadlock" in its place.
 - The application of Discord is `DISCORD_ID` in `src/main/index.ts`, a public number. Outside the installed app, nothing is opened.
-- Discord gets texts, a time, the size of the party, the address of the hero picture, the icon and a link to the page of Hexed. Never a name, an account or a match number.
+- Discord gets texts, a time, the size of the party, the address of the hero picture, the icon and two links: the button to the page of Hexed on GitHub, and a click on the icon to the site. Never a name, an account or a match number.
 
 ## Finding Steam and the game
 `src/game/steam.ts`. Read only, on the player's computer. The app looks for Steam in this order: the registry key `HKCU\Software\Valve\Steam` (`SteamPath`), then `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` (`InstallPath`), then `Program Files (x86)\Steam`. The first of these folders that holds `steamapps` is used. If none does, the first one found is used.

@@ -25,7 +25,8 @@ const WINDOW_MS = 20_500;
 
 export interface DiscordOptions {
   clientId: string;
-  icon: { url: string; text: string };
+  /** "link" opens at a click on the icon. */
+  icon: { url: string; text: string; link: string };
   button: { label: string; url: string };
   pid?: number;
   /** Path of pipe n. Tests give their own. */
@@ -92,7 +93,9 @@ export function createDiscord(options: DiscordOptions): DiscordPresence {
   };
 
   const payload = ({ details, state, since, party: size, picture }: Activity): string => {
-    const small = isWeb(icon.url) ? { image: icon.url, text: fit(icon.text) } : undefined;
+    const small = isWeb(icon.url)
+      ? { image: icon.url, text: fit(icon.text), link: isWeb(icon.link) ? icon.link : undefined }
+      : undefined;
     const large = picture && isWeb(picture.url) ? { image: picture.url, text: fit(picture.name) } : undefined;
     const main = large ?? small;
     const second = large ? small : undefined;
@@ -105,8 +108,10 @@ export function createDiscord(options: DiscordOptions): DiscordPresence {
       assets: main && {
         large_image: main.image,
         large_text: main.text,
+        large_url: main === small ? small?.link : undefined,
         small_image: second?.image,
         small_text: second?.text,
+        small_url: second?.link,
       },
       buttons: isWeb(button.url) ? [{ label: cut(button.label, 32), url: button.url }] : undefined,
       instance: false,

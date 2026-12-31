@@ -67,7 +67,7 @@ async function fake({ answer = true, at = 0 } = {}) {
 
 const options: Omit<DiscordOptions, "log"> = {
   clientId: "123",
-  icon: { url: "https://example.com/icon.png", text: "Hexed" },
+  icon: { url: "https://example.com/icon.png", text: "Hexed", link: "https://example.com/get" },
   button: { label: "Get Hexed", url: "https://example.com" },
   pid: 7,
   retryMs: RETRY,
@@ -102,7 +102,11 @@ describe("discord presence", () => {
       details: "In a match",
       state: "Playing Haze",
       timestamps: { start: 1_700_000_000 },
-      assets: { large_image: "https://example.com/icon.png", large_text: "Hexed" },
+      assets: {
+        large_image: "https://example.com/icon.png",
+        large_text: "Hexed",
+        large_url: "https://example.com/get",
+      },
       buttons: [{ label: "Get Hexed", url: "https://example.com" }],
       instance: false,
     });
@@ -140,6 +144,7 @@ describe("discord presence", () => {
       large_text: "Haze",
       small_image: options.icon.url,
       small_text: "Hexed",
+      small_url: "https://example.com/get",
     });
   });
 
@@ -156,7 +161,7 @@ describe("discord presence", () => {
     const server = await fake();
     const discord = client({
       pipe: server.pipe,
-      icon: { url: "http://example.com/icon.png", text: "Hexed" },
+      icon: { url: "http://example.com/icon.png", text: "Hexed", link: "https://example.com/get" },
       button: { label: "Get", url: "file:///c:/x" },
     });
     const picture = { url: "http://example.com/haze.png", name: "Haze" };

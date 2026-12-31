@@ -321,7 +321,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const discord = createDiscord({
     // A test never speaks to the Discord of who runs it.
     clientId: env.real ? DISCORD_ID : "",
-    icon: { url: "https://raw.githubusercontent.com/1kookieh/hexed/main/docs/images/icon.png", text: "Hexed" },
+    icon: {
+      url: "https://raw.githubusercontent.com/1kookieh/hexed/main/docs/images/icon.png",
+      text: "Hexed",
+      link: "https://hexedcompanion.vercel.app",
+    },
     button: { label: t("Get Hexed"), url: "https://github.com/1kookieh/hexed" },
     log,
   });
