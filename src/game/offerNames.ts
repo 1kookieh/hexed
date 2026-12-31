@@ -84,6 +84,7 @@ export function labelsOf(
   { classes }: OfferNames,
   heroNames: ReadonlyMap<string, ReadonlySet<string>>,
   marks: BrokerMarks,
+  skills: BrokerLabels["skills"],
 ): BrokerLabels {
   const byClass = (list: readonly { id: number; className: string }[]) =>
     new Map(list.map(({ id, className }) => [className, id]));
@@ -97,6 +98,7 @@ export function labelsOf(
       }),
     ),
     marks,
+    skills,
   };
 }
 const pair = (name: string, id: number | undefined): [string, number][] => (id === undefined ? [] : [[name, id]]);

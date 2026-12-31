@@ -790,7 +790,7 @@
   "Items in Street Brawl": "街头乱斗物品",
   "Your match build": "你的本局出装",
   "Street Brawl ratings in the game": "游戏内街头乱斗评级",
-  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "在每张选取卡牌上显示评级和胜率。更改在 Deadlock 关闭后生效。",
+  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "在每张选取卡牌上显示评级、选取率和胜率。更改在 Deadlock 关闭后生效。",
   "Cuts enemy healing.": "降低敌人的治疗效果。",
   "Stops enemy abilities.": "使敌人无法使用技能。",
   "Stuns enemies.": "眩晕敌人。",

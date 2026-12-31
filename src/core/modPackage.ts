@@ -142,6 +142,8 @@ export interface BrokerLabels {
   items: Record<string, number>;
   heroes: Record<string, number>;
   marks: BrokerMarks;
+  /** The ability points of Street Brawl by hero: the place of the ability, 1 to 4, for each point. */
+  skills: Record<string, string>;
 }
 
 /** A value as source code. Only ASCII, so the encoding of the file does not matter. */

@@ -13,7 +13,11 @@ const item = (id: number, tier: number): Item => ({
   ...{ active: false, melee: false, counter: false, imbue: false, components: [], image: null },
 });
 const assets: Assets = {
-  ...{ ranks: [], abilities: [], heroes: [{ id: 13, className: "hero_haze", name: "Haze" } as Hero] },
+  ...{
+    ranks: [],
+    abilities: [],
+    heroes: [{ id: 13, className: "hero_haze", name: "Haze", abilities: [71, 72, 73, 74] } as Hero],
+  },
   items: [1, 2, 3, 4].map((id) => item(id, 1)),
   legendaries: [item(50, 5)],
 };
@@ -34,7 +38,9 @@ async function start(old: Parameters<typeof writeLabels>[1] = null) {
   const settings = await openSettings(folder);
   await settings.update({ modWanted: true });
   const asked = { count: 0, fails: false, changed: 0 };
+  const node = (...abilities: number[]) => ({ abilities, matches: 5000, wins: 2500 });
   const daily = {
+    brawlTree: () => Promise.resolve([node(74), node(74, 71)]),
     brawlStats: () => {
       asked.count++;
       if (asked.fails) return Promise.reject(new Error("no network"));
@@ -62,7 +68,12 @@ async function start(old: Parameters<typeof writeLabels>[1] = null) {
 
 test("who updated gets the grades of Street Brawl at once, in the language of the game, and only once", async () => {
   // What 2.2.2 left after the Broker went away.
-  const old = { items: { "snow day": 900 }, heroes: {}, marks: {} };
+  const old = {
+    items: { "snow day": 900 },
+    heroes: {},
+    marks: {},
+    skills: {},
+  };
   const { shopMod, asked, file } = await start(old);
   expect(shopMod.source.labels?.items).toEqual(old.items);
   await shopMod.firstLabels(request);
@@ -74,6 +85,7 @@ test("who updated gets the grades of Street Brawl at once, in the language of th
     ...["1", "2", "3", "4", "50"],
     ...["1+", "2+", "3+", "4+", "50+"],
   ]);
+  expect(labels?.skills).toEqual({ 13: "41" });
   expect(await readLabels(file)).toEqual(labels);
 });
 

@@ -820,7 +820,7 @@
   "Items in Street Brawl": "Gegenstände im Straßenkampf",
   "Your match build": "Dein Partie-Build",
   "Street Brawl ratings in the game": "Straßenkampf-Bewertungen im Spiel",
-  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Zeigt Note und Siegesrate auf jeder Karte der Auswahl. Änderungen gelten, sobald Deadlock geschlossen ist.",
+  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Zeigt Note, Auswahlrate und Siegesrate auf jeder Karte der Auswahl. Änderungen gelten, sobald Deadlock geschlossen ist.",
   "Cuts enemy healing.": "Verringert gegnerische Heilung.",
   "Stops enemy abilities.": "Verhindert gegnerische Fähigkeiten.",
   "Stuns enemies.": "Betäubt Gegner.",

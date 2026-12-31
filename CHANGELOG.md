@@ -2,6 +2,16 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## Next version
+
+### Minor Changes
+
+- The builds and the statistics can start from Ritualist or Emissary too. Oracle is still the default.
+- Graves has a third build, for Jar of Dead, beside the one for Grasping Hands and her ultimate.
+- Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.
+- Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.
+- Street Brawl: the game marks the next ability to take, in the order with the best results. You still spend the points yourself.
+
 ## 2.2.5 - 2026-12-31
 
 ### Minor Changes

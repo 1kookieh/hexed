@@ -8,7 +8,7 @@ import { plural, spoken, t } from "../core/text.ts";
 import type { Assets, Item } from "../core/types.ts";
 import type { Api } from "../data/api.ts";
 import { readLabels, writeLabels } from "../data/brokerLabels.ts";
-import { loadBrawlMarks, loadMarks } from "../data/meta.ts";
+import { loadBrawlMarks, loadBrawlSkills, loadMarks } from "../data/meta.ts";
 import type { SettingsContext } from "../game/gameSettings.ts";
 import { readHeroNames } from "../game/heroNames.ts";
 import { installMod } from "../game/mod.ts";
@@ -81,9 +81,10 @@ export async function openShopMod({
     const { modWanted, brokerLabels } = settings.value;
     if (!assets || !orchestrator().installation || !modWanted || !brokerLabels) return;
     if (request.now - triedAt < TRY_AGAIN_S) return;
-    // Up to 2.2.4 the labels had no grades of their own for the enhanced items of Street Brawl.
-    if (Object.values(mod.labels?.marks ?? {}).some((own) => Object.keys(own).some((id) => id.endsWith(ENHANCED))))
-      return;
+    // Up to 2.2.4 the labels had no grades for the enhanced items of Street Brawl, and up to 2.2.5 no ability order.
+    const { marks = {}, skills = {} } = mod.labels ?? {};
+    const isWhole = Object.values(marks).some((own) => Object.keys(own).some((id) => id.endsWith(ENHANCED)));
+    if (isWhole && Object.keys(skills).length > 0) return;
     triedAt = request.now;
     await refreshLabels(request);
   }
@@ -102,7 +103,9 @@ export async function openShopMod({
       const items = [...brawlItems(assets), ...(BROKER_IS_OPEN ? (assets.offers ?? []) : [])];
       offered = { assets, items, names: await loadOfferNames(citadel, items) };
     }
-    return labelsOf(assets, offered.items, offered.names, await readHeroNames(citadel), marks);
+    // A hero that did not come this time keeps the order of the day before.
+    const skills = { ...mod.labels?.skills, ...(await loadBrawlSkills(daily, assets, request.now)) };
+    return labelsOf(assets, offered.items, offered.names, await readHeroNames(citadel), marks, skills);
   }
 
   /** False when the mod is already like this. A new one goes in when the game is closed. */

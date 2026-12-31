@@ -11,6 +11,7 @@ const LABELS = {
   items: { "snow day": 501, "yule log": 502, "dia de neve": 501, ember: 503 },
   heroes: { haze: 16 },
   marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null], 503: ["A", 40, 52], "501+": ["D", 3, 47] } },
+  skills: { 16: "4334" },
 };
 const code = (name: string, updatedAt = 1): string =>
   encodeBuildCode({ heroId: 16, name, updatedAt, language: 0, categories: [], abilitySteps: [] });
@@ -42,6 +43,8 @@ class Panel {
   GetChild = (index: number): Panel | undefined => this.children[index];
   IsValid = (): boolean => true;
   BHasClass = (name: string): boolean => this.classes.has(name);
+  AddClass = (name: string): unknown => this.classes.add(name);
+  RemoveClass = (name: string): unknown => this.classes.delete(name);
   GetAttributeString = (key: string, other: string): string => this.attributes.get(key) ?? other;
   SetAttributeString = (key: string, value: string): unknown => this.attributes.set(key, value);
   DeleteAsync = (): void => {
@@ -671,10 +674,10 @@ test("the cards of the Broker get the grade, the picks and the wins, and lose th
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(1);
   // The name of the first card is not there yet.
-  expect(cards.map(tagOf)).toEqual([null, ["?"], null]);
+  expect(cards.map(tagOf)).toEqual([null, ["?", "<1% PR"], null]);
   rename(cards[0], "DIA DE NEVE");
   hud.run(5);
-  expect(cards.map(tagOf)).toEqual([["S", "56%"], ["?"], null]);
+  expect(cards.map(tagOf)).toEqual([["S", "56% WR", "12% PR"], ["?", "<1% PR"], null]);
   expect(cards[0].all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
   // The same card can come back with another item.
   rename(cards[0], "Something new");
@@ -719,7 +722,10 @@ test("an enhanced item has a grade of its own, or none, and a name that is not k
   for (const card of cards.slice(0, 2)) card.classes.add("isEnhanced");
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(5);
-  expect(cards.map(tagOf)).toEqual([["D", "47%"], null, ["S", "56%"]]);
+  expect(cards.map(tagOf)).toEqual([["D", "47% WR", "3% PR"], null, ["S", "56% WR", "12% PR"]]);
+  // The word "Enhanced" of the game ends at 336 px.
+  const tops = [cards[0], cards[2]].map((card) => card.FindChildTraverse("HexedOffer")?.style.marginTop);
+  expect(tops).toEqual(["338px", "300px"]);
   rename(cards[1], "Snow Daylight");
   hud.run(5);
   expect(hud.lines.filter((line) => line.includes("unknown=Snow Daylight"))).toHaveLength(1);
@@ -737,7 +743,7 @@ test("a window closed and opened again keeps one tag per card", () => {
   hud.draftScreen.add(broker);
   hud.run(5);
   expect(card.all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
-  expect(tagOf(card)).toEqual(["S", "56%"]);
+  expect(tagOf(card)).toEqual(["S", "56% WR", "12% PR"]);
 });
 
 test("without labels, or with a hero that they do not have, the window of the Broker stays as it is", () => {
@@ -749,6 +755,47 @@ test("without labels, or with a hero that they do not have, the window of the Br
     expect(tagOf(card)).toBeNull();
     expect(hud.lines.join()).not.toContain("error");
   }
+});
+
+test("in Street Brawl the next ability of the order gets the mark of the game, and nowhere else", () => {
+  const hud = game({ labels: true });
+  const icons = [1, 2, 3, 4].map((slot) =>
+    new Panel(`slot_signature_${slot}`, "ability_container Tier0 not_trained ability_upgradable").add(
+      new Panel("", "build_suggestion_container"),
+    ),
+  );
+  hud.root().add(new Panel("hud_signature").add(...icons));
+  const marked = () => icons.flatMap((icon, i) => (icon.children[0]?.style.visibility === "visible" ? [i + 1] : []));
+  const set = (slot: number, classes: string): void => {
+    const icon = icons[slot - 1];
+    if (icon) icon.classes = new Set(`ability_container ${classes}`.split(" "));
+  };
+  hud.run(6);
+  expect(marked()).toEqual([]);
+  hud.top.AddClass("gStreetBrawl");
+  hud.run(1);
+  expect(marked()).toEqual([4]);
+  set(4, "Tier0 ability_upgradable");
+  hud.run(1);
+  expect(marked()).toEqual([3]);
+  // Another way than the order: the first step that is still missing.
+  set(3, "Tier1 ability_upgradable");
+  hud.run(1);
+  expect(marked()).toEqual([4]);
+  expect(icons[3]?.classes.has("build_suggestion")).toBe(true);
+  // Not enough points for it.
+  set(4, "Tier0");
+  hud.run(1);
+  expect(marked()).toEqual([]);
+  // The order is over.
+  set(4, "Tier1 ability_upgradable");
+  hud.run(1);
+  expect(marked()).toEqual([]);
+  hud.top.RemoveClass("gStreetBrawl");
+  hud.run(1);
+  expect(icons.map((icon) => icon.children[0]?.style.visibility)).toEqual([null, null, null, null]);
+  expect(hud.fired).toEqual([]);
+  expect(hud.lines.join()).not.toContain("error");
 });
 
 const chosenIn = (events: LogEvent[]): string[] =>

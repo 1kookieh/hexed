@@ -880,7 +880,7 @@
   "Items in Street Brawl": "Предметы в «Уличной стычке»",
   "Your match build": "Ваша сборка матча",
   "Street Brawl ratings in the game": "Оценки «Уличной стычки» в игре",
-  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Показывает оценку и долю побед на каждой карте выбора. Изменения применяются после закрытия Deadlock.",
+  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Показывает оценку, частоту выбора и долю побед на каждой карте выбора. Изменения применяются после закрытия Deadlock.",
   "Cuts enemy healing.": "Снижает лечение врагов.",
   "Stops enemy abilities.": "Не даёт врагам применять способности.",
   "Stuns enemies.": "Оглушает врагов.",

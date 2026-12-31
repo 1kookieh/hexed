@@ -689,22 +689,25 @@
       }
       marked += 1;
       if (!tag) tag = createTag(card);
-      const [grade, , won] = mark;
-      const [sign, rate] = children(tag);
+      const [grade, picked, won] = mark;
+      const [sign, lines] = children(tag);
       const [letter] = children(sign);
+      const [rate, share] = children(lines);
       letter.text = grade || "?";
       letter.style.color = COLORS[grade] || "#b9b5ab";
       rate.visible = won !== null;
-      rate.text = won === null ? "" : `${won}%`;
+      rate.text = won === null ? "" : `${won}% WR`;
+      share.text = `${picked < 1 ? "<1" : picked}% PR`;
+      // The same card can come back with another item.
+      tag.style.marginTop = card.BHasClass("isEnhanced") ? "338px" : "300px";
       tag.visible = true;
     }
     const missed = unknown.length > 0 ? ` unknown=${unknown.join(", ")}` : "";
     if (marks) sayBroker(`cards=${cards.length} marked=${marked}${missed}`);
   }
   /**
-   * The grade written like the "RARE!" of the game, and the win rate like the name of the item: cream letters with a
-   * dark shadow, no box and no words. The picks are already in the grade. The parts of a card, 400 px high, lie on top
-   * of each other, and the name ends at 300.
+   * A dark plate with the grade in italics, and beside it the win rate over the picks. The parts of a card, 400 px
+   * high, lie on top of each other: the name ends at 300, and the word of an enhanced item at 336.
    */
   function createTag(card) {
     const add = (type, parent, id, style) => {
@@ -714,32 +717,71 @@
       return panel;
     };
     const text = (parent, style) =>
-      add("Label", parent, "", {
-        fontFamily: "VALVEOracle",
-        horizontalAlign: "center",
-        color: "#efdebf",
-        textShadow: "0px 0px 6px 6.0 #0f0b08",
-        ...style,
-      });
+      add("Label", parent, "", { fontFamily: "VALVEOracle", fontWeight: "bold", color: "#efdebf", ...style });
     const tag = add("Panel", card, "HexedOffer", {
       flowChildren: "right",
       horizontalAlign: "center",
-      marginTop: "298px",
-      overflow: "noclip",
+      height: "56px",
+      padding: "0px 12px 0px 6px",
+      backgroundColor: "#15110fe0",
+      borderRadius: "7px",
     });
-    const grade = add("Panel", tag, "", { width: "54px", height: "52px", overflow: "noclip" });
+    const grade = add("Panel", tag, "", { width: "50px", height: "100%", overflow: "noclip" });
     text(grade, {
       width: "100%",
       textAlign: "center",
       verticalAlign: "middle",
-      fontSize: "50px",
-      fontWeight: "bold",
+      fontSize: "46px",
       fontStyle: "italic",
-      transform: "rotateZ( -6deg )",
     });
-    text(tag, { verticalAlign: "middle", margin: "0px 6px", fontSize: "34px", fontWeight: "bold" });
+    const lines = add("Panel", tag, "", { flowChildren: "down", verticalAlign: "middle", marginLeft: "4px" });
+    text(lines, { fontSize: "24px", lineHeight: "26px" });
+    text(lines, { fontSize: "16px", lineHeight: "18px", color: "#b9b5ab" });
     return tag;
   }
+
+  // ---- Ability points of Street Brawl
+
+  let skillsSaid = "";
+  let skillsMarked = false;
+  /**
+   * The game marks the next ability of the selected build, but not in Street Brawl. There this shows the same mark of
+   * the game on the next ability of the order of Hexed. It only draws: the player spends the points.
+   */
+  function markSkills() {
+    const bar = LABELS && hudPanel("TopBar");
+    const isBrawl = !!bar && bar.BHasClass("gStreetBrawl");
+    if (!isBrawl && !skillsMarked) return;
+    const row = hudPanel("hud_signature");
+    const icons = row ? [1, 2, 3, 4].map((slot) => iconOf(row.FindChildTraverse(`slot_signature_${slot}`))) : [];
+    if (icons.length === 0 || !icons.every(Boolean)) return isBrawl ? saySkills("without the icons") : undefined;
+    const order = (isBrawl && LABELS.skills[localHero()]) || "";
+    const taken = icons.map(pointsIn);
+    const left = [...taken];
+    // The first step that the player does not have yet, also when they took another way.
+    const next = [...order].find((slot) => left[slot - 1]-- <= 0);
+    icons.forEach((icon, index) => {
+      const isNext = String(index + 1) === next;
+      const canTake = icon.BHasClass("ability_upgradable") || icon.BHasClass("ability_upgrade_available");
+      if (isNext) icon.AddClass("build_suggestion");
+      else icon.RemoveClass("build_suggestion");
+      // The game may take the class away again, so the word "Next" does not depend on it.
+      const sign = icon.FindChildrenWithClassTraverse("build_suggestion_container")[0];
+      if (sign) sign.style.visibility = isBrawl ? (isNext && canTake ? "visible" : "collapse") : null;
+    });
+    skillsMarked = isBrawl;
+    if (isBrawl) saySkills(`order=${order || "none"} taken=${taken.join("")} next=${next || "none"}`);
+  }
+  function saySkills(text) {
+    if (text !== skillsSaid) log(`skills ${(skillsSaid = text)}`);
+  }
+  const TIERS = ["Tier0", "Tier1", "Tier2", "Tier3"];
+  const tierOf = (panel) => TIERS.findIndex((name) => panel.BHasClass(name));
+  /** The icon in a place of the row: the place itself, or a panel in it. */
+  const iconOf = (slot) =>
+    slot && [slot, ...slot.FindChildrenWithClassTraverse("ability_container")].find((panel) => tierOf(panel) >= 0);
+  /** Points in an ability: one to learn it, and one for each upgrade. */
+  const pointsIn = (icon) => (icon.BHasClass("not_trained") ? 0 : 1 + tierOf(icon));
 
   // ---- Loop
 
@@ -828,6 +870,7 @@
     later(TICK_S, tick);
     if (!isOwner()) return;
     safely(markOffers)();
+    safely(markSkills)();
     safely(readParty)();
     if (busySince) seen = "";
     // Also during an import: a store that opened again by its end is another opening, with a request of its own.

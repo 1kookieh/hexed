@@ -790,7 +790,7 @@
   "Items in Street Brawl": "길거리 난투 아이템",
   "Your match build": "내 경기 빌드",
   "Street Brawl ratings in the game": "게임 내 길거리 난투 평가",
-  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "드래프트 카드마다 등급과 승률을 표시해요. 변경 사항은 Deadlock을 닫으면 적용돼요.",
+  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "드래프트 카드마다 등급, 선택률, 승률을 표시해요. 변경 사항은 Deadlock을 닫으면 적용돼요.",
   "Cuts enemy healing.": "적의 회복량을 줄여요.",
   "Stops enemy abilities.": "적의 능력 사용을 막아요.",
   "Stuns enemies.": "적을 기절시켜요.",

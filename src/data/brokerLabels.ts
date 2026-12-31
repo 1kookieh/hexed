@@ -12,6 +12,7 @@ const fileSchema = z.object({
   items: idOf,
   heroes: idOf,
   marks: z.record(z.string(), z.record(z.string(), z.tuple([z.enum([...GRADES, ""]), percent, percent.nullable()]))),
+  skills: z.record(z.string(), z.string().regex(/^[1-4]*$/)).default({}), // Not there up to 2.2.5.
 });
 
 /** Null without the file, or with a damaged one: the mod then only imports builds. */

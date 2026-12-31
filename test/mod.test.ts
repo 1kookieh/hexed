@@ -410,6 +410,7 @@ test("labels in any alphabet reach the script as plain ASCII, and change the pac
     items: { "снежный день $&": 501 },
     heroes: {},
     marks: { 13: { 501: ["S", 12, 56] } },
+    skills: { 13: "4334" },
   } satisfies BrokerLabels;
   const next = buildModPackage({ layout, script, version: "1.2.3", labels });
   const code = files(next).get("panorama/scripts/hexed/match_build.vts_c")?.subarray(32).toString("latin1") ?? "";

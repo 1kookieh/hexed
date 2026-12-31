@@ -790,7 +790,7 @@
   "Items in Street Brawl": "ストリートブロウルのアイテム",
   "Your match build": "試合用ビルド",
   "Street Brawl ratings in the game": "ゲーム内のストリートブロウル評価",
-  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "ドラフトの各カードに評価と勝率を表示します。変更はDeadlockを閉じた後に適用されます。",
+  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "ドラフトの各カードに評価、選択率、勝率を表示します。変更はDeadlockを閉じた後に適用されます。",
   "Cuts enemy healing.": "敵の回復を減らす。",
   "Stops enemy abilities.": "敵のアビリティを封じる。",
   "Stuns enemies.": "敵をスタンさせる。",

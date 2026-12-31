@@ -130,6 +130,16 @@ export async function loadBrawlOrder(
   const hero = assets.heroes.find(({ id }) => id === heroId);
   return hero ? brawlOrder(hero, await api.brawlTree(brawlPeriod(now), heroId)) : [];
 }
+/** The same for every hero, as the mod reads it: the place of each ability instead of its ID. A hero that fails is left out. */
+export async function loadBrawlSkills(api: Api, assets: Assets, now: number): Promise<Record<string, string>> {
+  const orders = await Promise.all(
+    assets.heroes.map(async ({ id, abilities }) => {
+      const order = await loadBrawlOrder(api, assets, { heroId: id, now }).catch(() => []);
+      return [String(id), order.map((ability) => abilities.indexOf(ability) + 1).join("")] as const;
+    }),
+  );
+  return Object.fromEntries(orders.filter(([, order]) => order !== ""));
+}
 /** The heroes of Street Brawl with their grades. The items have a list for each hero. */
 export async function loadBrawlTiers(api: Api, assets: Assets, now: number): Promise<TierList | null> {
   const heroes = await api.heroStats(brawlPeriod(now), false, true);
