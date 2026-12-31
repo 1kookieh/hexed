@@ -11,6 +11,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - Apollo and Baba have a melee build, and Ivy has a support build. When too few people play a build like these at your rank, its result comes from a lower rank, and the app names it.
 - Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.
 - Street Brawl: the game marks the next ability to take, in the order with the best results. You still spend the points yourself.
+- The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.
 
 ## 2.2.5 - 2026-12-31
 

@@ -4,7 +4,8 @@ import type { HeroMeasure } from "../core/types.ts";
 
 export { compact, count, percent, points } from "../core/text.ts";
 
-const clock = (at: number): string =>
+/** "20:41" */
+export const clock = (at: number): string =>
   new Date(at).toLocaleTimeString(spoken().locale, { hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** "Nov 26" */
@@ -16,6 +17,19 @@ export const fullDay = (at: number): string =>
   new Date(at).toLocaleDateString(spoken().locale, { year: "numeric", month: "short", day: "numeric" });
 
 const DAY_MS = 86_400_000;
+export const startOfDay = (at: number): number => new Date(at).setHours(0, 0, 0, 0);
+/** "today", "yesterday" or "Wed, Nov 5", with the year when it is another one. */
+export function dayName(at: number, now = Date.now()): string {
+  const { locale } = spoken();
+  // Rounded, because a day has 23 or 25 hours when the clock changes.
+  const ago = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  if (ago === 0 || ago === 1) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-ago, "day");
+  const isThisYear = new Date(at).getFullYear() === new Date(now).getFullYear();
+  return new Date(at).toLocaleDateString(locale, {
+    ...{ weekday: "short", month: "short", day: "numeric" },
+    ...(isThisYear ? {} : { year: "numeric" }),
+  });
+}
 /** "today at 04:12", "yesterday at 23:10" or "Dec 3 at 20:41". */
 export function when(at: number, now = Date.now()): string {
   const start = new Date(now).setHours(0, 0, 0, 0);

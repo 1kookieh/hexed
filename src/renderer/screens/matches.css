@@ -20,6 +20,66 @@
   background: var(--panel);
   border-radius: var(--r);
 }
+.played > .played-day {
+  display: flex;
+  gap: 6px 20px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px 0 2px;
+  overflow: visible;
+  background: none;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+li + .played-day {
+  margin-top: 16px;
+}
+.played-day h3 {
+  font-size: 24px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.played-day h3 time {
+  display: block;
+}
+.played-day h3 time::first-letter {
+  text-transform: uppercase;
+}
+.played-day p,
+.played-day ul {
+  display: flex;
+  gap: 4px 14px;
+  align-items: center;
+  color: var(--dim);
+}
+.played-day p {
+  flex-wrap: wrap;
+}
+.played-day ul {
+  margin-left: auto;
+  list-style: none;
+}
+.played-day ul li {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+}
+.played-day img {
+  width: 40px;
+  height: 30px;
+  padding: 2px 5px;
+  object-fit: contain;
+  background: color-mix(in oklch, var(--raw), #000 25%);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.played-day .won {
+  color: var(--good);
+}
+.played-day .lost {
+  color: var(--bad);
+}
 .played-row {
   isolation: isolate;
   display: grid;
@@ -267,6 +327,10 @@
   }
 }
 @container profile (width < 700px) {
+  /* The row of each match has the hero too. */
+  .played-day ul {
+    display: none;
+  }
   .played {
     grid-template-columns: 50px auto fit-content(62px) repeat(3, auto) fit-content(72px);
     column-gap: 8px;

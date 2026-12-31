@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { PROFILE_PAGE } from "../../core/config.ts";
 import type { HistoryRow } from "../../core/contract.ts";
 import type { PlayedView } from "../../core/profile.ts";
+import { statsOf } from "../../core/record.ts";
 import type { HeroView } from "../../core/view.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Choice, Face, ItemCard, Picture, tint } from "../design/ui.tsx";
 import { decimal, plural, t } from "../../core/text.ts";
-import { when } from "../format.ts";
+import { clock, dayName, percent, startOfDay } from "../format.ts";
 import { Board } from "./Board.tsx";
 import { useStyles } from "./Match.tsx";
 import { result } from "./Person.tsx";
@@ -53,12 +54,14 @@ export function Matches(props: {
   const [shown, setShown] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  const all = join(list, builds);
+  const all = useMemo(() => join(list, builds), [list, builds]);
   const rows = all.filter(({ build }) => shown === "all" || build);
   // A shorter list can end before the page that was open.
   const last = Math.max(0, Math.ceil(rows.length / PROFILE_PAGE) - 1);
   const start = Math.min(page, last) * PROFILE_PAGE;
   const shownMatch = all.find(({ id }) => id === open);
+  // A day counts all of its matches, also the ones on another page.
+  const days = Map.groupBy(rows, ({ at }) => startOfDay(at));
   const isMixed = builds.length > 0 && builds.length < all.length;
   return (
     <section>
@@ -67,9 +70,16 @@ export function Matches(props: {
         {isMixed && <Choice options={SHOWN} value={shown} onChange={setShown} label={t("Matches to show")} />}
       </header>
       <ol className="played">
-        {rows.slice(start, start + PROFILE_PAGE).map((entry) => (
-          <Row key={entry.id} entry={entry} onOpen={() => setOpen(entry.id)} />
-        ))}
+        {rows.slice(start, start + PROFILE_PAGE).map((entry, index, page) => {
+          const day = startOfDay(entry.at);
+          const before = page[index - 1];
+          return (
+            <Fragment key={entry.id}>
+              {(!before || startOfDay(before.at) !== day) && <Day at={day} matches={days.get(day) ?? []} />}
+              <Row entry={entry} onOpen={() => setOpen(entry.id)} />
+            </Fragment>
+          );
+        })}
       </ol>
       {shownMatch && (
         <Board
@@ -136,6 +146,49 @@ const changes = (swaps: number): string =>
 const LATE_MS = 2 * 60 * 60_000;
 const isLate = (at: number): boolean => Date.now() - at < LATE_MS;
 
+const wins = (n: number): string => plural(n, "1 win", "{n} wins");
+const losses = (n: number): string => plural(n, "1 loss", "{n} losses");
+/** The heroes that fit beside the numbers in the smallest window. */
+const DAY_HEROES = 5;
+
+/** What a day of matches says: how many were won, the KDA, and how each hero did. */
+function Day({ at, matches }: { at: number; matches: readonly Entry[] }) {
+  const { heroes } = useAppState();
+  const stats = statsOf(matches.flatMap(({ played }) => played ?? []));
+  return (
+    <li className="played-day">
+      <h3>
+        <time dateTime={new Date(at).toISOString()}>{dayName(at)}</time>
+      </h3>
+      {stats && (
+        <>
+          <p>
+            <b className="won">{wins(stats.all.wins)}</b>
+            <b className="lost">{losses(stats.all.matches - stats.all.wins)}</b>
+            <span>{percent(stats.all.wins / stats.all.matches, 0)}</span>
+            <span>{t("KDA {kda}", { kda: decimal(stats.all.kda) })}</span>
+          </p>
+          <ul>
+            {stats.heroes.slice(0, DAY_HEROES).map((own) => {
+              const lost = own.matches - own.wins;
+              const text = `${own.hero.name}: ${wins(own.wins)}, ${losses(lost)}`;
+              return (
+                <li key={own.hero.id} title={text} style={tint(heroes.find(({ id }) => id === own.hero.id)?.art.color)}>
+                  <Picture src={own.hero.image} />
+                  <span aria-hidden>
+                    <b className="won">{own.wins}</b>-<b className="lost">{lost}</b>
+                  </span>
+                  <span className="hidden">{text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </li>
+  );
+}
+
 function Row({ entry, onOpen }: { entry: Entry; onOpen(): void }) {
   const { hero, at, played, build } = entry;
   const won = played?.won ?? null;
@@ -145,7 +198,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen(): void }) {
       <Picture src={hero.image} />
       <span>
         <strong>{hero.name}</strong>
-        <time dateTime={new Date(at).toISOString()}>{when(at)}</time>
+        <time dateTime={new Date(at).toISOString()}>{clock(at)}</time>
       </span>
       {played ? (
         <Numbers match={played} />
