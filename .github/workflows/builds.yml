@@ -34,12 +34,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      # Each half of the ranks has its own key of the API, so they share no limit. Without the secrets, the limit of the
+      # address counts, as before.
       - run: npm run cli -- publish out/data --badge ${{ matrix.badge }}
+        env:
+          DEADLOCK_API_KEY: ${{ matrix.badge <= 91 && secrets.DEADLOCK_API_KEY || secrets.DEADLOCK_API_KEY_2 }}
       # Once is enough for everybody. "4-5" is PUBLISHED_VERSION in src/core/saved.ts, and a test compares them.
       - if: matrix.badge == 81
         # A fault here must not throw away the files of the rank.
         continue-on-error: true
         run: npm run cli -- crowd out/data/4-5/crowd.json
+        env:
+          DEADLOCK_API_KEY: ${{ secrets.DEADLOCK_API_KEY }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rank-${{ matrix.badge }}
