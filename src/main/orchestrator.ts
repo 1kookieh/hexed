@@ -21,7 +21,7 @@ import {
   laneKey,
 } from "../core/matchState.ts";
 import {
-  BADGE_ORACLE,
+  BADGE_LOWEST,
   DAILY_HOUR,
   LANE_UNTIL_MS,
   LEASE_MS,
@@ -716,8 +716,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     }
     // The hourly limit or the network stopped today's run halfway: only what is missing.
     const sameRun = bases?.rules === BASE_RULES && bases.day === day;
-    // A rank below Oracle was a choice up to 1.6.0. Nothing more is asked about it.
-    const resumes = bases !== null && sameRun && bases.todo.length > 0 && bases.minBadge >= BADGE_ORACLE;
+    // A rank below these was a choice up to 1.6.0. Nothing more is asked about it.
+    const resumes = bases !== null && sameRun && bases.todo.length > 0 && bases.minBadge >= BADGE_LOWEST;
     // Another rank costs the statistics of every hero, so it waits for the next run, and a run keeps its rank to the end.
     const minBadge = resumes && bases ? bases.minBadge : settings.value.minBadge;
     const sameRank = bases?.minBadge === minBadge;

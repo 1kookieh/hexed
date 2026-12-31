@@ -1,4 +1,4 @@
-import { BADGE_FALLBACK, MIN_MATCHUP_MATCHES } from "../core/config.ts";
+import { BADGE_FALLBACK, BADGE_LOWEST, MIN_MATCHUP_MATCHES } from "../core/config.ts";
 import type { HeroData } from "../core/heroData.ts";
 import { buildMatch } from "../core/match.ts";
 import type { Pool } from "../core/pool.ts";
@@ -51,7 +51,8 @@ export async function computeMatch(api: Api, assets: Assets, request: MatchReque
   if (!hero) throw new Error(`Hero ${roster.heroId} is not in the current list`);
   const enemies = [...new Set(roster.enemies)];
   const patchStart = await optional(api.patchStart());
-  const list = periods(base.sample.minBadge, patchStart, now, BADGE_FALLBACK);
+  // A picked build can have its result from a rank that nobody chose. The enemies count from a published one.
+  const list = periods(Math.max(base.sample.minBadge, BADGE_LOWEST), patchStart, now, BADGE_FALLBACK);
 
   let best: Loaded | undefined;
   let failure: ApiError | undefined;

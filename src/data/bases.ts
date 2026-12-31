@@ -25,6 +25,7 @@ import {
   MIN_RISING_MATCHES,
   NEW_STYLE_DAYS,
   PICKED_BUILDS,
+  PICKED_FALLBACK,
   SHORT_PERIOD_DAYS,
 } from "../core/config.ts";
 import { type HeroData } from "../core/heroData.ts";
@@ -206,6 +207,7 @@ async function allStyles(
   };
   for (const { style, focus, buildId } of PICKED_BUILDS.filter(({ heroId }) => heroId === job.data.hero.id)) {
     if (bases.length >= MAX_STYLES || (style === main && (focus === undefined || focus === mainFocus))) continue;
+    if (bases.some((base) => base.style.key === style && base.focus === focus)) continue; // An earlier pick came out.
     const others = focus === undefined ? [] : pickedVariant(job.data, style, focus, opened);
     for (const candidate of [...(await openOne(buildId)), ...others].slice(0, MAX_CANDIDATES)) {
       const { published } = candidate;
@@ -284,14 +286,20 @@ async function allStyles(
     return null;
   }
 
-  /** One build by its ID, also when too few people play it for the list above. */
+  /** One build by its ID, also when too few people play it for the list above, or play it only at lower ranks. */
   async function openOne(buildId: number): Promise<typeof opened> {
     const known = opened.find((entry) => entry.buildId === buildId);
     if (known) return [known];
-    const rare = await patient(job.api.buildStats(job.period, job.fresh, MIN_RISING_MATCHES, 0));
-    const row = rare?.find((entry) => entry.heroId === job.data.hero.id && entry.buildId === buildId);
-    const published = row && (await open(job.api, row));
-    return published ? [{ ...row, published }] : [];
+    const { api, period, data, fresh } = job;
+    for (const minBadge of [period.minBadge, ...PICKED_FALLBACK.filter((badge) => badge < period.minBadge)]) {
+      const enough = minBadge === period.minBadge ? MIN_RISING_MATCHES : MIN_BUILD_MATCHES;
+      const rows = await patient(api.buildStats({ ...period, minBadge }, fresh, enough, 0));
+      const row = rows?.find((entry) => entry.heroId === data.hero.id && entry.buildId === buildId);
+      if (!row) continue;
+      const published = await open(api, row);
+      return published ? [{ ...row, published }] : [];
+    }
+    return [];
   }
 
   /** A distinct ability-focused build within the main style (e.g. Grey Talon Guided Owl alongside Charged Shot). */

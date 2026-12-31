@@ -3,8 +3,9 @@ name: builds
 # Calculates the bases once a day for everybody. The app reads them from GitHub Pages and spends nothing of its own limit.
 on:
   schedule:
-    # GitHub starts this 6 to 9 hours late: it ends around 6 or 7 in the morning in Brasilia (UTC-3).
-    - cron: "47 1 * * *"
+    # GitHub starts this 6 to 9 hours late, and the lowest ranks wait an hour for the limit of the API: it should end
+    # between 4 and 7 in the morning in Brasilia (UTC-3).
+    - cron: "47 23 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -22,9 +23,9 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
-        badge: [81, 91, 101, 111]
+        badge: [61, 71, 81, 91, 101, 111]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +77,7 @@ jobs:
       # by itself when it is too old.
       - run: |
           url=https://1kookieh.github.io/hexed/data/4-5
-          for rank in 81 91 101 111; do
+          for rank in 61 71 81 91 101 111; do
             folder=site/data/4-5/$rank
             test -e "$folder/index.json" && continue
             echo "Rank $rank failed: its files of the last run stay"

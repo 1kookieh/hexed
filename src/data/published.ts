@@ -119,7 +119,7 @@ export function openPublished(options: { version: string; fetch?: typeof fetch; 
 
 /**
  * The rank whose files have the answer to a request, or null when none has. Street Brawl has no ranks, so its numbers
- * go out once, with the lowest rank that is published.
+ * go out once, with Oracle.
  */
 export function publishedRank(params: Record<string, unknown>): number | null {
   const { min_average_badge: badge, game_mode: mode } = params;

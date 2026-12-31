@@ -127,13 +127,13 @@ test("a step of the setup is open again when the player takes it out in Settings
   expect(stateOf({}, "store")).toEqual(["log", "mod", "builds"]);
 });
 
-test("the builds start from Oracle or higher, and a lower rank of an older version becomes Oracle", () => {
-  expect([0, 11, 71, 81, 91, 111].map((minBadge) => parseSettings({ minBadge }).minBadge)).toEqual([
-    81, 81, 81, 81, 91, 111,
+test("the builds start from Ritualist or higher, and a lower rank of an older version becomes Oracle", () => {
+  expect([0, 11, 51, 61, 71, 81, 111].map((minBadge) => parseSettings({ minBadge }).minBadge)).toEqual([
+    81, 81, 81, 61, 71, 81, 111,
   ]);
-  const ranks = [0, 7, 8, 9, 10, 11].map((tier) => ({ tier, name: `Rank ${tier}` }));
+  const ranks = [0, 5, 6, 7, 8, 9, 10, 11].map((tier) => ({ tier, name: `Rank ${tier}` }));
   const rows = rankRows({ ranks, heroes: [], items: [], abilities: [] });
-  expect(rows.map(({ badge }) => badge)).toEqual([81, 91, 101, 111]);
+  expect(rows.map(({ badge }) => badge)).toEqual([61, 71, 81, 91, 101, 111]);
 });
 
 test("the language comes from Windows, then from the installer, and then from Settings", async () => {

@@ -1,7 +1,7 @@
 /** Everything that crosses between the main process and the screens. */
 import type { Mark } from "./rising.ts";
 import { z } from "zod";
-import { BADGE_ORACLE } from "./config.ts";
+import { BADGE_LOWEST } from "./config.ts";
 import { LANGUAGE_CODES, type LanguageCode } from "./text.ts";
 import type { Delivery, MatchStatus } from "./matchState.ts";
 import { type HeroArt } from "./types.ts";
@@ -101,7 +101,7 @@ export interface HistoryRow {
 }
 
 export const settingsSchema = z.object({
-  minBadge: z.number().int().min(BADGE_ORACLE).max(116),
+  minBadge: z.number().int().min(BADGE_LOWEST).max(116),
   accountId: z.number().int().positive().nullable(),
   keepSelected: z.boolean(),
   startWithWindows: z.boolean(),
@@ -310,7 +310,7 @@ export type TierRequest = z.infer<typeof tierSchema>;
 
 export const brokerSchema = z.object({
   heroId: heroOrAll,
-  minBadge: z.number().int().min(BADGE_ORACLE).max(116),
+  minBadge: z.number().int().min(BADGE_LOWEST).max(116),
 });
 export type BrokerRequest = z.infer<typeof brokerSchema>;
 

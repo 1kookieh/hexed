@@ -11,7 +11,7 @@ import type {
 } from "../core/contract.ts";
 import { hasChanges } from "./undo.ts";
 import { SETUP_STEPS, settingsSchema as chosenSchema } from "../core/contract.ts";
-import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
+import { BADGE_LOWEST, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive, NOT_IN_LIST } from "../core/matchState.ts";
 import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
@@ -267,11 +267,11 @@ export interface ScreenContext {
   marks?: ReadonlyMap<BaseBuild, Mark>;
 }
 
-/** Every rank that the builds can start from: Oracle and above. */
+/** Every rank that the builds can start from. */
 export const rankRows = (assets: Assets): AppState["ranks"] =>
   assets.ranks.flatMap(({ tier, image }) => {
     const badge = tier * 10 + 1;
-    return badge < BADGE_ORACLE ? [] : [{ badge, name: rankText(assets, badge), image: image ?? null }];
+    return badge < BADGE_LOWEST ? [] : [{ badge, name: rankText(assets, badge), image: image ?? null }];
   });
 
 export function screenState(core: CoreState, context: ScreenContext): AppState {

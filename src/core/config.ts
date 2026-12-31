@@ -1,9 +1,13 @@
 /** Calculation thresholds and weights. docs/CALCULATION.md explains each one. */
 
-/** The default, and the lowest rank that the builds can start from. */
+/** The default. What took off and Street Brawl always count from here. */
 export const BADGE_ORACLE = 81;
+/** The lowest rank that the builds can start from: Ritualist. builds.yml calculates each one from here up. */
+export const BADGE_LOWEST = 61;
 /** Order used when the sample is too small: Phantom, Oracle, then one tier at a time. */
 export const BADGE_FALLBACK: readonly number[] = [91, 81, 71, 61, 51, 41];
+/** A picked build that too few people play at the rank of the app takes its result from the next one with enough. */
+export const PICKED_FALLBACK: readonly number[] = [...BADGE_FALLBACK, 31, 21, 11];
 
 export const DAY_S = 86_400;
 /** Longest period, also when the last balance patch is older. The API itself limits hero-build-stats to 31 days. */
@@ -176,7 +180,7 @@ export const MIN_FOCUS_SHARE = 0.15;
  */
 export const PICKED_BUILDS: readonly {
   heroId: number;
-  style: "gun" | "spirit" | "melee";
+  style: "gun" | "spirit" | "melee" | "support";
   buildId: number;
   focus?: number;
 }[] = [
@@ -185,6 +189,11 @@ export const PICKED_BUILDS: readonly {
   { heroId: 52, style: "spirit", buildId: 1016029, focus: 2221949202 }, // Mirage with the damage of Djinn's Mark.
   { heroId: 1, style: "melee", buildId: 804845 }, // Melee Infernus.
   { heroId: 76, style: "spirit", buildId: 744908, focus: 2001589780 }, // Graves with Grasping Hands, then her ultimate.
+  { heroId: 76, style: "spirit", buildId: 987837, focus: 3214055642 }, // Graves with Jar of Dead.
+  { heroId: 77, style: "melee", buildId: 985760 }, // Melee Apollo. Few people play it, so the next one stands in.
+  { heroId: 77, style: "melee", buildId: 737952 },
+  { heroId: 20, style: "support", buildId: 376689 }, // Support Ivy.
+  { heroId: 88, style: "melee", buildId: 855826 }, // Melee Baba.
 ];
 /** A style that has no published build yet shows in the purchases of the last days first. */
 export const NEW_STYLE_DAYS = 7;
