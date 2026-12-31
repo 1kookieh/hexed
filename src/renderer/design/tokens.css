@@ -186,6 +186,18 @@ img {
 [data-move="screen"] :is(.item, .cast > li:not(:focus-within)) {
   view-transition-name: none !important;
 }
+/* Cards that change places stay inside the page, and never pass over the bars of the window or a notice. */
+[data-move="list"] main {
+  view-transition-name: page;
+  view-transition-group: contain;
+}
+[data-move="list"] .notices {
+  view-transition-name: notices;
+}
+::view-transition-group-children(page) {
+  overflow: clip;
+  border-radius: var(--r-l);
+}
 
 /* Chosen in Settings. */
 [data-contrast="strong"] {

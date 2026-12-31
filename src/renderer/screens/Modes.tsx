@@ -36,11 +36,11 @@ export function useCast(isBrawl: boolean): {
   view: TierList | null | undefined;
 } {
   const { heroes, data } = useAppState();
-  const view = useLoaded(
-    () => (isBrawl ? bridge.tiers({ heroId: null, patch: null, brawl: true }) : Promise.resolve(null)),
-    `${isBrawl ? "brawl" : "none"} ${data.key}`,
-    { name: "cast", about: String(isBrawl) },
-  );
+  // Loaded with Ranked on the screen too: the cards can only travel to numbers that are already here.
+  const view = useLoaded(() => bridge.tiers({ heroId: null, patch: null, brawl: true }), data.key, {
+    name: "cast",
+    about: "brawl",
+  });
   if (!isBrawl) return { heroes, scope: data.scope, view: null };
   const byId = new Map(view?.heroes.map((row) => [row.heroId, row]));
   return {

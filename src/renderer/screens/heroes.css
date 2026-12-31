@@ -37,6 +37,8 @@
   grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
   gap: 26px 12px;
   margin-top: -8px;
+  /* Another order would scroll the page after one of the cards. */
+  overflow-anchor: none;
 }
 /* The hero stands in front of the card, and grows out of it under the mouse. */
 .cast-card {
