@@ -977,13 +977,13 @@
   "Heals you.": "Leczy cię.",
   "Use it before enemies stun or silence you.": "Użyj, zanim wrogowie cię ogłuszą lub uciszą.",
   "Use it after your abilities: they are blocked while it is on.": "Użyj po swoich umiejętnościach: są zablokowane, gdy działa.",
-  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed jest darmowy i nie ma reklam. Jeśli ci pomaga, nawet mała kwota na Ko-fi pomaga go utrzymać.",
   "Donate": "Wesprzyj",
-  "I don’t want to donate": "Nie chcę wspierać",
-  "Remind me later": "Przypomnij później",
+  "Remind me later": "Później",
   "In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.": "W Kryjówce otwórz sklep, aby od razu zmienić buildy swojego bohatera. Pozostałe zmienią się, gdy Deadlock się zamknie.",
   "The builds of this rank go into the game when Deadlock closes.": "Buildy tej rangi trafią do gry, gdy Deadlock się zamknie.",
   "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "Twój profil pokazuje mecze Ulicznej bójki, a kliknięcie gracza w Lobby otwiera jego profil.",
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "Po zmianie rangi otwórz sklep w Kryjówce: buildy twojego bohatera zmienią się bez ponownego uruchamiania gry.",
-  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Naprawiono: karty bohaterów przechodziły nad oknem przy zmianie karty lub kolejności."
+  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Naprawiono: karty bohaterów przechodziły nad oknem przy zmianie karty lub kolejności.",
+  "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed jest darmowy. Nawet mała kwota na Ko-fi pomaga go utrzymać.",
+  "No, thanks": "Nie, dzięki"
 }

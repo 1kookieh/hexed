@@ -977,13 +977,13 @@
   "Heals you.": "Лечит вас.",
   "Use it before enemies stun or silence you.": "Применяйте до того, как враги оглушат вас или наложат безмолвие.",
   "Use it after your abilities: they are blocked while it is on.": "Применяйте после способностей: пока он активен, они заблокированы.",
-  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed бесплатный и без рекламы. Если он вам помогает, даже небольшая сумма на Ko-fi поможет проекту жить дальше.",
   "Donate": "Поддержать",
-  "I don’t want to donate": "Не хочу",
-  "Remind me later": "Напомнить позже",
+  "Remind me later": "Позже",
   "In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.": "В Убежище откройте магазин, чтобы сразу сменить сборки вашего героя. Остальные сменятся, когда закроется Deadlock.",
   "The builds of this rank go into the game when Deadlock closes.": "Сборки этого ранга попадут в игру, когда закроется Deadlock.",
   "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "В профиле видны ваши матчи «Уличной стычки», а щелчок по игроку в Лобби открывает его профиль.",
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "После смены ранга откройте магазин в Убежище: сборки вашего героя сменятся без перезапуска игры.",
-  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Исправлено: карточки героев заходили на панели окна при смене вкладки или порядка."
+  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Исправлено: карточки героев заходили на панели окна при смене вкладки или порядка.",
+  "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed бесплатный. Даже небольшая сумма на Ko-fi помогает проекту.",
+  "No, thanks": "Нет, спасибо"
 }

@@ -108,7 +108,7 @@ Opened from the rail (Ctrl+7). Each version is a row, the newest first and large
 
 At the end is a word from who made it, with the texts of the website and one button: LivePix in Portuguese, Ko-fi in the other languages (`support`). It is here and in "Community" of Settings, so nobody passes by it on the way to a match, and one notice asks too, see below.
 
-**The notice for a donation** (`src/core/support.ts`, decision 162): it shows inside the window when the app opens, never as a notification of Windows and without a sound. Never during a match nor in the first setup. "Donate" opens the page and "I don’t want to donate" closes it: both until the app starts again. "Remind me later" brings it back when the next match ends. Nothing is saved.
+**The notice for a donation** (`src/core/support.ts`, decision 162): it shows inside the window when the app opens, never as a notification of Windows and without a sound. It is small, 330 px wide, with the three answers in one row. Never during a match nor in the first setup. "Donate" opens the page and "No, thanks" closes it: both until the app starts again. "Remind me later" brings it back when the next match ends. Nothing is saved.
 
 ## Settings
 A panel at the right, over the screen that is open, which stays as it was. The bar above still answers: the gear, the search and the window buttons. It closes with X, Esc, a click outside, the gear, or a move to another screen. One list with six groups, and a closed one at the end for what is not an option. `#settings-<group>` opens it at a group. An option only has a description when its effect is not clear from its name.

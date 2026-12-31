@@ -452,19 +452,20 @@ main {
 .notice p {
   line-height: 1.4;
 }
-/* A question: the first button takes a row, and the other answers share the next one. */
+/* A question of little weight: small, with its answers in one row. */
 .notice.asks {
-  gap: 8px;
-}
-.notice.asks > div {
-  margin-bottom: 6px;
+  justify-self: end;
+  gap: 8px 2px;
+  max-width: 330px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  font-size: 14px;
 }
 .notice.asks > .button {
   flex: 1 1 auto;
-  padding-inline: 10px;
-}
-.notice.asks > .main {
-  flex-basis: 100%;
+  min-height: 32px;
+  padding-inline: 8px;
+  font-size: 13px;
 }
 .notice.danger {
   background: var(--red-deep);

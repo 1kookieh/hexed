@@ -7,11 +7,10 @@ export const SUPPORT = "support";
 export const supportNotice = (): Notice => ({
   id: SUPPORT,
   tone: "info",
-  title: t("Support Hexed"),
-  text: t("Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going."),
+  text: t("Hexed is free. Any small amount on Ko-fi helps to keep it going."),
   action: { label: t("Donate"), action: { type: "open-link", to: "support" } },
   answers: [
-    { label: t("I don’t want to donate"), action: { type: "dismiss", id: SUPPORT } },
+    { label: t("No, thanks"), action: { type: "dismiss", id: SUPPORT } },
     { label: t("Remind me later"), action: { type: "support-later" } },
   ],
 });
