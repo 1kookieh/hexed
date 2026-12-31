@@ -920,7 +920,7 @@
   "Next ability in Street Brawl": "ストリートブロウルの次のアビリティ",
   "Marks the next ability point to take.": "次に取るアビリティポイントを示します。",
   "Objective timers": "オブジェクトのタイマー",
-  "Time until bridge buffs, Mid Boss, rift, camps and boxes, beside the minimap.": "ブリッジバフ、ミッド・ボス、裂け目、キャンプ、箱までの時間をミニマップの横に表示します。",
+  "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "ブリッジバフ、ミッド・ボス、裂け目、壺、キャンプ、箱までの時間をミニマップの横に表示します。",
   "Ultimate timers": "アルティメットのタイマー",
   "Time until the ultimate of each teammate, under the portrait.": "味方それぞれのアルティメットまでの時間をポートレートの下に表示します。",
   "Changes apply once Deadlock is closed.": "変更はDeadlockを閉じた後に適用されます。",
@@ -944,6 +944,9 @@
   "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "ストリートブロウル：Hexedが最も結果の良い順番で次のアビリティを示します。ポイントを使うのは引き続きあなたです。",
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "プロフィールの試合を日ごとにまとめました。各日に勝敗、KDA、ヒーローを表示します。",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "歯車の横の新しい「オーバーレイ」ボタンに、ショップMODがゲーム内に表示するものがすべてあり、それぞれ切り替えられます。ストリートブロウルの評価は設定からここへ移りました。",
-  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "ミニマップの横にオブジェクトのタイマーをゲームのアイコン付きで表示します：ブリッジバフ、ミッド・ボス、裂け目、罪人の供物、最初のキャンプと箱（出現すると消えます）。オンにするまでオフです。",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "味方のポートレートの下にアルティメットのタイマーを表示します。オンにするまでオフです。"
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "ミニマップの横にオブジェクトのタイマーをゲームのアイコン付きで表示します：ブリッジバフ、ミッド・ボス、裂け目、壺、罪人の供物、最初のキャンプと箱（出現すると消えます）。オンにするまでオフです。",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "味方のポートレートの下にアルティメットのタイマーを表示します。オンにするまでオフです。",
+  "Soul Urn": "魂の壺",
+  "Now": "今",
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：ヒーローのアビリティ順は12個の強化だけを表示します。このモードでは最初からすべてのアビリティが使えるためです。"
 }

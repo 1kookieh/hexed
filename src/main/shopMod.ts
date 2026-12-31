@@ -53,6 +53,7 @@ export async function openShopMod({
       bridge: t("Bridge buffs"),
       boss: t("Mid Boss"),
       rift: t("Rift"),
+      urn: t("Soul Urn"),
       small: t("Small camps"),
       medium: t("Medium camps"),
       large: t("Large camps"),
@@ -60,6 +61,7 @@ export async function openShopMod({
       sinners: t("Sinner's Sacrifice"),
       boxes: t("Boxes"),
       up: t("Alive"),
+      now: t("Now"),
     };
     return { draft: brokerLabels, skills: brawlSkills, ults: ultTimers, objectives: objectiveTimers ? names : null };
   }

@@ -40,7 +40,7 @@ export function Overlay() {
             />
             <Toggle
               name={t("Objective timers")}
-              text={t("Time until bridge buffs, Mid Boss, rift, camps and boxes, beside the minimap.")}
+              text={t("Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.")}
               on={settings.objectiveTimers}
               set={(objectiveTimers) => change({ objectiveTimers })}
             />

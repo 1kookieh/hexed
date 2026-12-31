@@ -489,9 +489,9 @@ function Row({ name, items, deal }: { name: string; items: ItemView[]; deal: num
 const POINTS = 16;
 /**
  * What to take at each level, as a line that travels between the abilities. A tile with the picture opens the ability,
- * and the others grow with their cost: 1, 2 or 5 points.
+ * and the others grow with their cost: 1, 2 or 5 points. In Street Brawl all are open from the start.
  */
-export function AbilityOrder({ abilities }: { abilities: AbilityView[] }) {
+export function AbilityOrder({ abilities, areOpen = false }: { abilities: AbilityView[]; areOpen?: boolean }) {
   const rows = [...new Map(abilities.map((ability) => [ability.id, ability])).values()].sort((a, b) => a.slot - b.slot);
   const row = (id: number): number => rows.findIndex((ability) => ability.id === id);
   const line = abilities.map(({ id }, index) => `${index ? "L" : "M"}${index + 0.5} ${row(id) + 0.5}`).join("");
@@ -520,7 +520,7 @@ export function AbilityOrder({ abilities }: { abilities: AbilityView[] }) {
                 </th>
                 {abilities.map(({ id, level }, index) => {
                   if (id !== ability.id) return <td key={index} />;
-                  const cost = [0, ...UPGRADE_COSTS][taken++] ?? 0;
+                  const cost = [...(areOpen ? [] : [0]), ...UPGRADE_COSTS][taken++] ?? 0;
                   const what = !cost ? t("unlock") : plural(cost, "upgrade for {n} point", "upgrade for {n} points");
                   const text = level ? t("Level {level}: {what}", { level, what }) : what;
                   return (

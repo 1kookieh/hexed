@@ -951,7 +951,7 @@
   "Next ability in Street Brawl": "Nächste Fähigkeit im Straßenkampf",
   "Marks the next ability point to take.": "Markiert den nächsten Fähigkeitspunkt.",
   "Objective timers": "Zeiten der Ziele",
-  "Time until bridge buffs, Mid Boss, rift, camps and boxes, beside the minimap.": "Zeit bis zu Brückenstärkungen, Mitte-Boss, Riss, Lagern und Kisten, neben der Minikarte.",
+  "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "Zeit bis zu Brückenstärkungen, Mitte-Boss, Riss, Urne, Lagern und Kisten, neben der Minikarte.",
   "Ultimate timers": "Zeiten der Ultimates",
   "Time until the ultimate of each teammate, under the portrait.": "Zeit bis zur Ultimate jedes Mitspielers, unter dem Porträt.",
   "Changes apply once Deadlock is closed.": "Änderungen gelten, sobald Deadlock geschlossen ist.",
@@ -975,6 +975,9 @@
   "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "Straßenkampf: Hexed markiert die nächste Fähigkeit, in der Reihenfolge mit den besten Ergebnissen. Die Punkte gibst du weiter selbst aus.",
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Die Matches eines Profils sind nach Tagen gruppiert. Jeder Tag zeigt Siege, Niederlagen, KDA und Helden.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Der neue Knopf Overlay neben dem Zahnrad enthält alles, was der Shop-Mod im Spiel zeigt, jeweils mit eigenem Schalter. Die Straßenkampf-Bewertungen sind aus den Einstellungen dorthin gezogen.",
-  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Zeiten der Ziele neben der Minikarte, mit den Symbolen des Spiels: Brückenstärkung, Mitte-Boss, Riss, Sinner’s Sacrifice sowie die ersten Lager und Kisten, die verschwinden, sobald sie da sind. Aus, bis du sie einschaltest.",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Zeiten der Ultimates unter den Porträts deines Teams. Aus, bis du sie einschaltest."
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Zeiten der Ziele neben der Minikarte, mit den Symbolen des Spiels: Brückenstärkung, Mitte-Boss, Riss, Urne, Sinner’s Sacrifice sowie die ersten Lager und Kisten, die verschwinden, sobald sie da sind. Aus, bis du sie einschaltest.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Zeiten der Ultimates unter den Porträts deines Teams. Aus, bis du sie einschaltest.",
+  "Soul Urn": "Seelenurne",
+  "Now": "Jetzt",
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: Die Fähigkeitsreihenfolge eines Helden zeigt nur die 12 Verbesserungen, weil dort jede Fähigkeit von Anfang an verfügbar ist."
 }

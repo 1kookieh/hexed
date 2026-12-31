@@ -762,7 +762,8 @@
     const icons = row ? [1, 2, 3, 4].map((slot) => iconOf(row.FindChildTraverse(`slot_signature_${slot}`))) : [];
     if (icons.length === 0 || !icons.every(Boolean)) return isBrawl ? saySkills("without the icons") : undefined;
     const order = (isBrawl && LABELS.skills[localHero()]) || "";
-    const taken = icons.map(pointsIn);
+    // Every ability is open from the start there, so the order only has the upgrades: three for each.
+    const taken = icons.map(tierOf);
     const left = [...taken];
     // The first step that the player does not have yet, also when they took another way.
     const next = [...order].find((slot) => left[slot - 1]-- <= 0);
@@ -786,8 +787,6 @@
   /** The icon in a place of the row: the place itself, or a panel in it. */
   const iconOf = (slot) =>
     slot && [slot, ...slot.FindChildrenWithClassTraverse("ability_container")].find((panel) => tierOf(panel) >= 0);
-  /** Points in an ability: one to learn it, and one for each upgrade. */
-  const pointsIn = (icon) => (icon.BHasClass("not_trained") ? 0 : 1 + tierOf(icon));
 
   // ---- Timers
 
@@ -798,16 +797,19 @@
   const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   const SOON_S = 20;
+  const SIGNS_EVERY_MS = 2000;
   const EARLY_S = 300; // A first time shows up this long before, so the list stays short.
   /**
    * The rows from top to bottom: the picture of the game, its color, and the second of the match when it comes first.
-   * Only the buffs of the bridges come again at a fixed time ("every"), taken or not. The others come back some time
-   * after somebody cleared them, which the screen does not show. The game draws the time of the rift: about 11:00.
+   * The buffs of the bridges and the urn come again at a fixed time ("every"). The camps and boxes come back some time
+   * after somebody cleared them, which the screen does not show. The game draws the time of the rift: about 11:00, and
+   * then about 7 minutes ("again") after the last one is gone.
    */
   const ROWS = [
     { key: "bridge", icon: "hud/modifiers/icon_powerup.vsvg", color: "#ffcc80", at: 300, every: 300 },
     { key: "boss", icon: "hud/icons/rejuvenator.vsvg", color: "#ffd34d" },
-    { key: "rift", icon: "minimap/minimap_icon_koth.vsvg", color: "#99ffdd", at: 660, isAbout: true },
+    { key: "rift", icon: "minimap/minimap_icon_koth.vsvg", color: "#99ffdd", at: 660, again: 420, isAbout: true },
+    { key: "urn", icon: "minimap/soul_jar_marker_psd.vtex", at: 600, every: 300 },
     { key: "small", icon: "minimap/neutral_small_psd.vtex", at: 120 },
     { key: "medium", icon: "minimap/neutral_medium_psd.vtex", at: 300 },
     { key: "large", icon: "minimap/neutral_large_psd.vtex", at: 480 },
@@ -831,28 +833,73 @@
     return "";
   }
 
+  /**
+   * What the minimap and the top bar draw while a rift or the urn is there. Only a sign that this match also showed as
+   * off counts, because the game may keep a hidden or empty one there all the time.
+   */
+  const SIGNS = {
+    rift: [
+      ({ on }) => on("capture_point").length > 0,
+      ({ on }) => on("capture_point").some((mark) => mark.BHasClass("koth_warning")),
+      ({ meter }) => isUp(meter, "koth_enabled"),
+    ],
+    urn: ["idol_spawn", "idol_dropping", "idol_return_friendly", "idol_return_enemy"].map(
+      (name) =>
+        ({ on }) =>
+          on(name).length > 0,
+    ),
+  };
+  let signs = { at: -Infinity, wasOff: {}, isOn: {}, next: {}, said: "" };
+  function readSigns(map, clock) {
+    if (Date.now() - signs.at < SIGNS_EVERY_MS) return;
+    signs.at = Date.now();
+    const canvas = map.FindChildTraverse("canvas");
+    if (!canvas) return;
+    const on = (name) =>
+      canvas.FindChildrenWithClassTraverse(name).filter((mark) => mark.visible && mark.BHasClass("map_button"));
+    const place = { on, meter: hudPanel("KothCashInMeter") };
+    const line = Object.entries(SIGNS).map(([key, tests]) => {
+      const now = tests.map((test) => test(place));
+      const wasOff = (signs.wasOff[key] = now.map((isOn, i) => !isOn || !!(signs.wasOff[key] || [])[i]));
+      const isOn = now.some((is, i) => is && wasOff[i]);
+      if (signs.isOn[key] && !isOn) signs.next[key] = clock;
+      signs.isOn[key] = isOn;
+      return `${key}=${now.map(Number).join("")}`;
+    });
+    // Only the real game shows which of them it uses.
+    if (line.join(" ") !== signs.said) log(`signs ${(signs.said = line.join(" "))} at=${clock}`);
+  }
+  /** What a row says now. */
+  function wordsOf(row, clock) {
+    if (row.key === "boss") return { words: bossNow() };
+    if (signs.isOn[row.key]) return { words: OPTIONS.objectives.now };
+    const ended = row.again ? signs.next[row.key] : undefined;
+    const left = leftOf(ended === undefined ? row : { at: ended + row.again }, clock);
+    return left === null ? { words: "" } : { words: `${row.isAbout ? "~" : ""}${minutes(left)}`, left };
+  }
+
   let objectives = null;
   /** The time until the next objectives, at the left of the minimap. Only in a match of the normal map. */
   function showObjectives() {
     if (!OPTIONS.objectives) return;
     const clock = team.line ? readClock() : null;
+    if (!team.line) signs = { at: -Infinity, wasOff: {}, isOn: {}, next: {}, said: "" };
     const map = hudPanel("minimap_persp");
     const isHidden = isCovered() || isUp(map, "gMinimapTargeting") || isUp(hudPanel("TopBar"), "gStreetBrawl");
     if (clock === null || !map || isHidden) {
       if (alive(objectives)) objectives.visible = false;
       return;
     }
+    readSigns(map, clock);
     // Another copy of this script may have made it.
     if (!alive(objectives)) objectives = map.GetParent().FindChildTraverse("HexedObjectives") || createObjectives(map);
     children(objectives).forEach((panel, index) => {
-      const row = ROWS[index];
-      const left = row.key === "boss" ? null : leftOf(row, clock);
-      const words = row.key === "boss" ? bossNow() : left === null ? "" : `${row.isAbout ? "~" : ""}${minutes(left)}`;
+      const { words, left = Infinity } = wordsOf(ROWS[index], clock);
       panel.visible = words !== "";
       if (!words) return;
       const [, , time] = children(panel);
       write(time, words);
-      time.style.color = left !== null && left <= SOON_S ? COLORS.B : "#efdebf";
+      time.style.color = left <= SOON_S ? COLORS.B : "#efdebf";
     });
     objectives.visible = true;
   }
@@ -913,11 +960,12 @@
     let odd = "";
     for (const { card, icon, timer, sign } of ults.cards) {
       if (![card, timer, sign].every(alive)) continue;
-      const isWaiting = isUp(card, "UltimateUnlocked") && !isUp(card, "UltimateCooldownReady");
+      const isReady = isUp(card, "UltimateCooldownReady");
+      const isWaiting = isUp(card, "UltimateUnlocked") && !isReady;
       // The class is on the icon or on a panel between it and the number.
       let panel = timer;
       while (panel !== icon && !panel.BHasClass("cooling_down")) panel = panel.GetParent();
-      const time = isWaiting && isUp(panel, "cooling_down") ? plain(timer) : "";
+      const time = !isReady && isUp(panel, "cooling_down") ? plain(timer) : "";
       const isTime = /^\d+(?:[:.,]\d+)?$/.test(time);
       if (isTime) read += 1;
       else if (isWaiting) {

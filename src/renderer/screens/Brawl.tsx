@@ -78,7 +78,7 @@ export function Brawl({ heroId }: { heroId: number }) {
               <div>
                 <h2>{t("Ability points")}</h2>
                 <div className="scroll">
-                  <AbilityOrder abilities={view.abilities} />
+                  <AbilityOrder abilities={view.abilities} areOpen />
                 </div>
               </div>
             </section>

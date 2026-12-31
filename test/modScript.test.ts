@@ -784,20 +784,24 @@ test("in Street Brawl the next ability of the order gets the mark of the game, a
   hud.top.AddClass("gStreetBrawl");
   hud.run(1);
   expect(marked()).toEqual([4]);
-  set(4, "Tier0 ability_upgradable");
+  // All are open from the start there, and that is no step of the order.
+  for (const slot of [1, 2, 3, 4]) set(slot, "Tier0 ability_upgradable");
+  hud.run(1);
+  expect(marked()).toEqual([4]);
+  set(4, "Tier1 ability_upgradable");
   hud.run(1);
   expect(marked()).toEqual([3]);
   // Another way than the order: the first step that is still missing.
-  set(3, "Tier1 ability_upgradable");
+  set(3, "Tier2 ability_upgradable");
   hud.run(1);
   expect(marked()).toEqual([4]);
   expect(icons[3]?.classes.has("build_suggestion")).toBe(true);
   // Not enough points for it.
-  set(4, "Tier0");
+  set(4, "Tier1");
   hud.run(1);
   expect(marked()).toEqual([]);
   // The order is over.
-  set(4, "Tier1 ability_upgradable");
+  set(4, "Tier2 ability_upgradable");
   hud.run(1);
   expect(marked()).toEqual([]);
   hud.top.RemoveClass("gStreetBrawl");
@@ -1172,8 +1176,15 @@ test("a store that closes during the import of a base is not a failure of the mo
 });
 
 const OBJECTIVES = {
-  ...{ bridge: "Bridge buffs", boss: "Mid Boss", rift: "Rift", small: "Small camps", medium: "Medium camps" },
-  ...{ large: "Large camps", sinners: "Sinners", plaza: "Plaza", boxes: "Boxes", up: "Alive" },
+  ...{
+    bridge: "Bridge buffs",
+    boss: "Mid Boss",
+    rift: "Rift",
+    urn: "Urn",
+    small: "Small camps",
+    medium: "Medium camps",
+  },
+  ...{ large: "Large camps", sinners: "Sinners", plaza: "Plaza", boxes: "Boxes", up: "Alive", now: "Now" },
 };
 /** What the list beside the minimap says, from top to bottom. */
 const objectivesOn = (hud: ReturnType<typeof game>): string[] => {
@@ -1203,21 +1214,48 @@ test("the objectives count down with the clock of the game, and a first time goe
   expect(at("3:00")).toEqual([
     ...["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00", "Plaza 2:00"],
   ]);
-  expect(at("6:30")).toEqual(["Bridge buffs 3:30", "Rift ~4:30", "Large camps 1:30", "Sinners 1:30"]);
-  expect(at("11:00")).toEqual(["Bridge buffs 4:00"]);
+  expect(at("6:30")).toEqual(["Bridge buffs 3:30", "Rift ~4:30", "Urn 3:30", "Large camps 1:30", "Sinners 1:30"]);
+  expect(at("11:00")).toEqual(["Bridge buffs 4:00", "Urn 4:00"]);
   // The Mid Boss is only what the game shows.
   hud.boss.classes.add("midboss_cooldown");
   (hud.boss.children[0] as Panel).text = "1:13";
-  expect(at("14:59")).toEqual(["Bridge buffs 0:01", "Mid Boss 1:13"]);
+  expect(at("14:59")).toEqual(["Bridge buffs 0:01", "Mid Boss 1:13", "Urn 0:01"]);
   hud.boss.classes.delete("midboss_cooldown");
   hud.boss.classes.add("midboss_available");
-  expect(at("15:00")).toEqual(["Bridge buffs 5:00", "Mid Boss Alive"]);
+  expect(at("15:00")).toEqual(["Bridge buffs 5:00", "Mid Boss Alive", "Urn 5:00"]);
   expect(
     hud
       .root()
       .all()
       .filter(({ id }) => id === "HexedObjectives"),
   ).toHaveLength(1);
+});
+
+test("the rift and the urn follow what the game draws, and not a mark that is there all the time", () => {
+  const hud = game({ options: { objectives: OBJECTIVES } });
+  const canvas = new Panel("canvas");
+  hud.map.add(canvas);
+  // A mark from the start says nothing, nor does a hidden one.
+  const always = new Panel("", "map_button capture_point");
+  const hidden = Object.assign(new Panel("", "map_button idol_spawn"), { visible: false });
+  canvas.add(always, hidden);
+  const at = (time: string): string[] => {
+    hud.clock.text = time;
+    hud.run(3);
+    return objectivesOn(hud).filter((row) => /Rift|Urn/.test(row));
+  };
+  hud.run(3);
+  expect(at("9:00")).toEqual(["Rift ~2:00", "Urn 1:00"]);
+  always.classes.add("koth_warning");
+  hidden.visible = true;
+  expect(at("10:30")).toEqual(["Rift Now", "Urn Now"]);
+  always.classes.delete("koth_warning");
+  hidden.visible = false;
+  // The next rift is too far away for the list.
+  expect(at("12:00")).toEqual(["Urn 3:00"]);
+  expect(at("15:00")).toEqual(["Rift ~4:00", "Urn 5:00"]);
+  expect(hud.lines.filter((line) => line.includes("signs "))).toHaveLength(3);
+  expect(hud.lines.join()).not.toContain("error");
 });
 
 test("the objectives stay out of the Hideout, of Street Brawl, and of what covers them", () => {

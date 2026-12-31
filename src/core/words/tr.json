@@ -951,7 +951,7 @@
   "Next ability in Street Brawl": "Sokak Kavgası'nda sıradaki yetenek",
   "Marks the next ability point to take.": "Sıradaki yetenek puanını işaretler.",
   "Objective timers": "Hedef süreleri",
-  "Time until bridge buffs, Mid Boss, rift, camps and boxes, beside the minimap.": "Köprü güçlendirmesi, Orta Başdüşman, yarık, kamplar ve kutulara kalan süre, mini haritanın yanında.",
+  "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "Köprü güçlendirmesi, Orta Başdüşman, yarık, vazo, kamplar ve kutulara kalan süre, mini haritanın yanında.",
   "Ultimate timers": "Ulti süreleri",
   "Time until the ultimate of each teammate, under the portrait.": "Her takım arkadaşının ultisine kalan süre, portrenin altında.",
   "Changes apply once Deadlock is closed.": "Değişiklikler Deadlock kapandığında geçerli olur.",
@@ -975,6 +975,9 @@
   "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "Sokak Kavgası: Hexed, en iyi sonuç veren sırayla bir sonraki yeteneği işaretler. Puanları yine sen harcarsın.",
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Profildeki maçlar günlere göre gruplanır. Her gün galibiyetleri, mağlubiyetleri, KDA'yı ve kahramanları gösterir.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Dişlinin yanındaki yeni Overlay düğmesinde mağaza modunun oyunda gösterdiği her şey var, her birinin kendi anahtarıyla. Sokak Kavgası puanları Ayarlar'dan oraya taşındı.",
-  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Mini haritanın yanında, oyunun simgeleriyle hedef süreleri: köprü güçlendirmesi, Orta Başdüşman, yarık, Günahkâr'ın Fedakârlığı ve ortaya çıkınca kaybolan ilk kamplar ile kutular. Sen açana kadar kapalı.",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Takımının portrelerinin altında ulti süreleri. Sen açana kadar kapalı."
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Mini haritanın yanında, oyunun simgeleriyle hedef süreleri: köprü güçlendirmesi, Orta Başdüşman, yarık, vazo, Günahkâr'ın Fedakârlığı ve ortaya çıkınca kaybolan ilk kamplar ile kutular. Sen açana kadar kapalı.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Takımının portrelerinin altında ulti süreleri. Sen açana kadar kapalı.",
+  "Soul Urn": "Ruh Vazosu",
+  "Now": "Şimdi",
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: bir kahramanın yetenek sırası yalnızca 12 yükseltmeyi gösterir, çünkü orada her yetenek baştan açıktır."
 }

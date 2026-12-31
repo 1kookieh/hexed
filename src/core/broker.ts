@@ -228,8 +228,9 @@ export function joinMarks(...all: readonly (BrokerMarks | null)[]): BrokerMarks 
 }
 
 /**
- * The ability order of Street Brawl: after the steps taken so far, the common next one with the best results. It ends
- * where the matches end, so nothing in it is a guess.
+ * The ability order of Street Brawl: after the steps taken so far, the common next one with the best results. All the
+ * abilities are open from the start there, so it only has upgrades: 12 of them, three for each ability. It ends where
+ * the matches end, so nothing in it is a guess.
  */
 export function brawlOrder(hero: Pick<Hero, "abilities">, tree: readonly AbilityNode[]): number[] {
   const order: number[] = [];

@@ -982,7 +982,7 @@
   "Next ability in Street Brawl": "Prochaine compétence en Bagarre de rue",
   "Marks the next ability point to take.": "Indique le prochain point de compétence.",
   "Objective timers": "Minuteurs d’objectifs",
-  "Time until bridge buffs, Mid Boss, rift, camps and boxes, beside the minimap.": "Temps avant les bonus du pont, le boss du milieu, la faille, les camps et les caisses, à côté de la minicarte.",
+  "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "Temps avant les bonus du pont, le boss du milieu, la faille, l’urne, les camps et les caisses, à côté de la minicarte.",
   "Ultimate timers": "Minuteurs d’ultimes",
   "Time until the ultimate of each teammate, under the portrait.": "Temps avant l’ultime de chaque allié, sous le portrait.",
   "Changes apply once Deadlock is closed.": "Les changements s’appliquent une fois Deadlock fermé.",
@@ -1006,6 +1006,9 @@
   "Street Brawl: Hexed marks the next ability to take, in the order with the best results. You still spend the points yourself.": "Bagarre de rue : Hexed indique la prochaine compétence, dans l’ordre qui donne les meilleurs résultats. Vous dépensez toujours les points vous-même.",
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Les matchs d’un profil sont regroupés par jour. Chaque jour affiche ses victoires, ses défaites, son KDA et ses héros.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Le nouveau bouton Overlay, à côté de l’engrenage, contient tout ce que le mod de la boutique affiche dans le jeu, chaque chose avec son interrupteur. Les notes de Bagarre de rue y ont quitté les Paramètres.",
-  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Minuteurs d’objectifs à côté de la minicarte, avec les icônes du jeu : bonus du pont, boss du milieu, faille, Distributeur d'âmes, et les premiers camps et caisses, qui disparaissent une fois là. Désactivé tant que vous ne l’activez pas.",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Minuteurs d’ultimes sous les portraits de votre équipe. Désactivé tant que vous ne l’activez pas."
+  "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Minuteurs d’objectifs à côté de la minicarte, avec les icônes du jeu : bonus du pont, boss du milieu, faille, urne, Distributeur d'âmes, et les premiers camps et caisses, qui disparaissent une fois là. Désactivé tant que vous ne l’activez pas.",
+  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Minuteurs d’ultimes sous les portraits de votre équipe. Désactivé tant que vous ne l’activez pas.",
+  "Soul Urn": "Urne d'âmes",
+  "Now": "Maintenant",
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl : l’ordre des capacités d’un héros ne montre que les 12 améliorations, car toutes les capacités y sont ouvertes dès le début."
 }
