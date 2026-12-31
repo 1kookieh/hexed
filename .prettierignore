@@ -3,3 +3,4 @@ docs/
 out/
 release/
 test/fixtures/api-item-values.json
+website/google*.html
