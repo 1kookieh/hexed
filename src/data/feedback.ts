@@ -6,7 +6,7 @@ import type { FeedbackKind } from "../core/contract.ts";
 import { t } from "../core/text.ts";
 
 const KINDS: Record<FeedbackKind, { name: string; color: number }> = {
-  bug: { name: "Bug", color: 0xff4b2e },
+  bug: { name: "Bug", color: 0xff3038 },
   idea: { name: "Idea", color: 0x2fd6ff },
   opinion: { name: "Opinion", color: 0xffc21f },
 };
