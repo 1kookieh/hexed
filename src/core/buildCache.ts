@@ -128,6 +128,14 @@ export function planInstall(
   /** Main base of each hero. */
   const main = new Map<number, string>();
   for (const [key, { heroId }] of wanted) if (key.startsWith("base:") && !main.has(heroId)) main.set(heroId, key);
+  /** The name of a pasted base has its style, and not which one of two bases of that style it is. */
+  const placeOf = (build: HeroBuild): string => {
+    const slot = slotOf(build);
+    if (build.originId !== CODE_ID || !slot.startsWith("base:") || wanted.has(slot)) return slot;
+    const alike = [...wanted.keys()].filter((key) => key.startsWith(`${slot}:`));
+    const same = alike.find((key) => wanted.get(key)?.name === build.name);
+    return same ?? (alike.length === 1 ? alike[0] : undefined) ?? slot;
+  };
   const plan: CachePlan = { document, created: 0, updated: 0, removed: 0, ids: new Map(), selection: false };
   const gone = new Map<number, HeroBuild>();
   const encode = (build: HeroBuild, id: number): Kv3Value => ({
@@ -142,12 +150,12 @@ export function planInstall(
   // one of the wanted style stays, then one filled by a match, whatever date the game gave it, and then the newest.
   const newest = new Map<string, HeroBuild>();
   const age = (build: HeroBuild): number =>
-    (wanted.get(slotOf(build))?.name === build.name ? 2 ** 41 : 0) +
+    (wanted.get(placeOf(build))?.name === build.name ? 2 ** 41 : 0) +
     (markerOf(build)?.matchId === EMPTY_MATCH ? 0 : 2 ** 40) +
     (build.updatedAt ?? 0);
   for (const { own } of installed) {
-    const other = own && newest.get(slotOf(own));
-    if (own?.id && (!other || age(own) > age(other))) newest.set(slotOf(own), own);
+    const other = own && newest.get(placeOf(own));
+    if (own?.id && (!other || age(own) > age(other))) newest.set(placeOf(own), own);
   }
   // A match build signed in a way that is not known. It is not ours to change, but the hero has this match build already.
   const taken = new Set<string>();
@@ -157,7 +165,7 @@ export function planInstall(
       taken.add(keyOf(build)).add(`${build.heroId}:${build.name}`);
   }
   const note = (build: HeroBuild, id: number): void => {
-    if (markerOf(build)?.kind === "base") plan.ids.set(keyOf(build).slice("base:".length), id);
+    if (markerOf(build)?.kind === "base") plan.ids.set(placeOf(build).slice("base:".length), id);
   };
 
   const list: Kv3Value[] = [];
@@ -166,7 +174,7 @@ export function planInstall(
       list.push(entry);
       continue;
     }
-    const slot = slotOf(own);
+    const slot = placeOf(own);
     const build = wanted.get(slot);
     const isLate = incomplete.has(own.heroId);
     const isOldStyle = main.has(own.heroId) && !build && !isLate;
@@ -217,7 +225,7 @@ export function planInstall(
   for (const [className, id] of last) {
     const old = gone.get(id);
     if (old) {
-      const twin = newest.get(slotOf(old));
+      const twin = newest.get(placeOf(old));
       selected.set(className, (twin === old ? mainId(old.heroId) : twin?.id) ?? 0);
     }
   }

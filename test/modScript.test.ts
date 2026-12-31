@@ -65,6 +65,8 @@ function game(
     me?: "TeamFriendly" | "TeamEnemy";
     labels?: boolean;
     hero?: number;
+    /** The Hideout: a clock and a scoreboard with one bot. */
+    hideout?: boolean;
     /** Clicks in the list of builds that the game ignores. */
     deaf?: number;
     /** Seconds that the game takes to do what the script asks. */
@@ -88,7 +90,7 @@ function game(
     );
   const side = (id: string, cards: Panel[]): Panel => new Panel(id).add(new Panel("PlayersContainer").add(...cards));
   const mine = [card(options.hero ?? 16, true), ...[1, 2, 3, 4, 5].map((hero) => card(hero))];
-  const theirs = [11, 12, 13, 14, 15, 17].map((hero) => card(hero));
+  const theirs = (options.hideout ? [11] : [11, 12, 13, 14, 15, 17]).map((hero) => card(hero));
   const top = new Panel("TopBar").add(
     side("TeamFriendly", options.me === "TeamEnemy" ? theirs : mine),
     side("TeamEnemy", options.me === "TeamEnemy" ? mine : theirs),
@@ -995,4 +997,108 @@ test("tells who starts in the lane of the player, and tells it again when it cha
   for (const card of hud.theirs) card.classes.add("IsInLocalPlayerLane");
   hud.run(3);
   expect(lanes().at(-1)).toEqual([]);
+});
+
+const baseCode = (name: string, heroId = 16, updatedAt = 1): string =>
+  encodeBuildCode({
+    ...{ heroId, name, updatedAt, language: 0, categories: [], abilitySteps: [] },
+    description: `Gun build.\n[mf:base:${heroId}:gun:8]`,
+  });
+const GUN = "✦ Sample ◎ GUN | Hexed";
+const SPIRIT = "✧ Owl Sample ❖ SPIRIT | Hexed";
+const inHideout = (options: Parameters<typeof game>[0]): ReturnType<typeof game> => {
+  const hud = game({ hideout: true, ...options });
+  hud.run(3);
+  expect(typesOf(hud.events())).toEqual(["mod-loaded"]); // Nothing while the store is closed.
+  hud.openShop(true);
+  hud.run(1);
+  expect(hud.events().at(-1)).toEqual({ type: "want-base", hero: String(options?.hero ?? 16) });
+  return hud;
+};
+const endsOf = (hud: ReturnType<typeof game>): LogEvent[] =>
+  hud.events().filter(({ type }) => type === "base-done" || type === "import-done");
+
+test("in the Hideout the bases of the hero change one by one, and the build of the player comes back", () => {
+  const match = "✦ Sample ◎ GUN · Match | Hexed";
+  const hud = inHideout({ builds: ["My own build", GUN, SPIRIT, match] });
+  // The star and the ability can change with the rank.
+  hud.copy(baseCode("✧ Sample ◎ GUN | Hexed"));
+  hud.run(8);
+  hud.copy(baseCode("✦ Shot Sample ❖ SPIRIT | Hexed", 16, 2));
+  hud.run(8);
+  expect(hud.saved).toEqual(["My own build", "✧ Sample ◎ GUN | Hexed", "✦ Shot Sample ❖ SPIRIT | Hexed", match]);
+  expect(hud.selectedName()).toBe("My own build");
+  expect(endsOf(hud)).toEqual(Array(2).fill({ type: "base-done", ok: true, reason: "" }));
+  expect(hud.fired).not.toContain("CreateNewBuild");
+  expect(hud.queue.GetChildCount()).toBe(0);
+});
+
+test("who has the base selected stays on it, under its new name", () => {
+  const hud = inHideout({ builds: [GUN, SPIRIT] });
+  hud.copy(baseCode("✧ Shot Sample ◎ GUN | Hexed"));
+  hud.run(8);
+  expect(hud.selectedName()).toBe("✧ Shot Sample ◎ GUN | Hexed");
+});
+
+test("in the Hideout only a base that the app offers for this hero goes in", () => {
+  const hud = inHideout({ builds: ["My own build", GUN] });
+  const copied = { heroId: 16, name: GUN, updatedAt: 3, language: 0, categories: [], abilitySteps: [] };
+  for (const text of [
+    encodeBuildCode(copied), // Copied by the player: without the marker.
+    baseCode(GUN, 17), // Of another hero.
+    baseCode("✦ Sample ◎ GUN · Match | Hexed"),
+    baseCode("A build of somebody"),
+  ]) {
+    hud.copy(text);
+    hud.run(5);
+  }
+  expect(hud.fired).toEqual([]);
+});
+
+test("a base that is not in the list, or could be two, is never created", () => {
+  for (const builds of [
+    ["My own build", SPIRIT],
+    ["My own build", "✦ Shot Sample ◎ GUN | Hexed", "✧ Bomb Sample ◎ GUN | Hexed"],
+  ]) {
+    const hud = inHideout({ builds: [...builds] });
+    hud.copy(baseCode(GUN));
+    hud.run(8);
+    expect(hud.saved).toEqual(builds);
+    expect(hud.selectedName()).toBe("My own build");
+    expect(endsOf(hud)[0]).toMatchObject({ type: "base-done", ok: false });
+    expect(hud.fired).not.toContain("EditSelectedBuild");
+  }
+});
+
+test("without the hero on the scoreboard, only a base with the same name goes in", () => {
+  const hud = game({ hideout: true, builds: ["My own build", GUN] });
+  hud.top.children = [];
+  hud.run(3);
+  hud.openShop(true);
+  hud.run(1);
+  expect(hud.events().at(-1)).toEqual({ type: "want-base", hero: null });
+  hud.copy(baseCode("✦ Another ◎ GUN | Hexed", 17));
+  hud.run(8);
+  expect(hud.saved).toEqual(["My own build", GUN]);
+  hud.copy(baseCode(GUN));
+  hud.run(8);
+  expect(endsOf(hud).map((event) => "ok" in event && event.ok)).toEqual([false, true]);
+});
+
+test("a base that the game refuses leaves everything as it was", () => {
+  const hud = inHideout({ builds: ["My own build", GUN], refuses: true });
+  hud.copy(baseCode(GUN));
+  hud.run(12);
+  expect(hud.saved).toEqual(["My own build", GUN]);
+  expect(hud.selectedName()).toBe("My own build");
+  expect(endsOf(hud)[0]).toMatchObject({ type: "base-done", ok: false });
+});
+
+test("a store that closes during the import of a base is not a failure of the mod", () => {
+  const hud = inHideout({ builds: ["My own build", GUN], slow: 1 });
+  hud.copy(baseCode(GUN));
+  hud.run(1);
+  hud.openShop(false);
+  hud.run(20);
+  expect(endsOf(hud)[0]).toEqual({ type: "base-done", ok: false, reason: "the store was closed" });
 });

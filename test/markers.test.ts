@@ -142,3 +142,12 @@ test("build names use Hexed stars and badges, fit 50 chars, and emit 3 icon tags
     matchId: "pasted",
   });
 });
+
+test("a base that was pasted in the game is still a base, with or without its description", () => {
+  const pasted = { heroId: 17, name: "✧ Guided Owl ❖ SPIRIT | Hexed", categories: [], abilitySteps: [] };
+  expect(markerOf({ ...pasted, originId: CODE_ID })).toEqual({ kind: "base", style: "spirit" });
+  const description = `Text\n${baseMarker(17, "spirit:104")}`;
+  expect(markerOf({ ...pasted, originId: CODE_ID, description })).toEqual({ kind: "base", style: "spirit:104" });
+  // A copy with a word before the star belongs to the player.
+  expect(markerOf({ ...pasted, name: `My ${pasted.name}`, originId: CODE_ID })).toBeNull();
+});

@@ -528,3 +528,23 @@ test("an old other base and match build are replaced by the new spirit and melee
     ].sort(),
   );
 });
+
+test("bases that the mod pasted are written again in their place, and copies of the player stay", async () => {
+  const wanted = (["gun", "spirit:101", "spirit:102"] as const).map((slot, index) => ({
+    ...base(1, 500),
+    name: ["✦ Hero 1 ◎ GUN | Hexed", "✧ One Hero 1 ❖ SPIRIT | Hexed", "✧ Two Hero 1 ❖ SPIRIT | Hexed"][index] ?? "",
+    description: `Text\n${baseMarker(1, slot)}`,
+  }));
+  const users = { ...pastedBuild(9, "✦ Hero 1 ◎ GUN | Hexed", 1), originId: 700 };
+  const pasted = wanted.map(({ name }, index) => pastedBuild(5 + index, name, 300));
+  // The gun base went in with the star of another rank.
+  const gun = { ...pasted[0], name: "✧ Shot Hero 1 ◎ GUN | Hexed" } as HeroBuild;
+  await writeFile(target.file, encodeKv3(cache([gun, ...pasted.slice(1), users].map(blob))));
+  expect(await installBases(target, wanted, { now: 1 })).toMatchObject({ created: 0, updated: 3, removed: 0 });
+  expect((await installed()).map(({ id, name }) => [id, name])).toEqual([
+    ...wanted.map(({ name }, index) => [5 + index, name]),
+    [9, users.name],
+  ]);
+  expect((await installed())[3]).toEqual(users);
+  expect(await installBases(target, wanted, { now: 2 })).toMatchObject({ status: "unchanged" });
+});

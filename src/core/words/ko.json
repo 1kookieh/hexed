@@ -884,8 +884,13 @@
   "Heals you.": "나를 치유해요.",
   "Use it before enemies stun or silence you.": "적이 나를 기절시키거나 침묵시키기 전에 쓰세요.",
   "Use it after your abilities: they are blocked while it is on.": "능력을 쓴 뒤에 쓰세요. 켜져 있는 동안 능력이 막혀요.",
-  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed는 무료이고 광고가 없습니다. 도움이 되었다면 Ko-fi에서 보내는 적은 금액도 프로젝트를 이어 가는 데 도움이 됩니다.",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed는 무료이고 광고가 없어요. 도움이 되었다면 Ko-fi에서 보내는 적은 금액도 프로젝트를 이어 가는 데 도움이 돼요.",
   "Donate": "후원하기",
   "I don’t want to donate": "후원하지 않기",
-  "Remind me later": "나중에 알림"
+  "Remind me later": "나중에 알림",
+  "In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.": "은신처에서 상점을 열면 지금 영웅의 빌드가 바로 바뀌어요. 나머지는 Deadlock을 닫으면 바뀌어요.",
+  "The builds of this rank go into the game when Deadlock closes.": "이 랭크의 빌드는 Deadlock을 닫으면 게임에 들어가요.",
+  "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "프로필에 길거리 난투 경기가 보이고, 로비에서 플레이어를 클릭하면 그 프로필이 열려요.",
+  "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "랭크를 바꾼 뒤 은신처에서 상점을 열면 게임을 다시 시작하지 않아도 내 영웅의 빌드가 바뀌어요.",
+  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "수정: 탭이나 순서를 바꿀 때 영웅 카드가 창 위로 지나갔어요."
 }

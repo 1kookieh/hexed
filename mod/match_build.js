@@ -31,6 +31,8 @@
   const MATCH_BUILD = /(?: (?:◎|❖|◈|■|✚) [A-Z]+ · Match| Match [A-Z][a-z]+) \| Hexed$/;
   /** The whole name, as Hexed writes it now. A copy that has a word before the star is a build of the player. */
   const STARRED_MATCH = /^[✦✧] .+ (?:◎|❖|◈|■|✚) [A-Z]+ · Match \| Hexed$/;
+  /** A base, as Hexed writes it now. */
+  const BASE_BUILD = /^[✦✧] .+ (?:◎|❖|◈|■|✚) [A-Z]+ \| Hexed$/;
   /** Legacy Hexed build ending, kept so older builds are still recognized and upgraded in place. */
   const LEGACY_OURS = / (?:Base|Match) ([A-Z][a-z]+) \| Hexed$/;
   /** Style word of a Hexed build, in lowercase ("gun", "spirit", ...). */
@@ -313,11 +315,12 @@
   }
 
   /**
-   * Full name of the match build inside a code, or nothing when the code is not ours. The app stores the build in one
-   * uncompressed zstd block (12-byte header), so field 5 (name) of CMsgHeroBuild can be read straight from base64.
+   * Name and description of the build inside a code, or empty texts when the code is not ours. The app stores the build in one
+   * uncompressed zstd block (12-byte header), so field 5 (name) of CMsgHeroBuild and field 6 (description) can be read straight from base64.
    */
-  function nameIn(code) {
-    if (!/^[A-Za-z0-9+/]{40,}={0,2}$/.test(code)) return "";
+  function readCode(code) {
+    const found = { name: "", description: "" };
+    if (!/^[A-Za-z0-9+/]{40,}={0,2}$/.test(code)) return found;
     const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     const bytes = [];
     let [bits, size] = [0, 0];
@@ -331,7 +334,7 @@
     }
     // Check zstd magic (28 b5 2f fd) and skip the 12-byte stored-block header.
     if (bytes.length < 16 || bytes[0] !== 0x28 || bytes[1] !== 0xb5 || bytes[2] !== 0x2f || bytes[3] !== 0xfd)
-      return "";
+      return found;
     let at = 12;
     const varint = () => {
       let [value, shift] = [0, 0];
@@ -352,16 +355,29 @@
       } else if (wire === 2) {
         const len = varint();
         if (len < 0 || at + len > bytes.length) break;
-        if (field === 5) {
-          const name = utf8(bytes, at, at + len);
-          return MATCH_BUILD.test(name) ? name : "";
+        if (field === 5) found.name = utf8(bytes, at, at + len);
+        if (field === 6) {
+          found.description = utf8(bytes, at, at + len);
+          break; // The items come after it.
         }
         at += len;
       } else if (wire === 5) at += 4;
       else if (wire === 1) at += 8;
       else break;
     }
-    return "";
+    return found;
+  }
+  /** Full name of the match build inside a code, or nothing. */
+  function matchIn(code) {
+    const { name } = readCode(code);
+    return MATCH_BUILD.test(name) ? name : "";
+  }
+  /** Full name of the base that the app offers for this hero, or nothing. One that the player copied has no marker. */
+  function baseIn(code, hero) {
+    const { name, description } = readCode(code);
+    const marker = /\[mf:base:(\d+):[^\]]*\]\s*$/.exec(description);
+    const isOther = marker && /^\d+$/.test(hero) && marker[1] !== hero;
+    return marker && !isOther && BASE_BUILD.test(name) ? name : "";
   }
 
   // ---- One import
@@ -369,7 +385,9 @@
   let busySince = 0; // An import that stopped halfway must not block the next ones.
   let tries = 0;
   let early = false; // This import began with the store closed.
-  let wanted = ""; // Full name of the match build that is going in.
+  let isBase = false; // This import is of a base, in the Hideout.
+  let isSure = false; // The scoreboard said which hero that base has to be of.
+  let wanted = ""; // Full name of the build that is going in.
   let own = ""; // Name of the build that was selected before this import.
   let owed = ""; // The same, when it could not be selected again.
   let replaced = ""; // Name of the match build that "wanted" takes the place of.
@@ -380,6 +398,7 @@
    * can change with the builds of the day, while the ones in the game wait for it to close. Older names have no star.
    */
   const isWanted = (name) => {
+    if (isBase) return BASE_BUILD.test(name) && styleOf(name) === styleOf(wanted);
     if (!MATCH_BUILD.test(name) || styleOf(name) !== styleOf(wanted)) return false;
     return LEGACY_OURS.test(name) || LEGACY_OURS.test(wanted) || name[0] === wanted[0];
   };
@@ -395,6 +414,9 @@
     const named = (wantedName) => list.find(({ name }) => name === wantedName);
     // With the store closed, only the exact name, which has the hero in it: the page may still be of another hero.
     if (early) return named(wanted);
+    // Its star and its ability can change with the rank. Of two with this style, or without a sure hero, only the
+    // exact name, which has the hero in it.
+    if (isBase) return named(wanted) || (isSure ? only(isWanted) : undefined);
     return named(wanted) || (last && named(last)) || only(isWanted) || only((name) => STARRED_MATCH.test(name));
   }
   /** True when the player had a match build, which "wanted" replaces, or the base that "wanted" comes from. */
@@ -408,6 +430,7 @@
   };
   function finish(error) {
     if (!busySince) return; // It ended before, because it took too long.
+    if (isBase) return finishBase(error);
     if (error) log(`stores=${root().FindChildrenWithClassTraverse("shopModsBuild").length} open=${isOpen()}`);
     if (error && !early && !isOpen()) error = STORE_CLOSED; // Whatever failed, that is why.
     const done = () => {
@@ -437,6 +460,20 @@
     giveBack(mine, done);
   }
 
+  /** The app offers the next base of the hero, if there is one, when the mod asks again. */
+  function finishBase(error) {
+    const mine = own;
+    own = "";
+    const done = () => {
+      if (!busySince) return;
+      busySince = 0;
+      log(error ? `done base failed: ${isOpen() ? error : STORE_CLOSED}` : "done base ok");
+      baseRequest = null;
+    };
+    // Who had this base selected stays on it, under its new name.
+    if (!error && mine === replaced) return done();
+    giveBack(mine, done);
+  }
   /** The game only edits the selected build, so the one of the player comes back at the end. */
   function giveBack(mine, done) {
     if (mine && selected() !== mine) {
@@ -457,11 +494,14 @@
     done();
   }
 
+  /** The selected build is the one that an import left there, and not a choice of the player. */
+  const isLeft = () => MATCH_BUILD.test(selected()) || (isBase && selected() === wanted);
+
   /** One more try to give the build of the player back, unless the player chose another one meanwhile. */
   function repay() {
     const mine = owed;
     owed = "";
-    if (!MATCH_BUILD.test(selected())) return;
+    if (!isLeft()) return;
     busySince = Date.now();
     const done = () => {
       busySince = 0;
@@ -482,10 +522,11 @@
     });
   }
 
-  function importBuild() {
+  function importBuild(base = false) {
     busySince = Date.now();
-    early = !isOpen();
-    if (!early) tries += 1;
+    isBase = base;
+    early = !base && !isOpen();
+    if (!early && !base) tries += 1;
     own = (MATCH_BUILD.test(selected()) && owed) || selected();
     owed = "";
     replaced = "";
@@ -496,7 +537,7 @@
         edit(true);
       },
       finish,
-      early ? finish : () => edit(false),
+      early || base ? finish : () => edit(false),
       rowToEdit,
     );
   }
@@ -593,6 +634,7 @@
     root().SetAttributeString("hexed_queue", "");
     if (selected() !== name) return;
     wanted = name;
+    isBase = false;
     queue(() => undefined);
   }
 
@@ -736,7 +778,7 @@
       return;
     }
     const code = clipboard();
-    const name = code === request.before ? "" : nameIn(code);
+    const name = code === request.before ? "" : matchIn(code);
     if (name) {
       request.over = true;
       wanted = name;
@@ -744,6 +786,31 @@
     } else if (Date.now() - request.said >= WANT_EVERY_MS) {
       request.said = Date.now();
       log(closed ? "want early" : "want match");
+    }
+  }
+
+  /**
+   * Outside a match the app may have bases of another rank for the hero of the open store. It only answers in the
+   * Hideout, and only after the player changed the rank. The player's own card says which hero it is.
+   */
+  let baseRequest = null;
+  function askBase() {
+    if (team.line || !isOpen()) return void (baseRequest = null);
+    if (isEditing()) return;
+    if (!baseRequest) baseRequest = { since: Date.now(), said: 0, before: clipboard() };
+    if (Date.now() - baseRequest.since > GIVE_UP_MS) return;
+    const bar = hudPanel("TopBar");
+    const card = bar && bar.FindChildrenWithClassTraverse("LocalPlayer")[0];
+    const hero = (card && heroOf(card)) || "?";
+    const code = clipboard();
+    const name = code === baseRequest.before ? "" : baseIn(code, hero);
+    if (name) {
+      wanted = name;
+      isSure = hero !== "?";
+      importBuild(true);
+    } else if (Date.now() - baseRequest.said >= WANT_EVERY_MS) {
+      baseRequest.said = Date.now();
+      log(`want base ${hero}`);
     }
   }
 
@@ -776,8 +843,9 @@
     if (request && request.closed === isOpen()) request = null;
     if (busySince && Date.now() - busySince < IMPORT_MS) return;
     if (busySince) finish("it took too long");
+    if (owed && isOpen() && !isEditing()) return repay();
     const clock = readClock();
-    if (clock === null) return;
+    if (clock === null) return askBase();
     // The clock only goes back when another match starts.
     if (lastClock !== null && clock < lastClock - 3) {
       team = { line: "", seen: "", at: 0, done: false };
@@ -788,11 +856,11 @@
       root().SetAttributeString("hexed_queue", "");
     }
     lastClock = clock;
-    if (owed && isOpen() && !isEditing()) return repay();
     readTeams(clock);
     readSouls(clock);
     readChoice();
-    ask(clock);
+    askBase();
+    if (!busySince) ask(clock);
     queueLater();
   }
 

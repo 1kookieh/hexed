@@ -17,6 +17,7 @@ import {
   nextState,
   rosterDeadline,
   shouldPaste,
+  STORE_CLOSED,
   laneKey,
 } from "../core/matchState.ts";
 import {
@@ -30,6 +31,7 @@ import {
   LIVE_STOP_MS,
   LOBBY_TO_CLOCK_MS,
   LOGIN_SETTLE_MS,
+  MAX_BASE_TRIES,
   MAX_CLOUD_STRIKES,
   MAX_DATA_AGE_MS,
   PUBLISHED_CHECK_MS,
@@ -42,6 +44,7 @@ import {
 } from "../core/config.ts";
 import { encodeBuildCode } from "../core/buildCode.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
+import { hideoutHero, openPresence, presenceAfter } from "../core/presence.ts";
 import { strongEnemies } from "../core/strong.ts";
 import { baseHeroBuild, baseName, CODE_ID, matchHeroBuild, seedHeroBuild, styleInName } from "../core/present.ts";
 import { allOf, basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
@@ -92,6 +95,8 @@ export interface CoreState {
   checkedRank: number;
   /** The rank that the screens speak of: the chosen one, but the last one while the chosen one loads. */
   shownRank: number;
+  /** The builds in the open game are still of the rank before. */
+  oldRankInGame: boolean;
   assets: Assets | null;
   /** Numbers of every hero, for the screens. Null until they arrive. */
   meta: Meta | null;
@@ -242,6 +247,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let usedGameDir = settings.value.gameDir;
   /** What the last call of settingsChanged saw. */
   let { keepSelected: usedKeep, minBadge: usedRank } = settings.value;
+  /** Rank of the bases in the game, known since the player chose another one, and of the ones that went in since. */
+  let rankInGame: number | null = null;
+  const pastedRanks = new Map<string, number>();
+  const baseFailures = new Map<string, number>();
+  /** Where the player is, as the log tells it. */
+  let presence = openPresence(0);
+  /** The store is open in the Hideout, with this hero. */
+  let baseAsked: { hero: string | null; at: number } | null = null;
+  /** The clipboard has this base, and not a match build. */
+  let baseLoan: { key: string; minBadge: number } | null = null;
   let installStatus: InstallStatus = "pending";
   let progress = { done: 0, total: 0 };
   let lentFor = 0;
@@ -378,6 +393,14 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     } else if (event.type === "chose") {
       // The log is read again from the start after a restart, and an old choice must not undo a newer one of the app.
       if (now() - at < WANT_FRESH_MS) chooseInGame(event.name);
+    } else if (event.type === "want-base") baseAsked = { hero: event.hero, at };
+    else if (event.type === "base-done") {
+      // Without a loan it is an old line, or an answer that came too late.
+      // The clipboard can have a match build by then, and that one stays.
+      if (baseLoan) {
+        endBaseLoan(event.ok ? "" : event.reason);
+        void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
+      }
     } else if (event.type === "import-done") {
       void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
       // In a replay, an answer from before "Rebuild" speaks of the build that was replaced. The log has whole seconds.
@@ -388,6 +411,38 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     } else dispatch(event, at);
     dirty = true;
     return at;
+  }
+
+  /** The mod answered, or never did. */
+  function endBaseLoan(failure: string): void {
+    if (!baseLoan) return;
+    const { key, minBadge } = baseLoan;
+    baseLoan = baseAsked = null;
+    if (!failure) pastedRanks.set(key, minBadge);
+    else if (failure !== STORE_CLOSED) baseFailures.set(key, (baseFailures.get(key) ?? 0) + 1);
+    deps.log(`base in the Hideout: ${failure || "saved"}`);
+  }
+
+  /**
+   * After a change of rank, the next base of the hero in the open store that the game still has of the rank before. The
+   * game only reads its file when it opens, so the mod pastes these, and the file gets all of them when the game closes.
+   */
+  function dueBase(t: number): { key: string; base: BaseBuild } | null {
+    const { autoInstall, cloudStrikes } = settings.value;
+    if (!baseAsked || t - baseAsked.at >= WANT_FRESH_MS || presence.place !== "hideout" || !gameRunning) return null;
+    if (!autoInstall || cloudStrikes >= MAX_CLOUD_STRIKES || !assets || !bases || rankInGame === null) return null;
+    const { minBadge, results } = bases;
+    const heroId =
+      baseAsked.hero === null ? hideoutHero(presence, assets.heroes)?.id : heroIdOf?.(baseAsked.hero, assets.heroes);
+    const own = basesOf(results.find((entry) => entry.heroId === heroId));
+    for (const base of own) {
+      const key = `${base.heroId}:${slotKey(base)}`;
+      const isOld = (pastedRanks.get(key) ?? rankInGame) !== minBadge;
+      // The mod finds the base by its style, because the rest of the name can change with the rank.
+      const isAlone = own.filter(({ style }) => style.key === base.style.key).length === 1;
+      if (isOld && isAlone && (baseFailures.get(key) ?? 0) < MAX_BASE_TRIES) return { key, base };
+    }
+    return null;
   }
 
   async function copyBuild(build: HeroBuild): Promise<void> {
@@ -401,6 +456,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     hasNewLines ||= lines.length > 0;
     if (restarted) {
       deps.onLine?.(null, t);
+      presence = openPresence(t);
+      baseAsked = null;
       oldTeam = "";
       modVersion = null;
       team = null;
@@ -409,6 +466,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     }
     for (const line of lines) {
       lastLineAt = applyLine(line, lastLineAt || t);
+      presence = presenceAfter(presence, line, lastLineAt, installation?.accountId ?? null);
       deps.onLine?.(line, lastLineAt);
     }
   }
@@ -567,8 +625,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   const isMainBase = (base: BaseBuild): boolean =>
     (mainSlotOf(bases?.results, base.heroId) ?? slotKey(base)) === slotKey(base);
   const codeOf = (build: MatchBuild, list: Assets): string =>
+    loanCode(matchHeroBuild(build, list, isMainBase(build.base)));
+  const loanCode = (build: HeroBuild): string =>
     encodeBuildCode({
-      ...matchHeroBuild(build, list, isMainBase(build.base)),
+      ...build,
       id: CODE_ID,
       // Another code each time: the mod ignores the one that was already in the clipboard when the store opened.
       updatedAt: (codeAt = Math.max(codeAt + 1, Math.floor(now() / 1000))),
@@ -761,6 +821,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         tone: "warning",
         text: say("The builds had disappeared, probably replaced by Steam Cloud. They were installed again."),
       });
+    rankInGame = current.minBadge;
+    pastedRanks.clear();
+    baseFailures.clear();
     setInstall("installed", bases !== current); // New bases arrived during the write: go again.
   }
 
@@ -866,10 +929,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (active && !match.partial && !isComplete(match.roster) && t >= rosterDeadline(match, modVersion !== null))
       dispatch({ type: "roster-timeout", matchId: match.matchId ?? "" }, t);
 
-    // Lent for too long, or for a match that is over.
-    if (clipboard.active && (!active || t - lentAt >= LEASE_MS)) {
+    // Lent for too long, for a match that is over, or for a Hideout that the player left.
+    const isOver = baseLoan ? active || presence.place !== "hideout" || !gameRunning : !active;
+    if (clipboard.active && (isOver || t - lentAt >= LEASE_MS)) {
       await clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
-      if (active && !clipboard.active && isEarlyLoan) deps.log("import with the store closed: the mod did not answer");
+      if (baseLoan) endBaseLoan(isOver ? STORE_CLOSED : "the mod did not answer");
+      else if (active && !clipboard.active && isEarlyLoan)
+        deps.log("import with the store closed: the mod did not answer");
       else if (active && !clipboard.active) {
         // Without another request the player only closed the store, and that is no failure.
         const isUnseen = (match.wantedAt ?? 0) - lentAt >= UNSEEN_MS;
@@ -877,7 +943,17 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         if (isUnseen) dispatch({ type: "import-done", ok: false, reason: say("The mod did not answer") }, t);
       }
     }
+    if (!clipboard.active) baseLoan = null; // Given back by a pause.
     if (settings.value.paused) return;
+
+    const due = active || clipboard.active ? null : dueBase(t);
+    if (due && assets && bases) {
+      baseLoan = { key: due.key, minBadge: bases.minBadge };
+      lentAt = loanAt = t;
+      await clipboard.lend(loanCode(baseHeroBuild(due.base, assets, isMainBase(due.base)))).catch((error: unknown) => {
+        endBaseLoan(`clipboard: ${messageOf(error)}`);
+      });
+    }
 
     if (active && assets && match.matchId) {
       const { matchId, roster, partial, build, wantedAt } = match;
@@ -1015,6 +1091,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       updating: jobs.has("bases") ? progress : null,
       checkedRank: publishedCheck.minBadge,
       shownRank,
+      oldRankInGame: gameRunning === true && rankInGame !== null && !!bases && bases.minBadge !== rankInGame,
       assets,
       meta,
       metaKey: metaFor,
@@ -1088,7 +1165,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     async copyBase(heroId, style) {
       const base = baseOf(heroId, style);
       if (!base || !assets) throw new Error(say("This hero has no build yet"));
-      await copyBuild(baseHeroBuild(base, assets, isMainBase(base)));
+      const build = baseHeroBuild(base, assets, isMainBase(base));
+      // Without the marker: with it, a code in the clipboard is a loan, and the mod would paste it by itself.
+      await copyBuild({ ...build, description: build.description?.replace(/\n?\[mf:base:[^\]]*\]$/, "") });
     },
     async plan(roster) {
       const result = bases?.results.find((entry) => entry.heroId === roster.heroId);
@@ -1134,6 +1213,9 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       const { gameDir, keepSelected, minBadge } = settings.value;
       if (gameDir !== usedGameDir) forgetPlace();
       if (minBadge !== usedRank) {
+        // Bases that wait for the game to close never came in, but those are of the same rank.
+        rankInGame ??= bases?.minBadge ?? usedRank;
+        baseFailures.clear();
         usedRank = minBadge;
         rankAt = now();
         // The wait after a failure was for the last rank. A run that the API stopped keeps it.

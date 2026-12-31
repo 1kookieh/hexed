@@ -126,13 +126,19 @@ export const styleInName = (name: string): StyleKey | undefined => {
 
 /**
  * The marker of a build that Hexed made. The game writes that a build pasted from a code comes from build CODE_ID, and
- * can lose the description with the marker. The name still tells what it is, and a match filled it.
+ * can lose the description with the marker. The name still tells what it is: a match filled it, or it is a base.
  */
 export function markerOf({ name, description, originId }: HeroBuild): Marker | null {
   if (originId !== CODE_ID) return readMarker(description);
   // New format: "✦ Charged Shot Grey Talon ❖ SPIRIT · Match | Hexed"
   const styled = name.endsWith(MATCH_MARK + NAME_SUFFIX) && styleInName(name);
   if (styled) return { kind: "match", style: styled, matchId: "pasted" };
+  // "✦ Charged Shot Grey Talon ❖ SPIRIT | Hexed": a base that went in with the game open.
+  const base = /^[✦✧] /.test(name) && styleInName(name);
+  if (base) {
+    const told = readMarker(description);
+    return told?.kind === "base" ? told : { kind: "base", style: base };
+  }
   // Legacy formats up to 2.2.1: "« HAZE » Match Gun | Hexed" or "Haze Match | Hexed".
   const found = / Match(?: ([A-Z][a-z]+))? \| Hexed$/.exec(name);
   if (!found) return null;

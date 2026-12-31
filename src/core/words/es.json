@@ -949,5 +949,10 @@
   "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed es gratis y no tiene anuncios. Si te ayuda, cualquier cantidad en Ko-fi, por pequeña que sea, ayuda a mantenerlo.",
   "Donate": "Donar",
   "I don’t want to donate": "No quiero donar",
-  "Remind me later": "Recordármelo después"
+  "Remind me later": "Recordármelo después",
+  "In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.": "En el Escondite, abre la tienda para cambiar ahora las guías de tu héroe. Las demás cambian cuando Deadlock se cierra.",
+  "The builds of this rank go into the game when Deadlock closes.": "Las guías de este rango entran en el juego cuando Deadlock se cierra.",
+  "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "Tu perfil muestra tus partidas de Pelea callejera, y un clic en un jugador de la Sala abre su perfil.",
+  "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "Después de cambiar el rango, abre la tienda en el Escondite: las guías de tu héroe cambian sin reiniciar el juego.",
+  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Corregido: las tarjetas de los héroes pasaban por encima de la ventana al cambiar de pestaña o de orden."
 }

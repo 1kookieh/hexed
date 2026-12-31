@@ -246,18 +246,23 @@ function detailsOf(place: Place, hero: PresenceHero | undefined, mode: MatchMode
   }
 }
 
+/** The hero that the player has in the Hideout, as far as the log tells. */
+export function hideoutHero<H extends Pick<PresenceHero, "className" | "model">>(
+  { heroClass, heroModel }: Presence,
+  heroes: readonly H[],
+): H | undefined {
+  // A model that nobody has, as a new skin, says that the hero before may be wrong: no hero is better.
+  const hasModels = heroModel !== null && heroes.some(({ model }) => model);
+  return heroes.find((known) => (hasModels ? known.model === heroModel : known.className === heroClass));
+}
+
 export function activityOf(
   presence: Presence,
   facts: { heroes: readonly PresenceHero[]; matchHeroId: number | null; mode: MatchMode | null },
 ): Activity {
-  const { place, since, heroClass, heroModel } = presence;
+  const { place, since } = presence;
   const { heroes, matchHeroId, mode } = facts;
-  // A model that nobody has, as a new skin, says that the hero before may be wrong: no hero is better.
-  const hasModels = heroModel !== null && heroes.some(({ model }) => model);
-  const hero = heroes.find((known) => {
-    if (place === "match") return known.id === matchHeroId;
-    return hasModels ? known.model === heroModel : known.className === heroClass;
-  });
+  const hero = place === "match" ? heroes.find(({ id }) => id === matchHeroId) : hideoutHero(presence, heroes);
   const activity: Activity = { details: detailsOf(place, hero, mode), since };
   if (place === "hideout" || place === "queue" || place === "match") {
     const max = mode === "brawl" ? BRAWL_MAX : PARTY_MAX;

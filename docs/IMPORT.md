@@ -3,6 +3,7 @@
 | Build | When | Path | Needs the mod |
 |---|---|---|---|
 | Bases (one per style, all heroes), and the first version of the Match builds | game closed | `cached_hero_builds.kv3` | no |
+| Bases of the hero in the open store, after a change of rank | game open, in the Hideout | code pasted into the store (see "Another rank in the Hideout") | yes. Without it, they wait for the game to close |
 | Match (one per hero, of the chosen style) | game open | code pasted into the store | yes. Without it, the build goes to the clipboard and the player pastes it (see "Without the mod") |
 
 ## Names and icons
@@ -11,6 +12,17 @@
 - Each build sets up to three `tags` icons in `CMsgHeroBuild`: the style tag (`Weapon`, `Spirit`, `Melee`, `Vitality` or `Healing`), the focus ability ID, and the key final item ID.
 - Older names (`« CALICO » Base Gun | Hexed`, `Calico Base Gun | Hexed`) are still recognized by the installer and the mod, and are renamed in place on the next installation with the game closed.
 - The last line of the description carries the marker `[mf:base:<hero>:<style>:<format>]` or `[mf:match:<style>:<match id>]`, where the style is `gun`, `spirit`, `melee`, `tank`, `support`, or `<style>-<abilityId>` for same-style ability variants. Example: `[mf:match:gun:77]`. Versions up to 1.5 wrote `other` for every style without guns. Those markers are still read, and replaced at the next installation. A match build that has not met a match yet uses `none` as its match ID. Only builds that have the marker and belong to the local account can be changed.
+
+## Another rank in the Hideout
+The game reads `cached_hero_builds.kv3` only when it opens, so with the game open a new rank can only go in through the store.
+1. The player changes the rank. The app remembers which rank the bases in the game have (`rankInGame`, only in memory: after a restart of the app with the game open, everything waits for the game to close).
+2. The player opens the shop in the Hideout. The mod writes `want base <hero>`. The app answers only when the log says that the player is in the Hideout, with no match, and only with a base that still has the old rank.
+3. The code goes to the clipboard like the one of a match, for 20 s at most. Its description has the marker `mf:base`, with the hero. "Copy" of the app leaves the marker out, so the mod never pastes what the player copied.
+4. The mod edits the base with the same name, or the only one of that style. When the scoreboard does not tell the hero, the app takes it from the log, and only the same name counts. It never creates one, and gives the selected build back. The next base goes in the same way.
+5. Two failures of one base in a session end the attempts. Two bases of one style are left for the closed game, because only the style tells them apart after a change of rank.
+6. When the game closes, the normal installation writes every base again. It knows a pasted base by its name and `origin_build_id` 1, as a pasted match build, and writes it in its place.
+
+Tested with a fake Panorama and a simulated session. **Not tested in the game**: whether the store of the Hideout lets a build be edited and pasted is not confirmed.
 
 ## Base installation
 1. Find the account: the one that is signed in to Steam (`ActiveUser` in the registry), or the last one that was (`loginusers.vdf`). It is never asked. The app looks again when `loginusers.vdf` changes and when Deadlock starts.

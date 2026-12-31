@@ -1294,6 +1294,88 @@ test("the bases of the project come first, and the app calculates nothing with t
   expect((await readFile(buildCacheFile(place))).equals(before)).toBe(false);
 });
 
+test("after a change of rank, the open store of the Hideout gets the bases of its hero", async () => {
+  published = PROJECT(time);
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await orchestrator.enableInstall();
+  await rounds(40);
+  expect(state.install).toBe("installed");
+  running = true;
+  await rounds(10);
+  await say("[Hexed] v9.9.9 loaded");
+  await say('[Client] Map: "dl_hideout"');
+  const wants = async (hero: number | string): Promise<string> => {
+    await say(`[Hexed] want base ${hero}`);
+    await rounds(1);
+    return board.text;
+  };
+  // Nothing changed, so the clipboard of the player is left alone.
+  expect(await wants(2)).toBe("mine");
+  const chooseRank = async (minBadge: number): Promise<void> => {
+    await settings.update({ minBadge });
+    orchestrator.settingsChanged();
+    await rounds(3);
+  };
+  await chooseRank(91);
+  expect(rankChange(state, settings.value, "9.9.9")).toContain("In the Hideout, open the shop");
+  expect(rankChange(state, settings.value, "10.0.0")).toContain("when Deadlock closes");
+  expect(rankChange(state, { minBadge: 91, autoInstall: false }, "9.9.9")).toBeNull();
+
+  const offered = decodeBuildCode(await wants(2));
+  expect(offered).toMatchObject({ heroId: 2, name: "✦ Hero 2 ◎ GUN | Hexed" });
+  expect(offered.description).toContain("[mf:base:2:gun:");
+  await say("[Hexed] done base ok");
+  await rounds(1);
+  expect(board.text).toBe("mine");
+  expect(await wants(2)).toBe("mine"); // It has this one already.
+
+  // Without the scoreboard, the hero comes from the lines of the game.
+  await say("[Server] Created physics for dl_hideout");
+  await say("[Server] Loaded hero 359/hero_4");
+  expect(decodeBuildCode(await wants("?")).heroId).toBe(4);
+  await say("[Hexed] done base failed: the store was closed");
+  await rounds(1);
+  expect(board.text).toBe("mine");
+  // A closed store is no failure. Two real ones are enough.
+  for (let i = 0; i < 2; i++) {
+    expect(decodeBuildCode(await wants("?")).heroId).toBe(4);
+    await say("[Hexed] done base failed: the build editor did not open");
+    await rounds(1);
+  }
+  expect(await wants("?")).toBe("mine");
+
+  // A loan without an answer ends, and so does one when a match begins. A match never gets a base.
+  expect(await wants(5)).not.toBe("mine");
+  await rounds(45);
+  expect(board.text).toBe("mine");
+  expect(await wants(6)).not.toBe("mine");
+  await say("Lobby 1 for Match 71 created");
+  await rounds(1);
+  expect(board.text).toBe("mine");
+  expect(await wants(6)).toBe("mine");
+  await say("Lobby 1 for Match 71 destroyed");
+  await rounds(1);
+  expect(await wants(6)).toBe("mine"); // The match is over, and the player is not in the Hideout yet.
+  await say('[Client] Map: "dl_hideout"');
+  expect(await wants(6)).not.toBe("mine");
+  await say("[Hexed] done base ok");
+  await rounds(1);
+
+  // Back to the first rank: only what went in has to change again.
+  await chooseRank(81);
+  expect(await wants(3)).toBe("mine");
+  expect(await wants(2)).not.toBe("mine");
+  await say("[Hexed] done base ok");
+  await chooseRank(91);
+  // A base that the player copies has no marker, so the mod leaves it alone.
+  await orchestrator.copyBase(3, "gun");
+  expect(decodeBuildCode(board.text).description).not.toContain("[mf:");
+  running = false;
+  await rounds(100);
+  expect(state).toMatchObject({ install: "installed", oldRankInGame: false });
+});
+
 test("a new rank that could not be downloaded is tried again within the hour, or at the next choice", async () => {
   published = PROJECT(time);
   await launch();
@@ -1417,12 +1499,12 @@ test("a new rank says what it waits for: the end of a match, or the next day", a
   await rounds(3);
   // The project has no bases of this rank.
   expect(state.bases?.minBadge).toBe(81);
-  expect(rankChange(state, { minBadge: 91 })).toContain("next daily update");
-  expect(rankChange(state, { minBadge: 81 })).toBeNull();
-  expect(rankChange({ ...state, checkedRank: 81 }, { minBadge: 91 })).toBeNull();
-  expect(rankChange({ ...state, match: { ...state.match, status: "imported" } }, { minBadge: 91 })).toContain(
-    "match ends",
-  );
+  expect(rankChange(state, { minBadge: 91, autoInstall: true })).toContain("next daily update");
+  expect(rankChange(state, { minBadge: 81, autoInstall: true })).toBeNull();
+  expect(rankChange({ ...state, checkedRank: 81 }, { minBadge: 91, autoInstall: true })).toBeNull();
+  expect(
+    rankChange({ ...state, match: { ...state.match, status: "imported" } }, { minBadge: 91, autoInstall: true }),
+  ).toContain("match ends");
 });
 
 test("a new rank asks for nothing until the next daily run", async () => {

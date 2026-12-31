@@ -235,9 +235,20 @@ function heroRows(core: CoreState, assets: Assets, { settings: { styles }, histo
     .sort((a, b) => a.name.localeCompare(b.name, spoken().locale));
 }
 
-/** What another rank waits for. Outside a match its published builds come at once, and nothing has to be said. */
-export function rankChange(core: CoreState, { minBadge }: Pick<Settings, "minBadge">): string | null {
-  if (!core.bases || core.bases.minBadge === minBadge) return null;
+/** What another rank waits for: its builds, and then the open game, which reads them only when it starts. */
+export function rankChange(
+  core: CoreState,
+  { minBadge, autoInstall }: Pick<Settings, "minBadge" | "autoInstall">,
+  version?: string,
+): string | null {
+  if (!core.bases) return null;
+  if (core.bases.minBadge === minBadge) {
+    if (!core.oldRankInGame || !autoInstall) return null;
+    // The mod in an open game can be of the version before, which does not know this way.
+    return core.modVersion !== null && core.modVersion === version
+      ? t("In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.")
+      : t("The builds of this rank go into the game when Deadlock closes.");
+  }
   if (isActive(core.match)) return t("This rank loads when the match ends.");
   if (core.checkedRank !== minBadge || core.updating) return null;
   return t("The builds of this rank arrive with the next daily update, after 04:00.");
@@ -295,7 +306,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
       key: `${core.bases?.updatedAt} ${core.metaKey} ${core.shownRank}`,
       scope: numbers ? scopeText(assets, numbers, core.shownRank) : null,
     },
-    rankChange: rankChange(core, settings),
+    rankChange: rankChange(core, settings, context.update.version),
     updating: core.updating,
     heroes: heroRows(core, assets, context),
     hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,

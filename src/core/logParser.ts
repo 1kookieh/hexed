@@ -23,7 +23,10 @@ export type LogEvent =
   | { type: "chose"; name: string }
   /** Souls of every player on the scoreboard, by hero as in "team". The first one is of the local player. */
   | { type: "souls"; players: { hero: string; souls: number }[] }
-  | { type: "import-done"; ok: boolean; reason: string };
+  | { type: "import-done"; ok: boolean; reason: string }
+  /** The store is open outside a match. The hero is as in "team", or null when the scoreboard does not tell it. */
+  | { type: "want-base"; hero: string | null }
+  | { type: "base-done"; ok: boolean; reason: string };
 
 const TIME = /^(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d) /;
 /** Only channel tags may come before the message, so that chat text cannot imitate the mod. */
@@ -39,6 +42,14 @@ function parseMod(message: string): LogEvent | null {
   if (message === "want match") return { type: "want-match" };
   if (message === "want early") return { type: "want-early" };
   if (message.startsWith("done early failed: ")) return { type: "early-failed", reason: message.slice(19) };
+  const wantsBase = /^want base (\S+)$/.exec(message)?.[1];
+  if (wantsBase) {
+    try {
+      return { type: "want-base", hero: wantsBase === "?" ? null : decodeURIComponent(wantsBase) };
+    } catch {
+      return null;
+    }
+  }
   const chose = /^chose (\S+)$/.exec(message)?.[1];
   if (chose) {
     try {
@@ -47,8 +58,8 @@ function parseMod(message: string): LogEvent | null {
       return null;
     }
   }
-  const done = /^done (?:(ok)|failed(?:: (.*))?)$/.exec(message);
-  if (done) return { type: "import-done", ok: done[1] === "ok", reason: done[2] ?? "" };
+  const done = /^done (base )?(?:(ok)|failed(?:: (.*))?)$/.exec(message);
+  if (done) return { type: done[1] ? "base-done" : "import-done", ok: done[2] === "ok", reason: done[3] ?? "" };
   const size = /^party n=([1-6])$/.exec(message)?.[1];
   if (size) return { type: "party-size", size: Number(size) };
   if (message.startsWith("party unread ")) return { type: "party-size", size: null };

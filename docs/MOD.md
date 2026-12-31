@@ -15,6 +15,8 @@ Lines with the prefix `[Hexed]`:
 | `[Hexed] chose <name>` | the player selected a base of Hexed in the store during the match |
 | `[Hexed] want match` | store open, ready to paste |
 | `[Hexed] want early` | the same with the store closed, at the start of the match |
+| `[Hexed] want base <hero>` | store open outside a match, every 4 s for 2 minutes. The hero as in `team`, or `?` |
+| `[Hexed] done base ok`, `[Hexed] done base failed: <reason>` | the base of the Hideout was saved, or not |
 | `[Hexed] done ok` | build saved |
 | `[Hexed] done failed: <reason>` | failed and cleared what it had opened |
 | `[Hexed] done early failed: <reason>` | the same with the store closed. It uses up no attempt |
@@ -56,6 +58,9 @@ The labels of Street Brawl are always there. The ones of the Broker join them wh
 - The package has 27 KB without labels and about 346 KB with the ones of Street Brawl (2026-12-30: 44 heroes, 156 items of the shop and 17 legendaries, names in every language of the game). An "Enhanced" item may have another text in `ItemName`: then it gets no label, and the log says how many cards were marked. Not seen in the game.
 - Who updates, or installs the mod, gets the first labels at once, and not with the next daily run (`firstLabels` in `src/main/shopMod.ts`). They go in when Deadlock is closed.
 - The switch "Street Brawl ratings in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
+
+## Bases in the Hideout
+While no team is known and the store is open, the script asks for a base (`askBase`). The app answers only after a change of rank, see `IMPORT.md`, "Another rank in the Hideout". The import uses the same steps, waits and ways out as the one of a match, but it only edits, never fills Quick Buy, and uses none of the attempts of the match. Not tested in the game.
 
 ## Rules
 - One import for each build that the app offers, while the store is open, or closed at the start of the match. After three that failed in one match, the player pastes by hand.

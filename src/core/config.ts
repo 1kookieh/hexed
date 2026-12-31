@@ -315,6 +315,8 @@ export const SETTLE_MS = 10_000;
 export const LOGIN_SETTLE_MS = 60_000;
 /** Longest time the build code stays in the clipboard. The mod gives up long before this. */
 export const LEASE_MS = 20_000;
+/** How often a base is offered in the Hideout before it waits for the game to close. */
+export const MAX_BASE_TRIES = 2;
 /** The mod asks every 4 s. One that still asks this long after the loan does not see the code: the store was not just closed. */
 export const UNSEEN_MS = 5000;
 /** When to ask the API for the teams: without the mod, and with it when it has not reported them. */
