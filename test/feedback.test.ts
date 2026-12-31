@@ -106,18 +106,28 @@ test("the app refuses an empty or endless message", () => {
     expect(actionSchema.safeParse({ ...action, ...wrong }).success).toBe(false);
 });
 
-test("the usage data is one line with only what the text of the option says, and tells whether it arrived", async () => {
+test("the usage data is one card with only what the privacy policy says, and tells whether it arrived", async () => {
   const usage = {
     version: "2.2.6",
     edition: "setup",
     windows: "10.0.26100",
     language: "pt-BR",
-    options: ["modWanted"],
+    minBadge: 81,
+    daysSince: null,
+    options: { modWanted: true, ultTimers: false },
   };
   expect(await sendUsage(address, usage)).toBe(true);
-  expect(got[0]?.payload).toEqual({
-    content: "2.2.6 | setup | 10.0.26100 | pt-BR | modWanted",
-    allowed_mentions: { parse: [] },
+  expect(got[0]?.payload.allowed_mentions).toEqual({ parse: [] });
+  const { fields } = got[0]?.payload.embeds[0] as { fields: { name: string; value: string }[] };
+  expect(Object.fromEntries(fields.map(({ name, value }) => [name, value]))).toEqual({
+    Version: "2.2.6",
+    "Installed from": "Installer",
+    "Last seen": "First time",
+    Windows: "Windows 11 (26100)",
+    Language: "Brazilian Portuguese",
+    "Builds from": "Rank 8+",
+    On: "Shop mod",
+    Off: "Ultimate timers",
   });
   answers = 429;
   expect(await sendUsage(address, usage)).toBe(false);

@@ -141,7 +141,7 @@ export const settingsSchema = z.object({
   strongContrast: z.boolean(),
   /** The Heroes screen as a table and not as cards. */
   heroesTable: z.boolean(),
-  /** Sends what "Usage" in src/data/feedback.ts says, once a day. Null until the player saw the question: nothing goes. */
+  /** Sends what "Usage" in src/core/usage.ts says, once a day. Null until the player saw the question: nothing goes. */
   usage: z.boolean().nullable(),
 });
 export type Settings = z.infer<typeof settingsSchema>;

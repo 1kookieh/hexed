@@ -4,6 +4,7 @@
  */
 import type { FeedbackKind } from "../core/contract.ts";
 import { t } from "../core/text.ts";
+import { type Usage, usageEmbed } from "../core/usage.ts";
 
 const KINDS: Record<FeedbackKind, { name: string; color: number }> = {
   bug: { name: "Bug", color: 0xff3038 },
@@ -41,25 +42,14 @@ const post = (webhook: string, body: FormData): Promise<number> =>
   );
 const isIn = (status: number): boolean => status === 200 || status === 204;
 
-/** Everything that the usage data has. Nothing here tells who the player is, nor one computer from another. */
-export interface Usage {
-  version: string;
-  edition: string;
-  windows: string;
-  language: string;
-  /** The names of the options that are on. */
-  options: string[];
-}
-
 /**
- * One line in a channel of its own. True when it arrived.
- * ponytail: a webhook takes about 30 messages a minute, and the others try again on another day. With thousands of
- * players this needs a server that counts.
+ * One card in a channel of its own. True when it arrived.
+ * ponytail: a webhook takes about 30 messages a minute, and the others try again later. With thousands of players
+ * this needs a server that counts.
  */
-export async function sendUsage(webhook: string, { options, ...facts }: Usage): Promise<boolean> {
+export async function sendUsage(webhook: string, usage: Usage): Promise<boolean> {
   const form = new FormData();
-  const content = [...Object.values(facts), options.join(", ")].join(" | ");
-  form.set("payload_json", JSON.stringify({ content, allowed_mentions: { parse: [] } }));
+  form.set("payload_json", JSON.stringify({ embeds: [usageEmbed(usage)], allowed_mentions: { parse: [] } }));
   return isIn(await post(webhook, form));
 }
 

@@ -35,10 +35,10 @@ Notes:
 
 From version 2.2.6 on. Hexed asks in the first setup, where the box starts checked, or once in the middle of the window after an update. Nothing is sent before you leave the setup or answer. Turn it off at any time in Settings, App. A copy that has nowhere to send it does not show the option.
 
-- **What is sent, once a day:** the version of Hexed, where it was installed from (installer, portable or Store), the version number of Windows, the language of the app, and which of these options are on: the shop mod, the Street Brawl ratings, the next ability, the objective timers and the ultimate timers.
+- **What is sent, once a day:** the version of Hexed, where it was installed from (installer, portable or Store), the version number of Windows, the language of the app, the lowest rank of your builds, and which of these options are on: the shop mod, the Street Brawl ratings, the next ability, the objective timers, the ultimate timers, the notification of a match, the activity on Discord, the automatic updates and the start with Windows. Also how many days ago this copy sent it the last time, up to 30, so that the author can count people without a number for each one.
 - **What is never sent:** your name, your Steam account, your matches, your files, or a number that tells your computer from another.
-- **The way:** the app sends one line straight to a private Discord channel of the author. Discord sees your IP address, as any service does. The line in the channel does not show it.
-- **How long:** the line stays in that channel until the author deletes it. Nothing in it tells which one is yours, so the author cannot find and delete yours alone.
+- **The way:** the app sends one card straight to a private Discord channel of the author. Discord sees your IP address, as any service does. The card in the channel does not show it. Once a day a program of the author on GitHub reads the cards and puts a summary with totals in the same channel.
+- **How long:** the card stays in that channel until the author deletes it. Nothing in it tells which one is yours, so the author cannot find and delete yours alone.
 
 ### Messages to the author
 

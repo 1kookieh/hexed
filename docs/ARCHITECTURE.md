@@ -114,7 +114,9 @@ The app (`src/data/feedback.ts`) sends a message straight to a webhook of a priv
 - A copy on test folders sends nothing. `test/feedback.test.ts` runs the sender against a false Discord.
 
 ## Usage data
-`sendUsage` in `src/data/feedback.ts` sends one line to a second webhook, `MAIN_VITE_USAGE_WEBHOOK`. `index.ts` looks at the start and every 6 hours, and sends when `usage` is true and the day changed (`usageDay`). `usage` is null until the player answered, and null sends nothing. A failure waits for the next look. A webhook takes about 30 messages a minute, so thousands of players would need a server. Without the address, or on test folders, nothing is sent and the option is not shown.
+`sendUsage` in `src/data/feedback.ts` sends one card (`usageEmbed` in `src/core/usage.ts`) to a second webhook, `MAIN_VITE_USAGE_WEBHOOK`. `index.ts` looks at the start and every 6 hours, and sends when `usage` is true and the day changed (`usageDay`). `usage` is null until the player answered, and null sends nothing. A failure waits for the next look. A webhook takes about 30 messages a minute, so thousands of players would need a server. Without the address, or on test folders, nothing is sent and the option is not shown.
+
+The card has no number of the computer, only the days since the last card of that copy (at most 30). That is enough to count each person once in a day, in 7 and in 30 days: a card counts when the one before it is older than the period. A new installation or a deleted `settings.json` counts as a new person. `scripts/usage.ts` runs in `usage.yml` each day after 00:20 UTC, reads the channel with a bot and posts the summary of the day before. The log of that run is public, so the script prints no numbers. Who takes the webhook out of the app can send false cards.
 
 ## Updates and releases
 `src/main/updates.ts` uses `electron-updater`. The feed is the GitHub Releases of `1kookieh/hexed` (`publish` in `electron-builder.yml`).

@@ -36,6 +36,8 @@ To use the newest code on your own computer without a release, close Hexed in th
 
 The usage data (`ARCHITECTURE.md`, "Usage data") goes to a webhook of another channel, so that it does not hide the messages. Make it the same way, with the name `USAGE_WEBHOOK`. It is optional: without it the app does not offer the option.
 
+The daily summary (`usage.yml`) also needs `USAGE_BOT_TOKEN`: a bot of the Discord Developer Portal with "Message Content Intent" on, in the server with only "View Channel" and "Read Message History" for that channel. Without it the run ends without a summary.
+
 ## Each release
 
 1. **Version.** `npm version <x.y.z> --no-git-tag-version` changes `package.json` and `package-lock.json`. A fix is a patch version, such as 1.8.1. See "Small versions" below.

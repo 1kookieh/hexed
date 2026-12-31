@@ -75,6 +75,7 @@ import { createDiscord } from "./discord.ts";
 import { createTeller } from "./presence.ts";
 import { createLookups } from "./lookups.ts";
 import { createSupport, SUPPORT } from "../core/support.ts";
+import { daysBetween, USAGE_OPTIONS, type UsageOption } from "../core/usage.ts";
 import { openShopMod } from "./shopMod.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
@@ -331,8 +332,16 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     if (!usageHook || !value.usage || value.usageDay === day || isSharing) return;
     isSharing = true;
     try {
-      const options = [...MOD_OPTIONS, "modWanted" as const].filter((name) => value[name]);
-      const facts = { version: app.getVersion(), edition, windows: release(), language: spoken().code, options };
+      const names = Object.keys(USAGE_OPTIONS) as UsageOption[];
+      const facts = {
+        version: app.getVersion(),
+        edition,
+        windows: release(),
+        language: spoken().code,
+        minBadge: value.minBadge,
+        daysSince: daysBetween(value.usageDay, day),
+        options: Object.fromEntries(names.map((name) => [name, value[name]])),
+      };
       if (await sendUsage(usageHook, facts)) await settings.update({ usageDay: day });
     } finally {
       isSharing = false;
