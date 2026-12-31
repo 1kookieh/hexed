@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MIN_CROWD_MATCHES, PROFILE_PAGE } from "../../core/config.ts";
 import type { HistoryRow } from "../../core/contract.ts";
-import type { Profile as Data, Stats } from "../../core/profile.ts";
+import type { PlayedView, Profile as Data, Stats } from "../../core/profile.ts";
 import type { Crowd, CrowdMetric } from "../../core/crowd.ts";
 import { isIn, standingOf, statsOf } from "../../core/record.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
@@ -12,7 +12,10 @@ import { length, Matches } from "./Matches.tsx";
 import { Summary, useProfile } from "./Person.tsx";
 import "./profile.css";
 
-const MODES = { all: t("All matches"), ranked: t("Ranked"), unranked: t("Unranked") };
+const MODES = { all: t("All matches"), ranked: t("Ranked"), unranked: t("Unranked"), brawl: t("Street Brawl") };
+/** "All" is every match of the normal game: Street Brawl has other numbers, so it only shows in its own tab. */
+const isMode = ({ ranked, brawl }: PlayedView, mode: string): boolean =>
+  mode === "brawl" ? brawl : !brawl && (mode === "all" || ranked === (mode === "ranked"));
 const HEROES_SHOWN = 6;
 
 /** The shape of the page to come. */
@@ -104,9 +107,9 @@ export function Player({ accountId }: { accountId: number }) {
 function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; accountId?: number }) {
   const { profile, builds, accountId } = props;
   const [season, setSeason] = useState("all");
-  const [mode, setMode] = useState("all");
-  const [heroId, setHeroId] = useState(0);
   const { list, seasons } = profile;
+  const [mode, setMode] = useState(list.length > 0 && list.every(({ brawl }) => brawl) ? "brawl" : "all");
+  const [heroId, setHeroId] = useState(0);
   const period = seasons.find(({ id }) => id === season);
   const { heroes: known } = useAppState();
   const heroes = useMemo(
@@ -120,9 +123,7 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
     () =>
       list.filter(
         (match) =>
-          (!period || isIn(match, period)) &&
-          (mode === "all" || match.ranked === (mode === "ranked")) &&
-          (heroId === 0 || match.hero.id === heroId),
+          (!period || isIn(match, period)) && isMode(match, mode) && (heroId === 0 || match.hero.id === heroId),
       ),
     [list, period, mode, heroId],
   );
@@ -147,7 +148,7 @@ function Record(props: { profile: Data; builds: readonly HistoryRow[] | null; ac
         <Choice options={MODES} value={mode} onChange={setMode} label={t("Mode")} />
         <HeroSelect heroes={heroes} value={heroId || null} onChange={(id) => setHeroId(id ?? 0)} />
       </div>
-      {stats && <Numbers stats={stats} crowd={heroId === 0 ? profile.crowd : null} />}
+      {stats && <Numbers stats={stats} crowd={heroId === 0 && mode !== "brawl" ? profile.crowd : null} />}
       {stats && heroId === 0 && (
         <section>
           <h2>{builds ? t("Your heroes") : t("Heroes")}</h2>
@@ -184,7 +185,7 @@ function Standing({ crowd, metric, value }: { crowd: Crowd; metric: CrowdMetric;
 
 /**
  * First the numbers that the game has a standing for, then the ones that only tell the player something.
- * "crowd" is null with one hero chosen: each hero has other numbers than the mean of a player.
+ * "crowd" is null with one hero chosen, and in Street Brawl: they have other numbers than the mean of a player.
  */
 function Numbers({ stats, crowd: known }: { stats: Stats; crowd: Data["crowd"] }) {
   const { all, ranked } = stats;

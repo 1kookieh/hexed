@@ -165,7 +165,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen(): void }) {
 }
 
 function Numbers({ match }: { match: PlayedView }) {
-  const { won, kills, deaths, assists, souls, duration, ranked, change } = match;
+  const { won, kills, deaths, assists, souls, duration, ranked, brawl, change } = match;
   return (
     <>
       <b>{result(won)}</b>
@@ -180,11 +180,13 @@ function Numbers({ match }: { match: PlayedView }) {
       <span>
         {length(duration)}
         <small>
-          {ranked
-            ? change
-              ? t("Ranked, {change}", { change: `${change > 0 ? "+" : ""}${change}` })
-              : t("Ranked")
-            : t("Unranked")}
+          {brawl
+            ? t("Street Brawl")
+            : ranked
+              ? change
+                ? t("Ranked, {change}", { change: `${change > 0 ? "+" : ""}${change}` })
+                : t("Ranked")
+              : t("Unranked")}
         </small>
       </span>
     </>

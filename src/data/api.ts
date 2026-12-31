@@ -94,6 +94,7 @@ const MAX_SCOREBOARD = 10_000;
 /** Only the normal mode, unranked and ranked: no bots, private lobbies or Street Brawl. */
 const NORMAL_MODE = 1;
 const [UNRANKED, RANKED] = [1, 4];
+const STREET_BRAWL = 4;
 
 /** 0 is a match from before the API knew the outcome. From 3 on, the match did not count for the player. */
 function wonOf({ player_match_outcome: outcome, match_result: winner, player_team: team }: RawPlayed): boolean | null {
@@ -655,7 +656,7 @@ export function createApi(client: Client) {
       return data[0] ? toHeroBuild(data[0]) : null;
     },
 
-    /** Every match of a player in the normal mode, in no order. */
+    /** Every match of a player in the normal mode and in Street Brawl, in no order. */
     async played(accountId: number, refresh = false): Promise<{ matches: PlayedMatch[]; at: number }> {
       const request = {
         path: `/v1/players/${accountId}/match-history`,
@@ -669,11 +670,15 @@ export function createApi(client: Client) {
         : null;
       const { data, at } = forced && !forced.stale ? forced : await client.get(request);
       const matches = data
-        .filter((row) => row.game_mode === NORMAL_MODE && [UNRANKED, RANKED].includes(row.match_mode))
+        .filter(
+          ({ game_mode: game, match_mode: kind }) =>
+            [NORMAL_MODE, STREET_BRAWL].includes(game) && [UNRANKED, RANKED].includes(kind),
+        )
         .map((row) => ({
           ...{ matchId: row.match_id, heroId: row.hero_id, at: row.start_time, duration: row.match_duration_s },
           ...{ kills: row.player_kills, deaths: row.player_deaths, assists: row.player_assists, souls: row.net_worth },
           ...{ won: wonOf(row), ranked: row.match_mode === RANKED, change: row.ranked_delta ?? null },
+          brawl: row.game_mode === STREET_BRAWL,
         }));
       return { matches, at };
     },

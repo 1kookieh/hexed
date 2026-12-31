@@ -19,6 +19,8 @@ export interface PlayedMatch {
   assists: number;
   souls: number;
   ranked: boolean;
+  /** Street Brawl: its matches never mix with the others, because everybody has far more souls there. */
+  brawl: boolean;
   /** Progress of the rank that the match gave or took. */
   change: number | null;
 }

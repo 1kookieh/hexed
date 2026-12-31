@@ -201,8 +201,15 @@ const played = Array.from({ length: 64 }, (_, index): PlayedMatch => {
     },
     ...{ kills: roll % 17, deaths: 2 + (roll % 9), assists: 4 + (roll % 15), souls: 21_000 + roll * 330 },
     ...{ won: roll === 5 ? null : roll % 9 < 5, ranked: index % 3 > 0, change: index % 3 > 0 ? 350 : null },
+    brawl: false,
   };
 }).map((match) => (match.won || match.change === null ? match : { ...match, change: match.won === null ? 0 : -350 }));
+const brawls = played
+  .filter(({ won }, index) => won !== null && index % 4 === 2)
+  .map((match, index) => ({
+    ...{ ...match, matchId: 700 - index, at: match.at - 5400, duration: 600 + (match.duration % 480) },
+    ...{ souls: 36_000 + (match.souls % 14_000), ranked: false, change: null, brawl: true },
+  }));
 // Invented players around the heroes of the sample match.
 const NAMES =
   "Sample player,Moth,Brass Lantern,ninefold,Okapi,Vesper,Tin Whistle,halfmoon,Dredge,Pigeon,Saltwater,Orrin";
@@ -238,7 +245,7 @@ await save(
     person: null,
     rank: { badge: 82, progress: 46_890, at: now },
     seasons: await api.seasons(),
-    matches: played,
+    matches: [...played, ...brawls],
     at: Date.now(),
   }),
 );

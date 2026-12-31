@@ -177,7 +177,7 @@ function Person({ profile, place }: { profile: Profile; place: Place }) {
 
 /** Who the player is and how the last matches went. On the first screen it opens the profile. */
 export function Summary({ profile, place = "own" }: { profile: Profile; place?: Place }) {
-  const recent = profile.list.filter(({ won }) => won !== null).slice(0, PROFILE_FORM);
+  const recent = profile.list.filter(({ won, brawl }) => won !== null && !brawl).slice(0, PROFILE_FORM);
   const form = formOf(recent);
   if (!form && place === "link") return null;
   const who = <Person profile={profile} place={place} />;

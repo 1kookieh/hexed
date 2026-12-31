@@ -12,7 +12,7 @@ import { createClient } from "../src/data/client.ts";
 const assets: Assets = { ranks: [{ tier: 8, name: "Oracle" }], heroes: [], items: [], abilities: [] };
 const played = (matchId: number, change: Partial<PlayedMatch> = {}): PlayedMatch => ({
   ...{ matchId, heroId: 1, at: matchId * 1000, duration: 600, won: true, kills: 4, deaths: 2, assists: 6 },
-  ...{ souls: 10_000, ranked: false, change: null },
+  ...{ souls: 10_000, ranked: false, brawl: false, change: null },
   ...change,
 });
 const season = { id: "s2", name: "Season 2", since: 5000, until: 9000, steps: [1000, 1000, 1000, 1000, 1000, 1500] };
@@ -63,7 +63,7 @@ test("only the seasons that the player was in show up", () => {
   expect(of([played(2), played(9)]).seasons).toEqual([]);
 });
 
-test("the match history counts only the normal mode, and is read again after five minutes", async () => {
+test("the match history has the normal mode and Street Brawl apart, and is read again after five minutes", async () => {
   const row = {
     ...{ match_id: 1, hero_id: 1, start_time: 1000, match_duration_s: 1800, player_team: 1, match_result: 1 },
     ...{ player_kills: 5, player_deaths: 2, player_assists: 7, net_worth: 30_000 },
@@ -104,7 +104,9 @@ test("the match history counts only the normal mode, and is read again after fiv
       [3, true],
       [4, false],
       [5, null],
+      [6, true],
     ]);
+    expect(read.filter(({ brawl }) => brawl).map(({ matchId }) => matchId)).toEqual([6]);
     expect(read[1]).toMatchObject({ ranked: true, change: -12, souls: 30_000 });
 
     await api.played(7);
