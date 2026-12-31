@@ -804,17 +804,18 @@
    * The buffs of the bridges and the urn come again at a fixed time ("every"). The camps and boxes come back some time
    * after somebody cleared them, which the screen does not show. The game draws the time of the rift: about 11:00, and
    * then about 7 minutes ("again") after the last one is gone.
+   * "zoom" is in percent: the pictures of the camps are mostly empty around the drawing.
    */
   const ROWS = [
     { key: "bridge", icon: "hud/modifiers/icon_powerup.vsvg", color: "#ffcc80", at: 300, every: 300 },
     { key: "boss", icon: "hud/icons/rejuvenator.vsvg", color: "#ffd34d" },
     { key: "rift", icon: "minimap/minimap_icon_koth.vsvg", color: "#99ffdd", at: 660, again: 420, isAbout: true },
-    { key: "urn", icon: "minimap/soul_jar_marker_psd.vtex", at: 600, every: 300 },
-    { key: "small", icon: "minimap/neutral_small_psd.vtex", at: 120 },
-    { key: "medium", icon: "minimap/neutral_medium_psd.vtex", at: 300 },
-    { key: "large", icon: "minimap/neutral_large_psd.vtex", at: 480 },
-    { key: "sinners", icon: "minimap/neutral_vault_psd.vtex", at: 480 },
-    { key: "plaza", icon: "minimap/item_crate_spawn_psd.vtex", at: 300 },
+    { key: "urn", icon: "minimap/soul_jar_marker_psd.vtex", zoom: 125, at: 600, every: 300 },
+    { key: "small", icon: "minimap/neutral_small_psd.vtex", zoom: 250, at: 120 },
+    { key: "medium", icon: "minimap/neutral_medium_psd.vtex", zoom: 230, at: 300 },
+    { key: "large", icon: "minimap/neutral_large_psd.vtex", zoom: 190, at: 480 },
+    { key: "sinners", icon: "minimap/neutral_vault_psd.vtex", zoom: 230, at: 480 },
+    { key: "plaza", icon: "minimap/item_crate_spawn_psd.vtex", zoom: 85, at: 300 },
     { key: "boxes", icon: "minimap/gold_crate_marker_psd.vtex", at: 180 },
   ];
   /** Seconds until something of a row comes, or null when that is over or far away. */
@@ -885,8 +886,11 @@
   }
   /** What a row says now. */
   function wordsOf(row, clock) {
-    if (row.key === "boss") return { words: bossNow() };
-    if (signs.isOn[row.key]) return { words: OPTIONS.objectives.now };
+    if (row.key === "boss") {
+      const words = bossNow();
+      return /^\d/.test(words) ? { words, left: secondsOf(words) } : { words };
+    }
+    if (signs.isOn[row.key]) return { words: OPTIONS.objectives.now, left: -1 };
     const ended = row.again ? signs.next[row.key] : undefined;
     const left = leftOf(ended === undefined ? row : { at: ended + row.again }, clock);
     return left === null ? { words: "" } : { words: `${row.isAbout ? "~" : ""}${minutes(left)}`, left };
@@ -906,50 +910,93 @@
     }
     readSigns(clock);
     // Another copy of this script may have made it.
-    if (!alive(objectives)) objectives = map.GetParent().FindChildTraverse("HexedObjectives") || createObjectives(map);
-    children(objectives).forEach((panel, index) => {
-      const { words, left = Infinity } = wordsOf(ROWS[index], clock);
-      panel.visible = words !== "";
-      if (!words) return;
-      const [, , time] = children(panel);
-      write(time, words);
-      time.style.color = left <= SOON_S ? COLORS.B : "#efdebf";
+    if (!alive(objectives)) {
+      objectivesShape = null;
+      objectives = map.GetParent().FindChildTraverse("HexedObjectives") || createObjectives(map);
+    }
+    const groups = groupsOf(clock);
+    const shape = groups.map(({ rows }) => rows.map(({ key }) => key).join()).join("|");
+    // The panels only change when something comes or goes. In between only the times do.
+    if (shape !== objectivesShape) fillObjectives(groups);
+    objectivesShape = shape;
+    times.forEach((label, index) => {
+      const { words, left } = groups[index];
+      write(label, words);
+      label.style.color = left < 0 ? COLORS.S : left <= SOON_S ? COLORS.B : index === 0 ? "#efdebf" : FAR;
     });
-    objectives.visible = true;
+    objectives.visible = groups.length > 0;
+  }
+  let objectivesShape = null;
+  let times = [];
+  const FAR = "#b9b5ab";
+  /** What comes next, from the first to the last. Things with the same time are together, under one number. */
+  function groupsOf(clock) {
+    const groups = [];
+    for (const row of ROWS) {
+      const { words, left = Infinity } = wordsOf(row, clock);
+      if (!words) continue;
+      // The time of the Mid Boss is the text of the game, which can be a second beside the others.
+      const same = row.key !== "boss" && groups.find((group) => group.words === words && group.rows[0].key !== "boss");
+      if (same) same.rows.push(row);
+      else groups.push({ words, left, rows: [row] });
+    }
+    return groups.sort((a, b) => (a.left === b.left ? 0 : a.left - b.left));
   }
   function createObjectives(map) {
-    const list = add("Panel", map.GetParent(), "HexedObjectives", {
+    return add("Panel", map.GetParent(), "HexedObjectives", {
+      ...PLATE,
       flowChildren: "down",
       horizontalAlign: "right",
       verticalAlign: "bottom",
+      width: "244px",
       marginRight: "448px",
       marginBottom: "40px",
+      padding: "3px 0px",
     });
-    for (const { key, icon, color } of ROWS) {
-      const row = add("Panel", list, "", {
-        ...PLATE,
-        flowChildren: "right",
-        width: "236px",
-        height: "36px",
-        padding: "0px 10px 0px 8px",
-        marginTop: "4px",
-      });
-      add("Panel", row, "", {
-        width: "24px",
-        height: "24px",
-        verticalAlign: "middle",
-        backgroundImage: `url("s2r://panorama/images/${icon}")`,
-        backgroundSize: "contain",
-        backgroundPosition: "50% 50%",
-        backgroundRepeat: "no-repeat",
-        ...(color ? { washColor: color } : {}),
-      });
-      const name = { width: "fill-parent-flow( 1.0 )", verticalAlign: "middle", marginLeft: "8px", fontSize: "15px" };
-      write(text(row, { ...name, textOverflow: "shrink", color: "#b9b5ab" }), OPTIONS.objectives[key]);
-      const time = { width: "76px", verticalAlign: "middle", textAlign: "right", fontSize: "24px" };
-      text(row, { ...time, textOverflow: "shrink", fontStyle: "italic" });
+  }
+  function fillObjectives(groups) {
+    for (const old of children(objectives)) {
+      old.visible = false;
+      old.DeleteAsync(0);
     }
-    return list;
+    times = groups.map(({ rows }, index) => {
+      const isNext = index === 0;
+      const group = add("Panel", objectives, "", {
+        flowChildren: "right",
+        width: "100%",
+        padding: "5px 12px 5px 10px",
+        ...(isNext ? {} : { borderTop: "1px solid #efdebf22" }),
+      });
+      const names = add("Panel", group, "", {
+        flowChildren: "down",
+        width: "fill-parent-flow( 1.0 )",
+        verticalAlign: "middle",
+      });
+      for (const { key, icon, color, zoom = 100 } of rows) {
+        const row = add("Panel", names, "", { flowChildren: "right", width: "100%", height: "25px" });
+        add("Panel", row, "", {
+          width: "22px",
+          height: "22px",
+          verticalAlign: "middle",
+          backgroundImage: `url("s2r://panorama/images/${icon}")`,
+          backgroundSize: `${zoom}% ${zoom}%`,
+          backgroundPosition: "50% 50%",
+          backgroundRepeat: "no-repeat",
+          opacity: isNext ? "1" : "0.8",
+          ...(color ? { washColor: color } : {}),
+        });
+        const name = { width: "fill-parent-flow( 1.0 )", verticalAlign: "middle", marginLeft: "9px", fontSize: "16px" };
+        write(text(row, { ...name, textOverflow: "shrink", color: isNext ? "#efdebf" : FAR }), OPTIONS.objectives[key]);
+      }
+      return text(group, {
+        width: "74px",
+        verticalAlign: "middle",
+        textAlign: "right",
+        textOverflow: "shrink",
+        fontSize: isNext ? "28px" : "22px",
+        fontStyle: "italic",
+      });
+    });
   }
 
   let ults = { at: -Infinity, cards: [], isWhole: false };

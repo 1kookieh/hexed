@@ -1192,7 +1192,9 @@ const objectivesOn = (hud: ReturnType<typeof game>): string[] => {
   if (!list?.visible) return [];
   return list.children
     .filter(({ visible }) => visible)
-    .map((row) => `${row.children[1]?.text} ${row.children[2]?.text}`);
+    .flatMap(({ children: [names, time] }) =>
+      (names?.children ?? []).map((row) => `${row.children[1]?.text} ${time?.text}`),
+    );
 };
 
 test("the objectives count down with the clock of the game, and a first time goes away when it comes", () => {
@@ -1204,25 +1206,29 @@ test("the objectives count down with the clock of the game, and a first time goe
   };
   hud.run(3);
   expect(at("0:10")).toEqual([
-    "Bridge buffs 4:50",
     "Small camps 1:50",
+    "Boxes 2:50",
+    "Bridge buffs 4:50",
     "Medium camps 4:50",
     "Plaza 4:50",
-    "Boxes 2:50",
   ]);
-  expect(at("2:00")).toEqual(["Bridge buffs 3:00", "Medium camps 3:00", "Plaza 3:00", "Boxes 1:00"]);
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.children).toHaveLength(3);
+  expect(at("2:00")).toEqual(["Boxes 1:00", "Bridge buffs 3:00", "Medium camps 3:00", "Plaza 3:00"]);
   expect(at("3:00")).toEqual([
-    ...["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00", "Plaza 2:00"],
+    ...["Bridge buffs 2:00", "Medium camps 2:00", "Plaza 2:00", "Large camps 5:00", "Sinners 5:00"],
   ]);
-  expect(at("6:30")).toEqual(["Bridge buffs 3:30", "Rift ~4:30", "Urn 3:30", "Large camps 1:30", "Sinners 1:30"]);
+  expect(at("6:30")).toEqual(["Large camps 1:30", "Sinners 1:30", "Bridge buffs 3:30", "Urn 3:30", "Rift ~4:30"]);
   expect(at("11:00")).toEqual(["Bridge buffs 4:00", "Urn 4:00"]);
   // The Mid Boss is only what the game shows.
   hud.boss.classes.add("midboss_cooldown");
   (hud.boss.children[0] as Panel).text = "1:13";
-  expect(at("14:59")).toEqual(["Bridge buffs 0:01", "Mid Boss 1:13", "Urn 0:01"]);
+  expect(at("14:59")).toEqual(["Bridge buffs 0:01", "Urn 0:01", "Mid Boss 1:13"]);
+  (hud.boss.children[0] as Panel).text = "15";
+  expect(at("15:00")).toEqual(["Mid Boss 15", "Bridge buffs 5:00", "Urn 5:00"]);
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.children[0]?.children[1]?.style.color).toBe("#ffe12b");
   hud.boss.classes.delete("midboss_cooldown");
   hud.boss.classes.add("midboss_available");
-  expect(at("15:00")).toEqual(["Bridge buffs 5:00", "Mid Boss Alive", "Urn 5:00"]);
+  expect(at("15:01")).toEqual(["Bridge buffs 4:59", "Urn 4:59", "Mid Boss Alive"]);
   expect(
     hud
       .root()
@@ -1252,7 +1258,7 @@ test("the rift and the urn follow what the game draws, and not a mark that is th
     return objectivesOn(hud).filter((row) => /Rift|Urn/.test(row));
   };
   hud.run(3);
-  expect(at("9:00")).toEqual(["Rift ~2:00", "Urn 1:00"]);
+  expect(at("9:00")).toEqual(["Urn 1:00", "Rift ~2:00"]);
   rift.visible = true;
   hidden.visible = true;
   expect(at("10:30")).toEqual(["Rift Now", "Urn Now"]);
