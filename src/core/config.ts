@@ -284,11 +284,21 @@ export const STYLE_TAGS = {
   support: 38758251,
 } as const;
 
-/** Category size in the build editor, measured on published builds: one row holds up to 11 items in one or two categories. */
+/**
+ * Category size in the build editor, measured on published builds and on a picture of the game: one row holds up to 11
+ * items in one or two categories. The items start under the head, which grows with each line of the description.
+ */
 export const CATEGORY_ROW = 11;
 export const CATEGORY_ITEM_WIDTH = 90;
 export const CATEGORY_PADDING = 24;
-export const CATEGORY_ROW_HEIGHT = 160;
+export const CATEGORY_ROW_HEIGHT = 120;
+export const CATEGORY_HEAD = 21;
+export const CATEGORY_LINE_HEIGHT = 19;
+/** What the name and the margins take from the width of the description, and the "Optional" tag of the game. */
+export const CATEGORY_NAME_MARGINS = 38;
+export const CATEGORY_TAG_WIDTH = 90;
+/** Width of a letter, a little more than in the game: Latin, Cyrillic, and Chinese, Japanese and Korean. */
+export const LETTER_WIDTHS = { latin: 7, cyrillic: 8.5, wide: 16 };
 
 /** Hour of the day from which the bases of all heroes are calculated again. */
 export const DAILY_HOUR = 4;

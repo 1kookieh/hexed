@@ -201,7 +201,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let startedAt = 0;
   let builtAt = 0;
   /** The player chose another build for the hero of this match, and it is not made yet. */
-  let styleDue = false;
+  /** The player chose another style, or another rank, whose build can have the same style. */
+  let styleDue: boolean | "rank" = false;
   let bases = deps.bases.initial;
   let assets: Assets | null = null;
   let meta: Meta | null = null;
@@ -258,6 +259,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   let baseAsked: { hero: string | null; at: number } | null = null;
   /** The clipboard has this base, and not a match build. */
   let baseLoan: { key: string; minBadge: number } | null = null;
+  /** The last request for a base, and the one that the code in the clipboard answers. */
+  let [lastBaseAsk, baseFor] = [0, 0];
   let installStatus: InstallStatus = "pending";
   let progress = { done: 0, total: 0 };
   let lentFor = 0;
@@ -394,8 +397,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     } else if (event.type === "chose") {
       // The log is read again from the start after a restart, and an old choice must not undo a newer one of the app.
       if (now() - at < WANT_FRESH_MS) chooseInGame(event.name);
-    } else if (event.type === "want-base") baseAsked = { hero: event.hero, at };
-    else if (event.type === "base-done") {
+    } else if (event.type === "want-base") {
+      baseAsked = { hero: event.hero, at };
+      lastBaseAsk = at;
+    } else if (event.type === "base-done") {
       // Without a loan it is an old line, or an answer that came too late.
       // The clipboard can have a match build by then, and that one stays.
       if (baseLoan) {
@@ -495,9 +500,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   /** Makes the build again with the style that the player chose, as soon as the game does not read the last one. */
   function applyStyle(t: number): void {
     if (!styleDue || !isActive(match) || !match.roster || clipboard.active) return;
+    const isRank = styleDue === "rank";
     styleDue = false;
     const base = baseOf(match.roster.heroId);
-    if (!base || (match.build && slotKey(match.build.base) === slotKey(base))) return;
+    if (!base || (!isRank && match.build && slotKey(match.build.base) === slotKey(base))) return;
     waitUntil.delete(`match ${match.matchId}`);
     dispatch({ type: "rebuild" }, t);
   }
@@ -507,7 +513,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const saved = settings.update({ styles: { ...settings.value.styles, [heroId]: style } });
     dirty = true;
     installDue = true; // The match build in the game is of the last style.
-    styleDue = match.roster?.heroId === heroId;
+    if (match.roster?.heroId === heroId) styleDue ||= true;
     await saved;
     applyStyle(now());
   }
@@ -758,10 +764,18 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!assets || settings.value.paused) return;
     const active = isActive(match) && match.matchId !== null;
     if (!active && basesDue(t)) start("bases", RETRY_MS.bases * 2 ** Math.min(stalled, 2), updateBases);
+    // During a match only another rank, and only when it is ready to download.
+    if (active && bases?.todo.length === 0 && bases.minBadge !== settings.value.minBadge && basesDue(t))
+      start("bases", RETRY_MS.bases, async () => {
+        const asked = settings.value.minBadge;
+        const isTaken = await takePublished(asked);
+        publishedCheck = { at: now(), minBadge: asked };
+        if (isTaken) styleDue = "rank";
+      });
     const metaKey = metaKeyNow();
-    // During a match only when there is nothing to show.
-    if (metaFor === metaKey || (active && meta)) return;
     const { minBadge } = bases ?? settings.value;
+    // During a match only when there is nothing to show of this rank.
+    if (metaFor === metaKey || (active && meta && metaFor?.endsWith(` ${minBadge}`))) return;
     start("meta", RETRY_MS.meta, async () => {
       meta = await data.meta({ minBadge, now: Math.floor(now() / 1000) });
       metaFor = metaKey;
@@ -936,7 +950,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const isOver = baseLoan ? active || presence.place !== "hideout" || !gameRunning : !active;
     if (clipboard.active && (isOver || t - lentAt >= LEASE_MS)) {
       await clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
-      if (baseLoan) endBaseLoan(isOver ? STORE_CLOSED : "the mod did not answer");
+      // Without another request the player only closed the store, and that is no failure.
+      if (baseLoan) endBaseLoan(isOver || lastBaseAsk - lentAt < UNSEEN_MS ? STORE_CLOSED : "the mod did not answer");
       else if (active && !clipboard.active && isEarlyLoan)
         deps.log("import with the store closed: the mod did not answer");
       else if (active && !clipboard.active) {
@@ -949,14 +964,20 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!clipboard.active) baseLoan = null; // Given back by a pause.
     if (settings.value.paused) return;
 
-    const due = active || clipboard.active ? null : dueBase(t);
+    // The store opened again during the loan, maybe with another hero, and the mod ignores the code that was there
+    // before it opened. So each new request gets a new code, for as long as a loan of a match lasts.
+    const isAgain = baseLoan !== null && lastBaseAsk > baseFor && t - loanAt < LEASE_MS;
+    const due = active || (clipboard.active && !isAgain) ? null : dueBase(t);
     if (due && assets && bases) {
       baseLoan = { key: due.key, minBadge: bases.minBadge };
-      lentAt = loanAt = t;
+      baseFor = lastBaseAsk;
+      lentAt = t;
+      if (!isAgain) loanAt = t;
       // Before the loan: a base that went in and was never confirmed still has to be known at the next installation.
       const known = pastedKey(due.base.heroId, due.base.style.key);
       await settings.update({ pastedBases: [...new Set([...settings.value.pastedBases, known])] });
-      await clipboard.lend(loanCode(baseHeroBuild(due.base, assets, isMainBase(due.base)))).catch((error: unknown) => {
+      const code = loanCode(baseHeroBuild(due.base, assets, isMainBase(due.base)));
+      await (isAgain ? clipboard.renew(code) : clipboard.lend(code)).catch((error: unknown) => {
         endBaseLoan(`clipboard: ${messageOf(error)}`);
       });
     }
@@ -1076,7 +1097,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const { minBadge } = settings.value;
     if (now() - rankAt > RANK_QUIET_MS) return false;
     const waits = (name: string): boolean => now() < (waitUntil.get(name) ?? 0);
-    if (!bases || !assets || settings.value.paused || isActive(match)) return false;
+    if (!bases || !assets || settings.value.paused) return false;
     if (publishedCheck.minBadge !== minBadge) return !waits("bases");
     return bases.minBadge === minBadge && metaFor !== metaKeyNow() && !waits("meta");
   }

@@ -1319,7 +1319,7 @@ test("after a change of rank, the open store of the Hideout gets the bases of it
   };
   await chooseRank(91);
   await settings.update({ modWanted: true });
-  expect(rankChange(state, settings.value, "9.9.9")).toContain("In the Hideout, open the shop");
+  expect(rankChange(state, settings.value, "9.9.9")).toContain("Open the shop with a hero");
   expect(rankChange(state, settings.value, "10.0.0")).toContain("when Deadlock closes");
   expect(rankChange(state, { minBadge: 91, autoInstall: false, modWanted: true }, "9.9.9")).toBeNull();
 
@@ -1345,6 +1345,18 @@ test("after a change of rank, the open store of the Hideout gets the bases of it
     await rounds(1);
   }
   expect(await wants("?")).toBe("mine");
+
+  // The store opened again, and the mod ignores the code that was there before: it gets another one, also of another hero.
+  const first = await wants(3);
+  await rounds(4);
+  const second = await wants(3);
+  expect(decodeBuildCode(first).heroId).toBe(3);
+  expect(decodeBuildCode(second).heroId).toBe(3);
+  expect(second).not.toBe(first);
+  expect(decodeBuildCode(await wants(7)).heroId).toBe(7);
+  await say("[Hexed] done base failed: the store was closed");
+  await rounds(1);
+  expect(board.text).toBe("mine");
 
   // A loan without an answer ends, and so does one when a match begins. A match never gets a base.
   expect(await wants(5)).not.toBe("mine");
@@ -1372,11 +1384,49 @@ test("after a change of rank, the open store of the Hideout gets the bases of it
   // A base that the player copies has no marker, so the mod leaves it alone.
   await orchestrator.copyBase(3, "gun");
   expect(decodeBuildCode(board.text).description).not.toContain("[mf:");
-  expect(settings.value.pastedBases).toEqual(["2:gun", "4:gun", "5:gun", "6:gun"]);
+  expect(settings.value.pastedBases).toEqual(["2:gun", "4:gun", "3:gun", "7:gun", "5:gun", "6:gun"]);
   running = false;
   await rounds(100);
   expect(settings.value.pastedBases).toEqual([]);
   expect(state).toMatchObject({ install: "installed", oldRankInGame: false });
+});
+
+test("another rank during a match changes the build of that match, at the next opening of the store", async () => {
+  published = PROJECT(time);
+  running = true;
+  await writeFile(consoleLogFile(place), "");
+  await launch();
+  await rounds(5);
+  await say("Lobby 1 for Match 71 created");
+  await say("[Hexed] v9.9.9 loaded");
+  await say("[Hexed] team me=1 enemies=2,3,4,5,6,7 lane= n=12");
+  await rounds(5);
+  const wants = async (): Promise<string> => {
+    await say("[Hexed] want match");
+    await rounds(1);
+    return board.text;
+  };
+  expect(await wants()).not.toBe("mine");
+  await say("[Hexed] done ok");
+  await rounds(3);
+  const { build } = state.match;
+  expect(state.match.delivery).toBe("imported");
+  const before = calls.match ?? 0;
+  await settings.update({ minBadge: 91 });
+  orchestrator.settingsChanged();
+  await rounds(5);
+  expect(state.bases?.minBadge).toBe(91);
+  expect(state.match.build).not.toBe(build);
+  expect(calls.match).toBe(before + 1);
+  expect(state.bases?.results).toContainEqual({ heroId: 1, build: state.match.build?.base });
+  expect(await wants()).not.toBe("mine");
+  // Without builds of the rank there is nothing to calculate during a match.
+  await say("[Hexed] done ok");
+  published = null;
+  await settings.update({ minBadge: 101 });
+  orchestrator.settingsChanged();
+  await rounds(5);
+  expect([state.bases?.minBadge, calls.bases]).toEqual([91, undefined]);
 });
 
 test("a new rank that could not be downloaded is tried again within the hour, or at the next choice", async () => {
@@ -1495,7 +1545,7 @@ test("the bases of the project finish a run that the limit of the API stopped", 
   expect(state.bases).toMatchObject({ published: true, todo: [] });
 });
 
-test("a new rank says what it waits for: the end of a match, or the next day", async () => {
+test("a new rank says what it waits for: the next day", async () => {
   await launch();
   await rounds(5);
   await settings.update({ minBadge: 91 });
@@ -1505,12 +1555,6 @@ test("a new rank says what it waits for: the end of a match, or the next day", a
   expect(rankChange(state, { minBadge: 91, autoInstall: true, modWanted: false })).toContain("next daily update");
   expect(rankChange(state, { minBadge: 81, autoInstall: true, modWanted: false })).toBeNull();
   expect(rankChange({ ...state, checkedRank: 81 }, { minBadge: 91, autoInstall: true, modWanted: false })).toBeNull();
-  expect(
-    rankChange(
-      { ...state, match: { ...state.match, status: "imported" } },
-      { minBadge: 91, autoInstall: true, modWanted: false },
-    ),
-  ).toContain("match ends");
 });
 
 test("a new rank asks for nothing until the next daily run", async () => {

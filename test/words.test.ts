@@ -14,7 +14,7 @@ import {
   t,
   type Words,
 } from "../src/core/text.ts";
-import { MAX_BUILD_BYTES, MAX_CHANGES_BYTES, MAX_MATCH_NOTE_BYTES } from "../src/core/config.ts";
+import { CATEGORY_LINE_HEIGHT, MAX_BUILD_BYTES, MAX_CHANGES_BYTES, MAX_MATCH_NOTE_BYTES } from "../src/core/config.ts";
 import { encodeHeroBuild } from "../src/core/heroBuild.ts";
 import { baseHeroBuild, changesText, itemNote, matchHeroBuild } from "../src/core/present.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../src/core/types.ts";
@@ -172,6 +172,10 @@ it.each(LANGUAGE_CODES)("the longest match build stays inside the limits of the 
   const made = matchHeroBuild(build as unknown as MatchBuild, assets);
   expect(encodeHeroBuild(made).length).toBeLessThan(MAX_BUILD_BYTES);
   const own = baseHeroBuild({ ...base, options: content.options } as unknown as BaseBuild, assets);
+  // The changes come on top of the first text, and the box grows with them, so that the game cuts no item.
+  const [first, options] = made.categories;
+  expect(first?.height).toBeGreaterThanOrEqual((own.categories[0]?.height ?? 0) + 3 * CATEGORY_LINE_HEIGHT);
+  expect(options?.height).toBe(first?.height);
   expect(encodeHeroBuild(own).length).toBeLessThan(MAX_BUILD_BYTES);
   const notes = made.categories.flatMap(({ mods }) => mods.map(({ note }) => note ?? ""));
   expect(notes.filter((note) => note === "")).toEqual([]);

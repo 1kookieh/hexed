@@ -246,10 +246,9 @@ export function rankChange(
     if (!core.oldRankInGame || !autoInstall) return null;
     // The mod only says its version when the shop opens. In an open game it can be of the version before, without this way.
     return modWanted && (core.modVersion ?? version) === version
-      ? t("In the Hideout, open the shop to change the builds of your hero now. The rest change when Deadlock closes.")
+      ? t("Open the shop with a hero, and its builds change to this rank. To change them all at once, close Deadlock.")
       : t("The builds of this rank go into the game when Deadlock closes.");
   }
-  if (isActive(core.match)) return t("This rank loads when the match ends.");
   if (core.checkedRank !== minBadge || core.updating) return null;
   return t("The builds of this rank arrive with the next daily update, after 04:00.");
 }

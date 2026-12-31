@@ -86,3 +86,5 @@ The folder of the game can be chosen by the player (see `INTERFACE.md`). The pat
 
 ## Risk
 Valve has not published rules about mods. This one does not touch the game's memory or show hidden information, but the risk to the account is not zero.
+
+Known and rare: a match that ends during an import is noticed only when the import ends, up to 18 s (`tick`).

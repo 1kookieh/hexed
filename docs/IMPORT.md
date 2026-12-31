@@ -19,8 +19,11 @@ The game reads `cached_hero_builds.kv3` only when it opens, so with the game ope
 2. The player opens the shop in the Hideout. The mod writes `want base <hero>`. The app answers only when the log says that the player is in the Hideout, with no match, and only with a base that still has the old rank.
 3. The code goes to the clipboard like the one of a match, for 20 s at most. Its description has the marker `mf:base`, with the hero. "Copy" of the app leaves the marker out, so the mod never pastes what the player copied.
 4. The mod edits the base with the same name, or the only one of that style. When the scoreboard does not tell the hero, the app takes it from the log, and only the same name counts. It never creates one, and gives the selected build back. The next base goes in the same way.
-5. Two failures of one base in a session end the attempts. Two bases of one style are left for the closed game, because only the style tells them apart after a change of rank.
-6. When the game closes, the normal installation writes every base again. It writes a pasted base again in its place. That one has the name, `origin_build_id` 1, a style that the app lent since the last installation (`pastedBases` in the settings), and no installed base of the same style beside it. Any other base that came from a code is a copy that the player pasted: it never changes and never leaves.
+5. The mod ignores a code that was in the clipboard when the shop opened. So each new `want base` during a loan gets a new code, also for another hero, for up to 40 s in all. Without this, a shop closed and opened again within the loan got nothing: seen in the real `console.log` on 2026-12-31. A loan that nobody took counts as a failure only when the mod kept asking.
+6. Two failures of one base in a session end the attempts. Two bases of one style are left for the closed game, because only the style tells them apart after a change of rank.
+7. When the game closes, the normal installation writes every base again. It writes a pasted base again in its place. That one has the name, `origin_build_id` 1, a style that the app lent since the last installation (`pastedBases` in the settings), and no installed base of the same style beside it. Any other base that came from a code is a copy that the player pasted: it never changes and never leaves.
+
+During a match the app takes a new rank only when its builds are ready to download, and makes the build of that match again, as after a change of style. The next opening of the shop brings it. The bases wait for the Hideout.
 
 Tested with a fake Panorama and a simulated session. **Not tested in the game**: whether the store of the Hideout lets a build be edited and pasted is not confirmed.
 
@@ -68,7 +71,7 @@ Each phase ends with one lesson (`lessonText`), without numbers of the game, bec
 
 A note of a match build has up to `MAX_MATCH_NOTE_BYTES` (360), one of a base 240, and all notes together up to `MAX_MATCH_NOTES_BYTES` (11,000): a longer build gets shorter notes. The first category of a match build starts with every change (`changesText`, up to 480 bytes), because the game loses the description of a pasted build (`FACTS.md`, B6). The first description stays in the file, so its text is true before and after a match, and an installation renews an old one. Measured on 2026-12-30, Haze against six enemies: 7.6 KB of notes in English, 10.2 in Japanese, 10.5 in Russian. Of the 1,936 categories of the 300 most loved builds, 1,022 have a text, the longest with 1,945 bytes. Not tested in the game.
 
-A line holds 11 items. A phase with more items breaks into rows, and its options keep the same height.
+A line holds 11 items. A phase with more items breaks into rows, and its options keep the same height. The height counts the lines of the description (`linesOf` in `present.ts`), because the game puts the items under the text and cuts what does not fit (`#ModsContainer`, `overflow: clip`, in its own style sheet). Measured on a picture of the owner on 2026-12-31: 11 px and 19 for each line of text, then 120 for each row of items. Up to 2.2.4 the height was 160 for each row, enough for one line of text only. The options say only when to buy them, so that their narrow box stays low. The new height is not tested in the game.
 
 ## Match import
 1. The mod notes in the log that the store was opened.

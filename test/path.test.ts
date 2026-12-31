@@ -256,6 +256,27 @@ test("the build has each phase with its options beside it, Hyper Late, and the r
   }
 });
 
+test("a category is as high as its whole text and all its items", () => {
+  const base = longBase();
+  const [first] = base.path.early;
+  if (!first) throw new Error("The test build has no early game");
+  // Sizes of a picture of the game: six items with two lines of text, and what the options beside them need.
+  const early = Array.from({ length: 6 }, () => first);
+  const build = baseHeroBuild(
+    { ...base, path: { ...base.path, early }, options: { ...base.options, early: early.slice(0, 4) } },
+    assets,
+  );
+  const [phase, options] = build.categories;
+  expect([phase?.width, options?.width]).toEqual([564, 384]);
+  // Two lines of text end 56 px under the top, and a row of cards takes 113.
+  expect(options?.height).toBeGreaterThanOrEqual(56 + 113);
+  expect(options?.height).toBeLessThan(56 + 113 + 45);
+  expect(phase?.height).toBe(options?.height);
+  // One option has room for its text too, and does not get a narrow column of ten lines.
+  const one = baseHeroBuild({ ...base, options: { ...base.options, early: [first] } }, assets);
+  expect(one.categories.find(({ name }) => name === "Early options")?.width).toBeGreaterThan(300);
+});
+
 test("every phase after the lane says what to sell, late game with what the mid game could not hold, and no item carries a sell priority", () => {
   const base = longBase();
   const [last] = base.path.hyper;

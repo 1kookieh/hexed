@@ -1,11 +1,16 @@
 /** Turns a base or a match build into the message that the game stores. */
 import { allItems, hyperItems } from "./path.ts";
 import {
+  CATEGORY_HEAD,
   CATEGORY_ITEM_WIDTH,
+  CATEGORY_LINE_HEIGHT,
+  CATEGORY_NAME_MARGINS,
   CATEGORY_PADDING,
   CATEGORY_ROW,
   CATEGORY_ROW_HEIGHT,
+  CATEGORY_TAG_WIDTH,
   EARLY_END_S,
+  LETTER_WIDTHS,
   MAX_ANNOTATION_BYTES,
   MAX_CHANGES_BYTES,
   MAX_DESCRIPTION_BYTES,
@@ -44,7 +49,7 @@ export { ALT_STAR, MAIN_STAR };
 import { list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout or naming changes, so installed bases are written again. */
-const FORMAT_VERSION = 8;
+const FORMAT_VERSION = 9;
 /** Style badges used in build names (distinct from Blitz's ►/◆). */
 const STYLE_MARK: Record<StyleKey, string> = {
   gun: "◎ GUN",
@@ -466,24 +471,44 @@ export function stepText(step: Step, content: BuildContent, assets: Pick<Assets,
   return `${phaseText(step)} ${t("Sell priority: {items}.", { items: names.join(" > ") })}`;
 }
 
-const optionalText = (): string => t("Auto-buy skips these. Take one only when its note fits your match.");
+const optionalText = (): string => t("Only when the note fits your match.");
 
-/** Category with room for that many items per row. Without a size, the game hides the items. */
+const widthOf = (text: string): number =>
+  [...text].reduce((sum, letter) => {
+    if (
+      /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u30ff\uff00-\uffef]/u.test(letter)
+    )
+      return sum + LETTER_WIDTHS.wide;
+    return sum + (/\p{Script=Cyrillic}/u.test(letter) ? LETTER_WIDTHS.cyrillic : LETTER_WIDTHS.latin);
+  }, 0);
+
+/** How many lines a text takes. Chinese and Japanese have no spaces, and break after any letter. */
+function linesOf(text: string, width: number): number {
+  let [lines, used] = [1, 0];
+  for (const [part] of text.matchAll(
+    /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]|[^\s\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+\s*/gu,
+  )) {
+    const own = widthOf(part.trimEnd());
+    if (used > 0 && used + own > width) [lines, used] = [lines + 1, 0];
+    used += widthOf(part);
+  }
+  return lines;
+}
+
+/** Category with room for that many items per row, under its whole description. Without a size, the game hides the items. */
 function category(
   name: string,
   mods: BuildCategory["mods"],
   columns: number,
-  rest: { optional: boolean; rows?: number; description?: string | undefined },
+  { optional, description }: { optional: boolean; description: string },
 ): BuildCategory {
-  const { optional, description, rows = Math.max(1, Math.ceil(mods.length / columns)) } = rest;
-  return {
-    name,
-    ...(description ? { description } : {}),
-    width: CATEGORY_PADDING + CATEGORY_ITEM_WIDTH * columns,
-    height: CATEGORY_ROW_HEIGHT * rows,
-    optional,
-    mods,
-  };
+  const width = CATEGORY_PADDING + CATEGORY_ITEM_WIDTH * columns;
+  // The game writes its own names in the language of the player.
+  const title = name.startsWith("#") ? 12 * LETTER_WIDTHS.latin : widthOf(name);
+  const room = width - CATEGORY_NAME_MARGINS - title * 1.15 - (optional ? CATEGORY_TAG_WIDTH : 0);
+  const head = CATEGORY_HEAD + CATEGORY_LINE_HEIGHT * linesOf(description, Math.max(60, room));
+  const height = head + CATEGORY_ROW_HEIGHT * Math.max(1, Math.ceil(mods.length / columns));
+  return { name, description, width, height, optional, mods };
 }
 
 /** One part of the path and its options side by side, in one line of the build panel. */
@@ -493,14 +518,17 @@ function line(
   options: BuildCategory["mods"],
   description: string,
 ): BuildCategory[] {
-  // The options keep their width, and a long phase breaks into more rows.
-  const columns = Math.min(mods.length, CATEGORY_ROW - options.length);
-  const rows = Math.max(1, Math.ceil(mods.length / Math.max(1, columns)));
-  const rest = { optional: true, rows, description: optionalText() };
-  return [
-    ...(mods.length > 0 ? [category(STEP_TITLES[step], mods, columns, { optional: false, rows, description })] : []),
-    ...(options.length > 0 ? [category(optionTitle(step), options, options.length, rest)] : []),
+  // The options keep their width, and a long phase breaks into more rows. A few items leave room for their text.
+  const columns = Math.max(1, Math.min(Math.max(mods.length, 4), CATEGORY_ROW - options.length));
+  const beside = Math.max(1, Math.min(Math.max(options.length, 4), CATEGORY_ROW - (mods.length > 0 ? columns : 0)));
+  const own = [
+    ...(mods.length > 0 ? [category(STEP_TITLES[step], mods, columns, { optional: false, description })] : []),
+    ...(options.length > 0
+      ? [category(optionTitle(step), options, beside, { optional: true, description: optionalText() })]
+      : []),
   ];
+  const height = Math.max(...own.map((part) => part.height ?? 0));
+  return own.map((part) => ({ ...part, height }));
 }
 
 function toHeroBuild(
@@ -534,8 +562,12 @@ function toHeroBuild(
       const { itemId, imbueAbilityId } = entry;
       return { itemId, ...(note ? { note } : {}), ...(imbueAbilityId === undefined ? {} : { imbueAbilityId }) };
     });
-  const taught = (step: Step): string =>
-    `${step === "early" ? phaseText(step) : stepText(step, content, assets)} ${lessonText(step)}`;
+  // The game loses the description of a pasted build, but keeps the text of its categories.
+  const first = STEPS.find((step) => (step === "hyper" ? hyperItems(content) : path[step]).length > 0);
+  const taught = (step: Step): string => {
+    const text = `${step === "early" ? phaseText(step) : stepText(step, content, assets)} ${lessonText(step)}`;
+    return match && step === first ? `${changesText(match, assets)} ${text}` : text;
+  };
   return {
     heroId,
     name: name.slice(0, MAX_NAME_CHARS),
@@ -548,7 +580,7 @@ function toHeroBuild(
       ...line("hyper", mods(hyperItems(content)), mods(counters), taught("hyper")),
       ...(situational.length > 0
         ? [
-            category(t("Any time"), mods(situational), Math.min(situational.length, CATEGORY_ROW), {
+            category(t("Any time"), mods(situational), Math.min(Math.max(situational.length, 4), CATEGORY_ROW), {
               optional: true,
               description: optionalText(),
             }),
@@ -709,12 +741,11 @@ export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
 export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true): HeroBuild {
   const names = build.enemies.map((id) => nameOf(assets.heroes, id, "hero"));
   const against = t("Against {heroes}.", { heroes: list(names) });
-  const changes = changesText(build, assets);
-  const text = `${against} ${changes} ${closed(sampleText(assets, build.base.sample))}`;
+  const text = `${against} ${changesText(build, assets)} ${closed(sampleText(assets, build.base.sample))}`;
   const hero = heroOf(assets, build.heroId);
   const content = { ...build, abilityOrder: build.base.abilityOrder };
   const marker = matchMarker(slotKey(build.base), build.matchId);
-  const made = toHeroBuild(
+  return toHeroBuild(
     hero.id,
     matchName(hero, build.base, assets, isMain),
     describe(text, marker),
@@ -723,9 +754,4 @@ export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true)
     buildTags(build.base, assets),
     build,
   );
-  // The game loses the description of a pasted build, but keeps the text of its categories.
-  const [first, ...others] = made.categories;
-  return first
-    ? { ...made, categories: [{ ...first, description: `${changes} ${first.description ?? ""}`.trim() }, ...others] }
-    : made;
 }
