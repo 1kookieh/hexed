@@ -43,7 +43,7 @@
 
 ## Features
 
-When a match starts, Hexed reads the enemy team and makes a copy of your build with the items that answer those six heroes. It does this once, and the build stays the same until the match ends.
+When a match starts, Hexed reads the enemy team and makes a copy of your build with the items that answer those six heroes. With the shop mod, it also adjusts for your lane and when an enemy gets far ahead in souls, without moving what you already bought.
 
 <table>
   <tr>
@@ -62,6 +62,8 @@ When a match starts, Hexed reads the enemy team and makes a copy of your build w
 
 Hexed also has:
 
+- **Street Brawl** - Hero and item tier lists, ability upgrade orders, and in-game grades on the draft cards.
+- **In-game overlay** - Optional objective timers beside the minimap, ultimate timers under portraits, and next-ability marks in Street Brawl.
 - **Discord Rich Presence** - Your hero, party size and elapsed time on your Discord profile.
 - **12 languages** - The [full list](#translation) is below.
 
@@ -150,7 +152,7 @@ The shop mod requires Deadlock Mod Manager, a separate project that installs and
 
 - Hexed does not read or change the memory of the game, inject code, or send keyboard and mouse input.
 - It keeps a backup of each game file that it changes, and only changes or removes builds that it created.
-- There is no account and no tracking. The [player guide](docs/GUIDE.md#safety-and-privacy) lists what it asks from each service.
+- There is no account and no ads. Hexed asks once whether to share anonymous usage data once a day (version, Windows, language, minimum rank and options in use; never your name, Steam account or matches), and Settings turns it off. The [player guide](docs/GUIDE.md#safety-and-privacy) lists what it sends to each service.
 - A new version is installed only with a valid signature of the project.
 
 See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [terms](TERMS.md) and the [security policy](SECURITY.md).

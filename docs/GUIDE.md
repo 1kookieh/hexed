@@ -14,7 +14,7 @@ How to use Hexed, how it makes the builds, and what to do when something does no
 ## First launch
 
 1. Close Deadlock and open Hexed.
-2. Choose the language, and what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, and the start with Windows. Everything is checked: uncheck what you do not want.
+2. Choose the language, and what Hexed may change: the builds in your account, the launch option that lets it follow your matches, the shop mod, start with Windows, and sharing anonymous usage data. Everything is checked: uncheck what you do not want.
 3. Click **Make these changes** and start the game.
 
 Hexed uses the Steam account that is signed in. When you change the account in Steam, the builds go to the new one too. The game log is an option of each account: Hexed shows a notice when it is off, with a button that turns it on.
@@ -36,7 +36,7 @@ Hexed does not replace a build that you chose. If the Hexed base is selected whe
 
 ## How the base build is made
 
-The project publishes new builds every day, from matches at Oracle or higher, and the app installs them after 04:00. If they are not available, the app calculates them on your computer. Settings also offers Phantom, Ascendant and Eternus.
+The project publishes new builds every day, from matches at Oracle or higher, and the app installs them after 04:00. If they are not available, the app calculates them on your computer. Settings also offers Ritualist, Emissary, Phantom, Ascendant and Eternus.
 
 <p align="center"><img src="images/build.webp" alt="The gun build of Haze, from the early game to Hyper Late" width="760"></p>
 
@@ -70,7 +70,7 @@ Oracle or higher, November 26 to December 25, 2026.
 - An item needs about 1.2x to enter. A match changes at most six items, and can add two more to Hyper Late. Expensive counters that find no slot are listed beside Hyper Late, and auto-buy skips them.
 - If there are souls and a slot for the item, nothing leaves the build. Otherwise it replaces an item of the same phase and price that is less useful against this team, or a late item waits in Hyper Late.
 - Items that define the hero always stay.
-- The build does not change again until the match ends.
+- Without the shop mod, the build stays the same until the match ends. With the shop mod, it can also adjust for your lane and when an enemy gets far ahead in souls, without moving what you already bought.
 - If the base already fits the enemy team, the app says so and changes nothing.
 
 The numbers describe what players buy. They do not prove that an item wins matches. [CALCULATION.md](CALCULATION.md) has the formulas and thresholds.
@@ -89,7 +89,7 @@ Hexed does not read or change the memory of the game, inject code, or send keybo
 
 The shop mod puts one file in the `addons` folder and a line in `gameinfo.gi`, and leaves the files of other mods as they are. Valve has no published rules about mods, so using it is at the risk of your account. Hexed works without the mod.
 
-There is no account and no tracking. Hexed asks [deadlock-api](https://deadlock-api.com) for statistics, with your Steam account number, the players of your match, what you type in the search, and an API key if you added one. It asks Steam for profile pictures, and GitHub for new versions and the builds of the day. It shows your game on your Discord profile, without a name, an account or a match number, and Settings turns that off. A new version is installed only with a valid signature of the project.
+There is no account and no ads. Hexed asks [deadlock-api](https://deadlock-api.com) for statistics, with your Steam account number, the players of your match, what you type in the search, and an API key if you added one. It asks Steam for profile pictures, and GitHub for new versions and the builds of the day. If you leave anonymous usage data on when Hexed asks, it sends once a day your app version, edition, Windows version, language, minimum rank and which options are on (never your name, Steam account or matches), and Settings turns it off. Messages sent through "Report a bug" go to the author. It shows your game on your Discord profile, without a name, an account or a match number, and Settings turns that off. A new version is installed only with a valid signature of the project.
 
 See the [privacy policy](../PRIVACY.md) ([português](../PRIVACY.pt-BR.md)), the [terms](../TERMS.md) and the [security policy](../SECURITY.md).
 
