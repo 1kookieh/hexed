@@ -25,7 +25,7 @@ The game reads `cached_hero_builds.kv3` only when it opens, so with the game ope
 
 During a match the app takes a new rank only when its builds are ready to download, and makes the build of that match again, as after a change of style. The next opening of the shop brings it. The bases wait for the Hideout.
 
-Tested with a fake Panorama and a simulated session. **Not tested in the game**: whether the store of the Hideout lets a build be edited and pasted is not confirmed.
+Tested with a fake Panorama and a simulated session. Confirmed in the game on 2026-12-31: the store of the Hideout lets a base be edited, pasted and saved (`done base ok` in the real `console.log`, once). **Not tested in the game**: the new code after the shop opens again, and a new rank during a match.
 
 ## Base installation
 1. Find the account: the one that is signed in to Steam (`ActiveUser` in the registry), or the last one that was (`loginusers.vdf`). It is never asked. The app looks again when `loginusers.vdf` changes and when Deadlock starts.
