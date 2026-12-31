@@ -15,6 +15,7 @@ import {
 } from "../core/base.ts";
 import {
   BADGE_FALLBACK,
+  BADGE_LOWEST,
   DAY_S,
   MAX_CANDIDATES,
   MAX_STYLE_CANDIDATES,
@@ -65,6 +66,8 @@ interface Job {
   data: HeroData;
   period: Period;
   fresh: boolean;
+  /** The hero as the players of another rank play it. */
+  heroAt(period: Period): Promise<HeroData | null | undefined>;
 }
 
 /** Loads the purchases and the ability order of the players of the build, and builds the base. */
@@ -210,9 +213,8 @@ async function allStyles(
     if (bases.some((base) => base.style.key === style && base.focus === focus)) continue; // An earlier pick came out.
     const others = focus === undefined ? [] : pickedVariant(job.data, style, focus, opened);
     for (const candidate of [...(await openOne(buildId)), ...others].slice(0, MAX_CANDIDATES)) {
-      const { published } = candidate;
-      const base = await finish(job, undefined, sampleOf(candidate), published, style, [], undefined, focus, true);
-      if (!base || !fitsIn(base, style, true)) continue;
+      const base = await picked(candidate, style, focus);
+      if (!base) continue;
       addFocus(base);
       break;
     }
@@ -302,6 +304,28 @@ async function allStyles(
     return [];
   }
 
+  /**
+   * A build that the author wants. At a high rank so few people buy its items that they can fall out of it, and what is
+   * left is another style. Then the purchases of a lower rank decide.
+   */
+  async function picked(
+    candidate: (typeof opened)[number],
+    style: StyleKey,
+    focus?: number,
+  ): Promise<BaseBuild | null> {
+    const lower = BADGE_FALLBACK.filter((badge) => badge < job.period.minBadge && badge >= BADGE_LOWEST);
+    for (const minBadge of [job.period.minBadge, ...lower]) {
+      const period = { ...job.period, minBadge };
+      const data = period.minBadge === job.period.minBadge ? job.data : await patient(job.heroAt(period));
+      if (!data) continue;
+      const { published } = candidate;
+      const at = { ...job, period, data };
+      const base = await finish(at, undefined, sampleOf(candidate), published, style, [], undefined, focus, true);
+      if (base && fitsIn(base, style, true)) return base;
+    }
+    return null;
+  }
+
   /** A distinct ability-focused build within the main style (e.g. Grey Talon Guided Owl alongside Charged Shot). */
   async function anotherFocus(key: StyleKey, focus: number, candidates: typeof opened): Promise<BaseBuild | null> {
     for (const candidate of candidates) {
@@ -378,7 +402,10 @@ export async function computeBases(
         if (hero.matchups) loadedHeroes.set(heroId, hero);
         // Null is a failed query, and undefined a hero that few people main.
         const data: HeroData = mains === null ? { ...hero, missing: [...(hero.missing ?? []), "mains"] } : hero;
-        const job: Job = { api, data, period, fresh };
+        const job: Job = {
+          ...{ api, data, period, fresh },
+          heroAt: async (other) => (await loadPeriod(api, assets, other, fresh)).hero(heroId),
+        };
         const own = builds.filter((row) => row.heroId === heroId);
         let base = await fromCandidates(job, mains ?? undefined, own);
         if (!base && (isLong || lastOfRank) && data.heroTotal.matches >= MIN_BUILD_MATCHES) {
