@@ -913,5 +913,6 @@
   "The menu on the left has a new order, and the keys Ctrl+1 to Ctrl+6 follow it. The patch notes open at the bottom, beside the version.": "左のメニューの順番が新しくなり、Ctrl+1 から Ctrl+6 もそれに従います。更新内容は下のバージョンの横で開きます。",
   "The state at the top has a green light when Deadlock is open.": "Deadlock が開いていると、上の状態に緑のランプが付きます。",
   "The hero cards no longer pass over the window or make the page jump when you change the tab or the order.": "タブや並び順を変えても、ヒーローのカードがウィンドウにはみ出したり、ページが飛んだりしません。",
-  "The hero cards no longer repeat that a build waits for Deadlock to close.": "ヒーローのカードが、ビルドが Deadlock の終了を待っていることを繰り返し表示しなくなりました。"
+  "The hero cards no longer repeat that a build waits for Deadlock to close.": "ヒーローのカードが、ビルドが Deadlock の終了を待っていることを繰り返し表示しなくなりました。",
+  "Graves has a second build, for Grasping Hands and her ultimate, with Echo Shard, Refresher and longer durations.": "Graves に2つ目のビルドが付きました。アビリティ2とアルティメット向けで、Echo Shard、Refresher、効果時間の延長が入ります。"
 }

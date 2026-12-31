@@ -913,5 +913,6 @@
   "The menu on the left has a new order, and the keys Ctrl+1 to Ctrl+6 follow it. The patch notes open at the bottom, beside the version.": "左侧菜单有了新顺序，Ctrl+1 到 Ctrl+6 与之对应。更新日志在底部版本号旁打开。",
   "The state at the top has a green light when Deadlock is open.": "Deadlock 打开时，顶部的状态会亮绿灯。",
   "The hero cards no longer pass over the window or make the page jump when you change the tab or the order.": "切换标签或排序时，英雄卡片不再盖过窗口，页面也不再跳动。",
-  "The hero cards no longer repeat that a build waits for Deadlock to close.": "英雄卡片不再重复提示出装正在等待 Deadlock 关闭。"
+  "The hero cards no longer repeat that a build waits for Deadlock to close.": "英雄卡片不再重复提示出装正在等待 Deadlock 关闭。",
+  "Graves has a second build, for Grasping Hands and her ultimate, with Echo Shard, Refresher and longer durations.": "Graves 有了第二套出装，主打 2 技能和终极技能，包含 Echo Shard、Refresher 和更长的持续时间。"
 }

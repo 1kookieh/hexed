@@ -1006,5 +1006,6 @@
   "The menu on the left has a new order, and the keys Ctrl+1 to Ctrl+6 follow it. The patch notes open at the bottom, beside the version.": "Menu po lewej ma nową kolejność, a klawisze Ctrl+1 do Ctrl+6 są z nią zgodne. Zmiany otwierają się na dole, obok wersji.",
   "The state at the top has a green light when Deadlock is open.": "Stan u góry ma zielone światło, gdy Deadlock jest otwarty.",
   "The hero cards no longer pass over the window or make the page jump when you change the tab or the order.": "Karty bohaterów nie nachodzą już na okno i strona już nie skacze, gdy zmieniasz kartę lub kolejność.",
-  "The hero cards no longer repeat that a build waits for Deadlock to close.": "Karty bohaterów nie powtarzają już, że build czeka na zamknięcie Deadlocka."
+  "The hero cards no longer repeat that a build waits for Deadlock to close.": "Karty bohaterów nie powtarzają już, że build czeka na zamknięcie Deadlocka.",
+  "Graves has a second build, for Grasping Hands and her ultimate, with Echo Shard, Refresher and longer durations.": "Graves ma drugi build, pod umiejętność 2 i superumiejętność, z Echo Shard, Refresher i dłuższym czasem działania."
 }

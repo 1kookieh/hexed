@@ -6,6 +6,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 ### Minor Changes
 
+- Graves has a second build, for Grasping Hands and her ultimate, with Echo Shard, Refresher and longer durations.
 - Street Brawl has its own filter in the Profile, with the statistics, the heroes and the matches of that mode.
 - Click a player in the Lobby to open their profile.
 - Change the rank without a restart of Deadlock: with the shop mod, open the shop in the Hideout, and the builds of your hero change there. During a match, the match build changes the next time you open the shop.

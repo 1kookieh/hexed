@@ -184,6 +184,7 @@ export const PICKED_BUILDS: readonly {
   { heroId: 79, style: "spirit", buildId: 682315, focus: 3692321247 }, // Rem with the damage of Pillow Toss.
   { heroId: 52, style: "spirit", buildId: 1016029, focus: 2221949202 }, // Mirage with the damage of Djinn's Mark.
   { heroId: 1, style: "melee", buildId: 804845 }, // Melee Infernus.
+  { heroId: 76, style: "spirit", buildId: 744908, focus: 2001589780 }, // Graves with Grasping Hands, then her ultimate.
 ];
 /** A style that has no published build yet shows in the purchases of the last days first. */
 export const NEW_STYLE_DAYS = 7;
