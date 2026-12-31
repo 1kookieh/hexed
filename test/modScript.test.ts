@@ -1323,11 +1323,18 @@ test("the ultimate of the other team counts on from what the scoreboard showed, 
     hud.top.classes.add("gScoreboardOpen");
     hud.run(1);
     expect(signs()).toEqual([]);
+    // Not yet the class that shows the abilities of the cards.
+    expect(hud.lines.filter((line) => line.includes("ults enem"))).toEqual([]);
+    hud.top.classes.add("wants_scoreboard");
+    hud.run(1);
+    expect(signs()).toEqual([]);
     expect(hud.lines.filter((line) => line.includes("ults enemy read"))).toHaveLength(1);
+    expect(hud.lines.filter((line) => line.includes("ults enemies cards=6 unlocked=6 ready=0"))).toHaveLength(1);
     // Closed again: the number of the game changes, and only the clock goes on.
     for (const card of hud.theirs)
       for (const timer of card.FindChildrenWithClassTraverse("cooldown_timer")) timer.text = "90";
     hud.top.classes.delete("gScoreboardOpen");
+    hud.top.classes.delete("wants_scoreboard");
     hud.run(3);
     const enemies = (): number[] =>
       hud.theirs

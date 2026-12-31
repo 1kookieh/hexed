@@ -954,6 +954,7 @@
 
   let ults = { at: -Infinity, cards: [], isWhole: false };
   let ultsSaid = [];
+  const ENEMY_LINES = 12;
   /**
    * The time until the ultimate of each player, under the sign of the game for it. It is the number that the game
    * writes on the icon of that ability. The icons of the other team are only read while the scoreboard shows them:
@@ -985,14 +986,21 @@
     }
     const covered = isCovered();
     const top = isUp(hudPanel("TopBar"), "gStreetBrawl") ? "136px" : "151px";
-    const isShown = isUp(hudPanel("TopBar"), "gScoreboardOpen");
+    // The class that takes the abilities of the cards out of opacity 0. It is on the bar or on a panel around it.
+    let shown = hudPanel("TopBar");
+    while (shown && !shown.BHasClass("wants_scoreboard")) shown = shown.GetParent();
+    const isShown = !!shown;
+    if (isShown) sayEnemies();
     const counts = { own: { read: 0, unread: 0, odd: "" }, enemy: { read: 0, unread: 0, odd: "" } };
     for (const ult of ults.cards) {
       const { card, icon, timer, sign, isEnemy } = ult;
       if (![card, timer, sign].every(alive)) continue;
       if (ults.top !== top) sign.style.marginTop = top;
       if (isEnemy && !isShown) {
-        const left = isUp(card, "UltimateCooldownReady") ? 0 : Math.ceil((ult.until - Date.now()) / 1000);
+        const left =
+          isUp(card, "UltimateUnlocked") && isUp(card, "UltimateCooldownReady")
+            ? 0
+            : Math.ceil((ult.until - Date.now()) / 1000);
         write(sign, left > 0 ? String(left) : "");
         sign.visible = left > 0 && !covered;
         continue;
@@ -1020,6 +1028,19 @@
       const said = `${side} ${read > 0 ? "read" : "unread"}`;
       if (read + unread > 0) sayUlts(said, `${said} ${read}/${read + unread}${odd && ` text=${odd.slice(0, 40)}`}`);
     }
+  }
+  /** What the scoreboard has for the enemies, also when it is nothing. A few lines for each match. */
+  function sayEnemies() {
+    const enemies = ults.cards.filter(({ isEnemy, card, timer }) => isEnemy && alive(card) && alive(timer));
+    const count = (test) => enemies.filter(test).length;
+    const classes = ["UltimateUnlocked", "UltimateCooldownReady"].map((name) => count(({ card }) => isUp(card, name)));
+    const cooling = count(({ icon }) => isUp(icon, "cooling_down"));
+    const numbers = count(({ timer }) => /^\d/.test(plain(timer)));
+    const key = `enemies cards=${enemies.length} unlocked=${classes[0]} ready=${classes[1]} cooling=${cooling} numbers=${numbers}`;
+    if (ultsSaid.filter((said) => said.startsWith("enemies")).length >= ENEMY_LINES) return;
+    const sample = enemies.length > 0 ? plain(enemies[0].timer).slice(0, 20) : "";
+    const isOpen = Number(isUp(hudPanel("TopBar"), "gScoreboardOpen"));
+    sayUlts(key, `${key} open=${isOpen} text=${sample}`);
   }
   function sayUlts(key, words) {
     if (ultsSaid.includes(key)) return;
