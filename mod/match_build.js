@@ -838,11 +838,7 @@
    * off counts, because the game may keep a hidden or empty one there all the time.
    */
   const SIGNS = {
-    rift: [
-      ({ on }) => on("capture_point").length > 0,
-      ({ on }) => on("capture_point").some((mark) => mark.BHasClass("koth_warning")),
-      ({ meter }) => isUp(meter, "koth_enabled"),
-    ],
+    rift: [({ on }) => on("capture_point").length > 0, ({ meter }) => isUp(meter, "koth_enabled")],
     urn: ["idol_spawn", "idol_dropping", "idol_return_friendly", "idol_return_enemy"].map(
       (name) =>
         ({ on }) =>
@@ -850,11 +846,13 @@
     ),
   };
   let signs = { at: -Infinity, wasOff: {}, isOn: {}, next: {}, said: "" };
-  function readSigns(map, clock) {
+  function readSigns(clock) {
     if (Date.now() - signs.at < SIGNS_EVERY_MS) return;
     signs.at = Date.now();
-    const canvas = map.FindChildTraverse("canvas");
-    if (!canvas) return;
+    sayNotice(clock);
+    const map = hudPanel("hud_minimap");
+    const canvas = map && map.FindChildTraverse("canvas");
+    if (!canvas) return saySigns(`unread map=${!!map}`, clock);
     const on = (name) =>
       canvas.FindChildrenWithClassTraverse(name).filter((mark) => mark.visible && mark.BHasClass("map_button"));
     const place = { on, meter: hudPanel("KothCashInMeter") };
@@ -866,8 +864,24 @@
       signs.isOn[key] = isOn;
       return `${key}=${now.map(Number).join("")}`;
     });
-    // Only the real game shows which of them it uses.
-    if (line.join(" ") !== signs.said) log(`signs ${(signs.said = line.join(" "))} at=${clock}`);
+    // Only the real game shows which of them it uses, and what the warning of a rift comes with.
+    const warns = on("capture_point").some((mark) => mark.BHasClass("koth_warning"));
+    saySigns(`${line.join(" ")} warning=${Number(warns)} meter=${Number(!!place.meter)}`, clock);
+  }
+  let noticeSaid = "";
+  /** The notice of the game above the minimap has a title, a time and a state. What it says there is not known yet. */
+  function sayNotice(clock) {
+    const notice = hudPanel("MinimapNotice");
+    if (!isUp(notice, "show")) return;
+    const [title, time, status] = ["title", "time", "status"].map((part) =>
+      plain(notice.FindChildrenWithClassTraverse(`minimap_notice_${part}`)[0]).slice(0, 40),
+    );
+    if (`${title}${status}` === noticeSaid) return;
+    noticeSaid = `${title}${status}`;
+    log(`notice title=${title} time=${time} status=${status} at=${clock}`);
+  }
+  function saySigns(text, clock) {
+    if (text !== signs.said) log(`signs ${(signs.said = text)} at=${clock}`);
   }
   /** What a row says now. */
   function wordsOf(row, clock) {
@@ -890,7 +904,7 @@
       if (alive(objectives)) objectives.visible = false;
       return;
     }
-    readSigns(map, clock);
+    readSigns(clock);
     // Another copy of this script may have made it.
     if (!alive(objectives)) objectives = map.GetParent().FindChildTraverse("HexedObjectives") || createObjectives(map);
     children(objectives).forEach((panel, index) => {
@@ -953,6 +967,10 @@
       const own = (readSides() || [[]])[0];
       const cards = own.map(ultOf).filter(Boolean);
       ults = { at: Date.now(), cards, isWhole: cards.length > 0 && cards.length === own.length };
+      if (own.length > 0 && cards.length === 0 && !ultsSaid.includes("none")) {
+        ultsSaid.push("none");
+        log(`ults without the icons, cards=${own.length}`);
+      }
     }
     const covered = isCovered();
     const top = isUp(hudPanel("TopBar"), "gStreetBrawl") ? "136px" : "151px";

@@ -1234,11 +1234,18 @@ test("the objectives count down with the clock of the game, and a first time goe
 test("the rift and the urn follow what the game draws, and not a mark that is there all the time", () => {
   const hud = game({ options: { objectives: OBJECTIVES } });
   const canvas = new Panel("canvas");
-  hud.map.add(canvas);
+  const part = (name: string, text: string): Panel => label(text, `minimap_notice_${name}`);
+  const notice = new Panel("MinimapNotice", "show").add(
+    part("title", "Rift"),
+    part("time", "0:30"),
+    part("status", "A"),
+  );
+  hud.map.add(new Panel("hud_minimap").add(canvas), notice);
   // A mark from the start says nothing, nor does a hidden one.
-  const always = new Panel("", "map_button capture_point");
+  const always = new Panel("", "map_button idol_return_enemy");
   const hidden = Object.assign(new Panel("", "map_button idol_spawn"), { visible: false });
-  canvas.add(always, hidden);
+  const rift = Object.assign(new Panel("", "map_button capture_point koth_warning"), { visible: false });
+  canvas.add(always, hidden, rift);
   const at = (time: string): string[] => {
     hud.clock.text = time;
     hud.run(3);
@@ -1246,15 +1253,19 @@ test("the rift and the urn follow what the game draws, and not a mark that is th
   };
   hud.run(3);
   expect(at("9:00")).toEqual(["Rift ~2:00", "Urn 1:00"]);
-  always.classes.add("koth_warning");
+  rift.visible = true;
   hidden.visible = true;
   expect(at("10:30")).toEqual(["Rift Now", "Urn Now"]);
-  always.classes.delete("koth_warning");
+  // The end of the warning is the start of the rift.
+  rift.classes.delete("koth_warning");
+  expect(at("10:40")).toEqual(["Rift Now", "Urn Now"]);
+  rift.visible = false;
   hidden.visible = false;
   // The next rift is too far away for the list.
   expect(at("12:00")).toEqual(["Urn 3:00"]);
   expect(at("15:00")).toEqual(["Rift ~4:00", "Urn 5:00"]);
-  expect(hud.lines.filter((line) => line.includes("signs "))).toHaveLength(3);
+  expect(hud.lines.filter((line) => line.includes("notice title=Rift time=0:30 status=A"))).toHaveLength(1);
+  expect(hud.lines.filter((line) => line.includes("signs "))).toHaveLength(4);
   expect(hud.lines.join()).not.toContain("error");
 });
 
