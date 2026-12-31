@@ -919,10 +919,10 @@
   "The builds of this rank go into the game when Deadlock closes.": "Die Builds dieses Rangs kommen ins Spiel, wenn Deadlock schließt.",
   "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "Dein Profil zeigt deine Straßenkampf-Partien, und ein Klick auf einen Spieler in der Lobby öffnet sein Profil.",
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "Öffne nach einem Rangwechsel den Shop im Versteck: Die Builds deines Helden wechseln ohne Neustart.",
-  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Behoben: Die Heldenkarten liefen beim Wechsel von Tab oder Sortierung über das Fenster.",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed ist kostenlos. Schon ein kleiner Betrag auf Ko-fi hilft dem Projekt.",
   "No, thanks": "Nein, danke",
   "Enhanced": "Verbessert",
   "By win rate and picks, against enhanced items of the same tier.": "Nach Siegquote und Auswahlrate, verglichen mit verbesserten Gegenständen derselben Stufe.",
-  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Ein seltener Gegenstand liegt eine Stufe über den anderen seiner Auswahl: Du findest ihn in seiner eigenen Stufe."
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Ein seltener Gegenstand liegt eine Stufe über den anderen seiner Auswahl: Du findest ihn in seiner eigenen Stufe.",
+  "Street Brawl: enhanced items have their own grades, in the draft and in the app, and each hero shows its ability order.": "Street Brawl: Verbesserte Gegenstände haben eigene Noten, in der Auswahl und in der App, und jeder Held zeigt seine Fähigkeitenreihenfolge."
 }

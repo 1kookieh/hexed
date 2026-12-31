@@ -652,17 +652,6 @@
   function sayBroker(text) {
     if (text !== brokerSaid) log(`broker ${(brokerSaid = text)}`);
   }
-  /** The game can write more than the name on a card, such as "Enhanced Split Shot". The longest known name counts. */
-  const itemsByText = {};
-  function itemOf(text) {
-    if (!text) return undefined;
-    if (!(text in itemsByText)) {
-      const inside = Object.keys(LABELS.items).filter((name) => ` ${text} `.includes(` ${name} `));
-      const longest = inside.sort((a, b) => b.length - a.length)[0];
-      itemsByText[text] = LABELS.items[text] || LABELS.items[longest];
-    }
-    return itemsByText[text];
-  }
   function localHero() {
     const bar = hudPanel("TopBar");
     const card = bar && bar.FindChildrenWithClassTraverse("LocalPlayer")[0];
@@ -689,7 +678,7 @@
     const unknown = [];
     for (const card of cards) {
       const name = plain(card.FindChildTraverse("ItemName"));
-      const item = itemOf(fold(name));
+      const item = LABELS.items[fold(name)];
       if (!item) unknown.push(name);
       // An enhanced item is graded against other enhanced ones, and never with the grade of the normal one.
       const mark = marks && marks[card.BHasClass("isEnhanced") ? `${item}+` : item];

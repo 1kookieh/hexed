@@ -919,10 +919,10 @@
   "The builds of this rank go into the game when Deadlock closes.": "Bu derecenin planları Deadlock kapanınca oyuna girer.",
   "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "Profiliniz Sokak Kavgası maçlarınızı gösterir, Lobi'de bir oyuncuya tıklamak da onun profilini açar.",
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "Dereceyi değiştirdikten sonra Sığınak'ta mağazayı açın: kahramanınızın planları oyunu yeniden başlatmadan değişir.",
-  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Düzeltildi: sekme veya sıralama değişince kahraman kartları pencerenin üzerinden geçiyordu.",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed ücretsiz. Ko-fi'de küçük bir miktar bile projeyi yaşatmaya yardım eder.",
   "No, thanks": "Hayır",
   "Enhanced": "Geliştirilmiş",
   "By win rate and picks, against enhanced items of the same tier.": "Aynı kademedeki geliştirilmiş eşyalara kıyasla kazanma ve seçilme oranına göre.",
-  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Nadir bir eşya, kendi seçimindeki diğerlerinden bir kademe üsttedir: onu kendi kademesinde ara."
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Nadir bir eşya, kendi seçimindeki diğerlerinden bir kademe üsttedir: onu kendi kademesinde ara.",
+  "Street Brawl: enhanced items have their own grades, in the draft and in the app, and each hero shows its ability order.": "Street Brawl: geliştirilmiş eşyaların seçimde ve uygulamada kendi notları var ve her kahraman yetenek sırasını gösteriyor."
 }

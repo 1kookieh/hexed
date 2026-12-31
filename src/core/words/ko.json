@@ -888,10 +888,10 @@
   "The builds of this rank go into the game when Deadlock closes.": "이 랭크의 빌드는 Deadlock을 닫으면 게임에 들어가요.",
   "Your profile shows your Street Brawl matches, and a click on a player in the Lobby opens their profile.": "프로필에 길거리 난투 경기가 보이고, 로비에서 플레이어를 클릭하면 그 프로필이 열려요.",
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "랭크를 바꾼 뒤 은신처에서 상점을 열면 게임을 다시 시작하지 않아도 내 영웅의 빌드가 바뀌어요.",
-  "Fixed: the hero cards passed over the window when you changed the tab or the order.": "수정: 탭이나 순서를 바꿀 때 영웅 카드가 창 위로 지나갔어요.",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed는 무료예요. Ko-fi에서 보내는 적은 금액도 큰 도움이 돼요.",
   "No, thanks": "괜찮아요",
   "Enhanced": "강화",
   "By win rate and picks, against enhanced items of the same tier.": "같은 티어의 강화 아이템과 비교한 승률과 선택률 기준이에요.",
-  "A rare item is one tier above the others in its draft: look for it in its own tier.": "희귀 아이템은 같은 드래프트의 다른 아이템보다 한 티어 높아요. 해당 티어에서 찾아보세요."
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "희귀 아이템은 같은 드래프트의 다른 아이템보다 한 티어 높아요. 해당 티어에서 찾아보세요.",
+  "Street Brawl: enhanced items have their own grades, in the draft and in the app, and each hero shows its ability order.": "Street Brawl: 강화 아이템에 드래프트와 앱 모두에서 별도 등급이 생겼고, 영웅마다 능력 순서를 보여줘요."
 }

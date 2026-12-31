@@ -476,7 +476,7 @@ export function createApi(client: Client) {
         stats("/v1/analytics/item-stats", itemStatSchema, period, { ...extra, ...more }, { ttlMs: DAILY_TTL });
       const [all, enhanced] = await Promise.all([
         ask({}),
-        ask({ enhanced_items: "only" }).catch(() => ({ data: [] })), // Without it, the grades are of both together.
+        ask({ enhanced_items: "only" }), // If it fails, all fails: the grades of the day before are better than mixed ones.
       ]);
       return {
         ...splitEnhanced(byHero(all.data, toStat), byHero(enhanced.data, toStat)),

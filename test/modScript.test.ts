@@ -712,15 +712,14 @@ test("the letter takes the color of the grade, and is centered in its place", ()
   expect(letters[0]?.style).toMatchObject({ width: "100%", textAlign: "center", verticalAlign: "middle" });
 });
 
-test("an enhanced item has a grade of its own, or none, whatever the game writes around its name", () => {
+test("an enhanced item has a grade of its own, or none, and a name that is not known goes to the log", () => {
   const hud = game({ labels: true });
   hud.run(2);
-  const cards = [offer("Enhanced Snow Day"), offer("Ember"), offer("Enhanced Snow Day")] as const;
+  const cards = [offer("Snow Day"), offer("Ember"), offer("Snow Day")] as const;
   for (const card of cards.slice(0, 2)) card.classes.add("isEnhanced");
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(5);
   expect(cards.map(tagOf)).toEqual([["D", "47%"], null, ["S", "56%"]]);
-  // A name that is not known goes to the log, once.
   rename(cards[1], "Snow Daylight");
   hud.run(5);
   expect(hud.lines.filter((line) => line.includes("unknown=Snow Daylight"))).toHaveLength(1);
