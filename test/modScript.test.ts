@@ -10,8 +10,7 @@ const source = readFileSync("mod/match_build.js", "utf8").replace("__VERSION__",
 const LABELS = {
   items: { "snow day": 501, "yule log": 502, "dia de neve": 501, ember: 503 },
   heroes: { haze: 16 },
-  marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null], 503: ["A", 40, 52] } },
-  words: { picked: "picked", won: "won" },
+  marks: { 16: { 501: ["S", 12, 56], 502: ["", 0, null], 503: ["A", 40, 52], "501+": ["D", 3, 47] } },
 };
 const code = (name: string, updatedAt = 1): string =>
   encodeBuildCode({ heroId: 16, name, updatedAt, language: 0, categories: [], abilitySteps: [] });
@@ -672,10 +671,10 @@ test("the cards of the Broker get the grade, the picks and the wins, and lose th
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(1);
   // The name of the first card is not there yet.
-  expect(cards.map(tagOf)).toEqual([null, ["?", "<1%", "picked"], null]);
+  expect(cards.map(tagOf)).toEqual([null, ["?"], null]);
   rename(cards[0], "DIA DE NEVE");
   hud.run(5);
-  expect(cards.map(tagOf)).toEqual([["S", "12%", "picked", "56%", "won"], ["?", "<1%", "picked"], null]);
+  expect(cards.map(tagOf)).toEqual([["S", "56%"], ["?"], null]);
   expect(cards[0].all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
   // The same card can come back with another item.
   rename(cards[0], "Something new");
@@ -702,15 +701,29 @@ test("the tag of a card is drawn under the name of the item, over the other part
   expect([tag, ...(tag?.all() ?? [])].every((panel) => panel?.hittest === false)).toBe(true);
 });
 
-test("the tile takes the color of the grade, and the letter is centered in it", () => {
+test("the letter takes the color of the grade, and is centered in its place", () => {
   const hud = game({ labels: true });
   hud.run(2);
   const cards = [offer("Snow Day"), offer("Ember"), offer("Yule Log")] as const;
   hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
   hud.run(5);
-  const tiles = cards.map((card) => card.FindChildTraverse("HexedOffer")?.children[0]);
-  expect(tiles.map((tile) => tile?.style.backgroundColor)).toEqual(["#1dff8a", "#a8ff2b", "#b9b5ab"]);
-  expect(tiles[0]?.children[0]?.style).toMatchObject({ width: "100%", textAlign: "center", verticalAlign: "middle" });
+  const letters = cards.map((card) => card.FindChildTraverse("HexedOffer")?.children[0]?.children[0]);
+  expect(letters.map((letter) => letter?.style.color)).toEqual(["#1dff8a", "#a8ff2b", "#b9b5ab"]);
+  expect(letters[0]?.style).toMatchObject({ width: "100%", textAlign: "center", verticalAlign: "middle" });
+});
+
+test("an enhanced item has a grade of its own, or none, whatever the game writes around its name", () => {
+  const hud = game({ labels: true });
+  hud.run(2);
+  const cards = [offer("Enhanced Snow Day"), offer("Ember"), offer("Enhanced Snow Day")] as const;
+  for (const card of cards.slice(0, 2)) card.classes.add("isEnhanced");
+  hud.draftScreen.add(new Panel("OptionsContainer").add(...cards));
+  hud.run(5);
+  expect(cards.map(tagOf)).toEqual([["D", "47%"], null, ["S", "56%"]]);
+  // A name that is not known goes to the log, once.
+  rename(cards[1], "Snow Daylight");
+  hud.run(5);
+  expect(hud.lines.filter((line) => line.includes("unknown=Snow Daylight"))).toHaveLength(1);
 });
 
 test("a window closed and opened again keeps one tag per card", () => {
@@ -725,7 +738,7 @@ test("a window closed and opened again keeps one tag per card", () => {
   hud.draftScreen.add(broker);
   hud.run(5);
   expect(card.all().filter(({ id }) => id === "HexedOffer")).toHaveLength(1);
-  expect(tagOf(card)).toEqual(["S", "12%", "picked", "56%", "won"]);
+  expect(tagOf(card)).toEqual(["S", "56%"]);
 });
 
 test("without labels, or with a hero that they do not have, the window of the Broker stays as it is", () => {

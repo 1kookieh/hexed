@@ -117,6 +117,8 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M22 | Each enemy Walker that a team destroys opens one more item slot for all six players, three in all | deadlock.wiki/Extra_Slots (2026-12-11), deadlockbible.com | confirmed by two sources, 2026-12-30 |
 | M23 | A dead trooper leaves an orb that floats up. A shot at it secures its souls, or takes them from the other team. Dying takes longer as the match goes on: 8 s at 5 min, 38 s at 20, 70 s at 30 | deadlock.wiki/Souls and /Death (2026-12-20, 2026-11-30) | confirmed, 2026-12-30 |
 | M24 | The official words of each language are in loose files, `game/citadel/resource/localization/<set>/<set>_<language>.txt`: Walker is Andador, Wanderer, Sentinelle, Kroczyciel, Шагоход, 机甲 | installed game, read only | confirmed, 2026-12-30 |
+| M25 | A card of the Street Brawl draft has the class `isEnhanced` or `isRare`. A rare item is a normal item of the next tier (`normal_mod_tier`, `rare_mod_tier`), and an enhanced one keeps the ID of the normal item | `citadel_item_draft_panel.vcss_c`, `generic-data` and `item-stats` of deadlock-api, 2026-12-31 | confirmed in the files, not seen in a match |
+| M26 | Whether the game marks the next ability of the selected build (`build_suggestion`) in Street Brawl. The style has no rule against it, but another mod logged no suggestion in a whole match | `hud_ability_icon` style, log of 2026-12-31 | to confirm in the game |
 
 ## Updates
 | ID | Fact | Source | Status |

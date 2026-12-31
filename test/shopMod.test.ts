@@ -46,6 +46,7 @@ async function start(old: Parameters<typeof writeLabels>[1] = null) {
       );
       return Promise.resolve({
         heroes: new Map([[13, own]]),
+        enhanced: new Map([[13, own]]),
         scope: { minBadge: 0, since: NOW - 600_000, until: NOW },
       });
     },
@@ -61,7 +62,7 @@ async function start(old: Parameters<typeof writeLabels>[1] = null) {
 
 test("who updated gets the grades of Street Brawl at once, in the language of the game, and only once", async () => {
   // What 2.2.2 left after the Broker went away.
-  const old = { items: { "snow day": 900 }, heroes: {}, marks: {}, words: { picked: "picked", won: "won" } };
+  const old = { items: { "snow day": 900 }, heroes: {}, marks: {} };
   const { shopMod, asked, file } = await start(old);
   expect(shopMod.source.labels?.items).toEqual(old.items);
   await shopMod.firstLabels(request);
@@ -69,7 +70,10 @@ test("who updated gets the grades of Street Brawl at once, in the language of th
   expect(asked).toMatchObject({ count: 1, changed: 1 });
   const { labels } = shopMod.source;
   expect(labels?.items).toEqual({ "item one": 1, "item um": 1, legend: 50, lendário: 50 });
-  expect(Object.keys(labels?.marks[13] ?? {})).toEqual(["1", "2", "3", "4", "50"]);
+  expect(Object.keys(labels?.marks[13] ?? {})).toEqual([
+    ...["1", "2", "3", "4", "50"],
+    ...["1+", "2+", "3+", "4+", "50+"],
+  ]);
   expect(await readLabels(file)).toEqual(labels);
 });
 

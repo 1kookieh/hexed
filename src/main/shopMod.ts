@@ -1,7 +1,7 @@
 /** The mod of the shop as this app wants it: its script, and what it shows on the cards of Street Brawl and the Broker. */
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { brawlItems, joinMarks } from "../core/broker.ts";
+import { brawlItems, ENHANCED, joinMarks } from "../core/broker.ts";
 import { BROKER_IS_OPEN } from "../core/config.ts";
 import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
 import { plural, spoken, t } from "../core/text.ts";
@@ -12,7 +12,7 @@ import { loadBrawlMarks, loadMarks } from "../data/meta.ts";
 import type { SettingsContext } from "../game/gameSettings.ts";
 import { readHeroNames } from "../game/heroNames.ts";
 import { installMod } from "../game/mod.ts";
-import { labelsOf, labelWords, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
+import { labelsOf, loadOfferNames, type OfferNames, withNames } from "../game/offerNames.ts";
 import type { Orchestrator } from "./orchestrator.ts";
 import type { SettingsStore } from "./store.ts";
 
@@ -50,8 +50,7 @@ export async function openShopMod({
   const modWith = (labels: BrokerLabels | null): ModSource => ({ script, version, labels });
   const labelsFile = join(dataDir, "broker.json");
   const savedLabels = await readLabels(labelsFile);
-  // The names and the numbers are the same in every language.
-  let mod = modWith(savedLabels && { ...savedLabels, words: labelWords() });
+  let mod = modWith(savedLabels);
   let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
   /** What the cards can show, with its names. They only change with the lists of the API. */
   let offered: { assets: Assets; items: Item[]; names: OfferNames } | null = null;
@@ -82,9 +81,9 @@ export async function openShopMod({
     const { modWanted, brokerLabels } = settings.value;
     if (!assets || !orchestrator().installation || !modWanted || !brokerLabels) return;
     if (request.now - triedAt < TRY_AGAIN_S) return;
-    // Up to 2.2.2 the labels only had the items of the Broker.
-    const known = new Set(Object.values(mod.labels?.items ?? {}));
-    if (assets.items.some(({ id }) => known.has(id))) return;
+    // Up to 2.2.4 the labels had no grades of their own for the enhanced items of Street Brawl.
+    if (Object.values(mod.labels?.marks ?? {}).some((own) => Object.keys(own).some((id) => id.endsWith(ENHANCED))))
+      return;
     triedAt = request.now;
     await refreshLabels(request);
   }

@@ -1,5 +1,5 @@
 import { bridge, morph, remembered, useAppState, useLoaded } from "../bridge.ts";
-import { Choice } from "../design/ui.tsx";
+import { AbilityOrder, Choice } from "../design/ui.tsx";
 import { percent } from "../format.ts";
 import { t } from "../../core/text.ts";
 import { Nothing, Rows, TierItem } from "./Tiers.tsx";
@@ -9,15 +9,17 @@ import { useState } from "react";
 const LEGENDARY = 5;
 const nameOf = (tier: number): string => (tier === LEGENDARY ? t("Legendary") : t("Tier {tier}", { tier }));
 
-// The tier stays from one hero to the next.
-const kept = remembered("brawl", { tier: 1 });
+// The choices stay from one hero to the next.
+const kept = remembered("brawl", { tier: 1, enhanced: false });
 
 /** The tier list of a hero in Street Brawl, one tier at a time, because a draft only offers items of one. */
 export function Brawl({ heroId }: { heroId: number }) {
   const { data } = useAppState();
   const [wanted, setWanted] = useState(kept.tier);
   const view = useLoaded(() => bridge.brawl(heroId), `${heroId} ${data.key}`, { name: "brawl", about: String(heroId) });
-  const shown = view?.tiers.find(({ tier }) => tier === wanted) ?? view?.tiers[0];
+  const [isEnhanced, setEnhanced] = useState(kept.enhanced);
+  const tiers = isEnhanced && view && view.enhanced.length > 0 ? view.enhanced : view?.tiers;
+  const shown = tiers?.find(({ tier }) => tier === wanted) ?? tiers?.[0];
   return (
     <section className="brawl">
       <header>
@@ -28,13 +30,23 @@ export function Brawl({ heroId }: { heroId: number }) {
             {view ? `${t("All ranks")}, ${view.scope}` : "\u00a0"}
           </p>
         </div>
-        {view && shown && (
-          <Choice<string>
-            label={t("Tier")}
-            options={Object.fromEntries(view.tiers.map(({ tier }) => [tier, nameOf(tier)]))}
-            value={String(shown.tier)}
-            onChange={(tier) => morph(() => setWanted((kept.tier = Number(tier))))}
-          />
+        {view && tiers && shown && (
+          <div className="brawl-choices">
+            {view.enhanced.length > 0 && (
+              <Choice<string>
+                label={t("Items")}
+                options={{ normal: t("Normal"), enhanced: t("Enhanced") }}
+                value={isEnhanced ? "enhanced" : "normal"}
+                onChange={(kind) => morph(() => setEnhanced((kept.enhanced = kind === "enhanced")))}
+              />
+            )}
+            <Choice<string>
+              label={t("Tier")}
+              options={Object.fromEntries(tiers.map(({ tier }) => [tier, nameOf(tier)]))}
+              value={String(shown.tier)}
+              onChange={(tier) => morph(() => setWanted((kept.tier = Number(tier))))}
+            />
+          </div>
         )}
       </header>
       {view === undefined ? (
@@ -55,7 +67,22 @@ export function Brawl({ heroId }: { heroId: number }) {
               />
             )}
           </Rows>
-          <p className="tier-how">{t("By win rate and picks, against items of the same tier.")}</p>
+          <p className="tier-how">
+            {isEnhanced
+              ? t("By win rate and picks, against enhanced items of the same tier.")
+              : t("By win rate and picks, against items of the same tier.")}{" "}
+            {t("A rare item is one tier above the others in its draft: look for it in its own tier.")}
+          </p>
+          {view && view.abilities.length > 0 && (
+            <section className="hero-order">
+              <div>
+                <h2>{t("Ability points")}</h2>
+                <div className="scroll">
+                  <AbilityOrder abilities={view.abilities} />
+                </div>
+              </div>
+            </section>
+          )}
         </>
       )}
     </section>

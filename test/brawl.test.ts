@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { brawlMarks, brawlView, joinMarks } from "../src/core/broker.ts";
+import { brawlOrder, brawlMarks, brawlView, joinMarks, splitEnhanced } from "../src/core/broker.ts";
 import type { Assets, Hero, Item, ItemStat } from "../src/core/types.ts";
 import { createApi } from "../src/data/api.ts";
 import type { Client } from "../src/data/client.ts";
@@ -34,8 +34,10 @@ const heroes = new Map([
   ],
 ]);
 
+const picks = { heroes, enhanced: new Map(), scope };
+
 test("the tier list of Street Brawl grades by results, with the legendaries as a tier of their own", () => {
-  const view = brawlView(assets, heroes, 13, scope);
+  const view = brawlView(assets, picks, 13);
   expect(view?.tiers.map(({ tier, offers }) => [tier, offers.length])).toEqual([
     [1, 40],
     [5, 5],
@@ -45,11 +47,11 @@ test("the tier list of Street Brawl grades by results, with the legendaries as a
   // Popular and losing is not good, and an S needs half of the usual picks.
   expect([grade(1), grade(2), grade(3)]).toEqual(["S", "F", "A"]);
   expect(view?.scope).toMatch(/\d/);
-  expect(brawlView(assets, heroes, 14, scope)).toBeNull();
+  expect(brawlView(assets, picks, 14)).toBeNull();
 });
 
 test("the labels have every tier of a hero, and join the ones of the Broker", () => {
-  const marks = brawlMarks(assets, heroes);
+  const marks = brawlMarks(assets, picks);
   expect(Object.keys(marks)).toEqual(["13"]);
   expect(Object.keys(marks[13] ?? {})).toHaveLength(45);
   expect(marks[13]?.[1]).toEqual(["S", 3, 56]);
@@ -58,6 +60,48 @@ test("the labels have every tier of a hero, and join the ones of the Broker", ()
     14: { 900: ["B", 1, 50] },
   });
   expect(joinMarks({}, null)).toBeNull();
+});
+
+test("an enhanced item is graded only against enhanced ones, and leaves the numbers of the normal one", () => {
+  // Item 2 is the worst of the normal ones and the best of the enhanced ones.
+  const enhanced = new Map([
+    [
+      13,
+      new Map([
+        stat(1, 1000, 0.45),
+        stat(2, 8000, 0.6),
+        ...range(3, 40).map((id) => stat(id, 300, 0.5 + (id % 5) / 50)),
+      ]),
+    ],
+  ]);
+  const split = splitEnhanced(heroes, enhanced);
+  expect(split.heroes.get(13)?.get(2)).toMatchObject({ matches: 12_000, wins: 20_000 * 0.46 - 4800 });
+  // The second answer can be newer than the first.
+  const late = splitEnhanced(new Map([[13, new Map([stat(1, 10, 0.5)])]]), enhanced);
+  expect(late.heroes.get(13)?.get(1)).toMatchObject({ matches: 0, wins: 0 });
+  const view = brawlView(assets, { ...split, scope }, 13);
+  const grade = (tiers = view?.tiers) => tiers?.[0]?.offers.find(({ item: { id } }) => id === 2)?.grade;
+  expect([grade(), grade(view?.enhanced)]).toEqual(["F", "S"]);
+  const marks = brawlMarks(assets, split);
+  expect([marks[13]?.[2]?.[0], marks[13]?.["2+"]?.[0]]).toEqual(["F", "S"]);
+});
+
+test("the ability order takes the common step with the best results, and ends where the matches end", () => {
+  const node = (abilities: number[], matches: number, rate: number) => ({ abilities, matches, wins: matches * rate });
+  const tree = [
+    node([4], 75_000, 0.504),
+    node([3], 73_800, 0.554),
+    // Few take it, so the result is of who takes it.
+    node([2], 1100, 0.7),
+    node([3, 3], 900, 0.5),
+    node([3, 1], 400, 0.52),
+    // An ability of nobody, a step of another path, and too few matches.
+    node([3, 3, 99], 800, 0.9),
+    node([4, 3, 1], 800, 0.9),
+    node([3, 3, 1], 150, 0.9),
+  ];
+  expect(brawlOrder({ abilities: [1, 2, 3, 4] }, tree)).toEqual([3, 3]);
+  expect(brawlOrder({ abilities: [1, 2, 3, 4] }, [])).toEqual([]);
 });
 
 test("the question about Street Brawl has no rank, which the API refuses", async () => {
@@ -70,9 +114,12 @@ test("the question about Street Brawl has no rank, which the API refuses", async
     },
   } as unknown as Client;
   expect(await loadBrawl(createApi(client), assets, { heroId: 13, now: 1_798_070_400 })).toBeNull();
-  expect(asked).toHaveLength(1);
+  // The items of every hero, the enhanced ones, and the ability points of this hero.
+  expect(asked).toHaveLength(3);
   expect(asked[0]).toMatchObject({ game_mode: "street_brawl", bucket: "hero" });
-  expect(asked[0]?.min_average_badge).toBeUndefined();
+  expect(asked.filter((params) => params.enhanced_items === "only")).toHaveLength(1);
+  expect(asked.filter((params) => params.hero_id === 13)).toHaveLength(1);
+  expect(asked.map((params) => params.min_average_badge)).toEqual([undefined, undefined, undefined]);
 });
 
 test("the heroes of Street Brawl have their own numbers, with 8 players in a match and no rank", async () => {

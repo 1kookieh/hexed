@@ -880,7 +880,7 @@
   "Items in Street Brawl": "Przedmioty w Ulicznej bójce",
   "Your match build": "Twój build meczu",
   "Street Brawl ratings in the game": "Oceny Ulicznej bójki w grze",
-  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Pokazuje ocenę, częstość wyboru i odsetek wygranych na każdej karcie wyboru. Zmiany działają po zamknięciu Deadlocka.",
+  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Pokazuje ocenę i odsetek wygranych na każdej karcie wyboru. Zmiany działają po zamknięciu Deadlocka.",
   "Cuts enemy healing.": "Osłabia leczenie wrogów.",
   "Stops enemy abilities.": "Blokuje umiejętności wrogów.",
   "Stuns enemies.": "Ogłusza wrogów.",
@@ -983,5 +983,8 @@
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "Po zmianie rangi otwórz sklep w Kryjówce: buildy twojego bohatera zmienią się bez ponownego uruchamiania gry.",
   "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Naprawiono: karty bohaterów przechodziły nad oknem przy zmianie karty lub kolejności.",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed jest darmowy. Nawet mała kwota na Ko-fi pomaga go utrzymać.",
-  "No, thanks": "Nie, dzięki"
+  "No, thanks": "Nie, dzięki",
+  "Enhanced": "Ulepszony",
+  "By win rate and picks, against enhanced items of the same tier.": "Według współczynnika wygranych i częstości wyboru, przeciwko ulepszonym przedmiotom tego samego poziomu.",
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Rzadki przedmiot jest o jeden poziom wyżej niż pozostałe w swoim wyborze: szukaj go na jego własnym poziomie."
 }

@@ -187,6 +187,7 @@ An answer that still found no place is the first option of its phase. If nothing
 | `MIN_GRADED_PICKS`, `MIN_GRADED_GROUP` | 300, 3 | sample and size of the group below which there is no grade |
 | `BROKER_STRENGTH`, `BROKER_MIN_PICKS` | 200, 50 | picks of every hero that count for one hero, and picks before a grade |
 | `BRAWL_DAYS`, `BRAWL_PICK_WORTH`, `BRAWL_COMMON_SHARE` | 7, 0.003, 0.5 | days, weight of the picks and share for S in Street Brawl |
+| `BRAWL_STEP_MATCHES`, `BRAWL_STEP_SHARE` | 200, 0.5 | matches, and share of the most common next step, from which a step of the ability order counts in Street Brawl. Of those, the best win rate minus its error wins |
 | `MIN_RESIST` | 10 in vitality, 20 in the others | resistance, in percent, from which an item is a defense |
 | `BIG_WEAPON_DAMAGE` | 20 | weapon damage, in percent, from which a weapon item is bought for the damage only |
 | `MIN_DEFENSE_ADOPTION` | 0.01 | share of the players of the hero that a defense needs |

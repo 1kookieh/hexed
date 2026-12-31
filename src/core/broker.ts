@@ -5,6 +5,8 @@
 import {
   BRAWL_COMMON_SHARE,
   BRAWL_PICK_WORTH,
+  BRAWL_STEP_MATCHES,
+  BRAWL_STEP_SHARE,
   BROKER_MIN_PICKS,
   BROKER_MIN_TIER,
   BROKER_PICK_WORTH,
@@ -13,7 +15,7 @@ import {
   S_MIN_PICK,
 } from "./config.ts";
 import { type Grade, gradesOf, rateError } from "./tiers.ts";
-import type { Assets, Item, ItemStat, Scope } from "./types.ts";
+import type { AbilityNode, Assets, Hero, Item, ItemStat, Scope } from "./types.ts";
 import { period } from "./present.ts";
 import type { ItemView } from "./view.ts";
 
@@ -173,17 +175,49 @@ export function brokerMarks(
 export const brawlItems = ({ items, legendaries = [] }: Assets): Item[] => [...items, ...legendaries];
 const inBrawl = (assets: Assets): Assets => ({ ...assets, offers: brawlItems(assets) });
 
-/** The items of Street Brawl for a hero. The draft works like the Broker: a few random items, and the player keeps one. */
-export const brawlView = (
-  assets: Assets,
-  heroes: ReadonlyMap<number, Stats>,
-  heroId: number,
-  scope: Scope,
-): BrokerView | null =>
-  brokerView(inBrawl(assets), heroes.get(heroId) ?? new Map(), scope, sumStats(heroes.values()), BRAWL);
+type Heroes = ReadonlyMap<number, Stats>;
+/** What was taken in Street Brawl. An enhanced item is stronger, so it only competes with other enhanced ones. */
+export interface BrawlPicks {
+  heroes: Heroes;
+  enhanced: Heroes;
+}
+export interface BrawlStats extends BrawlPicks {
+  scope: Scope;
+}
 
-export const brawlMarks = (assets: Assets, heroes: ReadonlyMap<number, Stats>): BrokerMarks =>
-  brokerMarks(inBrawl(assets), [heroes], BRAWL);
+/** "all" has the enhanced picks too. The two answers can be some minutes apart, so a difference is never below zero. */
+export function splitEnhanced(all: Heroes, enhanced: Heroes): BrawlPicks {
+  const without = (own: Stats, hero: number): Stats =>
+    new Map(
+      [...own].map(([id, stat]) => {
+        const { wins = 0, matches = 0 } = enhanced.get(hero)?.get(id) ?? {};
+        const left = Math.max(0, stat.matches - matches);
+        return [id, { ...stat, matches: left, wins: Math.min(left, Math.max(0, stat.wins - wins)) }];
+      }),
+    );
+  return { heroes: new Map([...all].map(([hero, own]) => [hero, without(own, hero)])), enhanced };
+}
+
+/** The items of Street Brawl for a hero. The draft works like the Broker: a few random items, and the player keeps one. */
+export function brawlView(assets: Assets, { heroes, enhanced, scope }: BrawlStats, heroId: number): BrawlTiers | null {
+  const of = (picks: Heroes): BrokerView | null =>
+    brokerView(inBrawl(assets), picks.get(heroId) ?? new Map(), scope, sumStats(picks.values()), BRAWL);
+  const normal = of(heroes);
+  return normal && { ...normal, enhanced: of(enhanced)?.tiers ?? [] };
+}
+export interface BrawlTiers extends BrokerView {
+  enhanced: BrokerView["tiers"];
+}
+
+/** An enhanced item has its mark under the ID of the item with this at the end. The mod reads it. */
+export const ENHANCED = "+";
+export function brawlMarks(assets: Assets, { heroes, enhanced }: BrawlPicks): BrokerMarks {
+  const strong = Object.entries(brokerMarks(inBrawl(assets), [enhanced], BRAWL)).map(([hero, own]) => [
+    hero,
+    Object.fromEntries(Object.entries(own).map(([id, mark]) => [`${id}${ENHANCED}`, mark])),
+  ]);
+  return joinMarks(brokerMarks(inBrawl(assets), [heroes], BRAWL), Object.fromEntries(strong) as BrokerMarks) ?? {};
+}
 
 /** The Broker and Street Brawl never offer the same item. */
 export function joinMarks(...all: readonly (BrokerMarks | null)[]): BrokerMarks | null {
@@ -191,4 +225,28 @@ export function joinMarks(...all: readonly (BrokerMarks | null)[]): BrokerMarks 
   for (const [hero, own] of all.flatMap((marks) => Object.entries(marks ?? {})))
     joined[hero] = { ...joined[hero], ...own };
   return Object.keys(joined).length > 0 ? joined : null;
+}
+
+/**
+ * The ability order of Street Brawl: after the steps taken so far, the common next one with the best results. It ends
+ * where the matches end, so nothing in it is a guess.
+ */
+export function brawlOrder(hero: Pick<Hero, "abilities">, tree: readonly AbilityNode[]): number[] {
+  const order: number[] = [];
+  for (;;) {
+    const next = tree.filter(
+      ({ abilities, matches }) =>
+        matches >= BRAWL_STEP_MATCHES &&
+        abilities.length === order.length + 1 &&
+        hero.abilities.includes(abilities[order.length] as number) &&
+        order.every((id, step) => abilities[step] === id),
+    );
+    const most = Math.max(...next.map(({ matches }) => matches));
+    const worth = ({ wins, matches }: AbilityNode): number => wins / matches - rateError(wins / matches, matches);
+    const best = next
+      .filter(({ matches }) => matches >= most * BRAWL_STEP_SHARE)
+      .sort((a, b) => worth(b) - worth(a))[0];
+    if (!best) return order;
+    order.push(best.abilities[order.length] as number);
+  }
 }

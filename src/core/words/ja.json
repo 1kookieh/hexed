@@ -790,7 +790,7 @@
   "Items in Street Brawl": "ストリートブロウルのアイテム",
   "Your match build": "試合用ビルド",
   "Street Brawl ratings in the game": "ゲーム内のストリートブロウル評価",
-  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "ドラフトの各カードに評価、選択率、勝率を表示します。変更はDeadlockを閉じた後に適用されます。",
+  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "ドラフトの各カードに評価と勝率を表示します。変更はDeadlockを閉じた後に適用されます。",
   "Cuts enemy healing.": "敵の回復を減らす。",
   "Stops enemy abilities.": "敵のアビリティを封じる。",
   "Stuns enemies.": "敵をスタンさせる。",
@@ -890,5 +890,8 @@
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "ランクを変えたら、ハイドアウトでショップを開いてください。ゲームを再起動せずに、今のヒーローのビルドが変わります。",
   "Fixed: the hero cards passed over the window when you changed the tab or the order.": "修正：タブや並び順を変えると、ヒーローのカードがウィンドウのバーに重なっていました。",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexedは無料です。Ko-fiでの少額の支援が開発の継続につながります。",
-  "No, thanks": "寄付しない"
+  "No, thanks": "寄付しない",
+  "Enhanced": "エンハンスド",
+  "By win rate and picks, against enhanced items of the same tier.": "同じティアのエンハンスドアイテムと比べた勝率と選択率の順です。",
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "レアアイテムは同じドラフトの他のアイテムより1つ上のティアです。そのティアで確認してください。"
 }

@@ -820,7 +820,7 @@
   "Items in Street Brawl": "Sokak Kavgası eşyaları",
   "Your match build": "Maç planınız",
   "Street Brawl ratings in the game": "Oyunda Sokak Kavgası puanları",
-  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Her seçim kartında notu, seçilme oranını ve kazanma oranını gösterir. Değişiklikler Deadlock kapandığında uygulanır.",
+  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Her seçim kartında notu ve kazanma oranını gösterir. Değişiklikler Deadlock kapandığında uygulanır.",
   "Cuts enemy healing.": "Düşmanın iyileşmesini azaltır.",
   "Stops enemy abilities.": "Düşman yeteneklerini engeller.",
   "Stuns enemies.": "Düşmanları sersemletir.",
@@ -921,5 +921,8 @@
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "Dereceyi değiştirdikten sonra Sığınak'ta mağazayı açın: kahramanınızın planları oyunu yeniden başlatmadan değişir.",
   "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Düzeltildi: sekme veya sıralama değişince kahraman kartları pencerenin üzerinden geçiyordu.",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed ücretsiz. Ko-fi'de küçük bir miktar bile projeyi yaşatmaya yardım eder.",
-  "No, thanks": "Hayır"
+  "No, thanks": "Hayır",
+  "Enhanced": "Geliştirilmiş",
+  "By win rate and picks, against enhanced items of the same tier.": "Aynı kademedeki geliştirilmiş eşyalara kıyasla kazanma ve seçilme oranına göre.",
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Nadir bir eşya, kendi seçimindeki diğerlerinden bir kademe üsttedir: onu kendi kademesinde ara."
 }

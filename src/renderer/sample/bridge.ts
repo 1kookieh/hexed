@@ -4,6 +4,7 @@ import type { ItemText } from "../../core/itemText.ts";
 import type { AppState, Bridge, HistoryRow } from "../../core/contract.ts";
 import type { Board } from "../../core/board.ts";
 import type { BrokerView } from "../../core/broker.ts";
+import type { BrawlView } from "../../core/view.ts";
 import type { TierList } from "../../core/tiers.ts";
 import type { Insights } from "../../core/insights.ts";
 import type { Lobby } from "../../core/lobby.ts";
@@ -173,7 +174,7 @@ export function openSample(): Bridge {
       return views[`${heroId} ${minBadge}`] ?? null;
     },
     async brawl(heroId) {
-      const views = (await import("./brawl.json")).default as unknown as Record<string, BrokerView>;
+      const views = (await import("./brawl.json")).default as unknown as Record<string, BrawlView>;
       await wait(300);
       return views[heroId] ?? null;
     },

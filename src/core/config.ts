@@ -405,6 +405,12 @@ export const BRAWL_DAYS = 7;
 export const BRAWL_PICK_WORTH = 0.003;
 /** Part of the usual share of its tier below which an item does not reach S. */
 export const BRAWL_COMMON_SHARE = 0.5;
+/**
+ * A step of the ability order needs this many matches, and this part of the matches of the most common one. Between
+ * those, the results decide: the first point of Haze is a tie in matches (75,053 and 73,837) with 50.4% and 55.4% won.
+ */
+export const BRAWL_STEP_MATCHES = 200;
+export const BRAWL_STEP_SHARE = 0.5;
 
 // ---- Tier list
 

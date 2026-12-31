@@ -880,7 +880,7 @@
   "Items in Street Brawl": "Предметы в «Уличной стычке»",
   "Your match build": "Ваша сборка матча",
   "Street Brawl ratings in the game": "Оценки «Уличной стычки» в игре",
-  "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Показывает оценку, частоту выбора и долю побед на каждой карте выбора. Изменения применяются после закрытия Deadlock.",
+  "Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.": "Показывает оценку и долю побед на каждой карте выбора. Изменения применяются после закрытия Deadlock.",
   "Cuts enemy healing.": "Снижает лечение врагов.",
   "Stops enemy abilities.": "Не даёт врагам применять способности.",
   "Stuns enemies.": "Оглушает врагов.",
@@ -983,5 +983,8 @@
   "After you change the rank, open the shop in the Hideout: the builds of your hero change without a restart.": "После смены ранга откройте магазин в Убежище: сборки вашего героя сменятся без перезапуска игры.",
   "Fixed: the hero cards passed over the window when you changed the tab or the order.": "Исправлено: карточки героев заходили на панели окна при смене вкладки или порядка.",
   "Hexed is free. Any small amount on Ko-fi helps to keep it going.": "Hexed бесплатный. Даже небольшая сумма на Ko-fi помогает проекту.",
-  "No, thanks": "Нет, спасибо"
+  "No, thanks": "Нет, спасибо",
+  "Enhanced": "Усиленный",
+  "By win rate and picks, against enhanced items of the same tier.": "По проценту побед и частоте выбора, против усиленных предметов того же тира.",
+  "A rare item is one tier above the others in its draft: look for it in its own tier.": "Редкий предмет на тир выше остальных в своём выборе: ищите его в его собственном тире."
 }

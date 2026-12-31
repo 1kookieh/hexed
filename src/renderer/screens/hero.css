@@ -127,6 +127,11 @@
 .brawl > header {
   margin-bottom: 18px;
 }
+.brawl-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .brawl .tier-how {
   margin-top: 12px;
 }

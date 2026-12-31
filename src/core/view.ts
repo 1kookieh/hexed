@@ -1,6 +1,7 @@
 /** What the screens show about a build: names, images, prices and texts, ready to draw. */
 import { hyperItems } from "./path.ts";
 import { levelsOf } from "./abilities.ts";
+import type { BrawlTiers } from "./broker.ts";
 import { slotKey } from "./style.ts";
 import { MIN_AGAINST_MATCHES } from "./config.ts";
 import {
@@ -344,6 +345,11 @@ export function heroPage(
     community: data.community.map((build) => communityView(build, assets, data.shown)),
     scope: own ? scopeText(assets, own) : null,
   };
+}
+
+/** What the Street Brawl tab of a hero shows. */
+export interface BrawlView extends BrawlTiers {
+  abilities: AbilityView[];
 }
 
 export function abilityView(assets: Assets, heroId: number, id: number, level: number | null = null): AbilityView {

@@ -13,7 +13,7 @@ import type { Board } from "./board.ts";
 import type { Profile } from "./profile.ts";
 import type { BrokerView } from "./broker.ts";
 import type { TierList } from "./tiers.ts";
-import type { BuildView, HeroPage, HeroView } from "./view.ts";
+import type { BrawlView, BuildView, HeroPage, HeroView } from "./view.ts";
 
 export const SETUP_STEPS = ["account", "log", "mod", "builds", "startup"] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
@@ -333,8 +333,8 @@ export interface Bridge {
   itemTexts(): Promise<Record<number, ItemText>>;
   /** What players take from the Broker during an event. Null without one. */
   broker(request: BrokerRequest): Promise<BrokerView | null>;
-  /** The items of Street Brawl for a hero, at all ranks. Null while there are no numbers. */
-  brawl(heroId: number): Promise<BrokerView | null>;
+  /** The items and the ability points of Street Brawl for a hero, at all ranks. Null while there are no numbers. */
+  brawl(heroId: number): Promise<BrawlView | null>;
   history(): Promise<HistoryRow[]>;
   past(matchId: string): Promise<BuildView | null>;
   backups(): Promise<BackupRow[]>;

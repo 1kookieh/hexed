@@ -14,6 +14,7 @@ import {
 import { type Bought, risingBuilds, type Span, type Spans } from "../core/rising.ts";
 import {
   brawlMarks,
+  brawlOrder,
   brawlView,
   type BrokerMarks,
   brokerMarks,
@@ -21,6 +22,7 @@ import {
   brokerView,
   sumStats,
 } from "../core/broker.ts";
+import { abilityView, type BrawlView } from "../core/view.ts";
 import { type TierList, tierList } from "../core/tiers.ts";
 import type { Assets, CommunityBuild, Meta, Rise } from "../core/types.ts";
 import type { Api, BuildCandidate } from "./api.ts";
@@ -111,9 +113,22 @@ export async function loadBrawl(
   api: Api,
   assets: Assets,
   { heroId, now }: { heroId: number; now: number },
-): Promise<BrokerView | null> {
-  const { heroes, scope } = await api.brawlStats(brawlPeriod(now));
-  return brawlView(assets, heroes, heroId, scope);
+): Promise<BrawlView | null> {
+  const [stats, order] = await Promise.all([
+    api.brawlStats(brawlPeriod(now)),
+    loadBrawlOrder(api, assets, { heroId, now }).catch(() => []), // The items do not need it.
+  ]);
+  const view = brawlView(assets, stats, heroId);
+  return view && { ...view, abilities: order.map((id) => abilityView(assets, heroId, id)) };
+}
+/** The ability points of a hero in Street Brawl. Empty with too few matches. */
+export async function loadBrawlOrder(
+  api: Api,
+  assets: Assets,
+  { heroId, now }: { heroId: number; now: number },
+): Promise<number[]> {
+  const hero = assets.heroes.find(({ id }) => id === heroId);
+  return hero ? brawlOrder(hero, await api.brawlTree(brawlPeriod(now), heroId)) : [];
 }
 /** The heroes of Street Brawl with their grades. The items have a list for each hero. */
 export async function loadBrawlTiers(api: Api, assets: Assets, now: number): Promise<TierList | null> {
@@ -122,7 +137,7 @@ export async function loadBrawlTiers(api: Api, assets: Assets, now: number): Pro
 }
 /** The same for every hero, as the mod writes it in the game. */
 export async function loadBrawlMarks(api: Api, assets: Assets, now: number): Promise<BrokerMarks> {
-  return brawlMarks(assets, (await api.brawlStats(brawlPeriod(now))).heroes);
+  return brawlMarks(assets, await api.brawlStats(brawlPeriod(now)));
 }
 
 /**

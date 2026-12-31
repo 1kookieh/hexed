@@ -262,9 +262,7 @@ function Game() {
       {mod !== "missing" && (
         <Toggle
           name={t("Street Brawl ratings in the game")}
-          text={t(
-            "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.",
-          )}
+          text={t("Displays the grade and win rate on each card of the draft. Changes apply once Deadlock is closed.")}
           on={settings.brokerLabels}
           set={(brokerLabels) => change({ brokerLabels })}
         />

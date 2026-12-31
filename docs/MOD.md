@@ -43,19 +43,20 @@ Each card of the top scoreboard has the label `SoulsValue`, which every player s
 Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `EditSelectedBuild`, `PasteBuildFromClipboard`, `SaveEdits`, `DiscardEdits`, `DiscardEditsConfirmed`, `DeleteSelectedBuild`.
 
 ## Draft labels (Street Brawl and the Broker)
-The labels of Street Brawl are always there. The ones of the Broker join them while `BROKER_IS_OPEN` is true. The script writes a grade from S to F, the share of the picks and the win rate under the name of each item that a draft offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
+The labels of Street Brawl are always there. The ones of the Broker join them while `BROKER_IS_OPEN` is true. The script writes a grade from S to F and the win rate under the name of each item that a draft offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
 
 - The Broker uses the screen of the Street Brawl draft: the panel `ItemDraft` of `hud.vxml`, with one card of class `DraftOption` per item and the name in `ItemName`. Until 1.6.0 the script looked for the cards of `popup_christmas_broker` in `PopupManager`, and the game does not open that popup, so no label ever showed up (seen in a real match on 2026-12-24).
-- The parts of a card lie on top of each other. The card is 400 px high and the name ends at 300 px, so the tag starts at 298 px, centered: a slanted block in the color of the grade with the letter in its middle, and a dark plate with the pick rate and the win rate, in the font of the item names (`VALVEOracle`).
-- Each grade has one color (`COLORS` in the script), for the block. The grades come from the effect of the item and from how often players pick it (`CALCULATION.md`). The words "picked" and "won" are in the language of the app.
-- The new place is tested with a fake Panorama in `test/modScript.test.ts` and drawn over a real screenshot. Not tested in a live match yet.
+- The parts of a card lie on top of each other. The card is 400 px high and the name ends at 300 px, so the tag starts at 298 px, centered: a slanted letter in the color of the grade and the win rate beside it, with a dark shadow and no box, in the font of the item names (`VALVEOracle`).
+- Each grade has one color (`COLORS` in the script), for the letter. The grades come from the effect of the item and from how often players pick it (`CALCULATION.md`).
+- The game puts the class `isEnhanced` on the card of an enhanced item, which has the ID and the name of the normal one. Its mark is under the ID with a `+` at the end. Without that mark the card gets no label, never the one of the normal item. A rare item (`isRare`) is a normal item of the next tier and has the mark of its own tier.
+- The labels showed up in a real Street Brawl on 2026-12-31. The look and the grades of the enhanced items are newer: tested with a fake Panorama in `test/modScript.test.ts` and drawn over a real screenshot, not in a match.
 
 - The grades are inside the script. `loadBrawlMarks` makes the ones of Street Brawl, for every hero and all ranks. `loadMarks` makes the ones of the Broker from the daily numbers, for every hero, at the rank of the builds, and a tier with fewer than 400 picks of the hero uses the next lower rank. The app keeps them in `broker.json` and makes the package again when they change. A new package only goes in with the game closed.
 - The hero is the one of the player's own card on the top scoreboard, and the item is found by its name, in any language of the game.
-- An unknown hero or item gets no label. The log then has one line, `[Hexed] broker without a known hero` or `[Hexed] broker cards=3 marked=2`.
+- An unknown hero or item gets no label. The log then has one line, `[Hexed] broker without a known hero` or `[Hexed] broker cards=3 marked=2 unknown=<name>`, with the names on the cards that it does not know. When the name has more text around it, the longest known name inside counts.
 - The window of the game is not replaced, only its cards get a child. If Valve changes it, the labels are missing and the choice works as always.
 - The sizes are in the units of Panorama, which the game scales with the height of the screen, together with the card.
-- The package has 27 KB without labels and about 346 KB with the ones of Street Brawl (2026-12-30: 44 heroes, 156 items of the shop and 17 legendaries, names in every language of the game). An "Enhanced" item may have another text in `ItemName`: then it gets no label, and the log says how many cards were marked. Not seen in the game.
+- The package has 27 KB without labels and about 346 KB with the ones of Street Brawl (2026-12-30: 44 heroes, 156 items of the shop and 17 legendaries, names in every language of the game). The marks of the enhanced items add to that.
 - Who updates, or installs the mod, gets the first labels at once, and not with the next daily run (`firstLabels` in `src/main/shopMod.ts`). They go in when Deadlock is closed.
 - The switch "Street Brawl ratings in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
 

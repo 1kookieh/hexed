@@ -652,6 +652,17 @@
   function sayBroker(text) {
     if (text !== brokerSaid) log(`broker ${(brokerSaid = text)}`);
   }
+  /** The game can write more than the name on a card, such as "Enhanced Split Shot". The longest known name counts. */
+  const itemsByText = {};
+  function itemOf(text) {
+    if (!text) return undefined;
+    if (!(text in itemsByText)) {
+      const inside = Object.keys(LABELS.items).filter((name) => ` ${text} `.includes(` ${name} `));
+      const longest = inside.sort((a, b) => b.length - a.length)[0];
+      itemsByText[text] = LABELS.items[text] || LABELS.items[longest];
+    }
+    return itemsByText[text];
+  }
   function localHero() {
     const bar = hudPanel("TopBar");
     const card = bar && bar.FindChildrenWithClassTraverse("LocalPlayer")[0];
@@ -675,9 +686,13 @@
     const marks = LABELS.marks[localHero()];
     if (!marks) sayBroker("without a known hero");
     let marked = 0;
+    const unknown = [];
     for (const card of cards) {
       const name = plain(card.FindChildTraverse("ItemName"));
-      const mark = marks && marks[LABELS.items[fold(name)]];
+      const item = itemOf(fold(name));
+      if (!item) unknown.push(name);
+      // An enhanced item is graded against other enhanced ones, and never with the grade of the normal one.
+      const mark = marks && marks[card.BHasClass("isEnhanced") ? `${item}+` : item];
       let tag = card.FindChildTraverse("HexedOffer");
       if (!mark) {
         if (tag) tag.visible = false;
@@ -685,21 +700,22 @@
       }
       marked += 1;
       if (!tag) tag = createTag(card);
-      const [grade, percent, percentWon] = mark;
-      const [tile, plate] = children(tag);
-      const [picked, won] = children(plate);
-      children(tile)[0].text = grade || "?";
-      tile.style.backgroundColor = COLORS[grade] || "#b9b5ab";
-      children(picked)[0].text = `${percent < 1 ? "<1" : percent}%`;
-      won.visible = percentWon !== null;
-      if (percentWon !== null) children(won)[0].text = `${percentWon}%`;
+      const [grade, , won] = mark;
+      const [sign, rate] = children(tag);
+      const [letter] = children(sign);
+      letter.text = grade || "?";
+      letter.style.color = COLORS[grade] || "#b9b5ab";
+      rate.visible = won !== null;
+      rate.text = won === null ? "" : `${won}%`;
       tag.visible = true;
     }
-    if (marks) sayBroker(`cards=${cards.length} marked=${marked}`);
+    const missed = unknown.length > 0 ? ` unknown=${unknown.join(", ")}` : "";
+    if (marks) sayBroker(`cards=${cards.length} marked=${marked}${missed}`);
   }
   /**
-   * A crooked tile in the color of the grade, cut like the sign of the Broker, and a dark plate with the two percentages.
-   * The parts of a card, 400 px high, lie on top of each other, and the name ends at 300 px.
+   * The grade written like the "RARE!" of the game, and the win rate like the name of the item: cream letters with a
+   * dark shadow, no box and no words. The picks are already in the grade. The parts of a card, 400 px high, lie on top
+   * of each other, and the name ends at 300.
    */
   function createTag(card) {
     const add = (type, parent, id, style) => {
@@ -709,44 +725,30 @@
       return panel;
     };
     const text = (parent, style) =>
-      add("Label", parent, "", { fontFamily: "VALVEOracle", horizontalAlign: "center", ...style });
+      add("Label", parent, "", {
+        fontFamily: "VALVEOracle",
+        horizontalAlign: "center",
+        color: "#efdebf",
+        textShadow: "0px 0px 6px 6.0 #0f0b08",
+        ...style,
+      });
     const tag = add("Panel", card, "HexedOffer", {
       flowChildren: "right",
       horizontalAlign: "center",
       marginTop: "298px",
+      overflow: "noclip",
     });
-    const tile = add("Panel", tag, "", {
-      width: "50px",
-      height: "52px",
-      border: "3px solid #15110f",
-      borderRadius: "7px",
-      transform: "rotateZ( -6deg )",
-      zIndex: "2",
-    });
-    // The game draws a letter 1 px too high and too far to the left, measured on its screen. Half of a margin moves it.
-    text(tile, {
+    const grade = add("Panel", tag, "", { width: "54px", height: "52px", overflow: "noclip" });
+    text(grade, {
       width: "100%",
       textAlign: "center",
       verticalAlign: "middle",
-      fontSize: "34px",
+      fontSize: "50px",
       fontWeight: "bold",
-      color: "#101114",
-      margin: "3px 0px 0px 2px",
+      fontStyle: "italic",
+      transform: "rotateZ( -6deg )",
     });
-    const plate = add("Panel", tag, "", {
-      height: "44px",
-      flowChildren: "right",
-      verticalAlign: "middle",
-      marginLeft: "-9px",
-      padding: "0px 7px 0px 14px",
-      backgroundColor: "#15110fe0",
-      borderRadius: "7px",
-    });
-    for (const word of [LABELS.words.picked, LABELS.words.won]) {
-      const column = add("Panel", plate, "", { flowChildren: "down", verticalAlign: "middle", margin: "0px 8px" });
-      text(column, { fontSize: "22px", lineHeight: "23px", fontWeight: "bold", color: "#fff3dc" });
-      text(column, { fontSize: "14px", lineHeight: "15px", fontWeight: "medium", color: "#b9b5ab" }).text = word;
-    }
+    text(tag, { verticalAlign: "middle", margin: "0px 6px", fontSize: "34px", fontWeight: "bold" });
     return tag;
   }
 

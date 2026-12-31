@@ -536,7 +536,7 @@ export function AbilityOrder({ abilities }: { abilities: AbilityView[] }) {
             );
           })}
         </tbody>
-        <tfoot>
+        <tfoot hidden={!abilities.some(({ level }) => level)}>
           <tr>
             <th scope="row">{t("Level")}</th>
             {abilities.map(({ level }, index) => (

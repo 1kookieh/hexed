@@ -26,7 +26,15 @@ import { computeBases } from "../data/bases.ts";
 import { openBudget } from "../data/budget.ts";
 import { ApiError, createClient } from "../data/client.ts";
 import { computeMatch } from "../data/matchups.ts";
-import { loadBrawlMarks, loadBrawlTiers, loadMarks, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
+import {
+  loadBrawlMarks,
+  loadBrawlOrder,
+  loadBrawlTiers,
+  loadMarks,
+  loadMeta,
+  loadSpans,
+  loadTiers,
+} from "../data/meta.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { writePublished } from "../data/published.ts";
 import {
@@ -267,7 +275,8 @@ async function publishRank(folder: string, minBadge: number): Promise<void> {
   // hour would keep finished bases from being written. Without them the bases still go out.
   if (minBadge === BADGE_ORACLE) {
     await loadSpans(api, now()).catch((error: unknown) => print(`Builds that took off: ${String(error)}`));
-    await Promise.all([loadBrawlTiers(api, assets, now()), loadBrawlMarks(api, assets, now())]).catch(
+    const orders = assets.heroes.map(({ id }) => loadBrawlOrder(api, assets, { heroId: id, now: now() }));
+    await Promise.all([loadBrawlTiers(api, assets, now()), loadBrawlMarks(api, assets, now()), ...orders]).catch(
       (error: unknown) => print(`Street Brawl: ${String(error)}`),
     );
   }

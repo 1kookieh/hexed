@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { EndedMatch } from "../core/board.ts";
 import {
+  BRAWL_STEP_MATCHES,
   API_MIN_PURCHASES,
   CROWD_PLAYERS,
   MAJOR_PATCH_CHANGES,
@@ -18,6 +19,7 @@ import type { CrowdRow } from "../core/crowd.ts";
 import type { HeroBuild } from "../core/heroBuild.ts";
 import type { SteamPerson } from "../core/lobby.ts";
 import { accountIn, type FoundPlayer } from "../core/players.ts";
+import { type BrawlStats, splitEnhanced } from "../core/broker.ts";
 import type { LastRank, PlayedMatch, Season } from "../core/profile.ts";
 import { spoken } from "../core/text.ts";
 import type {
@@ -465,12 +467,21 @@ export function createApi(client: Client) {
 
     /**
      * What players took in the drafts of Street Brawl, for all heroes in one call: hero -> item -> result. The API
-     * refuses a rank for this mode, so these are all of them.
+     * refuses a rank for this mode, so these are all of them. An enhanced item has the ID of the normal one, and the
+     * first answer has both. The second question reads 2,200 MB (2026-12-31), so nobody asks for the normal ones too.
      */
-    async brawlStats(period: Period): Promise<{ heroes: Map<number, Map<number, ItemStat>>; scope: Scope }> {
+    async brawlStats(period: Period): Promise<BrawlStats> {
       const extra = { game_mode: "street_brawl", min_average_badge: undefined, bucket: "hero", min_matches: 1 };
-      const result = await stats("/v1/analytics/item-stats", itemStatSchema, period, extra, { ttlMs: DAILY_TTL });
-      return { heroes: byHero(result.data, toStat), scope: sentScope(result, period) };
+      const ask = (more: Params) =>
+        stats("/v1/analytics/item-stats", itemStatSchema, period, { ...extra, ...more }, { ttlMs: DAILY_TTL });
+      const [all, enhanced] = await Promise.all([
+        ask({}),
+        ask({ enhanced_items: "only" }).catch(() => ({ data: [] })), // Without it, the grades are of both together.
+      ]);
+      return {
+        ...splitEnhanced(byHero(all.data, toStat), byHero(enhanced.data, toStat)),
+        scope: sentScope(all, period),
+      };
     },
 
     /** Average length of a match, in seconds. */
@@ -628,6 +639,16 @@ export function createApi(client: Client) {
         min_matches: API_MIN_PURCHASES,
       };
       const { data } = await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra, { fresh });
+      return data;
+    },
+
+    /** Ability orders of the hero in Street Brawl, at all ranks. About 13 MB of the hourly limit (2026-12-31). */
+    async brawlTree(period: Period, heroId: number): Promise<AbilityNode[]> {
+      const extra = {
+        ...{ game_mode: "street_brawl", min_average_badge: undefined, hero_id: heroId },
+        min_matches: BRAWL_STEP_MATCHES,
+      };
+      const { data } = await stats("/v1/analytics/ability-order-tree", treeSchema, period, extra, { ttlMs: DAILY_TTL });
       return data;
     },
 

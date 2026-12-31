@@ -32,14 +32,14 @@ import type { Insights } from "../core/insights.ts";
 import type { Lobby } from "../core/lobby.ts";
 import type { PlayerView } from "../core/players.ts";
 import type { Profile } from "../core/profile.ts";
-import type { BuildView, HeroPage } from "../core/view.ts";
+import type { BrawlView, BuildView, HeroPage } from "../core/view.ts";
 import { t } from "../core/text.ts";
 
 export interface Handlers {
   state(): AppState;
   hero(heroId: number): Promise<HeroPage | null>;
   broker(request: BrokerRequest): Promise<BrokerView | null>;
-  brawl(heroId: number): Promise<BrokerView | null>;
+  brawl(heroId: number): Promise<BrawlView | null>;
   tiers(request: TierRequest): Promise<TierList | null>;
   patches(): Promise<Patch[]>;
   itemTexts(): Promise<Record<number, ItemText>>;
