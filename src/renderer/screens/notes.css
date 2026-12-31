@@ -23,6 +23,42 @@
   background: var(--rail);
   border-radius: var(--r);
   overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  cursor: pointer;
+}
+.notes h2 button {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.notes h2 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--r);
+}
+.notes h2 button:focus-visible {
+  outline: none;
+}
+.notes h2 button:focus-visible::after {
+  outline: 3px solid var(--bone);
+  outline-offset: -3px;
+}
+.notes > ol > li:hover {
+  background: var(--raised);
+}
+/* The row opens. */
+.notes > ol > li::after {
+  content: "+" / "";
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  color: var(--red);
+  font: 700 34px/0 var(--display);
 }
 .notes > ol > li > div {
   display: flex;
@@ -31,6 +67,14 @@
   align-content: center;
   align-items: center;
   padding: 18px 46px 18px 26px;
+}
+/* The ground of the number. A clip on the box itself would also cut the click area of the button, which is the row. */
+.notes > ol > li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 250px;
   background: var(--panel);
   clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
 }
@@ -46,7 +90,7 @@
   display: grid;
   gap: 10px;
   align-content: center;
-  padding: 20px 28px 20px 14px;
+  padding: 20px 60px 20px 14px;
 }
 .notes ul > li {
   position: relative;
@@ -66,8 +110,10 @@
   background: var(--red);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
-.notes > ol > li:first-child > div {
+.notes > ol > li:first-child::before {
   background: var(--red);
+}
+.notes > ol > li:first-child > div {
   color: #000;
 }
 .notes > ol > li:first-child h2 {
@@ -92,9 +138,88 @@
   .notes > ol > li {
     grid-template-columns: 200px minmax(0, 1fr);
   }
+  .notes > ol > li::before {
+    width: 200px;
+  }
   .notes > ol > li:first-child h2 {
     font-size: 58px;
   }
+}
+/* Everything of one version, over the screen. */
+.whole {
+  width: min(860px, 100% - 48px);
+  max-height: min(820px, 100% - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  background: var(--rail);
+  border: 0;
+  border-radius: var(--r-l);
+  color: var(--bone);
+}
+.whole[open] {
+  display: flex;
+}
+.whole::backdrop {
+  background: color-mix(in srgb, var(--wall), transparent 14%);
+}
+.whole-in {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.whole header {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 20px 16px 28px;
+  background: var(--panel);
+}
+.whole header h2 {
+  flex: none;
+  font-size: 52px;
+  line-height: 1;
+}
+.whole header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  background: var(--raised);
+  border: 0;
+  border-radius: var(--r-s);
+}
+.whole header button:hover {
+  background: var(--red);
+  color: #000;
+}
+.whole-list {
+  display: grid;
+  gap: 28px;
+  padding: 24px 28px 30px;
+  overflow-y: auto;
+}
+.whole-list h3 {
+  margin-bottom: 14px;
+  color: var(--kind);
+  font-size: 30px;
+}
+.whole-list ul {
+  padding: 0;
+}
+.whole-list section {
+  --kind: var(--red);
+}
+.whole-list .minor {
+  --kind: var(--weapon);
+}
+.whole-list .fixes {
+  --kind: var(--good);
+}
+.whole-list ul > li::before {
+  background: var(--kind);
 }
 /* As at the end of the website: a word from who made it, and nothing that asks for attention. */
 /* A plate of the color of Discord, with its mark. */

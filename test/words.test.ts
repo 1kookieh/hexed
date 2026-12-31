@@ -14,6 +14,7 @@ import {
   t,
   type Words,
 } from "../src/core/text.ts";
+import { changesOf } from "../src/core/changes.ts";
 import { CATEGORY_LINE_HEIGHT, MAX_BUILD_BYTES, MAX_CHANGES_BYTES, MAX_MATCH_NOTE_BYTES } from "../src/core/config.ts";
 import { encodeHeroBuild } from "../src/core/heroBuild.ts";
 import { baseHeroBuild, changesText, itemNote, matchHeroBuild } from "../src/core/present.ts";
@@ -46,6 +47,11 @@ function phrases(): { texts: Set<string>; plurals: Set<string>; odd: string[] } 
 }
 const marks = (text: string): string => [...new Set(text.match(/\{\w+\}/g))].sort().join();
 const { texts, plurals, odd } = phrases();
+/** The app shows the whole list of its own version in every language. The older ones may leave, or stay. */
+const changelog = readFileSync("CHANGELOG.md", "utf8");
+const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+for (const line of changesOf(changelog, version).flatMap(({ lines }) => lines)) texts.add(line);
+const isOldChange = (text: string): boolean => changelog.includes(`- ${text}\n`) || changelog.includes(`- ${text}\r`);
 const translated = LANGUAGE_CODES.filter((code) => code !== "en");
 
 afterEach(() => speak("en"));
@@ -60,7 +66,9 @@ describe("the words of every language", () => {
     const words: Words = (await LANGUAGES[code].words()).default;
     const all = [...texts, ...plurals];
     expect(all.filter((text) => !words[text])).toEqual([]);
-    expect(Object.keys(words).filter((text) => !texts.has(text) && !plurals.has(text))).toEqual([]);
+    expect(Object.keys(words).filter((text) => !texts.has(text) && !plurals.has(text) && !isOldChange(text))).toEqual(
+      [],
+    );
     const { pluralCategories } = new Intl.PluralRules(LANGUAGES[code].locale).resolvedOptions();
     const isOnlyOne = new Intl.PluralRules(LANGUAGES[code].locale).select(21) !== "one";
     for (const text of texts) expect([text, marks(words[text] as string)]).toEqual([text, marks(text)]);

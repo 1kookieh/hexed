@@ -6,23 +6,24 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 
 ### Minor Changes
 
-- Street Brawl in the Profile: a filter of its own, with the statistics, the heroes and the matches of that mode. "All matches" still has only the normal mode, unranked and ranked.
+- Street Brawl has its own filter in the Profile, with the statistics, the heroes and the matches of that mode.
 - Click a player in the Lobby to open their profile.
-- A new rank without a restart of Deadlock: with the shop mod, open the shop in the Hideout, and the builds of your hero change there. The builds of the other heroes change when you open the shop with them, or when Deadlock closes. During a match, the build of that match changes to the new rank the next time you open the shop.
-- A silent notice asks for a small donation when the app opens. You can donate, be reminded after the next match, or say no, and then it stays away until Hexed starts again.
-- Street Brawl: enhanced items have grades of their own, on the cards of the draft and on the page of each hero. They compete only with other enhanced items. A rare item has the grade of its own tier, one above the others in its draft.
-- Street Brawl: the page of each hero shows the order of the ability points in that mode.
-- The icon of Hexed on your Discord profile opens the site of Hexed at a click.
+- Change the rank without a restart of Deadlock: with the shop mod, open the shop in the Hideout, and the builds of your hero change there. During a match, the match build changes the next time you open the shop.
+- Enhanced items of Street Brawl have their own grades, on the draft and on the page of each hero. They compete only with other enhanced items. A rare item has the grade of its own tier.
+- The page of each hero shows the order of the ability points in Street Brawl.
+- Click a version in the patch notes to see everything that changed in it.
+- A silent notice asks for a small donation when the app opens. You can donate, be reminded after the next match, or say no until Hexed starts again.
+- The icon of Hexed on your Discord profile opens the site of Hexed.
 
 ### Patch Changes
 
-- Street Brawl: the grade on a card of the draft is a loose letter with the win rate beside it, without the box and the words.
-- The builds in the game show every item whole: the boxes now grow with their text, which cut the cards at the bottom.
-- The color of the app is the red of its icon, in place of the orange. The page of a hero keeps the color of that hero.
-- The menu on the left has another order: Match, Lobby, Heroes, Planner, Items, Profile. The patch notes open at the bottom, beside the version. The keys Ctrl+1 to Ctrl+6 follow the new order.
-- The state at the top has a green light as soon as Deadlock is open.
-- Heroes: the cards no longer repeat that a build waits for Deadlock to close.
-- Heroes: the cards no longer pass over the bars of the window, and the page no longer jumps, when you change the tab or the order.
+- The grade on a card of the Street Brawl draft is a loose letter with the win rate beside it, without a box.
+- The builds in the game show every item whole. The boxes cut the cards at the bottom before.
+- The color of the app is the red of its icon. The page of a hero has the color of that hero.
+- The menu on the left has a new order, and the keys Ctrl+1 to Ctrl+6 follow it. The patch notes open at the bottom, beside the version.
+- The state at the top has a green light when Deadlock is open.
+- The hero cards no longer pass over the window or make the page jump when you change the tab or the order.
+- The hero cards no longer repeat that a build waits for Deadlock to close.
 
 ## 2.2.4 - 2026-12-30
 

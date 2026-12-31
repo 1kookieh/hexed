@@ -104,7 +104,7 @@ Opened from the rail (Ctrl+6). The Profile is the one place for the player and f
 The numbers are in `CALCULATION.md`, "Profile numbers". The data comes from `API.md`, "Player profile". The merge of the two lists is in `ARCHITECTURE.md`, "Profile flow".
 
 ## Patch notes
-Opened from the footer, beside the version. Each version is a row, the newest first and larger, with its number, its day and up to three points: only what a player notices most. "See every change" opens the changelog in the browser. The list is in `src/renderer/notes.ts`. The app shows the versions up to its own, so the notes of the next one can wait there.
+Opened from the footer, beside the version. Each version is a row, the newest first and larger, with its number, its day and up to three points: only what a player notices most. "See every change" opens the changelog in the browser. The list is in `src/renderer/notes.ts`. A click anywhere on a row opens everything that changed in that version, over the screen: major changes, minor changes and bug fixes, read from `CHANGELOG.md`. The version of the app has its list in the 12 languages (a test asks for it), and an older one can be in English only, which the window says. The app shows the versions up to its own, so the notes of the next one can wait there.
 
 At the end is a word from who made it, with the texts of the website and one button: LivePix in Portuguese, Ko-fi in the other languages (`support`). It is here and in "Community" of Settings, so nobody passes by it on the way to a match, and one notice asks too, see below.
 

@@ -1,17 +1,27 @@
+import { useEffect, useRef, useState } from "react";
+import changelog from "../../../CHANGELOG.md?raw";
+import { type ChangeKind, changesOf } from "../../core/changes.ts";
 import { isNewer } from "../../core/version.ts";
-import { t } from "../../core/text.ts";
+import { spoken, t } from "../../core/text.ts";
 import mask from "../../../resources/icon.svg?no-inline";
 import { useAction, useAppState } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { Answer, Button } from "../design/ui.tsx";
 import { day } from "../format.ts";
-import { NOTES } from "../notes.ts";
+import { NOTES, type VersionNotes } from "../notes.ts";
 import "./notes.css";
 
-/** What changed in each version, the newest first. */
+const KINDS: Record<ChangeKind, string> = {
+  major: t("Major changes"),
+  minor: t("Minor changes"),
+  fixes: t("Bug fixes"),
+};
+
+/** What changed in each version, the newest first. A click on one opens the whole list. */
 export function Notes() {
   const { version } = useAppState().update;
   const { run, busy, result } = useAction();
+  const [open, setOpen] = useState<VersionNotes | null>(null);
   return (
     <div className="page notes">
       <header>
@@ -25,10 +35,19 @@ export function Notes() {
         {NOTES.filter((notes) => !isNewer(notes.version, version)).map((notes) => (
           <li key={notes.version} aria-labelledby={`notes-${notes.version}`}>
             <div>
-              <h2 id={`notes-${notes.version}`}>{notes.version}</h2>
+              <h2 id={`notes-${notes.version}`}>
+                {/* It covers the whole row. */}
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={t("See everything that changed in {version}", { version: notes.version })}
+                  onClick={() => setOpen(notes)}
+                >
+                  {notes.version}
+                </button>
+              </h2>
               {notes.version === version && <span className="mark-tag">{t("Installed")}</span>}
-              {/* At noon, so that the day is the same in every time zone. */}
-              {notes.day && <time dateTime={notes.day}>{day(Date.parse(`${notes.day}T12:00`))}</time>}
+              <Day of={notes} />
             </div>
             <ul>
               {notes.points.map((point) => (
@@ -40,7 +59,54 @@ export function Notes() {
       </ol>
       <Join />
       <Support />
+      {open && <Whole notes={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+/** At noon, so that the day is the same in every time zone. */
+const Day = ({ of }: { of: VersionNotes }) =>
+  of.day && <time dateTime={of.day}>{day(Date.parse(`${of.day}T12:00`))}</time>;
+
+/** Everything that changed in one version, over the screen. The X, Esc and a click outside close it. */
+function Whole({ notes, onClose }: { notes: VersionNotes; onClose(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  const groups = changesOf(changelog, notes.version);
+  const isForeign = spoken().code !== "en" && groups.some(({ lines }) => lines.some((line) => t(line) === line));
+  return (
+    <dialog
+      ref={dialog}
+      className="whole"
+      aria-labelledby="whole"
+      onClose={onClose}
+      // The padding is inside, so only the backdrop has the dialog itself as the target.
+      onClick={({ target, currentTarget }) => target === currentTarget && currentTarget.close()}
+    >
+      <div className="whole-in">
+        <header>
+          <h2 id="whole">{notes.version}</h2>
+          <Day of={notes} />
+          <button type="button" aria-label={t("Close")} title={t("Close")} onClick={() => dialog.current?.close()}>
+            <Icon name="shut" size={18} />
+          </button>
+        </header>
+        {/* It scrolls, so the arrow keys need a place to land. */}
+        <div className="whole-list" tabIndex={0} role="region" aria-labelledby="whole">
+          {isForeign && <p className="dim">{t("The list of this version is only in English.")}</p>}
+          {groups.map(({ kind, lines }) => (
+            <section key={kind} className={kind ?? ""}>
+              {kind && <h3>{KINDS[kind]}</h3>}
+              <ul>
+                {lines.map((line) => (
+                  <li key={line}>{t(line)}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </dialog>
   );
 }
 
