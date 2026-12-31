@@ -945,5 +945,9 @@
   "Put it on {ability}.": "Mets-le sur {ability}.",
   "Heals you.": "Te soigne.",
   "Use it before enemies stun or silence you.": "Utilise-le avant que les ennemis t’étourdissent ou te réduisent au silence.",
-  "Use it after your abilities: they are blocked while it is on.": "Utilise-le après tes capacités : elles sont bloquées tant qu’il est actif."
+  "Use it after your abilities: they are blocked while it is on.": "Utilise-le après tes capacités : elles sont bloquées tant qu’il est actif.",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed est gratuit et sans publicité. S’il t’aide, même un petit montant sur Ko-fi aide à le faire vivre.",
+  "Donate": "Faire un don",
+  "I don’t want to donate": "Je ne veux pas donner",
+  "Remind me later": "Me le rappeler plus tard"
 }

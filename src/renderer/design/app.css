@@ -452,6 +452,20 @@ main {
 .notice p {
   line-height: 1.4;
 }
+/* A question: the first button takes a row, and the other answers share the next one. */
+.notice.asks {
+  gap: 8px;
+}
+.notice.asks > div {
+  margin-bottom: 6px;
+}
+.notice.asks > .button {
+  flex: 1 1 auto;
+  padding-inline: 10px;
+}
+.notice.asks > .main {
+  flex-basis: 100%;
+}
 .notice.danger {
   background: var(--red-deep);
 }

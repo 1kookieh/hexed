@@ -883,5 +883,9 @@
   "Put it on {ability}.": "{ability}에 적용하세요.",
   "Heals you.": "나를 치유해요.",
   "Use it before enemies stun or silence you.": "적이 나를 기절시키거나 침묵시키기 전에 쓰세요.",
-  "Use it after your abilities: they are blocked while it is on.": "능력을 쓴 뒤에 쓰세요. 켜져 있는 동안 능력이 막혀요."
+  "Use it after your abilities: they are blocked while it is on.": "능력을 쓴 뒤에 쓰세요. 켜져 있는 동안 능력이 막혀요.",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed는 무료이고 광고가 없습니다. 도움이 되었다면 Ko-fi에서 보내는 적은 금액도 프로젝트를 이어 가는 데 도움이 됩니다.",
+  "Donate": "후원하기",
+  "I don’t want to donate": "후원하지 않기",
+  "Remind me later": "나중에 알림"
 }

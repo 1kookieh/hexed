@@ -11,6 +11,7 @@ import type { PlayerView } from "../../core/players.ts";
 import type { Crowd } from "../../core/crowd.ts";
 import type { Profile } from "../../core/profile.ts";
 import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
+import { supportNotice } from "../../core/support.ts";
 import sample from "./state.json";
 
 const pages = import.meta.glob<{ default: HeroPage }>("./hero-*.json");
@@ -139,6 +140,7 @@ export function openSample(): Bridge {
           },
         ],
       }),
+    support: () => set({ notices: [supportNotice()] }),
     problems: () =>
       set({
         data: { ...start.data, at: Date.now() - 30 * 3_600_000, offline: true },
@@ -290,6 +292,12 @@ export function openSample(): Bridge {
         case "pause":
           set({ paused: action.paused });
           return { ok: true, text: action.paused ? "Paused." : "Resumed." };
+        case "support-later":
+          set({ notices: [] });
+          return { ok: true, text: "" };
+        case "open-link":
+          if (action.to === "support") set({ notices: state.notices.filter(({ id }) => id !== "support") });
+          return { ok: true, text: "This is sample data, so nothing changed." };
         case "dismiss":
           set({ notices: state.notices.filter(({ id }) => id !== action.id) });
           return { ok: true, text: "" };

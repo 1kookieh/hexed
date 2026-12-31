@@ -883,5 +883,9 @@
   "Put it on {ability}.": "{ability}に付ける。",
   "Heals you.": "自分を回復する。",
   "Use it before enemies stun or silence you.": "敵にスタンや沈黙を受ける前に使う。",
-  "Use it after your abilities: they are blocked while it is on.": "アビリティの後に使う。効果中はアビリティが使えない。"
+  "Use it after your abilities: they are blocked while it is on.": "アビリティの後に使う。効果中はアビリティが使えない。",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexedは無料で、広告もありません。役に立っていたら、Ko-fiでの少額の支援が開発の継続につながります。",
+  "Donate": "寄付する",
+  "I don’t want to donate": "寄付しない",
+  "Remind me later": "あとで通知"
 }

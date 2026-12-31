@@ -976,5 +976,9 @@
   "Put it on {ability}.": "Примените к способности {ability}.",
   "Heals you.": "Лечит вас.",
   "Use it before enemies stun or silence you.": "Применяйте до того, как враги оглушат вас или наложат безмолвие.",
-  "Use it after your abilities: they are blocked while it is on.": "Применяйте после способностей: пока он активен, они заблокированы."
+  "Use it after your abilities: they are blocked while it is on.": "Применяйте после способностей: пока он активен, они заблокированы.",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed бесплатный и без рекламы. Если он вам помогает, даже небольшая сумма на Ko-fi поможет проекту жить дальше.",
+  "Donate": "Поддержать",
+  "I don’t want to donate": "Не хочу",
+  "Remind me later": "Напомнить позже"
 }

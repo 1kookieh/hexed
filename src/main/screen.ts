@@ -15,6 +15,7 @@ import { BADGE_ORACLE, BROKER_IS_OPEN } from "../core/config.ts";
 import { isActive, NOT_IN_LIST } from "../core/matchState.ts";
 import { rankText, scopeText } from "../core/present.ts";
 import type { Mark } from "../core/rising.ts";
+import { supportNotice } from "../core/support.ts";
 import { basesOf, chosenBase, mainSlotOf, slotKey } from "../core/style.ts";
 import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView } from "../core/view.ts";
@@ -87,7 +88,11 @@ export function styleAnswer({ match, modVersion }: Pick<CoreState, "match" | "mo
 /** The notice for who comes from a version with one match build for each base. It stays until it is dismissed. */
 export const ONE_BUILD = "one-build";
 
-function notices(core: CoreState, settings: Settings, hasOtherCopy: boolean): Notice[] {
+function notices(
+  core: CoreState,
+  settings: Settings,
+  { hasOtherCopy, asksSupport }: Pick<ScreenContext, "hasOtherCopy" | "asksSupport">,
+): Notice[] {
   const list: Notice[] = [];
   if (hasOtherCopy)
     list.push({
@@ -148,7 +153,9 @@ function notices(core: CoreState, settings: Settings, hasOtherCopy: boolean): No
           link: { label: t("See what changed"), to: "notes" },
         },
       ];
-  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...news, ...core.notices];
+  // The first setup has the window for itself.
+  const support = asksSupport && settings.setupClosed ? [supportNotice()] : [];
+  return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...news, ...core.notices, ...support];
 }
 
 export function setupSteps(
@@ -245,6 +252,7 @@ export interface ScreenContext {
   edition: Edition;
   /** Another copy of Hexed writes the same files of the game. */
   hasOtherCopy: boolean;
+  asksSupport?: boolean;
   /** Missing until the numbers of the last days are here. */
   marks?: ReadonlyMap<BaseBuild, Mark>;
 }
@@ -291,7 +299,7 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
     updating: core.updating,
     heroes: heroRows(core, assets, context),
     hasBroker: BROKER_IS_OPEN && (assets.offers?.length ?? 0) > 0,
-    notices: notices(core, settings, context.hasOtherCopy),
+    notices: notices(core, settings, context),
     settings: chosenSchema.parse(settings),
     ranks: rankRows(assets),
     hasApiKey: settings.apiKey !== null,

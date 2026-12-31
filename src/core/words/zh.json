@@ -883,5 +883,9 @@
   "Put it on {ability}.": "用在 {ability} 上。",
   "Heals you.": "治疗你。",
   "Use it before enemies stun or silence you.": "在敌人眩晕或沉默你之前使用。",
-  "Use it after your abilities: they are blocked while it is on.": "放完技能后再使用：生效期间技能会被封锁。"
+  "Use it after your abilities: they are blocked while it is on.": "放完技能后再使用：生效期间技能会被封锁。",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed 免费且没有广告。如果它帮到了你，在 Ko-fi 上的一点小额支持也能帮助项目继续下去。",
+  "Donate": "捐助",
+  "I don’t want to donate": "不想捐助",
+  "Remind me later": "稍后提醒"
 }

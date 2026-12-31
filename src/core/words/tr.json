@@ -914,5 +914,9 @@
   "Put it on {ability}.": "Şu yeteneğe takın: {ability}.",
   "Heals you.": "Sizi iyileştirir.",
   "Use it before enemies stun or silence you.": "Düşmanlar sizi sersemletmeden veya susturmadan önce kullanın.",
-  "Use it after your abilities: they are blocked while it is on.": "Yeteneklerinizden sonra kullanın: etkinken yetenekleriniz kilitlenir."
+  "Use it after your abilities: they are blocked while it is on.": "Yeteneklerinizden sonra kullanın: etkinken yetenekleriniz kilitlenir.",
+  "Hexed is free and has no ads. If it helps you, any small amount on Ko-fi helps to keep it going.": "Hexed ücretsiz ve reklamsız. İşine yarıyorsa Ko-fi'de küçük bir miktar bile projeyi yaşatmaya yardım eder.",
+  "Donate": "Bağış yap",
+  "I don’t want to donate": "Bağış yapmak istemiyorum",
+  "Remind me later": "Sonra hatırlat"
 }

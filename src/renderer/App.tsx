@@ -193,25 +193,26 @@ function Notices({ className, notices }: { className: string; notices: Notice[] 
   );
 }
 
-function Notified({ notice: { id, tone, title, text, link, action, sticky } }: { notice: Notice }) {
+function Notified({ notice: { id, tone, title, text, link, action, answers, sticky } }: { notice: Notice }) {
   const { run, busy, result } = useAction();
   return (
-    <div className={`notice ${tone}`} role={tone === "danger" ? "alert" : "status"}>
+    <div className={`notice ${tone} ${answers ? "asks" : ""}`} role={tone === "danger" ? "alert" : "status"}>
       <div>
         {title && <h2>{title}</h2>}
         <p>{text}</p>
         <Answer result={result} />
       </div>
       {action && (
-        <Button busy={busy} onClick={() => void run(action.action)}>
+        <Button kind={answers ? "main" : "plain"} busy={busy} onClick={() => void run(action.action)}>
           {action.label}
         </Button>
       )}
-      {!sticky && (
-        <Button kind="quiet" onClick={() => void run({ type: "dismiss", id })}>
-          {t("Dismiss")}
-        </Button>
-      )}
+      {!sticky &&
+        (answers ?? [{ label: t("Dismiss"), action: { type: "dismiss" as const, id } }]).map((answer) => (
+          <Button key={answer.label} kind="quiet" onClick={() => void run(answer.action)}>
+            {answer.label}
+          </Button>
+        ))}
       {link && (
         <a className="button main" href={`#${link.to}`} onClick={() => void run({ type: "dismiss", id })}>
           {link.label}
@@ -499,6 +500,7 @@ export function Scenarios() {
     fresh: "No data yet",
     ways: "Three builds",
     news: "After the update",
+    support: "Donation",
   };
   return (
     <label className="scenarios">

@@ -74,6 +74,7 @@ import { createAnnouncer } from "./announce.ts";
 import { createDiscord } from "./discord.ts";
 import { createTeller } from "./presence.ts";
 import { createLookups } from "./lookups.ts";
+import { createSupport, SUPPORT } from "../core/support.ts";
 import { openShopMod } from "./shopMod.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
@@ -297,6 +298,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     orchestrator: () => orchestrator,
   });
   let windows: Windows | null = null;
+  const support = createSupport();
   const announce = createAnnouncer({
     now: () => env.now(),
     settings: () => settings.value,
@@ -416,6 +418,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       }
     },
     onState({ match, startedAt }) {
+      support.follow(isActive(match));
       windows?.apply(screen());
       announce(match, startedAt);
       if (isActive(match)) return;
@@ -468,6 +471,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       needsRestart: settings.value.hardwareAcceleration !== hardwareAcceleration,
       edition: canUninstall || edition === "store" ? edition : "portable",
       hasOtherCopy: isTwice,
+      asksSupport: support.isAsking(),
       marks: marksNow(),
     });
 
@@ -700,6 +704,10 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return "";
       case "open-link":
         await shell.openExternal(action.to === "support" ? supportLink() : LINKS[action.to]);
+        if (action.to === "support") {
+          support.close();
+          orchestrator.dismiss(SUPPORT);
+        }
         return t("The page is open in your browser.");
       case "feedback": {
         if (!env.real) throw new Error(t("This copy of the app runs on test files, so it sends nothing."));
@@ -720,7 +728,12 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
       case "quit":
         app.quit();
         return "";
+      case "support-later":
+        support.later();
+        orchestrator.dismiss(SUPPORT);
+        return "";
       case "dismiss":
+        if (action.id === SUPPORT) support.close();
         if (action.id === ONE_BUILD) await settings.update({ knowsOneBuild: true });
         orchestrator.dismiss(action.id);
         return "";

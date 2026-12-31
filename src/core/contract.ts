@@ -36,6 +36,8 @@ export interface Notice {
   /** The cause is still there, so it cannot be dismissed. It leaves on its own. */
   sticky?: true;
   action?: { label: string; action: Action };
+  /** Ways to close it, in the place of "Dismiss". */
+  answers?: { label: string; action: Action }[];
 }
 
 export interface MatchView {
@@ -257,6 +259,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("pause"), paused: z.boolean() }),
   z.object({ type: z.literal("dismiss"), id: z.string().max(40) }),
+  /** Asks for a donation again after the next match. */
+  z.object({ type: z.literal("support-later") }),
   z.object({ type: z.literal("window"), step: z.enum(["minimize", "maximize", "close"]) }),
   /** Brings the main window to the front, on a screen when there is one. */
   z.object({ type: z.literal("open"), place: z.enum(["settings"]).optional() }),
