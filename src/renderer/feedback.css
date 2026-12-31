@@ -160,6 +160,30 @@
   color: var(--hero);
   animation: letter-in 420ms var(--out);
 }
+/* One question in the middle of the window, with its answers. */
+.question[open] {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  width: min(480px, calc(100cqw - 32px));
+  padding: 36px 36px 28px;
+  text-align: center;
+}
+.question > svg {
+  color: var(--hero);
+}
+.question > p {
+  color: var(--dim);
+}
+.question footer {
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.question footer > :first-child {
+  flex: none;
+  font-size: inherit;
+}
 /* Everything in sight, down to the smallest window of the app. */
 @container window (height < 760px) {
   .letter header {

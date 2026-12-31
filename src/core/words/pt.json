@@ -985,7 +985,7 @@
   "Objective timers": "Tempos dos objetivos",
   "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "Tempo até os bônus da ponte, Chefe do Meio, fenda, urna, mobs e caixas, ao lado do minimapa.",
   "Ultimate timers": "Tempos das ultimates",
-  "Time until the ultimate of each teammate, under the portrait.": "Tempo até a ultimate de cada aliado, embaixo do retrato.",
+  "Time until the ultimate of each player, under the portrait. For enemies, open the scoreboard: it counts on from what it showed.": "Tempo até a ultimate de cada jogador, embaixo do retrato. Para os inimigos, abra o placar: a contagem segue a partir do que ele mostrou.",
   "Changes apply once Deadlock is closed.": "As mudanças valem depois que o Deadlock é fechado.",
   "Bridge buffs": "Bônus da ponte",
   "Mid Boss": "Chefe do Meio",
@@ -1008,7 +1008,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "As partidas de um perfil são agrupadas por dia. Cada dia mostra vitórias, derrotas, KDA e heróis.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "O novo botão Overlay, ao lado da engrenagem, tem tudo o que o mod da loja mostra no jogo, cada coisa com sua chave. As avaliações da Briga de Rua saíram das Configurações e foram para lá.",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Tempos dos objetivos ao lado do minimapa, com os ícones do jogo: bônus da ponte, Chefe do Meio, fenda, urna, Sacrifício e Sacrilégio, e os primeiros mobs e caixas, que somem quando aparecem. Desligado até você ligar.",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "Tempos das ultimates embaixo dos retratos do seu time. Desligado até você ligar.",
+  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "Tempos das ultimates embaixo dos retratos. Para os inimigos, a contagem segue a partir do que o placar mostrou por último. Desligado até você ligar.",
   "Soul Urn": "Urna de Almas",
   "Now": "Agora",
   "Share": "Compartilhar",
@@ -1016,5 +1016,6 @@
   "Share anonymous usage data": "Compartilhar dados de uso anônimos",
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "Uma vez por dia: versão, Windows, idioma e as opções em uso. Nunca seu nome, sua conta Steam ou suas partidas.",
   "Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.": "O Hexed pode compartilhar dados de uso anônimos uma vez por dia: versão, Windows, idioma e as opções em uso. Ele pergunta antes, e o botão fica nas Configurações.",
-  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: a ordem de habilidades de um herói mostra só os 12 upgrades, porque lá todas as habilidades já começam liberadas."
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: a ordem de habilidades de um herói mostra só os 12 upgrades, porque lá todas as habilidades já começam liberadas.",
+  "You can change this at any time in Settings.": "Você pode mudar isso quando quiser nas Configurações."
 }

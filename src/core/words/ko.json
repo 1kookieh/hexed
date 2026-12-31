@@ -923,7 +923,7 @@
   "Objective timers": "목표 타이머",
   "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "다리 강화 효과, 중앙 보스, 균열, 단지, 캠프, 상자까지 남은 시간을 미니맵 옆에 표시해요.",
   "Ultimate timers": "궁극기 타이머",
-  "Time until the ultimate of each teammate, under the portrait.": "아군마다 궁극기까지 남은 시간을 초상화 아래에 표시해요.",
+  "Time until the ultimate of each player, under the portrait. For enemies, open the scoreboard: it counts on from what it showed.": "각 플레이어의 궁극기까지 남은 시간을 초상화 아래에 표시합니다. 적은 점수판을 열면 표시된 시간부터 계속 셉니다.",
   "Changes apply once Deadlock is closed.": "변경 사항은 Deadlock을 닫으면 적용돼요.",
   "Bridge buffs": "다리 강화 효과",
   "Mid Boss": "중앙 보스",
@@ -946,7 +946,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "프로필의 경기를 날짜별로 묶었어요. 날마다 승리, 패배, KDA, 영웅을 보여 줘요.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "톱니바퀴 옆의 새 오버레이 버튼에 상점 모드가 게임 안에 보여 주는 모든 것이 있고, 각각 켜고 끌 수 있어요. 길거리 난투 평가는 설정에서 여기로 옮겼어요.",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "미니맵 옆에 게임 아이콘과 함께 목표 타이머를 표시해요: 다리 강화 효과, 중앙 보스, 균열, 단지, 영혼 슬롯머신, 그리고 나타나면 사라지는 첫 캠프와 상자. 켜기 전에는 꺼져 있어요.",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "우리 팀 초상화 아래에 궁극기 타이머를 표시해요. 켜기 전에는 꺼져 있어요.",
+  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "초상화 아래의 궁극기 타이머입니다. 적은 점수판에 마지막으로 표시된 시간부터 계속 셉니다. 켜기 전까지는 꺼져 있습니다.",
   "Soul Urn": "영혼 단지",
   "Now": "지금",
   "Share": "공유하기",
@@ -954,5 +954,6 @@
   "Share anonymous usage data": "익명 사용 데이터 공유",
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "하루에 한 번: 버전, Windows, 언어, 사용 중인 옵션. 이름, Steam 계정, 매치는 절대 보내지 않아요.",
   "Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.": "Hexed는 하루에 한 번 익명 사용 데이터(버전, Windows, 언어, 사용 중인 옵션)를 공유할 수 있어요. 먼저 물어보며, 설정에서 켜고 끌 수 있어요.",
-  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: 영웅의 능력 순서에 강화 12개만 표시돼요. 이 모드에서는 모든 능력이 처음부터 열려 있기 때문이에요."
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: 영웅의 능력 순서에 강화 12개만 표시돼요. 이 모드에서는 모든 능력이 처음부터 열려 있기 때문이에요.",
+  "You can change this at any time in Settings.": "설정에서 언제든지 바꿀 수 있습니다."
 }

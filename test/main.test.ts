@@ -12,7 +12,8 @@ import { createBackups } from "../src/game/files.ts";
 import { buildCacheFile, consoleLogFile, type Installation } from "../src/game/steam.ts";
 import { loadHeroNames, parseHeroNames } from "../src/game/heroNames.ts";
 import { createLease } from "../src/main/clipboard.ts";
-import { rankChange } from "../src/main/screen.ts";
+import { USAGE } from "../src/core/support.ts";
+import { rankChange, screenState } from "../src/main/screen.ts";
 import { assertSandboxed, resolveEnv } from "../src/main/env.ts";
 import { createOrchestrator, type CoreState, type DataPort, type Orchestrator } from "../src/main/orchestrator.ts";
 import {
@@ -1780,4 +1781,23 @@ test("a clipboard that cannot be given back is tried again, and does not count a
   busy = true;
   for (let round = 0; round < 20; round++) await expect(lease.giveBack()).rejects.toThrow("busy");
   expect(lease.active).toBe(false);
+});
+
+test("the usage data is asked once, never during a match", async () => {
+  await launch();
+  await rounds(1);
+  const asks = (usage: boolean | null, hasUsage = true): boolean =>
+    screenState(state, {
+      settings: { ...settings.value, setupClosed: true, usage },
+      history: [],
+      dataDir: folder,
+      update: { version: "2.2.6", status: "idle", next: null } as never,
+      needsRestart: false,
+      edition: "setup" as never,
+      hasOtherCopy: false,
+      hasUsage,
+    }).notices.some(({ id }) => id === USAGE);
+  expect([asks(null), asks(false), asks(true), asks(null, false)]).toEqual([true, false, false, false]);
+  await startMatch(77);
+  expect(asks(null)).toBe(false);
 });

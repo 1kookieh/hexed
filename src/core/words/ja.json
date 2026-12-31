@@ -923,7 +923,7 @@
   "Objective timers": "オブジェクトのタイマー",
   "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "ブリッジバフ、ミッド・ボス、裂け目、壺、キャンプ、箱までの時間をミニマップの横に表示します。",
   "Ultimate timers": "アルティメットのタイマー",
-  "Time until the ultimate of each teammate, under the portrait.": "味方それぞれのアルティメットまでの時間をポートレートの下に表示します。",
+  "Time until the ultimate of each player, under the portrait. For enemies, open the scoreboard: it counts on from what it showed.": "各プレイヤーのアルティメットまでの時間を肖像の下に表示します。敵の場合はスコアボードを開いてください。表示された時間からカウントを続けます。",
   "Changes apply once Deadlock is closed.": "変更はDeadlockを閉じた後に適用されます。",
   "Bridge buffs": "ブリッジバフ",
   "Mid Boss": "ミッド・ボス",
@@ -946,7 +946,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "プロフィールの試合を日ごとにまとめました。各日に勝敗、KDA、ヒーローを表示します。",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "歯車の横の新しい「オーバーレイ」ボタンに、ショップMODがゲーム内に表示するものがすべてあり、それぞれ切り替えられます。ストリートブロウルの評価は設定からここへ移りました。",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "ミニマップの横にオブジェクトのタイマーをゲームのアイコン付きで表示します：ブリッジバフ、ミッド・ボス、裂け目、壺、罪人の供物、最初のキャンプと箱（出現すると消えます）。オンにするまでオフです。",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "味方のポートレートの下にアルティメットのタイマーを表示します。オンにするまでオフです。",
+  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "肖像の下にアルティメットのタイマーを表示します。敵の場合は、スコアボードに最後に表示された時間からカウントを続けます。オンにするまでは表示されません。",
   "Soul Urn": "魂の壺",
   "Now": "今",
   "Share": "共有する",
@@ -954,5 +954,6 @@
   "Share anonymous usage data": "匿名の使用状況データを共有する",
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "1日1回：バージョン、Windows、言語、使用中のオプション。名前、Steamアカウント、試合は送りません。",
   "Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.": "Hexedは1日1回、匿名の使用状況データ（バージョン、Windows、言語、使用中のオプション）を共有できます。最初に確認があり、設定で切り替えられます。",
-  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：ヒーローのアビリティ順は12個の強化だけを表示します。このモードでは最初からすべてのアビリティが使えるためです。"
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：ヒーローのアビリティ順は12個の強化だけを表示します。このモードでは最初からすべてのアビリティが使えるためです。",
+  "You can change this at any time in Settings.": "設定でいつでも変更できます。"
 }

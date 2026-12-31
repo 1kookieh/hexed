@@ -12,7 +12,7 @@ import type { PlayerView } from "../../core/players.ts";
 import type { Crowd } from "../../core/crowd.ts";
 import type { Profile } from "../../core/profile.ts";
 import type { BuildView, CommunityView, HeroPage } from "../../core/view.ts";
-import { questionOf } from "../../core/support.ts";
+import { questionOf, USAGE } from "../../core/support.ts";
 import sample from "./state.json";
 
 const pages = import.meta.glob<{ default: HeroPage }>("./hero-*.json");
@@ -255,6 +255,7 @@ export function openSample(): Bridge {
       switch (action.type) {
         case "settings":
           set({ settings: { ...state.settings, ...action.settings } });
+          if (action.settings.usage !== undefined) set({ notices: state.notices.filter(({ id }) => id !== USAGE) });
           if (action.settings.language) sessionStorage.setItem("language", action.settings.language);
           set({ needsRestart: !state.settings.hardwareAcceleration });
           if (action.settings.minBadge !== undefined) {

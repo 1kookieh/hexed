@@ -46,7 +46,9 @@ export function Overlay() {
             />
             <Toggle
               name={t("Ultimate timers")}
-              text={t("Time until the ultimate of each teammate, under the portrait.")}
+              text={t(
+                "Time until the ultimate of each player, under the portrait. For enemies, open the scoreboard: it counts on from what it showed.",
+              )}
               on={settings.ultTimers}
               set={(ultTimers) => change({ ultTimers })}
             />

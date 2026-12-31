@@ -33,7 +33,7 @@ Notes:
 
 ### Usage data
 
-From version 2.2.6 on. Hexed asks in the first setup, where the box starts checked, or with a notice after an update. Nothing is sent before you leave the setup or answer the notice. Turn it off at any time in Settings, App. A copy that has nowhere to send it does not show the option.
+From version 2.2.6 on. Hexed asks in the first setup, where the box starts checked, or once in the middle of the window after an update. Nothing is sent before you leave the setup or answer. Turn it off at any time in Settings, App. A copy that has nowhere to send it does not show the option.
 
 - **What is sent, once a day:** the version of Hexed, where it was installed from (installer, portable or Store), the version number of Windows, the language of the app, and which of these options are on: the shop mod, the Street Brawl ratings, the next ability, the objective timers and the ultimate timers.
 - **What is never sent:** your name, your Steam account, your matches, your files, or a number that tells your computer from another.

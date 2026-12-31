@@ -155,7 +155,7 @@ function notices(
       ];
   // The first setup has the window for itself.
   const asked = settings.setupClosed
-    ? questionOf(hasUsage === true && settings.usage === null, asksSupport === true)
+    ? questionOf(hasUsage === true && settings.usage === null && !isActive(core.match), asksSupport === true)
     : [];
   return [...list.map((notice) => ({ ...notice, sticky: true as const })), ...news, ...core.notices, ...asked];
 }

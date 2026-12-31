@@ -3,6 +3,8 @@ import type { Notice } from "./contract.ts";
 import { t } from "./text.ts";
 
 export const SUPPORT = "support";
+/** The window shows this one in the middle, over everything else. */
+export const USAGE = "usage";
 /** Asks for a donation, with the three answers of the player. Only inside the window, without a sound. */
 const supportNotice = (): Notice => ({
   id: SUPPORT,
@@ -17,7 +19,7 @@ const supportNotice = (): Notice => ({
 
 /** Asks who comes from a version without the usage data. The first setup asks the others. */
 const usageNotice = (): Notice => ({
-  id: "usage",
+  id: USAGE,
   tone: "info",
   title: t("Share anonymous usage data"),
   text: t("Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches."),

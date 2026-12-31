@@ -8,6 +8,7 @@ import { Guard } from "./design/Guard.tsx";
 import { Snow } from "./design/Snow.tsx";
 import { Icon, type IconName, Wordmark } from "./design/icons.tsx";
 import { Answer, Button, Face, Picture, tint } from "./design/ui.tsx";
+import { USAGE } from "../core/support.ts";
 import { list, plural, t } from "../core/text.ts";
 import { styleNames } from "./format.ts";
 import { themeOf } from "./look.ts";
@@ -125,7 +126,12 @@ export function App() {
         <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
       <Notices className="standing" notices={state.notices.filter(({ sticky }) => sticky)} />
-      <Notices className="notices" notices={state.notices.filter(({ sticky }) => !sticky)} />
+      <Notices className="notices" notices={state.notices.filter(({ sticky, id }) => !sticky && id !== USAGE)} />
+      {state.notices
+        .filter(({ id }) => id === USAGE)
+        .map((notice) => (
+          <Question key={notice.id} notice={notice} />
+        ))}
       {isSnowing && <Snow />}
       <Settings part={part} onClose={() => (location.hash = screen)} />
       <footer>
@@ -221,6 +227,45 @@ function Notified({ notice: { id, tone, title, text, link, action, answers, stic
         </a>
       )}
     </div>
+  );
+}
+
+/** Asked once, in the middle of the window. Esc is the first of the other answers, a no. */
+function Question({ notice: { title, text, action, answers = [] } }: { notice: Notice }) {
+  const { run, busy, result } = useAction();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  const no = answers[0]?.action;
+  return (
+    <dialog
+      ref={dialog}
+      className="letter question"
+      aria-labelledby="question-title"
+      aria-describedby="question-text"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (no) void run(no);
+      }}
+    >
+      <Icon name="logo" size={72} />
+      <h2 id="question-title">{title}</h2>
+      <p id="question-text">
+        {text} {t("You can change this at any time in Settings.")}
+      </p>
+      <Answer result={result} />
+      <footer>
+        {action && (
+          <Button kind="main" busy={busy} onClick={() => void run(action.action)}>
+            {action.label}
+          </Button>
+        )}
+        {answers.map((answer) => (
+          <Button key={answer.label} kind="quiet" onClick={() => void run(answer.action)}>
+            {answer.label}
+          </Button>
+        ))}
+      </footer>
+    </dialog>
   );
 }
 

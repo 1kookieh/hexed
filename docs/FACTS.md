@@ -124,6 +124,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | M29 | In Street Brawl all four abilities are open from the start (`Tier0` without `not_trained`). `ability-order-tree` has at most 12 steps there, 3 for each ability, against 16 and 4 in the normal mode | real log of a custom match (`taken=1111` before the first point) and 47 answers of deadlock-api, 2026-12-31 | confirmed |
 | M30 | The minimap (`minimap_persp`, `canvas`) draws the rift as `.map_button.capture_point`, with `koth_warning` before it opens, and the urn as `idol_spawn`, `idol_dropping`, `idol_return_friendly` and `idol_return_enemy`. The meter of the rift is `KothCashInMeter`, with `koth_enabled` | layouts and styles of the game, 2026-12-31 | the names are confirmed in the files. When the game turns them on is to confirm in a match of the normal map |
 | M31 | The urn comes at 10:00 and then every 5:00. The next rift comes 6 to 8 minutes after the last one | deadlockvault.net, deadlockitembuilder.com, lockbuilds.com | only in sites |
+| M32 | `PlayerAbilitiesContainer`, with the four ability icons, is in the card of every player of both teams. Its parent has opacity 0 until `wants_scoreboard` | layout and styles of the game, 2026-12-31 | the number on the icon of an enemy is to confirm in the game |
 
 ## Updates
 | ID | Fact | Source | Status |

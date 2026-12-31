@@ -1295,7 +1295,7 @@ test("the objectives stay out of the Hideout, of Street Brawl, and of what cover
   expect(off.root().FindChildTraverse("HexedObjectives")).toBeNull();
 });
 
-test("the time of the ultimate shows up on the own team, never on the other one", () => {
+test("the ultimate of the other team counts on from what the scoreboard showed, and is never read without it", () => {
   for (const me of ["TeamFriendly", "TeamEnemy"] as const) {
     const hud = game({ me, options: { ults: true } });
     const wait = (card: Panel, time: string): void => {
@@ -1316,7 +1316,6 @@ test("the time of the ultimate shows up on the own team, never on the other one"
         .filter(({ id, visible }) => id === "HexedUlt" && visible)
         .map(({ text }) => text);
     expect(signs()).toEqual(["121", "4"]);
-    expect(hud.theirs.some((card) => card.FindChildTraverse("HexedUlt"))).toBe(false);
     expect(hud.lines.filter((line) => line.includes("ults"))).toHaveLength(1);
     first.classes.add("UltimateCooldownReady");
     hud.run(1);
@@ -1324,6 +1323,25 @@ test("the time of the ultimate shows up on the own team, never on the other one"
     hud.top.classes.add("gScoreboardOpen");
     hud.run(1);
     expect(signs()).toEqual([]);
+    expect(hud.lines.filter((line) => line.includes("ults enemy read"))).toHaveLength(1);
+    // Closed again: the number of the game changes, and only the clock goes on.
+    for (const card of hud.theirs)
+      for (const timer of card.FindChildrenWithClassTraverse("cooldown_timer")) timer.text = "90";
+    hud.top.classes.delete("gScoreboardOpen");
+    hud.run(3);
+    const enemies = (): number[] =>
+      hud.theirs
+        .map((card) => card.FindChildTraverse("HexedUlt"))
+        .filter((sign) => sign?.visible)
+        .map((sign) => Number(sign?.text));
+    expect(enemies()).toHaveLength(hud.theirs.length);
+    for (const left of enemies()) expect(left).toBeGreaterThan(25);
+    for (const left of enemies()) expect(left).toBeLessThan(33);
+    hud.theirs[0]?.classes.add("UltimateCooldownReady");
+    hud.run(1);
+    expect(enemies()).toHaveLength(hud.theirs.length - 1);
+    hud.run(40);
+    expect(enemies()).toEqual([]);
   }
 });
 

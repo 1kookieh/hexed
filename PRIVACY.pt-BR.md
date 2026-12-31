@@ -33,7 +33,7 @@ Observações:
 
 ### Dados de uso
 
-Da versão 2.2.6 em diante. O Hexed pergunta na primeira configuração, em que a caixa já vem marcada, ou com um aviso depois de uma atualização. Nada é enviado antes de você sair da configuração ou responder ao aviso. Desligue quando quiser em Configurações, App. Uma cópia que não tem para onde enviar não mostra a opção.
+Da versão 2.2.6 em diante. O Hexed pergunta na primeira configuração, em que a caixa já vem marcada, ou uma vez, no meio da janela, depois de uma atualização. Nada é enviado antes de você sair da configuração ou responder. Desligue quando quiser em Configurações, App. Uma cópia que não tem para onde enviar não mostra a opção.
 
 - **O que é enviado, uma vez por dia:** a versão do Hexed, de onde ele foi instalado (instalador, portátil ou Store), o número da versão do Windows, o idioma do app e quais destas opções estão ligadas: o mod da loja, as notas do Street Brawl, a próxima habilidade, os tempos dos objetivos e os tempos das ultimates.
 - **O que nunca é enviado:** seu nome, sua conta Steam, suas partidas, seus arquivos ou um número que diferencie o seu computador de outro.

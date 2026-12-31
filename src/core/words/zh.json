@@ -923,7 +923,7 @@
   "Objective timers": "目标计时",
   "Time until bridge buffs, Mid Boss, rift, urn, camps and boxes, beside the minimap.": "在小地图旁显示桥上增益、中区头目、裂隙、灵瓮、野怪营地和箱子的剩余时间。",
   "Ultimate timers": "终极技能计时",
-  "Time until the ultimate of each teammate, under the portrait.": "在头像下方显示每位队友终极技能的剩余时间。",
+  "Time until the ultimate of each player, under the portrait. For enemies, open the scoreboard: it counts on from what it showed.": "在头像下方显示每名玩家的终极技能剩余时间。对于敌人，请打开计分板：倒计时会从显示的时间继续。",
   "Changes apply once Deadlock is closed.": "更改在 Deadlock 关闭后生效。",
   "Bridge buffs": "桥上增益",
   "Mid Boss": "中区头目",
@@ -946,7 +946,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "个人资料中的比赛按天分组。每天显示胜场、败场、KDA 和英雄。",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "齿轮旁新增“游戏内叠加”按钮，包含商店模组在游戏内显示的所有内容，每项都有单独开关。街头乱斗评级已从设置移到这里。",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "小地图旁的目标计时，使用游戏图标：桥上增益、中区头目、裂隙、灵瓮、迷失者抉择，以及首批营地和箱子（出现后即消失）。默认关闭，需手动开启。",
-  "Ultimate timers under the portraits of your team. Off until you turn them on.": "在你队伍的头像下方显示终极技能计时。默认关闭，需手动开启。",
+  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "头像下方的终极技能计时器。对于敌人，倒计时会从计分板上次显示的时间继续。默认关闭，需要手动开启。",
   "Soul Urn": "灵瓮",
   "Now": "现在",
   "Share": "共享",
@@ -954,5 +954,6 @@
   "Share anonymous usage data": "共享匿名使用数据",
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "每天一次：版本、Windows、语言和正在使用的选项。绝不包含你的名字、Steam 账号或比赛。",
   "Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.": "Hexed 可以每天共享一次匿名使用数据：版本、Windows、语言和正在使用的选项。它会先询问，开关在设置中。",
-  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：英雄的技能顺序只显示 12 次升级，因为在该模式中所有技能一开始就已解锁。"
+  "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：英雄的技能顺序只显示 12 次升级，因为在该模式中所有技能一开始就已解锁。",
+  "You can change this at any time in Settings.": "你可以随时在设置中更改。"
 }
