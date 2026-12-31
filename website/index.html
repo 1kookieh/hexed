@@ -50,6 +50,35 @@
     <link rel="stylesheet" href="/style.css" />
     <script src="/lang.js"></script>
     <script src="/main.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://hexedcompanion.vercel.app/#site",
+            "name": "Hexed",
+            "alternateName": ["Hexed Companion", "Hexed Deadlock"],
+            "url": "https://hexedcompanion.vercel.app/"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Hexed",
+            "url": "https://hexedcompanion.vercel.app/",
+            "inLanguage": "en",
+            "description": "A free Windows app that puts a high-rank build for every Deadlock hero in My Builds, and adjusts it to the enemy team of each match.",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Windows",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+            "image": "https://hexedcompanion.vercel.app/media/share.jpg",
+            "downloadUrl": "https://hexedcompanion.vercel.app/download/Hexed-setup.exe",
+            "license": "https://github.com/1kookieh/hexed/blob/main/LICENSE",
+            "sameAs": ["https://github.com/1kookieh/hexed"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <a class="skip" href="#content">Skip to the content</a>

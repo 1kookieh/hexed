@@ -46,6 +46,35 @@
     <link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script src="/main.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://hexedcompanion.vercel.app/#site",
+            "name": "Hexed",
+            "alternateName": ["Hexed Companion", "Hexed Deadlock"],
+            "url": "https://hexedcompanion.vercel.app/"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Hexed",
+            "url": "https://hexedcompanion.vercel.app/zh-cn/",
+            "inLanguage": "zh-CN",
+            "description": "免费的 Windows 应用，为每位 Deadlock 英雄在“我的出装”中添加一套高段位出装，并根据每场比赛的敌方队伍进行调整。",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Windows",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+            "image": "https://hexedcompanion.vercel.app/media/share.jpg",
+            "downloadUrl": "https://hexedcompanion.vercel.app/download/Hexed-setup.exe",
+            "license": "https://github.com/1kookieh/hexed/blob/main/LICENSE",
+            "sameAs": ["https://github.com/1kookieh/hexed"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <a class="skip" href="#content">跳到正文</a>
