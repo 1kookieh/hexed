@@ -320,7 +320,8 @@ async function allStyles(
       if (!data) continue;
       const { published } = candidate;
       const at = { ...job, period, data };
-      const base = await finish(at, undefined, sampleOf(candidate), published, style, [], undefined, focus, true);
+      const sample = { ...sampleOf(candidate), minBadge: Math.min(candidate.minBadge, minBadge) };
+      const base = await finish(at, undefined, sample, published, style, [], undefined, focus, true);
       if (base && fitsIn(base, style, true)) return base;
     }
     return null;

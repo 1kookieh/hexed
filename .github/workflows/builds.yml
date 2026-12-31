@@ -39,7 +39,7 @@ jobs:
       # address counts, as before.
       - run: npm run cli -- publish out/data --badge ${{ matrix.badge }}
         env:
-          DEADLOCK_API_KEY: ${{ matrix.badge <= 91 && secrets.DEADLOCK_API_KEY || secrets.DEADLOCK_API_KEY_2 }}
+          DEADLOCK_API_KEY: ${{ matrix.badge <= 71 && secrets.DEADLOCK_API_KEY || secrets.DEADLOCK_API_KEY_2 }}
       # Once is enough for everybody. "4-5" is PUBLISHED_VERSION in src/core/saved.ts, and a test compares them.
       - if: matrix.badge == 81
         # A fault here must not throw away the files of the rank.

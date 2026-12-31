@@ -37,30 +37,35 @@ async function start(old: Parameters<typeof writeLabels>[1] = null) {
   await writeLabels(file, old);
   const settings = await openSettings(folder);
   await settings.update({ modWanted: true });
-  const asked = { count: 0, fails: false, changed: 0 };
+  const asked = { count: 0, fails: false, changed: 0, ready: true, hold: null as null | (() => void) };
   const node = (...abilities: number[]) => ({ abilities, matches: 5000, wins: 2500 });
   const daily = {
     brawlTree: () => Promise.resolve([node(74), node(74, 71)]),
-    brawlStats: () => {
+    brawlStats: async () => {
       asked.count++;
-      if (asked.fails) return Promise.reject(new Error("no network"));
+      if (asked.hold) await new Promise<void>((resolve) => (asked.hold = resolve));
+      if (asked.fails) throw new Error("no network");
       const own = new Map(
         [1, 2, 3, 4, 50].map((itemId): [number, ItemStat] => [
           itemId,
           { itemId, matches: 5000, wins: 2300 + itemId * 100, buyTime: 0 },
         ]),
       );
-      return Promise.resolve({
+      return {
         heroes: new Map([[13, own]]),
         enhanced: new Map([[13, own]]),
         scope: { minBadge: 0, since: NOW - 600_000, until: NOW },
-      });
+      };
     },
   } as unknown as Api;
   const shopMod = await openShopMod({
     ...{ dataDir: folder, script: "", version: "1", settings, daily },
     orchestrator: () =>
-      ({ state: { assets }, installation: { citadel: folder }, modChanged: () => asked.changed++ }) as never,
+      ({
+        state: { assets: asked.ready ? assets : null },
+        installation: asked.ready ? { citadel: folder } : null,
+        modChanged: () => asked.changed++,
+      }) as never,
   });
   onTestFinished(() => settings.settled());
   return { shopMod, asked, settings, file };
@@ -127,4 +132,23 @@ test("the options go into the mod at once, also without the numbers, and the sam
   await shopMod.refreshLabels(request);
   expect(asked.changed).toBe(2);
   expect(shopMod.source.options).toMatchObject({ draft: false, skills: false, ults: true });
+});
+
+test("options change before assets load, and an older fetch cannot put labels back after they turn off", async () => {
+  const { shopMod, asked, settings, file } = await start();
+  asked.ready = false;
+  await settings.update({ objectiveTimers: true });
+  await shopMod.refreshLabels(request);
+  expect(asked.changed).toBe(1);
+  expect(shopMod.source.options?.objectives).toMatchObject({ bridge: "Bridge buffs" });
+
+  asked.ready = true;
+  asked.hold = () => undefined;
+  const pending = shopMod.refreshLabels(request);
+  await settings.update({ brokerLabels: false, brawlSkills: false });
+  await shopMod.refreshLabels(request);
+  asked.hold();
+  await pending;
+  expect(shopMod.source.labels).toBeNull();
+  expect(await readLabels(file)).toBeNull();
 });

@@ -1353,6 +1353,10 @@ test("the ultimate of the other team counts on from what the scoreboard showed, 
     hud.theirs[0]?.classes.add("UltimateCooldownReady");
     hud.run(1);
     expect(enemies()).toHaveLength(hud.theirs.length - 1);
+    // Casting again right after ready does not bring the old countdown back.
+    hud.theirs[0]?.classes.delete("UltimateCooldownReady");
+    hud.run(1);
+    expect(enemies()).toHaveLength(hud.theirs.length - 1);
     hud.run(40);
     expect(enemies()).toEqual([]);
   }

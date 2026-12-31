@@ -85,15 +85,22 @@ export async function openShopMod({
     return withNames(assets, offerNames.names);
   }
 
+  let refresh = 0;
   /** What the mod shows on the cards of Street Brawl, and of the Broker while he is in the game. It changes every day. */
   async function refreshLabels(request: { minBadge: number; now: number }): Promise<void> {
-    const { assets } = orchestrator().state;
-    const citadel = orchestrator().installation?.citadel;
-    if (!assets || !citadel || !settings.value.modWanted) return;
+    const run = ++refresh;
+    if (!settings.value.modWanted) return;
     // The options do not wait for the numbers, nor for the network.
     useMod(modWith(wantsLabels() ? (mod.labels ?? null) : null));
-    // No numbers yet: the ones of the last day stay.
-    const labels = wantsLabels() ? ((await makeLabels(assets, citadel, request)) ?? mod.labels ?? null) : null;
+    let labels: BrokerLabels | null = null;
+    if (wantsLabels()) {
+      const { assets } = orchestrator().state;
+      const citadel = orchestrator().installation?.citadel;
+      if (!assets || !citadel) return;
+      // No numbers yet: the ones of the last day stay.
+      labels = (await makeLabels(assets, citadel, request)) ?? mod.labels ?? null;
+      if (run !== refresh) return;
+    }
     useMod(modWith(labels));
     if (!isDeepStrictEqual(labels, saved)) await writeLabels(labelsFile, (saved = labels));
   }

@@ -1010,12 +1010,14 @@
   function showUlts() {
     if (!OPTIONS.ults) return;
     if (!team.line) {
+      for (const { sign } of ults.cards) if (alive(sign)) sign.visible = false;
       ultsSaid = [];
       ults = { at: -Infinity, cards: [], isWhole: false };
       return;
     }
     // Once every card is known, the search only comes back when one of them goes away.
-    const isWhole = ults.isWhole && ults.cards.every(({ card, timer, sign }) => [card, timer, sign].every(alive));
+    const isWhole =
+      ults.isWhole && ults.cards.every(({ card, icon, timer, sign }) => [card, icon, timer, sign].every(alive));
     if (!isWhole && Date.now() - ults.at >= FIND_AGAIN_MS) {
       const [own, other] = readSides() || [[], []];
       const all = [...own, ...other];
@@ -1041,13 +1043,11 @@
     const counts = { own: { read: 0, unread: 0, odd: "" }, enemy: { read: 0, unread: 0, odd: "" } };
     for (const ult of ults.cards) {
       const { card, icon, timer, sign, isEnemy } = ult;
-      if (![card, timer, sign].every(alive)) continue;
+      if (![card, icon, timer, sign].every(alive)) continue;
       if (ults.top !== top) sign.style.marginTop = top;
       if (isEnemy && !isShown) {
-        const left =
-          isUp(card, "UltimateUnlocked") && isUp(card, "UltimateCooldownReady")
-            ? 0
-            : Math.ceil((ult.until - Date.now()) / 1000);
+        if (isUp(card, "UltimateUnlocked") && isUp(card, "UltimateCooldownReady")) ult.until = 0;
+        const left = Math.ceil((ult.until - Date.now()) / 1000);
         write(sign, left > 0 ? String(left) : "");
         sign.visible = left > 0 && !covered;
         continue;
@@ -1057,7 +1057,7 @@
       const isWaiting = isUp(card, "UltimateUnlocked") && !isReady;
       // The class is on the icon or on a panel between it and the number.
       let panel = timer;
-      while (panel !== icon && !panel.BHasClass("cooling_down")) panel = panel.GetParent();
+      while (panel && panel !== icon && !panel.BHasClass("cooling_down")) panel = panel.GetParent();
       const time = !isReady && isUp(panel, "cooling_down") ? plain(timer) : "";
       const isTime = /^\d+(?:[:.,]\d+)?$/.test(time);
       if (isTime) count.read += 1;
