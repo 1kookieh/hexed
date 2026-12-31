@@ -67,6 +67,13 @@
   animation: strip 420ms var(--out) backwards;
   animation-delay: calc(var(--deal, 0) * 35ms);
 }
+.open {
+  position: absolute;
+  inset: 0;
+}
+.strips > li:has(.open:hover) {
+  filter: brightness(1.15);
+}
 .free .art svg {
   opacity: 0.12;
 }

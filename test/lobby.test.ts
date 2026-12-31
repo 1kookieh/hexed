@@ -20,7 +20,7 @@ test("friends of friends are one group, and one side of the friendship is enough
   expect(friendGroups([1, 2, 3, 4, 5], people)).toEqual([[1, 2, 3]]);
 });
 
-test("a match has two teams by lane, and never shows an account", () => {
+test("a match has two teams by lane, and only a bot has no account to open", () => {
   const players: LivePlayer[] = [
     { accountId: 700001, heroId: 5, isAlly: true, lane: 3 },
     { accountId: 700002, heroId: 4, isAlly: true, lane: 1 },
@@ -30,12 +30,11 @@ test("a match has two teams by lane, and never shows an account", () => {
   const badges = new Map([[700001, 83]]);
   const lobby = lobbyOf(assets, { me: 700001, players, party: [], people, badges });
   expect(lobby.mine.players).toMatchObject([
-    { isMe: false, person: null, rank: null, group: 1 },
-    { isMe: true, person: { name: "Player 700001" }, rank: { name: "Oracle 3" }, group: 1 },
+    { accountId: 700002, isMe: false, person: null, rank: null, group: 1 },
+    { accountId: 700001, isMe: true, person: { name: "Player 700001" }, rank: { name: "Oracle 3" }, group: 1 },
   ]);
   expect(lobby.mine.average).toMatchObject({ rank: { name: "Oracle 3" }, of: 1 });
-  expect(lobby.enemies?.players).toMatchObject([{ isBot: true, group: null }]);
-  expect(JSON.stringify({ ...lobby, people: null }).replaceAll("Player 700001", "")).not.toContain("70000");
+  expect(lobby.enemies?.players).toMatchObject([{ accountId: null, isBot: true, group: null }]);
 });
 
 test("friends of the last match join the party that the player came into, and other teammates do not", () => {

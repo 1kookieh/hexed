@@ -20,8 +20,10 @@ export interface RankView {
 }
 
 export interface LobbyPerson {
-  /** Place in the list. The account does not go to the screen. */
+  /** Place in the list. */
   key: number;
+  /** Opens the profile. Null for a bot. */
+  accountId: number | null;
   /** Null for a bot, and for an account that the API does not know. */
   person: Author | null;
   isBot: boolean;
@@ -131,6 +133,7 @@ export function lobbyOf(assets: Assets, { me, players, party, allies = [], ...lo
         const person = accountId === null ? undefined : people.get(accountId);
         return {
           key: key++,
+          accountId,
           person: person ? { name: person.name, image: person.image } : null,
           isBot: accountId === null,
           isMe: accountId === me,

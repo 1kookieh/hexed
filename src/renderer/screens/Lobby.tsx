@@ -137,6 +137,7 @@ const Party = ({ players, isPartial = false }: { players: LobbyPerson[] | null; 
             <strong>{nameOf(player, isPartial)}</strong>
             <Rank player={player} isPartial={isPartial} />
           </div>
+          <Open player={player} isPartial={isPartial} />
         </li>
       ))}
       <FreePlaces count={PARTY - (players?.length ?? 0)} />
@@ -160,6 +161,16 @@ const Party = ({ players, isPartial = false }: { players: LobbyPerson[] | null; 
 /** What did not load stays empty: only a full answer tells that a profile is private or that a player has no rank. */
 const nameOf = ({ person, isBot, isMe }: LobbyPerson, isPartial: boolean): string =>
   person?.name ?? (isBot ? t("Bot") : isMe ? t("You") : isPartial ? "" : t("Private profile"));
+
+/** Covers the strip: a click anywhere on a player opens their profile. */
+const Open = ({ player, isPartial }: { player: LobbyPerson; isPartial: boolean }) =>
+  player.accountId && (
+    <a
+      className="open"
+      href={player.isMe ? "#profile" : `#player-${player.accountId}`}
+      aria-label={player.isMe ? t("Your profile") : nameOf(player, isPartial) || t("Player")}
+    />
+  );
 
 const Portrait = ({ src }: { src: string | null }) =>
   src ? (
@@ -221,6 +232,7 @@ function Team({ name, team: { average, players }, isPartial }: { name: string; t
                   )}
                 </div>
               </div>
+              <Open player={player} isPartial={isPartial} />
             </li>
           );
         })}
