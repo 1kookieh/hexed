@@ -66,6 +66,8 @@ function game(
     refuses?: boolean;
     me?: "TeamFriendly" | "TeamEnemy";
     labels?: boolean;
+    /** What the player turned on. Without it, the grades and the next ability. */
+    options?: object;
     hero?: number;
     /** The Hideout: a clock and a scoreboard with one bot. */
     hideout?: boolean;
@@ -116,7 +118,9 @@ function game(
   const members = new Panel("PartyMembersList");
   const self = new Panel("LocalPlayer", "PartyMember");
   const party = new Panel("CitadelParty").add(new Panel("", "PartyList").add(members, self));
-  const hudRoot = new Panel("Hud").add(draftScreen, clock, top, shop, queue, party);
+  const map = new Panel("minimap_persp");
+  const boss = new Panel("RejuvenatorTimer").add(new Panel("MidbossTimerLabel"));
+  const hudRoot = new Panel("Hud").add(draftScreen, clock, top, shop, queue, party, new Panel().add(map), boss);
 
   let draft: string | null = null;
   let before = "";
@@ -182,7 +186,9 @@ function game(
       else act();
     },
   };
-  const code = source.replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null");
+  const code = source
+    .replace("__LABELS__", options.labels ? JSON.stringify(LABELS) : "null")
+    .replace("__OPTIONS__", JSON.stringify(options.options ?? { draft: true, skills: true }));
   vm.runInNewContext(code, {
     $,
     Date: { now: () => now },
@@ -198,6 +204,9 @@ function game(
     clock,
     top,
     theirs,
+    mine,
+    map,
+    boss,
     root: () => hudRoot,
     draftScreen,
     members,
@@ -1160,4 +1169,124 @@ test("a store that closes during the import of a base is not a failure of the mo
   hud.openShop(false);
   hud.run(20);
   expect(endsOf(hud)[0]).toEqual({ type: "base-done", ok: false, reason: "the store was closed" });
+});
+
+const OBJECTIVES = {
+  ...{ bridge: "Bridge buffs", boss: "Mid Boss", rift: "Rift", small: "Small camps", medium: "Medium camps" },
+  ...{ large: "Large camps", sinners: "Sinners", plaza: "Plaza", boxes: "Boxes", up: "Alive" },
+};
+/** What the list beside the minimap says, from top to bottom. */
+const objectivesOn = (hud: ReturnType<typeof game>): string[] => {
+  const list = hud.root().FindChildTraverse("HexedObjectives");
+  if (!list?.visible) return [];
+  return list.children
+    .filter(({ visible }) => visible)
+    .map((row) => `${row.children[1]?.text} ${row.children[2]?.text}`);
+};
+
+test("the objectives count down with the clock of the game, and a first time goes away when it comes", () => {
+  const hud = game({ options: { objectives: OBJECTIVES } });
+  const at = (time: string): string[] => {
+    hud.clock.text = time;
+    hud.run(1);
+    return objectivesOn(hud);
+  };
+  hud.run(3);
+  expect(at("0:10")).toEqual([
+    "Bridge buffs 4:50",
+    "Small camps 1:50",
+    "Medium camps 4:50",
+    "Plaza 4:50",
+    "Boxes 2:50",
+  ]);
+  expect(at("2:00")).toEqual(["Bridge buffs 3:00", "Medium camps 3:00", "Plaza 3:00", "Boxes 1:00"]);
+  expect(at("3:00")).toEqual([
+    ...["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00", "Plaza 2:00"],
+  ]);
+  expect(at("6:30")).toEqual(["Bridge buffs 3:30", "Rift ~4:30", "Large camps 1:30", "Sinners 1:30"]);
+  expect(at("11:00")).toEqual(["Bridge buffs 4:00"]);
+  // The Mid Boss is only what the game shows.
+  hud.boss.classes.add("midboss_cooldown");
+  (hud.boss.children[0] as Panel).text = "1:13";
+  expect(at("14:59")).toEqual(["Bridge buffs 0:01", "Mid Boss 1:13"]);
+  hud.boss.classes.delete("midboss_cooldown");
+  hud.boss.classes.add("midboss_available");
+  expect(at("15:00")).toEqual(["Bridge buffs 5:00", "Mid Boss Alive"]);
+  expect(
+    hud
+      .root()
+      .all()
+      .filter(({ id }) => id === "HexedObjectives"),
+  ).toHaveLength(1);
+});
+
+test("the objectives stay out of the Hideout, of Street Brawl, and of what covers them", () => {
+  const options = { objectives: OBJECTIVES };
+  const hideout = game({ options, hideout: true });
+  hideout.run(10);
+  expect(objectivesOn(hideout)).toEqual([]);
+  const hud = game({ options });
+  hud.run(5);
+  expect(objectivesOn(hud)).not.toEqual([]);
+  for (const [panel, name] of [
+    [hud.top, "gStreetBrawl"],
+    [hud.top, "gShopOpen"],
+    [hud.top, "gScoreboardOpen"],
+    [hud.map, "gMinimapTargeting"],
+  ] as const) {
+    panel.classes.add(name);
+    hud.run(1);
+    expect(objectivesOn(hud)).toEqual([]);
+    panel.classes.delete(name);
+    hud.run(1);
+    expect(objectivesOn(hud)).not.toEqual([]);
+  }
+  const off = game({});
+  off.run(5);
+  expect(off.root().FindChildTraverse("HexedObjectives")).toBeNull();
+});
+
+test("the time of the ultimate shows up on the own team, never on the other one", () => {
+  for (const me of ["TeamFriendly", "TeamEnemy"] as const) {
+    const hud = game({ me, options: { ults: true } });
+    const wait = (card: Panel, time: string): void => {
+      const icon = new Panel("AbilityButton4").add(new Panel("", "cooling_down").add(label(time, "cooldown_timer")));
+      card.add(icon, new Panel("PlayerDetailsContainer"));
+      card.classes.add("UltimateUnlocked");
+    };
+    const [first, second, third] = hud.mine as [Panel, Panel, Panel];
+    wait(first, "121");
+    wait(second, "4.6");
+    wait(third, "{s:cooldown_sec}");
+    for (const card of hud.theirs) wait(card, "33");
+    hud.run(4);
+    const signs = (): string[] =>
+      hud
+        .root()
+        .all()
+        .filter(({ id, visible }) => id === "HexedUlt" && visible)
+        .map(({ text }) => text);
+    expect(signs()).toEqual(["121", "4"]);
+    expect(hud.theirs.some((card) => card.FindChildTraverse("HexedUlt"))).toBe(false);
+    expect(hud.lines.filter((line) => line.includes("ults"))).toHaveLength(1);
+    first.classes.add("UltimateCooldownReady");
+    hud.run(1);
+    expect(signs()).toEqual(["4"]);
+    hud.top.classes.add("gScoreboardOpen");
+    hud.run(1);
+    expect(signs()).toEqual([]);
+  }
+});
+
+test("each option of the draft works without the other", () => {
+  const card = (): Panel => {
+    const name = Object.assign(new Panel("ItemName"), { text: "Snow Day" });
+    return new Panel("", "DraftOption").add(name);
+  };
+  for (const options of [{ draft: true }, { skills: true }]) {
+    const hud = game({ labels: true, options });
+    hud.draftScreen.add(card());
+    hud.run(2);
+    expect(hud.root().FindChildTraverse("HexedOffer") !== null).toBe("draft" in options);
+  }
 });

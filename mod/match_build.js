@@ -46,6 +46,8 @@
 
   /** Items and heroes by name, and what to write on the cards of Street Brawl and the Broker. Null when turned off. */
   const LABELS = __LABELS__;
+  /** What the player turned on in the app: "draft", "skills", "ults", and the names of the "objectives". */
+  const OPTIONS = __OPTIONS__;
 
   const here = $.GetContextPanel();
   const me = String(Math.random()).slice(2);
@@ -668,7 +670,7 @@
    * touches the choice.
    */
   function markOffers() {
-    if (!LABELS) return;
+    if (!LABELS || !OPTIONS.draft) return;
     const host = hudPanel("ItemDraft");
     const cards = host ? host.FindChildrenWithClassTraverse("DraftOption").filter((card) => card.visible) : [];
     if (cards.length === 0) return;
@@ -710,21 +712,12 @@
    * high, lie on top of each other: the name ends at 300, and the word of an enhanced item at 336.
    */
   function createTag(card) {
-    const add = (type, parent, id, style) => {
-      const panel = $.CreatePanel(type, parent, id);
-      panel.hittest = false;
-      for (const [name, value] of Object.entries(style)) safely(() => (panel.style[name] = value))();
-      return panel;
-    };
-    const text = (parent, style) =>
-      add("Label", parent, "", { fontFamily: "VALVEOracle", fontWeight: "bold", color: "#efdebf", ...style });
     const tag = add("Panel", card, "HexedOffer", {
       flowChildren: "right",
       horizontalAlign: "center",
       height: "56px",
       padding: "0px 12px 0px 6px",
-      backgroundColor: "#15110fe0",
-      borderRadius: "7px",
+      ...PLATE,
     });
     const grade = add("Panel", tag, "", { width: "50px", height: "100%", overflow: "noclip" });
     text(grade, {
@@ -740,6 +733,19 @@
     return tag;
   }
 
+  /** A panel that only shows something: the mouse goes through it. */
+  function add(type, parent, id, style) {
+    const panel = $.CreatePanel(type, parent, id);
+    panel.hittest = false;
+    for (const [name, value] of Object.entries(style)) safely(() => (panel.style[name] = value))();
+    return panel;
+  }
+  const text = (parent, style, id = "") =>
+    add("Label", parent, id, { fontFamily: "VALVEOracle", fontWeight: "bold", color: "#efdebf", ...style });
+  const write = (label, words) => {
+    if (label.text !== words) label.text = words;
+  };
+
   // ---- Ability points of Street Brawl
 
   let skillsSaid = "";
@@ -749,7 +755,7 @@
    * the game on the next ability of the order of Hexed. It only draws: the player spends the points.
    */
   function markSkills() {
-    const bar = LABELS && hudPanel("TopBar");
+    const bar = LABELS && OPTIONS.skills && hudPanel("TopBar");
     const isBrawl = !!bar && bar.BHasClass("gStreetBrawl");
     if (!isBrawl && !skillsMarked) return;
     const row = hudPanel("hud_signature");
@@ -782,6 +788,149 @@
     slot && [slot, ...slot.FindChildrenWithClassTraverse("ability_container")].find((panel) => tierOf(panel) >= 0);
   /** Points in an ability: one to learn it, and one for each upgrade. */
   const pointsIn = (icon) => (icon.BHasClass("not_trained") ? 0 : 1 + tierOf(icon));
+
+  // ---- Timers
+
+  const PLATE = { backgroundColor: "#15110fe0", borderRadius: "7px" };
+  const isUp = (panel, name) => !!panel && panel.BHasClass(name);
+  /** The scoreboard and the store cover the places of the timers. */
+  const isCovered = () => ["gShopOpen", "gScoreboardOpen"].some((name) => isUp(hudPanel("TopBar"), name));
+  const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+  const SOON_S = 20;
+  const EARLY_S = 300; // A first time shows up this long before, so the list stays short.
+  /**
+   * The rows from top to bottom: the picture of the game, its color, and the second of the match when it comes first.
+   * Only the buffs of the bridges come again at a fixed time ("every"), taken or not. The others come back some time
+   * after somebody cleared them, which the screen does not show. The game draws the time of the rift: about 11:00.
+   */
+  const ROWS = [
+    { key: "bridge", icon: "hud/modifiers/icon_powerup.vsvg", color: "#ffcc80", at: 300, every: 300 },
+    { key: "boss", icon: "hud/icons/rejuvenator.vsvg", color: "#ffd34d" },
+    { key: "rift", icon: "minimap/minimap_icon_koth.vsvg", color: "#99ffdd", at: 660, isAbout: true },
+    { key: "small", icon: "minimap/neutral_small_psd.vtex", at: 120 },
+    { key: "medium", icon: "minimap/neutral_medium_psd.vtex", at: 300 },
+    { key: "large", icon: "minimap/neutral_large_psd.vtex", at: 480 },
+    { key: "sinners", icon: "minimap/neutral_vault_psd.vtex", at: 480 },
+    { key: "plaza", icon: "minimap/item_crate_spawn_psd.vtex", at: 300 },
+    { key: "boxes", icon: "minimap/gold_crate_marker_psd.vtex", at: 180 },
+  ];
+  /** Seconds until something of a row comes, or null when that is over or far away. */
+  function leftOf({ at, every }, clock) {
+    if (clock >= at) return every ? every - ((clock - at) % every) : null;
+    return at - clock <= EARLY_S ? at - clock : null;
+  }
+  /** The Mid Boss as the top bar of the game shows it: the time until he is back, or that he is there. */
+  function bossNow() {
+    const sign = hudPanel("RejuvenatorTimer");
+    if (isUp(sign, "midboss_available")) return OPTIONS.objectives.up;
+    const time = isUp(sign, "midboss_cooldown") ? plain(sign.FindChildTraverse("MidbossTimerLabel")) : "";
+    return /^\d+(?::\d{2})?$/.test(time) ? time : "";
+  }
+
+  let objectives = null;
+  /** The time until the next objectives, at the left of the minimap. Only in a match of the normal map. */
+  function showObjectives() {
+    if (!OPTIONS.objectives) return;
+    const clock = team.line ? readClock() : null;
+    const map = hudPanel("minimap_persp");
+    const isHidden = isCovered() || isUp(map, "gMinimapTargeting") || isUp(hudPanel("TopBar"), "gStreetBrawl");
+    if (clock === null || !map || isHidden) {
+      if (alive(objectives)) objectives.visible = false;
+      return;
+    }
+    // Another copy of this script may have made it.
+    if (!alive(objectives)) objectives = map.GetParent().FindChildTraverse("HexedObjectives") || createObjectives(map);
+    children(objectives).forEach((panel, index) => {
+      const row = ROWS[index];
+      const left = row.key === "boss" ? null : leftOf(row, clock);
+      const words = row.key === "boss" ? bossNow() : left === null ? "" : `${row.isAbout ? "~" : ""}${minutes(left)}`;
+      panel.visible = words !== "";
+      if (!words) return;
+      const [, , time] = children(panel);
+      write(time, words);
+      time.style.color = left !== null && left <= SOON_S ? COLORS.B : "#efdebf";
+    });
+    objectives.visible = true;
+  }
+  function createObjectives(map) {
+    const list = add("Panel", map.GetParent(), "HexedObjectives", {
+      flowChildren: "down",
+      horizontalAlign: "right",
+      verticalAlign: "bottom",
+      marginRight: "448px",
+      marginBottom: "40px",
+    });
+    for (const { key, icon, color } of ROWS) {
+      const row = add("Panel", list, "", {
+        ...PLATE,
+        flowChildren: "right",
+        width: "236px",
+        height: "36px",
+        padding: "0px 10px 0px 8px",
+        marginTop: "4px",
+      });
+      add("Panel", row, "", {
+        width: "24px",
+        height: "24px",
+        verticalAlign: "middle",
+        backgroundImage: `url("s2r://panorama/images/${icon}")`,
+        backgroundSize: "contain",
+        backgroundPosition: "50% 50%",
+        backgroundRepeat: "no-repeat",
+        ...(color ? { washColor: color } : {}),
+      });
+      const name = { width: "fill-parent-flow( 1.0 )", verticalAlign: "middle", marginLeft: "8px", fontSize: "15px" };
+      write(text(row, { ...name, textOverflow: "shrink", color: "#b9b5ab" }), OPTIONS.objectives[key]);
+      const time = { width: "76px", verticalAlign: "middle", textAlign: "right", fontSize: "24px" };
+      text(row, { ...time, textOverflow: "shrink", fontStyle: "italic" });
+    }
+    return list;
+  }
+
+  let ults = { at: -Infinity, cards: [] };
+  let ultsSaid = [];
+  /**
+   * The time until the ultimate of each player of the own team, under the sign of the game for it. It is the number
+   * that the game writes on the icon of that ability. The cards of the other team are never read.
+   */
+  function showUlts() {
+    if (!OPTIONS.ults) return;
+    if (!team.line) return void (ultsSaid = []);
+    if (Date.now() - ults.at >= FIND_AGAIN_MS || !ults.cards.every(({ card }) => alive(card))) {
+      const sides = readSides();
+      ults = { at: Date.now(), cards: sides ? sides[0].map(ultOf).filter(Boolean) : [] };
+    }
+    const covered = isCovered();
+    const top = isUp(hudPanel("TopBar"), "gStreetBrawl") ? "136px" : "151px";
+    let [read, unread] = [0, 0];
+    for (const { card, icon, timer, sign } of ults.cards) {
+      const isWaiting = isUp(card, "UltimateUnlocked") && !isUp(card, "UltimateCooldownReady");
+      // The class is on the icon or on a panel between it and the number.
+      let panel = timer;
+      while (panel !== icon && !panel.BHasClass("cooling_down")) panel = panel.GetParent();
+      const time = isWaiting && isUp(panel, "cooling_down") ? plain(timer) : "";
+      const isTime = /^\d+(?:[:.,]\d+)?$/.test(time);
+      if (isTime) read += 1;
+      else if (isWaiting) unread += 1;
+      write(sign, isTime ? time.replace(/[.,]\d+$/, "") : "");
+      sign.style.marginTop = top;
+      sign.visible = isTime && !covered;
+    }
+    // Only the real game shows whether it writes the number of the others. Once for each answer is enough to know.
+    const said = read > 0 ? "read" : unread > 0 ? "unread" : "";
+    if (!said || ultsSaid.includes(said)) return;
+    ultsSaid.push(said);
+    log(`ults ${said} ${read}/${read + unread}`);
+  }
+  function ultOf(card) {
+    const icon = card.FindChildTraverse("AbilityButton4");
+    const timer = icon && icon.FindChildrenWithClassTraverse("cooldown_timer")[0];
+    const place = card.FindChildTraverse("PlayerDetailsContainer");
+    if (!timer || !place) return null;
+    const style = { ...PLATE, horizontalAlign: "center", padding: "0px 6px", fontSize: "18px", fontStyle: "italic" };
+    return { card, icon, timer, sign: place.FindChildTraverse("HexedUlt") || text(place, style, "HexedUlt") };
+  }
 
   // ---- Loop
 
@@ -871,6 +1020,8 @@
     if (!isOwner()) return;
     safely(markOffers)();
     safely(markSkills)();
+    safely(showObjectives)();
+    safely(showUlts)();
     safely(readParty)();
     if (busySince) seen = "";
     // Also during an import: a store that opened again by its end is another opening, with a request of its own.

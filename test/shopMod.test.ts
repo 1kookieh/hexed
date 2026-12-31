@@ -107,10 +107,24 @@ test("without an answer the old grades stay, and it is asked again an hour later
 test("the switch takes the grades out, and then nothing is asked for", async () => {
   const { shopMod, asked, settings, file } = await start();
   await shopMod.firstLabels(request);
-  await settings.update({ brokerLabels: false });
+  await settings.update({ brokerLabels: false, brawlSkills: false });
   await shopMod.refreshLabels(request);
   await shopMod.firstLabels({ ...request, now: NOW + 7200 });
   expect(asked.count).toBe(1);
   expect(shopMod.source.labels).toBeNull();
   expect(await readLabels(file)).toBeNull();
+});
+
+test("the options go into the mod at once, also without the numbers, and the same options change nothing", async () => {
+  const { shopMod, asked, settings } = await start();
+  expect(shopMod.source.options).toEqual({ draft: true, skills: true, ults: false, objectives: null });
+  asked.fails = true;
+  await settings.update({ objectiveTimers: true, ultTimers: true });
+  await expect(shopMod.refreshLabels(request)).rejects.toThrow("no network");
+  expect(shopMod.source.options).toMatchObject({ ults: true, objectives: { bridge: "Bridge buffs", up: "Alive" } });
+  await settings.update({ brokerLabels: false, brawlSkills: false });
+  await shopMod.refreshLabels(request);
+  await shopMod.refreshLabels(request);
+  expect(asked.changed).toBe(2);
+  expect(shopMod.source.options).toMatchObject({ draft: false, skills: false, ults: true });
 });

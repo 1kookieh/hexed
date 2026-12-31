@@ -90,6 +90,14 @@ const EMBLEMS = {
     [0.34, "M31 17L45 17L24 45Z"],
     ["eye", "M24 8.5L28.6 17L24 33L19.4 17Z"],
   ],
+  // A screen with a list in its corner: what the mod shows over the game.
+  overlay: [
+    [1, "M3 7L24 7L24 21L3 21Z"],
+    [0.74, "M24 7L45 7L45 21L24 21ZM17 38L31 38L35 43L13 43Z"],
+    [0.52, "M3 21L24 21L24 35L3 35Z"],
+    [0.34, "M24 21L45 21L45 35L24 35Z"],
+    ["eye", "M29 12L41 12L39 16L27 16ZM26 19L38 19L36 23L24 23Z"],
+  ],
   settings: [
     [
       1,

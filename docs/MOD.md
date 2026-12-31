@@ -46,7 +46,7 @@ Prefix `CitadelHudHeroBuilds`: `ToggleFavoriteSelector`, `CreateNewBuild`, `Edit
 The labels of Street Brawl are always there. The ones of the Broker join them while `BROKER_IS_OPEN` is true. The script writes a grade from S to F and the win rate under the name of each item that a draft offers. A label is a child of the card, so it shows up and goes away with the window: when the player picks, skips or closes it.
 
 - The Broker uses the screen of the Street Brawl draft: the panel `ItemDraft` of `hud.vxml`, with one card of class `DraftOption` per item and the name in `ItemName`. Until 1.6.0 the script looked for the cards of `popup_christmas_broker` in `PopupManager`, and the game does not open that popup, so no label ever showed up (seen in a real match on 2026-12-24).
-- The parts of a card lie on top of each other. The card is 400 px high and the name ends at 300 px, so the tag starts at 298 px, centered: a slanted letter in the color of the grade and the win rate beside it, with a dark shadow and no box, in the font of the item names (`VALVEOracle`).
+- The parts of a card lie on top of each other. The card is 400 px high and the name ends at 300 px, so the tag starts at 298 px, centered: a slanted letter in the color of the grade and the win rate beside it, on a dark plate with the pick rate, in the font of the item names (`VALVEOracle`).
 - Each grade has one color (`COLORS` in the script), for the letter. The grades come from the effect of the item and from how often players pick it (`CALCULATION.md`).
 - The game puts the class `isEnhanced` on the card of an enhanced item, which has the ID and the name of the normal one. Its mark is under the ID with a `+` at the end. Without that mark the card gets no label, never the one of the normal item. A rare item (`isRare`) is a normal item of the next tier and has the mark of its own tier.
 - The labels showed up in a real Street Brawl on 2026-12-31. The look and the grades of the enhanced items are newer: tested with a fake Panorama in `test/modScript.test.ts` and drawn over a real screenshot, not in a match.
@@ -58,7 +58,16 @@ The labels of Street Brawl are always there. The ones of the Broker join them wh
 - The sizes are in the units of Panorama, which the game scales with the height of the screen, together with the card.
 - The package has 27 KB without labels and about 346 KB with the ones of Street Brawl (2026-12-30: 44 heroes, 156 items of the shop and 17 legendaries, names in every language of the game). The marks of the enhanced items add to that.
 - Who updates, or installs the mod, gets the first labels at once, and not with the next daily run (`firstLabels` in `src/main/shopMod.ts`). They go in when Deadlock is closed.
-- The switch "Street Brawl ratings in the game" in Settings (`brokerLabels`, on by default, see `INTERFACE.md`) turns the labels off. The package is then made without them. The change goes in when Deadlock is closed. Not tested in the game.
+- The switches "Street Brawl ratings" (`brokerLabels`) and "Next ability in Street Brawl" (`brawlSkills`), both on by default, are in the Overlay menu. With both off, the package is made without the labels.
+
+## Options
+`OPTIONS` in the script says what the player turned on in the Overlay menu (`INTERFACE.md`): `draft`, `skills`, `ults`, and `objectives`, which has the names of the rows in the language of the app or is null. The app writes it into the package beside the labels. A change of a switch makes the package again at once, without the network, and it goes in when Deadlock is closed.
+
+## Timers
+Both are off by default and were never seen in the game: tested with a fake Panorama in `test/modScript.test.ts`. The pictures are the ones of the game, by address (`s2r://panorama/images/...`), so no file of Valve is in the package.
+
+- **Objectives** (`showObjectives`): a list at the left of the minimap, only in a match of the normal map. It hides under the store, the scoreboard and the big minimap. The time is the clock of the game minus the first time of each thing (`FACTS.md`, M27). Only the bridge buffs come again at a fixed time. Camps, Sinner's Sacrifice and boxes come back some time after somebody cleared them, which the screen does not show, so their row goes away at the first time. A first time shows up 5 minutes before. The rift opens at a random time around 11:00, so it has a `~`. The Mid Boss is the text of the game (`MidbossTimerLabel`) or "Alive".
+- **Ultimates** (`showUlts`): the number that the game writes on the icon of the fourth ability of each card of the own team, shown under the portrait. The cards of the other team are never read, also when they have a number. It is not known if the game fills that number for teammates while the scoreboard is closed. Without it nothing shows up. The log says it once in a match: `[Hexed] ults read 2/2` or `[Hexed] ults unread 0/2`.
 
 ## Bases in the Hideout
 While no team is known and the store is open, the script asks for a base (`askBase`). The app answers only after a change of rank, see `IMPORT.md`, "Another rank in the Hideout". The import uses the same steps, waits and ways out as the one of a match, but it only edits, never fills Quick Buy, and uses none of the attempts of the match. Not tested in the game.

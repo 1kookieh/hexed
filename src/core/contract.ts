@@ -109,6 +109,12 @@ export const settingsSchema = z.object({
   autoCopy: z.boolean(),
   /** The mod writes the grade and the share of the picks on the cards of Street Brawl and of the Broker. */
   brokerLabels: z.boolean(),
+  /** The mod marks the next ability point in Street Brawl. */
+  brawlSkills: z.boolean(),
+  /** The mod writes the time until the next objectives beside the minimap. */
+  objectiveTimers: z.boolean(),
+  /** The mod writes the time until the ultimate of each teammate under the portrait. */
+  ultTimers: z.boolean(),
   /** A Windows notification when the build of the match is ready. */
   notify: z.boolean(),
   /** That notification makes a sound. */

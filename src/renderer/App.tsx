@@ -17,6 +17,7 @@ import { Items } from "./screens/Items.tsx";
 import { Lobby } from "./screens/Lobby.tsx";
 import { Match } from "./screens/Match.tsx";
 import { Notes } from "./screens/Notes.tsx";
+import { Overlay } from "./screens/Overlay.tsx";
 import { Planner } from "./screens/Planner.tsx";
 import { Avatar, useProfile } from "./screens/Person.tsx";
 import { Player, Profile } from "./screens/Profile.tsx";
@@ -104,6 +105,7 @@ export function App() {
         )}
         {state.update.status === "ready" && !match && <Restart next={state.update.next} />}
         {!state.gameOpen && <Play />}
+        <Overlay />
         <Gear isOpen={part !== null} back={screen} />
       </header>
       <Rail inert={part !== null} current={heroId ? `hero-${heroId}` : current} heroes={heroes} live={match !== null} />

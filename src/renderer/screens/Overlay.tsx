@@ -1,0 +1,59 @@
+import { useRef } from "react";
+import { t } from "../../core/text.ts";
+import { useAppState } from "../bridge.ts";
+import { Icon } from "../design/icons.tsx";
+import { change, Toggle } from "./Settings.tsx";
+import "./overlay.css";
+
+/** What the mod shows inside the game, one click away on every screen. The browser closes it with Esc and a click outside. */
+export function Overlay() {
+  const { settings, mod } = useAppState();
+  const panel = useRef<HTMLElement>(null);
+  return (
+    <>
+      <button type="button" className="overlay-open" popoverTarget="overlay" title={t("Overlay")}>
+        <Icon name="overlay" size={22} />
+        <span>{t("Overlay")}</span>
+      </button>
+      <section id="overlay" popover="auto" ref={panel} aria-labelledby="overlay-title">
+        <h2 id="overlay-title">{t("Overlay")}</h2>
+        {mod === "missing" ? (
+          <div className="overlay-missing">
+            <p>{t("The overlay needs the shop mod.")}</p>
+            <a className="button main" href="#settings-game" onClick={() => panel.current?.hidePopover()}>
+              {t("Install the mod")}
+            </a>
+          </div>
+        ) : (
+          <>
+            <Toggle
+              name={t("Street Brawl ratings")}
+              text={t("Displays the grade, win rate and pick rate on each card of the draft.")}
+              on={settings.brokerLabels}
+              set={(brokerLabels) => change({ brokerLabels })}
+            />
+            <Toggle
+              name={t("Next ability in Street Brawl")}
+              text={t("Marks the next ability point to take.")}
+              on={settings.brawlSkills}
+              set={(brawlSkills) => change({ brawlSkills })}
+            />
+            <Toggle
+              name={t("Objective timers")}
+              text={t("Time until bridge buffs, Mid Boss, rift, camps and boxes, beside the minimap.")}
+              on={settings.objectiveTimers}
+              set={(objectiveTimers) => change({ objectiveTimers })}
+            />
+            <Toggle
+              name={t("Ultimate timers")}
+              text={t("Time until the ultimate of each teammate, under the portrait.")}
+              on={settings.ultTimers}
+              set={(ultTimers) => change({ ultTimers })}
+            />
+            <p className="overlay-when">{t("Changes apply once Deadlock is closed.")}</p>
+          </>
+        )}
+      </section>
+    </>
+  );
+}

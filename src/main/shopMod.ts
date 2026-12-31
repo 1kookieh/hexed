@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { brawlItems, ENHANCED, joinMarks } from "../core/broker.ts";
 import { BROKER_IS_OPEN } from "../core/config.ts";
-import type { BrokerLabels, ModSource } from "../core/modPackage.ts";
+import type { BrokerLabels, ModOptions, ModSource } from "../core/modPackage.ts";
 import { plural, spoken, t } from "../core/text.ts";
 import type { Assets, Item } from "../core/types.ts";
 import type { Api } from "../data/api.ts";
@@ -47,10 +47,28 @@ export async function openShopMod({
   daily,
   orchestrator,
 }: ShopModDeps): Promise<ShopMod> {
-  const modWith = (labels: BrokerLabels | null): ModSource => ({ script, version, labels });
+  function optionsNow(): ModOptions {
+    const { brokerLabels, brawlSkills, objectiveTimers, ultTimers } = settings.value;
+    const names = {
+      bridge: t("Bridge buffs"),
+      boss: t("Mid Boss"),
+      rift: t("Rift"),
+      small: t("Small camps"),
+      medium: t("Medium camps"),
+      large: t("Large camps"),
+      plaza: t("Plaza and tower"),
+      sinners: t("Sinner's Sacrifice"),
+      boxes: t("Boxes"),
+      up: t("Alive"),
+    };
+    return { draft: brokerLabels, skills: brawlSkills, ults: ultTimers, objectives: objectiveTimers ? names : null };
+  }
+  const wantsLabels = (): boolean => settings.value.brokerLabels || settings.value.brawlSkills;
+  const modWith = (labels: BrokerLabels | null): ModSource => ({ script, version, labels, options: optionsNow() });
   const labelsFile = join(dataDir, "broker.json");
-  const savedLabels = await readLabels(labelsFile);
-  let mod = modWith(savedLabels);
+  /** What the file has. */
+  let saved = await readLabels(labelsFile);
+  let mod = modWith(saved);
   let offerNames: { offers: Assets["offers"]; names: OfferNames } | null = null;
   /** What the cards can show, with its names. They only change with the lists of the API. */
   let offered: { assets: Assets; items: Item[]; names: OfferNames } | null = null;
@@ -70,16 +88,18 @@ export async function openShopMod({
     const { assets } = orchestrator().state;
     const citadel = orchestrator().installation?.citadel;
     if (!assets || !citadel || !settings.value.modWanted) return;
-    const labels = settings.value.brokerLabels ? await makeLabels(assets, citadel, request) : null;
-    if (settings.value.brokerLabels && !labels) return; // No numbers yet: the ones of the last day stay.
-    if (useMod(modWith(labels))) await writeLabels(labelsFile, labels);
+    // The options do not wait for the numbers, nor for the network.
+    useMod(modWith(wantsLabels() ? (mod.labels ?? null) : null));
+    // No numbers yet: the ones of the last day stay.
+    const labels = wantsLabels() ? ((await makeLabels(assets, citadel, request)) ?? mod.labels ?? null) : null;
+    useMod(modWith(labels));
+    if (!isDeepStrictEqual(labels, saved)) await writeLabels(labelsFile, (saved = labels));
   }
 
   let triedAt = -Infinity;
   async function firstLabels(request: { minBadge: number; now: number }): Promise<void> {
     const { assets } = orchestrator().state;
-    const { modWanted, brokerLabels } = settings.value;
-    if (!assets || !orchestrator().installation || !modWanted || !brokerLabels) return;
+    if (!assets || !orchestrator().installation || !settings.value.modWanted || !wantsLabels()) return;
     if (request.now - triedAt < TRY_AGAIN_S) return;
     // Up to 2.2.4 the labels had no grades for the enhanced items of Street Brawl, and up to 2.2.5 no ability order.
     const { marks = {}, skills = {} } = mod.labels ?? {};

@@ -1,0 +1,70 @@
+.overlay-open {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  height: 38px;
+  padding: 0 14px 0 11px;
+  background: var(--panel);
+  border: 0;
+  border-radius: 99px;
+  font-weight: 600;
+  transition: background var(--fast);
+  -webkit-app-region: no-drag;
+}
+.overlay-open:hover,
+.overlay-open:has(+ :popover-open) {
+  background: var(--raised);
+}
+/* Under the bar, at the side of the button. */
+#overlay {
+  inset: calc(var(--bar) + 6px) 12px auto auto;
+  width: 440px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - var(--bar) - 18px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  background: var(--panel);
+  border: 0;
+  border-radius: var(--r);
+  color: var(--bone);
+  -webkit-app-region: no-drag;
+}
+#overlay:popover-open {
+  animation: appear 160ms;
+}
+#overlay h2 {
+  padding: 18px 18px 10px;
+  font-size: 28px;
+  line-height: 1;
+}
+#overlay .line,
+.overlay-when {
+  border-top: 1px solid var(--raised);
+}
+.overlay-when {
+  padding: 12px 18px 14px;
+  color: var(--dim);
+  font-size: 13.5px;
+}
+.overlay-missing {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 18px 18px;
+}
+.overlay-missing .button {
+  flex: none;
+}
+@container window (width < 1180px) {
+  .overlay-open {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+  .overlay-open span {
+    display: none;
+  }
+}

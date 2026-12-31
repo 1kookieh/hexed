@@ -79,6 +79,8 @@ import { openShopMod } from "./shopMod.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
+/** The app speaks a new language only after it starts again, and then the mod gets the new names. */
+const MOD_OPTIONS = ["brokerLabels", "brawlSkills", "objectiveTimers", "ultTimers"] as const;
 const TICK_MS = 500;
 /** With the game closed there is no log to follow. */
 const IDLE_TICK_MS = 2000;
@@ -537,7 +539,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
           await settings.update({ setupSteps: withoutTexts(settings.value.setupSteps) });
         teller.update(orchestrator.state);
         orchestrator.settingsChanged();
-        if (action.settings.brokerLabels !== undefined) {
+        if (MOD_OPTIONS.some((name) => action.settings[name] !== undefined)) {
           const { minBadge } = orchestrator.state.bases ?? settings.value;
           const request = { minBadge, now: Math.floor(env.now() / 1000) };
           void shopMod.refreshLabels(request).catch((error: unknown) => log(`broker labels: ${String(error)}`));

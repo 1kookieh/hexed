@@ -9,7 +9,7 @@ import { when } from "../format.ts";
 import { themeOf } from "../look.ts";
 import "./settings.css";
 
-const change = (next: Partial<Values>): Action => ({ type: "settings", settings: next });
+export const change = (next: Partial<Values>): Action => ({ type: "settings", settings: next });
 
 /** How long the answer of a button takes the place of its description. */
 const ANSWER_MS = 5000;
@@ -198,7 +198,7 @@ const MOD_STATE: Record<ModRow["state"], string> = {
 };
 
 function Game() {
-  const { settings, mod, folders, gameOpen } = useAppState();
+  const { mod, folders, gameOpen } = useAppState();
   const [changes, setChanges] = useState(0);
   const changed = (): void => setChanges((times) => times + 1);
   const mods = useLoaded(() => bridge.mods(), `${folders.game} ${mod} ${changes}`);
@@ -259,16 +259,6 @@ function Game() {
           </div>
         )}
       </Line>
-      {mod !== "missing" && (
-        <Toggle
-          name={t("Street Brawl ratings in the game")}
-          text={t(
-            "Displays the grade, pick rate and win rate on each card of the draft. Changes apply once Deadlock is closed.",
-          )}
-          on={settings.brokerLabels}
-          set={(brokerLabels) => change({ brokerLabels })}
-        />
-      )}
       {mods?.some(({ state }) => state === "rival") && <Mods mods={mods} />}
     </>
   );
@@ -718,7 +708,17 @@ function Row({ name, text, children }: { name: string; text?: string; children: 
   );
 }
 
-function Toggle({ name, text, on, set }: { name: string; text?: string; on: boolean; set(on: boolean): Action }) {
+export function Toggle({
+  name,
+  text,
+  on,
+  set,
+}: {
+  name: string;
+  text?: string;
+  on: boolean;
+  set(on: boolean): Action;
+}) {
   const { value, choose } = useChoice(on, set);
   return (
     <Row name={name} text={text}>

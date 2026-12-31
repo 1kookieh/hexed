@@ -12,6 +12,9 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - Street Brawl: each card of the draft shows the grade, the win rate (WR) and the pick rate (PR) on a dark plate. On an enhanced item it stands below the word of the game.
 - Street Brawl: the game marks the next ability to take, in the order with the best results. You still spend the points yourself.
 - The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.
+- The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.
+- Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.
+- Ultimate timers under the portraits of your team. Off until you turn them on.
 
 ## 2.2.5 - 2026-12-31
 

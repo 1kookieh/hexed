@@ -150,11 +150,22 @@ export interface BrokerLabels {
 const literal = (value: unknown): string =>
   JSON.stringify(value).replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
+type Objective = "bridge" | "boss" | "rift" | "small" | "medium" | "large" | "sinners" | "plaza" | "boxes";
+/** What the player wants to see in the game. */
+export interface ModOptions {
+  draft: boolean;
+  skills: boolean;
+  ults: boolean;
+  /** What to write beside the minimap. Null without the timers. */
+  objectives: Record<Objective | "up", string> | null;
+}
+
 export interface ModSource {
   /** The file in mod/. */
   script: string;
   version: string;
   labels?: BrokerLabels | null;
+  options?: ModOptions;
 }
 
 /** The layout is the page of the game of the player. The same sources and version always give the same bytes. */
@@ -165,7 +176,11 @@ export function buildModPackage(sources: ModSource & { layout: string }): ModPac
   if (layout?.split("</styles>\n").length !== 2) throw new Error("The page of the game has no place for the script");
   if (script?.split("__VERSION__").length !== 2) throw new Error("The script of the mod has no place for the version");
   if (script.split("__LABELS__").length !== 2) throw new Error("The script of the mod has no place for the labels");
-  const code = script.replace("__VERSION__", version).replace("__LABELS__", () => literal(sources.labels ?? null));
+  if (script.split("__OPTIONS__").length !== 2) throw new Error("The script of the mod has no place for the options");
+  const code = script
+    .replace("__VERSION__", version)
+    .replace("__LABELS__", () => literal(sources.labels ?? null))
+    .replace("__OPTIONS__", () => literal(sources.options ?? {}));
   const xml = Buffer.from(layout.replace("</styles>\n", `</styles>\n${include}`));
   const data = Buffer.concat([u32(crc32(xml)), u16(0), xml]);
   return {
