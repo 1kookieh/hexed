@@ -1184,7 +1184,7 @@ const OBJECTIVES = {
     small: "Small camps",
     medium: "Medium camps",
   },
-  ...{ large: "Large camps", sinners: "Sinners", plaza: "Plaza", boxes: "Boxes", up: "Alive", now: "Now" },
+  ...{ large: "Large camps", sinners: "Sinners", boxes: "Boxes", up: "Alive", now: "Now" },
 };
 /** What the list beside the minimap says, from top to bottom. */
 const objectivesOn = (hud: ReturnType<typeof game>): string[] => {
@@ -1205,18 +1205,11 @@ test("the objectives count down with the clock of the game, and a first time goe
     return objectivesOn(hud);
   };
   hud.run(3);
-  expect(at("0:10")).toEqual([
-    "Small camps 1:50",
-    "Boxes 2:50",
-    "Bridge buffs 4:50",
-    "Medium camps 4:50",
-    "Plaza 4:50",
-  ]);
+  expect(at("0:10")).toEqual(["Small camps 1:50", "Boxes 2:50", "Bridge buffs 4:50", "Medium camps 4:50"]);
   expect(hud.root().FindChildTraverse("HexedObjectives")?.children).toHaveLength(3);
-  expect(at("2:00")).toEqual(["Boxes 1:00", "Bridge buffs 3:00", "Medium camps 3:00", "Plaza 3:00"]);
-  expect(at("3:00")).toEqual([
-    ...["Bridge buffs 2:00", "Medium camps 2:00", "Plaza 2:00", "Large camps 5:00", "Sinners 5:00"],
-  ]);
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.style.backgroundColor).toBeUndefined();
+  expect(at("2:00")).toEqual(["Boxes 1:00", "Bridge buffs 3:00", "Medium camps 3:00"]);
+  expect(at("3:00")).toEqual(["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00"]);
   expect(at("6:30")).toEqual(["Large camps 1:30", "Sinners 1:30", "Bridge buffs 3:30", "Urn 3:30", "Rift ~4:30"]);
   expect(at("11:00")).toEqual(["Bridge buffs 4:00", "Urn 4:00"]);
   // The Mid Boss is only what the game shows.

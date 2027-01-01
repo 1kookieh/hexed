@@ -815,8 +815,7 @@
     { key: "medium", icon: "minimap/neutral_medium_psd.vtex", zoom: 230, at: 300 },
     { key: "large", icon: "minimap/neutral_large_psd.vtex", zoom: 190, at: 480 },
     { key: "sinners", icon: "minimap/neutral_vault_psd.vtex", zoom: 230, at: 480 },
-    { key: "plaza", icon: "minimap/item_crate_spawn_psd.vtex", zoom: 85, at: 300 },
-    { key: "boxes", icon: "minimap/gold_crate_marker_psd.vtex", at: 180 },
+    { key: "boxes", icon: "hud/icons/icon_treasure.vsvg", color: "#e9c46a", zoom: 86, at: 180 },
   ];
   /** Seconds until something of a row comes, or null when that is over or far away. */
   function leftOf({ at, every }, clock) {
@@ -922,13 +921,14 @@
     times.forEach((label, index) => {
       const { words, left } = groups[index];
       write(label, words);
-      label.style.color = left < 0 ? COLORS.S : left <= SOON_S ? COLORS.B : index === 0 ? "#efdebf" : FAR;
+      label.style.color = left < 0 ? COLORS.S : left <= SOON_S ? COLORS.B : index === 0 ? "#fff6e5" : FAR;
     });
     objectives.visible = groups.length > 0;
   }
   let objectivesShape = null;
   let times = [];
-  const FAR = "#b9b5ab";
+  const FAR = "#d7d0c2";
+  const HUD_SHADOW = "0px 1px 3px 2.0 #000000cc";
   /** What comes next, from the first to the last. Things with the same time are together, under one number. */
   function groupsOf(clock) {
     const groups = [];
@@ -944,14 +944,12 @@
   }
   function createObjectives(map) {
     return add("Panel", map.GetParent(), "HexedObjectives", {
-      ...PLATE,
       flowChildren: "down",
       horizontalAlign: "right",
       verticalAlign: "bottom",
-      width: "244px",
+      width: "210px",
       marginRight: "448px",
       marginBottom: "40px",
-      padding: "3px 0px",
     });
   }
   function fillObjectives(groups) {
@@ -964,8 +962,8 @@
       const group = add("Panel", objectives, "", {
         flowChildren: "right",
         width: "100%",
-        padding: "5px 12px 5px 10px",
-        ...(isNext ? {} : { borderTop: "1px solid #efdebf22" }),
+        padding: "3px 4px",
+        ...(isNext ? {} : { marginTop: "3px" }),
       });
       const names = add("Panel", group, "", {
         flowChildren: "down",
@@ -973,28 +971,39 @@
         verticalAlign: "middle",
       });
       for (const { key, icon, color, zoom = 100 } of rows) {
-        const row = add("Panel", names, "", { flowChildren: "right", width: "100%", height: "25px" });
+        const row = add("Panel", names, "", { flowChildren: "right", width: "100%", height: "22px" });
         add("Panel", row, "", {
-          width: "22px",
-          height: "22px",
+          width: "18px",
+          height: "18px",
           verticalAlign: "middle",
           backgroundImage: `url("s2r://panorama/images/${icon}")`,
           backgroundSize: `${zoom}% ${zoom}%`,
           backgroundPosition: "50% 50%",
           backgroundRepeat: "no-repeat",
-          opacity: isNext ? "1" : "0.8",
+          opacity: isNext ? "1" : "0.88",
           ...(color ? { washColor: color } : {}),
         });
-        const name = { width: "fill-parent-flow( 1.0 )", verticalAlign: "middle", marginLeft: "9px", fontSize: "16px" };
-        write(text(row, { ...name, textOverflow: "shrink", color: isNext ? "#efdebf" : FAR }), OPTIONS.objectives[key]);
+        const name = {
+          width: "fill-parent-flow( 1.0 )",
+          verticalAlign: "middle",
+          marginLeft: "8px",
+          fontFamily: "Radiance, Noto Sans, sans-serif",
+          fontWeight: "semi-bold",
+          fontSize: "14px",
+          textOverflow: "shrink",
+          textShadow: HUD_SHADOW,
+          color: isNext ? "#fff6e5" : FAR,
+        };
+        write(text(row, name), OPTIONS.objectives[key]);
       }
       return text(group, {
-        width: "74px",
+        width: "58px",
         verticalAlign: "middle",
         textAlign: "right",
         textOverflow: "shrink",
-        fontSize: isNext ? "28px" : "22px",
+        fontSize: isNext ? "22px" : "17px",
         fontStyle: "italic",
+        textShadow: HUD_SHADOW,
       });
     });
   }

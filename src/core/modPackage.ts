@@ -150,7 +150,7 @@ export interface BrokerLabels {
 const literal = (value: unknown): string =>
   JSON.stringify(value).replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
-type Objective = "bridge" | "boss" | "rift" | "urn" | "small" | "medium" | "large" | "sinners" | "plaza" | "boxes";
+type Objective = "bridge" | "boss" | "rift" | "urn" | "small" | "medium" | "large" | "sinners" | "boxes";
 /** What the player wants to see in the game. */
 export interface ModOptions {
   draft: boolean;

@@ -57,7 +57,6 @@ export async function openShopMod({
       small: t("Small camps"),
       medium: t("Medium camps"),
       large: t("Large camps"),
-      plaza: t("Plaza and tower"),
       sinners: t("Sinner's Sacrifice"),
       boxes: t("Boxes"),
       up: t("Alive"),
