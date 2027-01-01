@@ -22,7 +22,9 @@ const usageNotice = (): Notice => ({
   id: USAGE,
   tone: "info",
   title: t("Share anonymous usage data"),
-  text: t("Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches."),
+  text: t(
+    "Once a day: version, Windows, language, options in use, and basic app performance. Never your name, Steam account or matches.",
+  ),
   action: { label: t("Share"), action: { type: "settings", settings: { usage: true } } },
   answers: [
     { label: t("Do not share"), action: { type: "settings", settings: { usage: false } } },

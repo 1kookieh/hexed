@@ -2,7 +2,7 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
-## 2.2.6 - 2026-12-31
+## 2.2.6 - 2027-01-01
 
 ### Minor Changes
 

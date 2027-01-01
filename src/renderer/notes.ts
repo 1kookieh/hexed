@@ -12,7 +12,7 @@ export interface VersionNotes {
 export const NOTES: readonly VersionNotes[] = [
   {
     version: "2.2.6",
-    day: "2026-12-31",
+    day: "2027-01-01",
     points: [
       t(
         "The new Overlay button at the top has what the game shows: Street Brawl ratings, the next ability, and timers for objectives and ultimates.",

@@ -101,7 +101,10 @@ export async function openShopMod({
       if (run !== refresh) return;
     }
     useMod(modWith(labels));
-    if (!isDeepStrictEqual(labels, saved)) await writeLabels(labelsFile, (saved = labels));
+    if (!isDeepStrictEqual(labels, saved)) {
+      await writeLabels(labelsFile, labels);
+      saved = labels;
+    }
   }
 
   let triedAt = -Infinity;

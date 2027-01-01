@@ -466,7 +466,7 @@ function App() {
         <Toggle
           name={t("Share anonymous usage data")}
           text={t(
-            "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.",
+            "Once a day: version, Windows, language, options in use, and basic app performance. Never your name, Steam account or matches.",
           )}
           on={settings.usage === true}
           set={(usage) => change({ usage })}

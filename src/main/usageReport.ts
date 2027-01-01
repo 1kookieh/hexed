@@ -14,6 +14,8 @@ const USAGE_EVERY_MS = 6 * 3_600_000;
 export interface UsageReporter {
   /** Records the time until the main window first becomes visible. */
   markShown(): void;
+  /** Records an unexpected renderer crash (ignores clean exits and tray sleep). */
+  recordCrash(): void;
   /** Sends today's card right away if enabled and not yet sent today. */
   shareNow(): void;
 }
@@ -30,10 +32,6 @@ export function createUsageReporter(deps: {
   let startMs: number | null = null;
   let crashes = 0;
   let isSharing = false;
-
-  app.on("render-process-gone", () => {
-    crashes += 1;
-  });
 
   async function share(): Promise<void> {
     const day = new Date(now()).toISOString().slice(0, 10);
@@ -61,7 +59,10 @@ export function createUsageReporter(deps: {
           crashes,
         },
       };
-      if (await sendUsage(webhook, facts)) await settings.update({ usageDay: day });
+      if (await sendUsage(webhook, facts)) {
+        crashes = 0;
+        await settings.update({ usageDay: day });
+      }
     } finally {
       isSharing = false;
     }
@@ -75,6 +76,9 @@ export function createUsageReporter(deps: {
   return {
     markShown() {
       startMs ??= Math.round(performance.now() - bootMs);
+    },
+    recordCrash() {
+      crashes += 1;
     },
     shareNow,
   };

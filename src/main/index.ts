@@ -766,6 +766,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const shown = createWindows(
     {
       staysOpen: () => settings.value.closeToTray,
+      onCrash: () => usageReporter.recordCrash(),
     },
     {
       // The installer opens the app with "--updated". A window that was closed before stays closed.

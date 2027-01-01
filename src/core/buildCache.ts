@@ -287,7 +287,10 @@ export function planInstall(
     const old = gone.get(id);
     if (old) {
       const twin = newest.get(placeOf(old));
-      selected.set(className, (twin && twin !== old ? twin.id : mainId(old.heroId)) ?? 0);
+      selected.set(
+        className,
+        (twin && twin !== old && twin.id !== undefined && present.has(twin.id) ? twin.id : mainId(old.heroId)) ?? 0,
+      );
     }
   }
   for (const [heroId, className] of keepSelected) {

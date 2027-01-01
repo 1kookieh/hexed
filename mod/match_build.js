@@ -1305,6 +1305,7 @@
   }
 
   let hudWasHidden = false;
+  let ultsWereHidden = false;
   let boardWasShown = false;
   /** Lightweight 50 ms check so Tab/Shop/Map hide and reappear instantly, and quick Tab taps still read ults. */
   function watchHud() {
@@ -1316,6 +1317,10 @@
     if (hidden !== hudWasHidden) {
       hudWasHidden = hidden;
       if (alive(objectives)) objectives.visible = !hidden && objectivesHasRows;
+    }
+    const ultsHidden = isCovered();
+    if (ultsHidden !== ultsWereHidden) {
+      ultsWereHidden = ultsHidden;
       if (ults.cards.length > 0) safely(showUlts)();
     }
     const shown = wantsScoreboard();

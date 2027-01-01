@@ -40,7 +40,7 @@ const CRASH_AGAIN_MS = 10_000;
 /** A window that stays closed for this long gives its memory back, 100 to 200 MB. */
 const SLEEP_MS = 60_000;
 
-function createMain(sample: boolean, isAsleep = () => false): BrowserWindow {
+function createMain(sample: boolean, isAsleep = () => false, onCrash?: () => void): BrowserWindow {
   const window = new BrowserWindow({
     ...SIZE.app,
     minWidth: 980,
@@ -58,6 +58,7 @@ function createMain(sample: boolean, isAsleep = () => false): BrowserWindow {
   let crashedAt = 0;
   window.webContents.on("render-process-gone", (_event, { reason }) => {
     if (reason === "clean-exit" || isAsleep()) return;
+    onCrash?.();
     const wait = Math.max(0, crashedAt + CRASH_AGAIN_MS - Date.now());
     crashedAt = Date.now() + wait;
     setTimeout(() => window.isDestroyed() || window.webContents.reload(), wait);
@@ -93,6 +94,8 @@ export function openSample(): void {
 export interface WindowsDeps {
   /** Closing the window only hides it. */
   staysOpen(): boolean;
+  /** Called on unexpected renderer crashes (excludes clean exit and tray sleep). */
+  onCrash?(): void;
 }
 
 export interface Windows {
@@ -122,7 +125,7 @@ export function createWindows(
 ): Windows {
   let quitting = false;
   let isAsleep = false;
-  const main = createMain(false, () => isAsleep);
+  const main = createMain(false, () => isAsleep, deps.onCrash);
   let isSetup = false;
   const fit = (setup: boolean): void => {
     if (setup === isSetup || main.isDestroyed()) return;

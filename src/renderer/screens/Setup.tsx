@@ -207,7 +207,7 @@ export function Setup() {
                   </h2>
                   <p>
                     {t(
-                      "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.",
+                      "Once a day: version, Windows, language, options in use, and basic app performance. Never your name, Steam account or matches.",
                     )}
                   </p>
                 </div>

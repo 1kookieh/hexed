@@ -47,7 +47,7 @@ export function Overlay() {
             <Toggle
               name={t("Ultimate timers")}
               text={t(
-                "Time until the ultimate of each player, under the portrait. For enemies, open the scoreboard: it counts on from what it showed.",
+                "Time until the ultimate of each player, under the portrait. Skips portraits that another HUD mod already labels.",
               )}
               on={settings.ultTimers}
               set={(ultTimers) => change({ ultTimers })}
