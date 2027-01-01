@@ -2,7 +2,7 @@
 
 The copy of the Store is a package (MSIX) that Microsoft signs, so SmartScreen shows no warning. It is the same app as the one on GitHub, except for the differences below. Checked on 2026-12-26 against the documentation of Microsoft: [policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies), [account](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account), [visibility](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/visibility-options).
 
-**Status:** the account and the name **Hexed Companion** exist (Store ID 9PNDDV7C6XH5), because "Hexed" was taken. Inside the app the name stays Hexed. The package builds and passes its test on a computer of GitHub. It was sent to the Store on 2026-12-26 and waits for the review of Microsoft. Nobody has tried it with the real Steam and Deadlock.
+**Status:** approved and live in the Microsoft Store as **Hexed Companion** (Store ID `9PNDDV7C6XH5`, https://apps.microsoft.com/detail/9PNDDV7C6XH5; initial public release `2.0.3.0`, updating to `2.2.6.0`). Inside the app the name stays Hexed. The workflow `store` builds the `.appx` package with both webhooks and runs `scripts/store-test.ps1` on a Windows runner.
 
 ## Differences
 

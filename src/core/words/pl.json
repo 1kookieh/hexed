@@ -1038,7 +1038,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Mecze w profilu są pogrupowane według dni. Każdy dzień pokazuje wygrane, przegrane, KDA i bohaterów.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Nowy przycisk Nakładka obok koła zębatego zawiera wszystko, co mod sklepu pokazuje w grze, każdą rzecz z osobnym przełącznikiem. Oceny Ulicznej bójki przeniesiono tam z Ustawień.",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Czasy celów obok minimapy, z ikonami z gry: wzmocnienia z mostu, boss na środku, wyrwa, urna, Ofiara Grzesznika oraz pierwsze obozy i skrzynie, które znikają, gdy już są. Wyłączone, dopóki ich nie włączysz.",
-  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "Czasy superumiejętności pod portretami. U wrogów odliczanie trwa dalej od wartości, którą ostatnio pokazała tablica wyników. Wyłączone, dopóki ich nie włączysz.",
+  "Ultimate timers under the portraits for allies and enemies, skipping portraits that another HUD mod already labels. Off until you turn them on.": "Czasy superumiejętności pod portretami sojuszników i wrogów, z pominięciem portretów już opisanych przez inny mod HUD. Wyłączone, dopóki ich nie włączysz.",
   "Soul Urn": "Urna Dusz",
   "Now": "Teraz",
   "Share": "Udostępnij",

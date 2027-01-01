@@ -945,7 +945,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "프로필의 경기를 날짜별로 묶었어요. 날마다 승리, 패배, KDA, 영웅을 보여 줘요.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "톱니바퀴 옆의 새 오버레이 버튼에 상점 모드가 게임 안에 보여 주는 모든 것이 있고, 각각 켜고 끌 수 있어요. 길거리 난투 평가는 설정에서 여기로 옮겼어요.",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "미니맵 옆에 게임 아이콘과 함께 목표 타이머를 표시해요: 다리 강화 효과, 중앙 보스, 균열, 단지, 영혼 슬롯머신, 그리고 나타나면 사라지는 첫 캠프와 상자. 켜기 전에는 꺼져 있어요.",
-  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "초상화 아래의 궁극기 타이머입니다. 적은 점수판에 마지막으로 표시된 시간부터 계속 셉니다. 켜기 전까지는 꺼져 있습니다.",
+  "Ultimate timers under the portraits for allies and enemies, skipping portraits that another HUD mod already labels. Off until you turn them on.": "아군과 적 초상화 아래에 궁극기 타이머를 표시하며, 다른 HUD 모드가 이미 표시한 초상화는 건너뜁니다. 켜기 전까지는 꺼져 있습니다.",
   "Soul Urn": "영혼 단지",
   "Now": "지금",
   "Share": "공유하기",

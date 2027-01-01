@@ -734,8 +734,8 @@
   }
 
   /** A panel that only shows something: the mouse goes through it. */
-  function add(type, parent, id, style) {
-    const panel = $.CreatePanel(type, parent, id);
+  function add(type, parent, id, style, props) {
+    const panel = props ? $.CreatePanel(type, parent, id, props) : $.CreatePanel(type, parent, id);
     panel.hittest = false;
     for (const [name, value] of Object.entries(style)) safely(() => (panel.style[name] = value))();
     return panel;
@@ -791,9 +791,24 @@
   // ---- Timers
 
   const PLATE = { backgroundColor: "#15110fe0", borderRadius: "7px" };
+  const FAST_S = 0.05;
   const isUp = (panel, name) => !!panel && panel.BHasClass(name);
+  let boardHost = null;
+  /** The class that opens the top-down scoreboard on Tab. It lives on TopBar or an ancestor around it. */
+  function wantsScoreboard() {
+    if (alive(boardHost) && boardHost.BHasClass("wants_scoreboard")) return true;
+    let panel = hudPanel("TopBar");
+    while (panel && !panel.BHasClass("wants_scoreboard")) panel = panel.GetParent();
+    if (panel) boardHost = panel;
+    return !!panel;
+  }
   /** The scoreboard and the store cover the places of the timers. */
-  const isCovered = () => ["gShopOpen", "gScoreboardOpen"].some((name) => isUp(hudPanel("TopBar"), name));
+  const isCovered = () =>
+    wantsScoreboard() || ["gShopOpen", "gScoreboardOpen"].some((name) => isUp(hudPanel("TopBar"), name));
+  const objectivesHidden = (map) =>
+    isCovered() ||
+    ["gMinimapTargeting", "gDetailView", "gAbilityUpgradeMenu"].some((name) => isUp(map, name)) ||
+    ["gStreetBrawl", "gDetailView"].some((name) => isUp(hudPanel("TopBar"), name));
   const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   const SOON_S = 20;
@@ -896,14 +911,19 @@
   }
 
   let objectives = null;
+  let objectivesHasRows = false;
   /** The time until the next objectives, at the left of the minimap. Only in a match of the normal map. */
   function showObjectives() {
     if (!OPTIONS.objectives) return;
     const clock = team.line ? readClock() : null;
     if (!team.line) signs = { at: -Infinity, wasOff: {}, isOn: {}, next: {}, said: "" };
     const map = hudPanel("minimap_persp");
-    const isHidden = isCovered() || isUp(map, "gMinimapTargeting") || isUp(hudPanel("TopBar"), "gStreetBrawl");
-    if (clock === null || !map || isHidden) {
+    if (clock === null || !map || isUp(hudPanel("TopBar"), "gStreetBrawl")) {
+      objectivesHasRows = false;
+      if (alive(objectives)) objectives.visible = false;
+      return;
+    }
+    if (objectivesHidden(map)) {
       if (alive(objectives)) objectives.visible = false;
       return;
     }
@@ -923,7 +943,8 @@
       write(label, words);
       label.style.color = left < 0 ? COLORS.S : left <= SOON_S ? COLORS.B : index === 0 ? "#fff6e5" : FAR;
     });
-    objectives.visible = groups.length > 0;
+    objectivesHasRows = groups.length > 0;
+    objectives.visible = objectivesHasRows;
   }
   let objectivesShape = null;
   let times = [];
@@ -1025,8 +1046,7 @@
       return;
     }
     // Once every card is known, the search only comes back when one of them goes away.
-    const isWhole =
-      ults.isWhole && ults.cards.every(({ card, icon, timer, sign }) => [card, icon, timer, sign].every(alive));
+    const isWhole = ults.isWhole && ults.cards.every(({ card, sign }) => alive(card) && alive(sign));
     if (!isWhole && Date.now() - ults.at >= FIND_AGAIN_MS) {
       const [own, other] = readSides() || [[], []];
       const all = [...own, ...other];
@@ -1044,47 +1064,53 @@
     }
     const covered = isCovered();
     const top = isUp(hudPanel("TopBar"), "gStreetBrawl") ? "136px" : "151px";
-    // The class that takes the abilities of the cards out of opacity 0. It is on the bar or on a panel around it.
-    let shown = hudPanel("TopBar");
-    while (shown && !shown.BHasClass("wants_scoreboard")) shown = shown.GetParent();
-    const isShown = !!shown;
+    const isShown = wantsScoreboard();
     if (isShown) sayEnemies();
     const counts = { own: { read: 0, unread: 0, odd: "" }, enemy: { read: 0, unread: 0, odd: "" } };
     for (const ult of ults.cards) {
-      const { card, icon, timer, sign, isEnemy } = ult;
-      if (![card, icon, timer, sign].every(alive)) continue;
+      const { card, icon, timer, src, sign, isEnemy } = ult;
+      if (!alive(card) || !alive(sign)) continue;
       if (ults.top !== top) sign.style.marginTop = top;
       const isReady = isUp(card, "UltimateCooldownReady");
       const isWaiting = isUp(card, "UltimateUnlocked") && !isReady;
+      const count = counts[isEnemy ? "enemy" : "own"];
+      const hidden = covered || otherUlt(card);
       if (isUp(card, "UltimateUnlocked") && isReady) ult.until = 0;
+      const native = isWaiting ? nativeUlt(card, src) : "";
+      if (native) {
+        count.read += 1;
+        ult.until = Date.now() + Number(native) * 1000;
+        write(sign, native);
+        sign.visible = !hidden;
+        continue;
+      }
       if (!isShown) {
-        const live = isEnemy ? "" : coolingTime(timer, icon, isReady);
+        const live = isEnemy || !alive(timer) || !alive(icon) ? "" : coolingTime(timer, icon, isReady);
         if (live) {
           counts.own.read += 1;
           ult.until = Date.now() + secondsOf(live) * 1000;
           write(sign, live.replace(/[.,]\d+$/, ""));
-          sign.visible = !covered;
+          sign.visible = !hidden;
           continue;
         }
         if (!isEnemy && isWaiting && ult.until <= Date.now()) {
           counts.own.unread += 1;
-          counts.own.odd = counts.own.odd || plain(timer);
+          counts.own.odd = counts.own.odd || (alive(timer) ? plain(timer) : "");
         }
         const left = Math.ceil((ult.until - Date.now()) / 1000);
         write(sign, left > 0 ? String(left) : "");
-        sign.visible = left > 0 && !covered;
+        sign.visible = left > 0 && !hidden;
         continue;
       }
-      const count = counts[isEnemy ? "enemy" : "own"];
-      const time = coolingTime(timer, icon, isReady);
+      const time = alive(timer) && alive(icon) ? coolingTime(timer, icon, isReady) : "";
       if (time) count.read += 1;
       else if (isWaiting) {
         count.unread += 1;
-        count.odd = count.odd || plain(timer);
+        count.odd = count.odd || (alive(timer) ? plain(timer) : "");
       }
       ult.until = time ? Date.now() + secondsOf(time) * 1000 : 0;
       write(sign, time ? time.replace(/[.,]\d+$/, "") : "");
-      sign.visible = !!time && !covered;
+      sign.visible = !!time && !hidden;
     }
     ults.top = top;
     // Only the real game shows whether it writes the number of the others. Once for each answer is enough to know.
@@ -1095,14 +1121,19 @@
   }
   /** What the scoreboard has for the enemies, also when it is nothing. A few lines for each match. */
   function sayEnemies() {
-    const enemies = ults.cards.filter(({ isEnemy, card, timer }) => isEnemy && alive(card) && alive(timer));
+    const enemies = ults.cards.filter(({ isEnemy, card }) => isEnemy && alive(card));
     const count = (test) => enemies.filter(test).length;
     const classes = ["UltimateUnlocked", "UltimateCooldownReady"].map((name) => count(({ card }) => isUp(card, name)));
-    const cooling = count(({ icon }) => isUp(icon, "cooling_down"));
-    const numbers = count(({ timer }) => /^\d/.test(plain(timer)));
+    const cooling = count(({ icon }) => alive(icon) && isUp(icon, "cooling_down"));
+    const numbers = count(
+      ({ card, src, timer }) => !!nativeUlt(card, src) || (alive(timer) && /^\d/.test(plain(timer))),
+    );
     const key = `enemies cards=${enemies.length} unlocked=${classes[0]} ready=${classes[1]} cooling=${cooling} numbers=${numbers}`;
     if (ultsSaid.filter((said) => said.startsWith("enemies")).length >= ENEMY_LINES) return;
-    const sample = enemies.length > 0 ? plain(enemies[0].timer).slice(0, 20) : "";
+    const first = enemies[0];
+    const sample = first
+      ? (nativeUlt(first.card, first.src) || (alive(first.timer) ? plain(first.timer) : "")).slice(0, 20)
+      : "";
     const isOpen = Number(isUp(hudPanel("TopBar"), "gScoreboardOpen"));
     sayUlts(key, `${key} open=${isOpen} text=${sample}`);
   }
@@ -1111,6 +1142,19 @@
     ultsSaid.push(key);
     log(`ults ${words}`);
   }
+  const positiveInt = (raw) => (/^[1-9]\d*$/.test(raw) ? raw : "");
+  /** Deadlock populates {i:ult_cooldown} on every TopBar player card (allies and enemies). */
+  function nativeUlt(card, src) {
+    const bound = alive(src) ? positiveInt(plain(src)) : "";
+    if (bound) return bound;
+    if (typeof $.Localize === "function") {
+      const text = safely(() => String($.Localize("{i:ult_cooldown}", card) || "").trim())();
+      if (text) return positiveInt(text);
+    }
+    return "";
+  }
+  /** Another HUD mod (e.g. HUD++) is already drawing an ultimate countdown on this portrait. */
+  const otherUlt = (card) => plain(card.FindChildTraverse("CMUltCd")) !== "";
   function coolingTime(timer, icon, isReady) {
     if (isReady) return "";
     // The class is on the icon or on a panel between it and the number.
@@ -1125,13 +1169,22 @@
       ? time.split(":").reduce((sum, part) => sum * 60 + Number(part), 0)
       : Number(time.replace(",", "."));
   function ultOf(card, isEnemy, known) {
+    const place = card.FindChildTraverse("PlayerDetailsContainer");
+    if (!place) return null;
     const icon = card.FindChildTraverse("AbilityButton4");
     const timer = icon && icon.FindChildrenWithClassTraverse("cooldown_timer")[0];
-    const place = card.FindChildTraverse("PlayerDetailsContainer");
-    if (!timer || !place) return null;
-    const style = { ...PLATE, horizontalAlign: "center", padding: "0px 6px", fontSize: "18px", fontStyle: "italic" };
+    const src =
+      card.FindChildTraverse("HexedUltSrc") ||
+      add("Label", card, "HexedUltSrc", { visibility: "collapse" }, { text: "{i:ult_cooldown}" });
+    const style = {
+      horizontalAlign: "center",
+      fontSize: "17px",
+      fontStyle: "italic",
+      color: "#fff6e5",
+      textShadow: HUD_SHADOW,
+    };
     const sign = place.FindChildTraverse("HexedUlt") || text(place, style, "HexedUlt");
-    return { card, icon, timer, sign, isEnemy, until: known ? known.until : 0 };
+    return { card, icon, timer, src, sign, isEnemy, until: known ? known.until : 0 };
   }
 
   // ---- Loop
@@ -1251,6 +1304,26 @@
     queueLater();
   }
 
+  let hudWasHidden = false;
+  let boardWasShown = false;
+  /** Lightweight 50 ms check so Tab/Shop/Map hide and reappear instantly, and quick Tab taps still read ults. */
+  function watchHud() {
+    if (!alive(here)) return;
+    later(FAST_S, watchHud);
+    if (!team.line || !isOwner()) return;
+    const map = hudPanel("minimap_persp");
+    const hidden = !map || objectivesHidden(map);
+    if (hidden !== hudWasHidden) {
+      hudWasHidden = hidden;
+      if (alive(objectives)) objectives.visible = !hidden && objectivesHasRows;
+      if (ults.cards.length > 0) safely(showUlts)();
+    }
+    const shown = wantsScoreboard();
+    if (shown && !boardWasShown && OPTIONS.ults) safely(showUlts)();
+    boardWasShown = shown;
+  }
+
   log("v__VERSION__ loaded");
   safely(tick)();
+  if (OPTIONS.objectives || OPTIONS.ults) later(FAST_S, watchHud);
 })();

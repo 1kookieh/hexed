@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { cpus, release, tmpdir, totalmem, userInfo, version } from "node:os";
+import { release, tmpdir, userInfo, version } from "node:os";
 import { dirname, join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
@@ -25,7 +25,7 @@ import type { Pool } from "../core/pool.ts";
 import { PUBLISHED_VERSION } from "../core/saved.ts";
 import { readPool, writePool } from "../data/pool.ts";
 import { openPublished } from "../data/published.ts";
-import { createFeedback, sendUsage } from "../data/feedback.ts";
+import { createFeedback } from "../data/feedback.ts";
 import { loadBrawl, loadBrawlTiers, loadBroker, loadCommunity, loadMeta, loadSpans, loadTiers } from "../data/meta.ts";
 import { createBackups } from "../game/files.ts";
 import { hasLog, restoreSettings, shrinkLaunchCopies } from "../game/gameSettings.ts";
@@ -75,8 +75,8 @@ import { createDiscord } from "./discord.ts";
 import { createTeller } from "./presence.ts";
 import { createLookups } from "./lookups.ts";
 import { createSupport, SUPPORT } from "../core/support.ts";
-import { daysBetween, USAGE_OPTIONS, type UsageOption } from "../core/usage.ts";
 import { openShopMod } from "./shopMod.ts";
+import { createUsageReporter } from "./usageReport.ts";
 import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
@@ -93,11 +93,8 @@ const OPENING_MS = 1500;
 const PLAY_LIMIT_MS = 25_000;
 /** The built pages. */
 const BOOT_MS = performance.now();
-const USAGE_SETTLE_MS = 30_000;
 const PAGES = join(import.meta.dirname, "../renderer");
 const CLEAN_EVERY_MS = 24 * 3_600_000;
-/** It only sends when the day changed. */
-const USAGE_EVERY_MS = 6 * 3_600_000;
 const LINKS = {
   privacy: "https://github.com/1kookieh/hexed/blob/main/PRIVACY.md",
   "api-privacy": "https://deadlock-api.com/data-privacy",
@@ -327,47 +324,14 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const sendFeedback = createFeedback(String(import.meta.env.MAIN_VITE_FEEDBACK_WEBHOOK ?? "").trim());
   // A test never sends anything, and neither does a build without this address.
   const usageHook = env.real ? String(import.meta.env.MAIN_VITE_USAGE_WEBHOOK ?? "").trim() : "";
-  let startMs: number | null = null;
-  let crashes = 0;
-  app.on("render-process-gone", () => {
-    crashes += 1;
+  const usageReporter = createUsageReporter({
+    webhook: usageHook,
+    edition,
+    bootMs: BOOT_MS,
+    now: env.now,
+    settings,
+    log,
   });
-  let isSharing = false;
-  async function shareUsage(): Promise<void> {
-    const day = new Date(env.now()).toISOString().slice(0, 10);
-    const { value } = settings;
-    if (!usageHook || !value.usage || value.usageDay === day || isSharing) return;
-    isSharing = true;
-    try {
-      const names = Object.keys(USAGE_OPTIONS) as UsageOption[];
-      const memoryMb = Math.round(
-        app.getAppMetrics().reduce((sum, entry) => sum + entry.memory.workingSetSize, 0) / 1024,
-      );
-      const facts = {
-        version: app.getVersion(),
-        edition,
-        windows: release(),
-        language: spoken().code,
-        minBadge: value.minBadge,
-        daysSince: daysBetween(value.usageDay, day),
-        options: Object.fromEntries(names.map((name) => [name, value[name]])),
-        performance: {
-          startMs,
-          memoryMb,
-          ramGb: Math.round(totalmem() / 1024 ** 3),
-          cpuThreads: cpus().length,
-          crashes,
-        },
-      };
-      if (await sendUsage(usageHook, facts)) await settings.update({ usageDay: day });
-    } finally {
-      isSharing = false;
-    }
-  }
-  const quietlyShare = (): void => void shareUsage().catch((error: unknown) => log(`usage: ${String(error)}`));
-  // Waits briefly so the main window and renderer memory settle before the daily card goes out.
-  setTimeout(quietlyShare, USAGE_SETTLE_MS).unref();
-  setInterval(quietlyShare, USAGE_EVERY_MS).unref();
   const discord = createDiscord({
     // A test never speaks to the Discord of who runs it.
     clientId: env.real ? DISCORD_ID : "",
@@ -586,7 +550,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         if (action.settings.startWithWindows !== undefined) setStartup(action.settings.startWithWindows);
         if (action.settings.language !== undefined)
           await settings.update({ setupSteps: withoutTexts(settings.value.setupSteps) });
-        if (action.settings.usage) quietlyShare();
+        if (action.settings.usage) usageReporter.shareNow();
         teller.update(orchestrator.state);
         orchestrator.settingsChanged();
         if (MOD_OPTIONS.some((name) => action.settings[name] !== undefined)) {
@@ -813,9 +777,7 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     },
   );
   windows = shown;
-  shown.main.once("ready-to-show", () => {
-    startMs ??= Math.round(performance.now() - BOOT_MS);
-  });
+  shown.main.once("ready-to-show", () => usageReporter.markShown());
   app.on("second-instance", () => shown.open());
 
   const lookups = createLookups({

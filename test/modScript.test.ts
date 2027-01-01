@@ -167,8 +167,9 @@ function game(
     Msg: (text: string) => lines.push(`12/23 21:00:00 [PanoramaScript] ${text}`),
     Schedule: (seconds: number, work: () => void) => timers.push({ at: now + seconds * 1000, work }),
     GetContextPanel: () => store,
-    CreatePanel(type: string, parent: Panel, id: string) {
+    CreatePanel(type: string, parent: Panel, id: string, props?: { text?: string }) {
       const panel = new Panel(id, "", type);
+      if (props?.text !== undefined) panel.text = props.text;
       parent.add(panel);
       return panel;
     },
@@ -1280,13 +1281,14 @@ test("the objectives stay out of the Hideout, of Street Brawl, and of what cover
     [hud.top, "gStreetBrawl"],
     [hud.top, "gShopOpen"],
     [hud.top, "gScoreboardOpen"],
+    [hud.top, "wants_scoreboard"],
     [hud.map, "gMinimapTargeting"],
   ] as const) {
     panel.classes.add(name);
-    hud.run(1);
+    hud.run(name === "wants_scoreboard" ? 0.06 : 1);
     expect(objectivesOn(hud)).toEqual([]);
     panel.classes.delete(name);
-    hud.run(1);
+    hud.run(name === "wants_scoreboard" ? 0.06 : 1);
     expect(objectivesOn(hud)).not.toEqual([]);
   }
   const off = game({});
@@ -1357,6 +1359,29 @@ test("the ultimate of the other team counts on from what the scoreboard showed, 
     hud.run(40);
     expect(enemies()).toEqual([]);
   }
+});
+
+test("native {i:ult_cooldown} reads live seconds for both teams without Tab and yields to HUD++", () => {
+  const hud = game({ options: { ults: true } });
+  for (const card of [...hud.mine, ...hud.theirs]) {
+    card.add(new Panel("PlayerDetailsContainer"));
+    card.classes.add("UltimateUnlocked");
+  }
+  hud.run(3);
+  const ally = hud.mine[0] as Panel;
+  const enemy = hud.theirs[0] as Panel;
+  const enemyWithHudpp = hud.theirs[1] as Panel;
+  (ally.FindChildTraverse("HexedUltSrc") as Panel).text = "71";
+  (enemy.FindChildTraverse("HexedUltSrc") as Panel).text = "42";
+  (enemyWithHudpp.FindChildTraverse("HexedUltSrc") as Panel).text = "88";
+  enemyWithHudpp.add(Object.assign(new Panel("CMUltCd"), { text: "88" }));
+  hud.run(1);
+  expect(ally.FindChildTraverse("HexedUlt")?.text).toBe("71");
+  expect(ally.FindChildTraverse("HexedUlt")?.visible).toBe(true);
+  expect(enemy.FindChildTraverse("HexedUlt")?.text).toBe("42");
+  expect(enemy.FindChildTraverse("HexedUlt")?.visible).toBe(true);
+  // Another HUD mod (HUD++) already shows CMUktCd on that card, so Hexed hides its own label.
+  expect(enemyWithHudpp.FindChildTraverse("HexedUlt")?.visible).toBe(false);
 });
 
 test("each option of the draft works without the other", () => {

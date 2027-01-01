@@ -945,7 +945,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "プロフィールの試合を日ごとにまとめました。各日に勝敗、KDA、ヒーローを表示します。",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "歯車の横の新しい「オーバーレイ」ボタンに、ショップMODがゲーム内に表示するものがすべてあり、それぞれ切り替えられます。ストリートブロウルの評価は設定からここへ移りました。",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "ミニマップの横にオブジェクトのタイマーをゲームのアイコン付きで表示します：ブリッジバフ、ミッド・ボス、裂け目、壺、罪人の供物、最初のキャンプと箱（出現すると消えます）。オンにするまでオフです。",
-  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "肖像の下にアルティメットのタイマーを表示します。敵の場合は、スコアボードに最後に表示された時間からカウントを続けます。オンにするまでは表示されません。",
+  "Ultimate timers under the portraits for allies and enemies, skipping portraits that another HUD mod already labels. Off until you turn them on.": "味方と敵の肖像の下にアルティメットのタイマーを表示します（別のHUD MODが表示済みの肖像は重複しません）。オンにするまでは無効です。",
   "Soul Urn": "魂の壺",
   "Now": "今",
   "Share": "共有する",

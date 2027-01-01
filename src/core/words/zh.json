@@ -945,7 +945,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "个人资料中的比赛按天分组。每天显示胜场、败场、KDA 和英雄。",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "齿轮旁新增“游戏内叠加”按钮，包含商店模组在游戏内显示的所有内容，每项都有单独开关。街头乱斗评级已从设置移到这里。",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "小地图旁的目标计时，使用游戏图标：桥上增益、中区头目、裂隙、灵瓮、迷失者抉择，以及首批营地和箱子（出现后即消失）。默认关闭，需手动开启。",
-  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "头像下方的终极技能计时器。对于敌人，倒计时会从计分板上次显示的时间继续。默认关闭，需要手动开启。",
+  "Ultimate timers under the portraits for allies and enemies, skipping portraits that another HUD mod already labels. Off until you turn them on.": "在友方和敌方头像下方显示终极技能计时器，若已有其他 HUD 模组显示则自动跳过。默认关闭，需要手动开启。",
   "Soul Urn": "灵瓮",
   "Now": "现在",
   "Share": "共享",

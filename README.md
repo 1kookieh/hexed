@@ -106,6 +106,7 @@ You need Windows 10 or 11, and Deadlock on Steam.
 
 - **Installer** - Installs new versions by itself while Deadlock is closed.
 - **Portable** - Tells you when a new version is out and can install it.
+- **[Microsoft Store](https://apps.microsoft.com/detail/9PNDDV7C6XH5)** - Signed by Microsoft (no SmartScreen warning) and updated through the Store as **Hexed Companion**.
 
 1. Close Deadlock and open Hexed.
 2. Choose what Hexed may change, and click **Make these changes**.
@@ -135,13 +136,13 @@ The shop mod requires Deadlock Mod Manager, a separate project that installs and
 
 ## Help
 
-| You want to                     | Go to                                                                       |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| Learn how to use Hexed          | [Player guide](docs/GUIDE.md)                                               |
-| Fix something that fails        | [Troubleshooting](docs/GUIDE.md#troubleshooting)                            |
-| Know what changed               | [Changelog](CHANGELOG.md)                                                   |
+| You want to                     | Go to                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Learn how to use Hexed          | [Player guide](docs/GUIDE.md)                                                                                     |
+| Fix something that fails        | [Troubleshooting](docs/GUIDE.md#troubleshooting)                                                                  |
+| Know what changed               | [Changelog](CHANGELOG.md)                                                                                         |
 | Report a bug or suggest an idea | [New issue](https://github.com/1kookieh/hexed/issues/new/choose), or "Report a bug" in the app, no account needed |
-| Report a security problem       | [Private report](https://github.com/1kookieh/hexed/security/advisories/new) |
+| Report a security problem       | [Private report](https://github.com/1kookieh/hexed/security/advisories/new)                                       |
 
 > [!IMPORTANT]
 > Some parts were tested outside the game, and not yet in a live match. The [changelog](CHANGELOG.md) names them in each version.

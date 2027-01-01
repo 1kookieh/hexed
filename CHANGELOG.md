@@ -14,7 +14,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 - The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.
 - The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.
 - Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.
-- Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.
+- Ultimate timers under the portraits for allies and enemies, skipping portraits that another HUD mod already labels. Off until you turn them on.
 - Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.
 
 ### Patch Changes

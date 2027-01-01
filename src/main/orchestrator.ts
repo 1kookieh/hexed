@@ -373,6 +373,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     else if (event.type === "map-ready") mapReady = true;
     else if (event.type === "want-early") earlyAt = at;
     else if (event.type === "early-failed") {
+      earlyAt = 0;
       void clipboard.giveBack().catch((error: unknown) => deps.log(`clipboard: ${messageOf(error)}`));
       if (now() - at < WANT_FRESH_MS) deps.log(`import with the store closed: ${event.reason}`);
     } else if (event.type === "party-closed") party = allies = [];

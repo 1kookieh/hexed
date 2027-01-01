@@ -976,7 +976,7 @@
   "The matches of a profile are grouped by day. Each day shows its wins, losses, KDA and heroes.": "Profildeki maçlar günlere göre gruplanır. Her gün galibiyetleri, mağlubiyetleri, KDA'yı ve kahramanları gösterir.",
   "The new Overlay button beside the gear has everything that the shop mod shows inside the game, each with its own switch. The Street Brawl ratings moved there from Settings.": "Dişlinin yanındaki yeni Overlay düğmesinde mağaza modunun oyunda gösterdiği her şey var, her birinin kendi anahtarıyla. Sokak Kavgası puanları Ayarlar'dan oraya taşındı.",
   "Objective timers beside the minimap, with the icons of the game: bridge buffs, Mid Boss, the rift, the urn, Sinner's Sacrifice, and the first camps and boxes, which go away once they are there. Off until you turn them on.": "Mini haritanın yanında, oyunun simgeleriyle hedef süreleri: köprü güçlendirmesi, Orta Başdüşman, yarık, vazo, Günahkâr'ın Fedakârlığı ve ortaya çıkınca kaybolan ilk kamplar ile kutular. Sen açana kadar kapalı.",
-  "Ultimate timers under the portraits. For enemies, they count on from what the scoreboard last showed. Off until you turn them on.": "Portrelerin altında ulti sayaçları. Rakiplerde geri sayım, skor tablosunun son gösterdiği süreden devam eder. Sen açana kadar kapalı.",
+  "Ultimate timers under the portraits for allies and enemies, skipping portraits that another HUD mod already labels. Off until you turn them on.": "Müttefik ve rakip portrelerinin altında ulti sayaçları; başka bir HUD modu zaten gösteriyorsa üst üste binmez. Sen açana kadar kapalı.",
   "Soul Urn": "Ruh Vazosu",
   "Now": "Şimdi",
   "Share": "Paylaş",
