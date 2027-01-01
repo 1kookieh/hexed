@@ -152,7 +152,7 @@ The shop mod requires Deadlock Mod Manager, a separate project that installs and
 
 - Hexed does not read or change the memory of the game, inject code, or send keyboard and mouse input.
 - It keeps a backup of each game file that it changes, and only changes or removes builds that it created.
-- There is no account and no ads. Hexed asks once whether to share anonymous usage data once a day (version, Windows, language, minimum rank and options in use; never your name, Steam account or matches), and Settings turns it off. The [player guide](docs/GUIDE.md#safety-and-privacy) lists what it sends to each service.
+- There is no account and no ads. Hexed asks once whether to share anonymous usage data once a day (version, Windows, language, minimum rank, options in use, and basic app performance such as memory, startup time and coarse RAM/CPU tier; never your name, Steam account or matches), and Settings turns it off. The [player guide](docs/GUIDE.md#safety-and-privacy) lists what it sends to each service.
 - A new version is installed only with a valid signature of the project.
 
 See the [privacy policy](PRIVACY.md) ([português](PRIVACY.pt-BR.md)), the [terms](TERMS.md) and the [security policy](SECURITY.md).

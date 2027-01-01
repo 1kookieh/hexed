@@ -58,3 +58,20 @@ test("a pause is told in days, up to 30", () => {
   // The clock of the computer went back.
   expect(daysBetween("2027-01-05", "2027-01-01")).toBe(1);
 });
+
+test("performance metrics are rounded into coarse ranges and summarized with median and p90", () => {
+  const messages = [
+    ...copy([30], { performance: { startMs: 412, memoryMb: 176, ramGb: 16, cpuThreads: 12, crashes: 0 } }),
+    ...copy([30], { performance: { startMs: 1244, memoryMb: 294, ramGb: 32, cpuThreads: 16, crashes: 2 } }),
+    ...copy([30], { performance: { startMs: 531, memoryMb: 211, ramGb: 8, cpuThreads: 8, crashes: 0 } }),
+  ];
+  const card = Object.fromEntries((messages[0]?.embeds[0]?.fields ?? []).map(({ name, value }) => [name, value]));
+  expect(card["Performance"]).toBe("Memory: 180 MB\nStart: 410 ms");
+  expect(card["PC tier"]).toBe("RAM: 16 GB\nCPU: 12-16 threads");
+  const facts = factsOf(messages, 30);
+  expect(facts["Performance"]).toBe(
+    "Memory: **210 MB** med · **290 MB** p90\nStart: **530 ms** med · **1.2 s** p90\nCrashes: **2**",
+  );
+  expect(facts["PC tier"]).toContain("16 GB: **1 (33%)**");
+  expect(facts["PC tier"]).toContain("12-16 threads: **2 (67%)**");
+});

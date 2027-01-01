@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { release, tmpdir, userInfo, version } from "node:os";
+import { cpus, release, tmpdir, totalmem, userInfo, version } from "node:os";
 import { dirname, join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
 import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
@@ -92,6 +92,8 @@ const OPENING_MS = 1500;
 /** The game reads the builds only when it opens, so "Play" waits this long for a write to end. */
 const PLAY_LIMIT_MS = 25_000;
 /** The built pages. */
+const BOOT_MS = performance.now();
+const USAGE_SETTLE_MS = 30_000;
 const PAGES = join(import.meta.dirname, "../renderer");
 const CLEAN_EVERY_MS = 24 * 3_600_000;
 /** It only sends when the day changed. */
@@ -325,6 +327,11 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
   const sendFeedback = createFeedback(String(import.meta.env.MAIN_VITE_FEEDBACK_WEBHOOK ?? "").trim());
   // A test never sends anything, and neither does a build without this address.
   const usageHook = env.real ? String(import.meta.env.MAIN_VITE_USAGE_WEBHOOK ?? "").trim() : "";
+  let startMs: number | null = null;
+  let crashes = 0;
+  app.on("render-process-gone", () => {
+    crashes += 1;
+  });
   let isSharing = false;
   async function shareUsage(): Promise<void> {
     const day = new Date(env.now()).toISOString().slice(0, 10);
@@ -333,6 +340,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     isSharing = true;
     try {
       const names = Object.keys(USAGE_OPTIONS) as UsageOption[];
+      const memoryMb = Math.round(
+        app.getAppMetrics().reduce((sum, entry) => sum + entry.memory.workingSetSize, 0) / 1024,
+      );
       const facts = {
         version: app.getVersion(),
         edition,
@@ -341,6 +351,13 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         minBadge: value.minBadge,
         daysSince: daysBetween(value.usageDay, day),
         options: Object.fromEntries(names.map((name) => [name, value[name]])),
+        performance: {
+          startMs,
+          memoryMb,
+          ramGb: Math.round(totalmem() / 1024 ** 3),
+          cpuThreads: cpus().length,
+          crashes,
+        },
       };
       if (await sendUsage(usageHook, facts)) await settings.update({ usageDay: day });
     } finally {
@@ -348,7 +365,8 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     }
   }
   const quietlyShare = (): void => void shareUsage().catch((error: unknown) => log(`usage: ${String(error)}`));
-  quietlyShare();
+  // Waits briefly so the main window and renderer memory settle before the daily card goes out.
+  setTimeout(quietlyShare, USAGE_SETTLE_MS).unref();
   setInterval(quietlyShare, USAGE_EVERY_MS).unref();
   const discord = createDiscord({
     // A test never speaks to the Discord of who runs it.
@@ -795,6 +813,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     },
   );
   windows = shown;
+  shown.main.once("ready-to-show", () => {
+    startMs ??= Math.round(performance.now() - BOOT_MS);
+  });
   app.on("second-instance", () => shown.open());
 
   const lookups = createLookups({

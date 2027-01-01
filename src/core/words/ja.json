@@ -953,7 +953,7 @@
   "Do not share": "共有しない",
   "Share anonymous usage data": "匿名の使用状況データを共有する",
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "1日1回：バージョン、Windows、言語、使用中のオプション。名前、Steamアカウント、試合は送りません。",
-  "Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.": "Hexedは1日1回、匿名の使用状況データ（バージョン、Windows、言語、使用中のオプション）を共有できます。最初に確認があり、設定で切り替えられます。",
+  "Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.": "Hexedは1日1回、匿名の使用状況データ（バージョン、Windows、言語、使用中のオプション、およびメモリ・起動時間・クラッシュ・おおよそのRAM/CPU区分などの基本パフォーマンス）を共有できます。最初に確認があり、設定で切り替えられます。",
   "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：ヒーローのアビリティ順は12個の強化だけを表示します。このモードでは最初からすべてのアビリティが使えるためです。",
   "You can change this at any time in Settings.": "設定でいつでも変更できます。"
 }

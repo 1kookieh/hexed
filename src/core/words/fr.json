@@ -1015,7 +1015,7 @@
   "Do not share": "Ne pas partager",
   "Share anonymous usage data": "Partager des données d’utilisation anonymes",
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "Une fois par jour : version, Windows, langue et options utilisées. Jamais ton nom, ton compte Steam ni tes parties.",
-  "Hexed can share anonymous usage data once a day: version, Windows, language and the options in use. It asks first, and the switch is in Settings.": "Hexed peut partager des données d’utilisation anonymes une fois par jour : version, Windows, langue et options utilisées. Il demande d’abord, et l’interrupteur est dans les paramètres.",
+  "Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.": "Hexed peut partager des données d’utilisation anonymes une fois par jour : version, Windows, langue, options utilisées et performances de base de l’application (mémoire, temps de démarrage, plantages et tranche approximative de RAM/CPU). Il demande d’abord, et l’interrupteur est dans les paramètres.",
   "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl : l’ordre des capacités d’un héros ne montre que les 12 améliorations, car toutes les capacités y sont ouvertes dès le début.",
   "You can change this at any time in Settings.": "Vous pouvez changer cela à tout moment dans les paramètres."
 }
