@@ -1045,29 +1045,37 @@
       const { card, icon, timer, sign, isEnemy } = ult;
       if (![card, icon, timer, sign].every(alive)) continue;
       if (ults.top !== top) sign.style.marginTop = top;
-      if (isEnemy && !isShown) {
-        if (isUp(card, "UltimateUnlocked") && isUp(card, "UltimateCooldownReady")) ult.until = 0;
+      const isReady = isUp(card, "UltimateCooldownReady");
+      const isWaiting = isUp(card, "UltimateUnlocked") && !isReady;
+      if (isUp(card, "UltimateUnlocked") && isReady) ult.until = 0;
+      if (!isShown) {
+        const live = isEnemy ? "" : coolingTime(timer, icon, isReady);
+        if (live) {
+          counts.own.read += 1;
+          ult.until = Date.now() + secondsOf(live) * 1000;
+          write(sign, live.replace(/[.,]\d+$/, ""));
+          sign.visible = !covered;
+          continue;
+        }
+        if (!isEnemy && isWaiting && ult.until <= Date.now()) {
+          counts.own.unread += 1;
+          counts.own.odd = counts.own.odd || plain(timer);
+        }
         const left = Math.ceil((ult.until - Date.now()) / 1000);
         write(sign, left > 0 ? String(left) : "");
         sign.visible = left > 0 && !covered;
         continue;
       }
       const count = counts[isEnemy ? "enemy" : "own"];
-      const isReady = isUp(card, "UltimateCooldownReady");
-      const isWaiting = isUp(card, "UltimateUnlocked") && !isReady;
-      // The class is on the icon or on a panel between it and the number.
-      let panel = timer;
-      while (panel && panel !== icon && !panel.BHasClass("cooling_down")) panel = panel.GetParent();
-      const time = !isReady && isUp(panel, "cooling_down") ? plain(timer) : "";
-      const isTime = /^\d+(?:[:.,]\d+)?$/.test(time);
-      if (isTime) count.read += 1;
+      const time = coolingTime(timer, icon, isReady);
+      if (time) count.read += 1;
       else if (isWaiting) {
         count.unread += 1;
         count.odd = count.odd || plain(timer);
       }
-      ult.until = isTime ? Date.now() + secondsOf(time) * 1000 : 0;
-      write(sign, isTime ? time.replace(/[.,]\d+$/, "") : "");
-      sign.visible = isTime && !covered;
+      ult.until = time ? Date.now() + secondsOf(time) * 1000 : 0;
+      write(sign, time ? time.replace(/[.,]\d+$/, "") : "");
+      sign.visible = !!time && !covered;
     }
     ults.top = top;
     // Only the real game shows whether it writes the number of the others. Once for each answer is enough to know.
@@ -1093,6 +1101,14 @@
     if (ultsSaid.includes(key)) return;
     ultsSaid.push(key);
     log(`ults ${words}`);
+  }
+  function coolingTime(timer, icon, isReady) {
+    if (isReady) return "";
+    // The class is on the icon or on a panel between it and the number.
+    let panel = timer;
+    while (panel && panel !== icon && !panel.BHasClass("cooling_down")) panel = panel.GetParent();
+    const time = isUp(panel, "cooling_down") ? plain(timer) : "";
+    return /^\d+(?:[:.,]\d+)?$/.test(time) ? time : "";
   }
   /** "121", "4.6" or "1:05". */
   const secondsOf = (time) =>

@@ -1339,9 +1339,13 @@ test("the ultimate of the other team counts on from what the scoreboard showed, 
     // Closed again: the number of the game changes, and only the clock goes on.
     for (const card of hud.theirs)
       for (const timer of card.FindChildrenWithClassTraverse("cooldown_timer")) timer.text = "90";
+    // A teammate whose number clears after closing the scoreboard also keeps counting from the last read.
+    for (const timer of second.FindChildrenWithClassTraverse("cooldown_timer")) timer.text = "";
     hud.top.classes.delete("gScoreboardOpen");
     hud.top.classes.delete("wants_scoreboard");
     hud.run(3);
+    expect(Number(second.FindChildTraverse("HexedUlt")?.text)).toBeGreaterThan(0);
+    expect(second.FindChildTraverse("HexedUlt")?.visible).toBe(true);
     const enemies = (): number[] =>
       hud.theirs
         .map((card) => card.FindChildTraverse("HexedUlt"))
