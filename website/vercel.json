@@ -25,12 +25,12 @@
     },
     {
       "source": "/download/Hexed-setup.exe",
-      "destination": "https://github.com/1kookieh/hexed/releases/download/v2.2.5/Hexed-2.2.5-setup.exe",
+      "destination": "https://github.com/1kookieh/hexed/releases/download/v2.2.6/Hexed-2.2.6-installer.exe",
       "permanent": false
     },
     {
       "source": "/download/Hexed-portable.exe",
-      "destination": "https://github.com/1kookieh/hexed/releases/download/v2.2.5/Hexed-2.2.5-portable.exe",
+      "destination": "https://github.com/1kookieh/hexed/releases/download/v2.2.6/Hexed-2.2.6-portable.exe",
       "permanent": false
     }
   ],

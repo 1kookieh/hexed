@@ -6,9 +6,9 @@
 
 **Hexed is a Windows app that puts a high-rank build for every Deadlock hero in the game, and adjusts it to the enemy team of each match.**
 
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.5/Hexed-2.2.5-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.6/Hexed-2.2.6-installer.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
 <a href="https://apps.microsoft.com/detail/9PNDDV7C6XH5"><img src="docs/images/readme/store.svg" alt="Get Hexed Companion on Microsoft Store" height="56"></a>
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.5/Hexed-2.2.5-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.6/Hexed-2.2.6-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
 
 <a href="https://hexedcompanion.vercel.app"><img src="docs/images/readme/website.svg" alt="Website of Hexed" height="40"></a>
 <a href="docs/GUIDE.md"><img src="docs/images/readme/guide.svg" alt="Player guide" height="40"></a>
@@ -102,9 +102,9 @@ Player names in the pictures are invented.
 
 You need Windows 10 or 11, and Deadlock on Steam.
 
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.5/Hexed-2.2.5-setup.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.6/Hexed-2.2.6-installer.exe"><img src="docs/images/readme/installer.svg" alt="Download the installer for Windows" height="56"></a>
 <a href="https://apps.microsoft.com/detail/9PNDDV7C6XH5"><img src="docs/images/readme/store.svg" alt="Get Hexed Companion on Microsoft Store" height="56"></a>
-<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.5/Hexed-2.2.5-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
+<a href="https://github.com/1kookieh/hexed/releases/download/v2.2.6/Hexed-2.2.6-portable.exe"><img src="docs/images/readme/portable.svg" alt="Download the portable version" height="56"></a>
 
 - **Installer** - Installs new versions by itself while Deadlock is closed.
 - **Portable** - Tells you when a new version is out and can install it.
