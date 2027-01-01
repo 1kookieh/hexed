@@ -20,7 +20,7 @@ export function notesOf(version: string, project = PROJECT): string {
   const own = parts.find((part) => part.startsWith(`${version} `));
   if (!own) throw new Error(`CHANGELOG.md has no part for ${version}`);
   const file = `https://github.com/${REPO}/releases/download/v${version}/Hexed-${version}`;
-  return `**[Download the installer](${file}-installer.exe)** or the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
+  return `**[Download the installer](${file}-installer.exe)**, get it on the **[Microsoft Store](https://apps.microsoft.com/detail/9PNDDV7C6XH5)** (no SmartScreen warning), or use the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
 }
 
 /**

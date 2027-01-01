@@ -35,10 +35,13 @@ describe("website", () => {
     const links = new Set([...page.matchAll(/href="([^"]+\.exe)"/g)].map((match) => match[1] ?? ""));
     expect([...links].sort()).toEqual(["/download/Hexed-portable.exe", "/download/Hexed-setup.exe"]);
     const { redirects } = JSON.parse(vercel) as { redirects: { source: string; destination: string }[] };
-    for (const kind of ["portable", "setup"])
+    const assets: Record<string, string> = { portable: "portable", setup: "(?:setup|installer)" };
+    for (const [kind, asset] of Object.entries(assets))
       expect(redirects.find(({ source }) => source === `/download/Hexed-${kind}.exe`)?.destination).toMatch(
-        new RegExp(`/releases/download/v([\\d.]+)/Hexed-\\1-${kind}\\.exe$`),
+        new RegExp(`/releases/download/v([\\d.]+)/Hexed-\\1-${asset}\\.exe$`),
       );
+    for (const text of pages.filter((html) => html.includes('class="pick"')))
+      expect(text).toContain("https://apps.microsoft.com/detail/9PNDDV7C6XH5");
   });
 
   it("downloads one version only, the one of the README", () => {

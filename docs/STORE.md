@@ -2,7 +2,16 @@
 
 The copy of the Store is a package (MSIX) that Microsoft signs, so SmartScreen shows no warning. It is the same app as the one on GitHub, except for the differences below. Checked on 2026-12-26 against the documentation of Microsoft: [policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies), [account](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account), [visibility](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/visibility-options).
 
-**Status:** approved and live in the Microsoft Store as **Hexed Companion** (Store ID `9PNDDV7C6XH5`, https://apps.microsoft.com/detail/9PNDDV7C6XH5; initial public release `2.0.3.0`, updating to `2.2.6.0`). Inside the app the name stays Hexed. The workflow `store` builds the `.appx` package with both webhooks and runs `scripts/store-test.ps1` on a Windows runner.
+**Status:** approved and live in the Microsoft Store as **Hexed Companion** (Store ID `9PNDDV7C6XH5`, https://apps.microsoft.com/detail/9PNDDV7C6XH5; live on `2.2.6.0` since 2027-01-01). Inside the app the name stays Hexed. The workflow `store` builds the `.appx` package with both webhooks and runs `scripts/store-test.ps1` on a Windows runner.
+
+## Updating the Store on every release
+
+Every new version in `package.json` must also be shipped to the Microsoft Store:
+
+1. Push the release commit to `main`, wait for `check.yml`, and push the tag `v<x.y.z>`.
+2. Wait for the `store` workflow (triggered automatically by the `v*` tag, or manually via `gh workflow run store.yml --ref main`) to pass (`npm run dist:store` + `scripts/store-test.ps1`).
+3. Download the artifact `store-package` (`gh run download <runId> -n store-package -D release/store`) and verify `AppxManifest.xml` has `Name="1kookieh.HexedCompanion"` and `Version="<x.y.z>.0"`.
+4. In Partner Center → **Hexed Companion** → start a new submission, upload `release/store/Hexed-<x.y.z>-store.appx` under **Packages** (Windows 10/11 Desktop only; click **Save** so the older `.appx` is removed), update *What's new in this version* from `CHANGELOG.md`, keep the `runFullTrust` explanation in **Notes for certification**, and click **Submit for certification**. (Direct API publishing via Microsoft Entra ID is only available when Partner Center supports Entra tenant association, typically Company accounts; Store installs update automatically once Microsoft approves the submission.)
 
 ## Differences
 

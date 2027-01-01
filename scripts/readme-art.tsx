@@ -58,6 +58,7 @@ await Promise.all([
   button("installer", {
     ...{ icon: "logo", title: "Download for Windows", detail: "Installer, recommended", fill: "#d3122b", ink: "#fff" },
   }),
+  button("store", { icon: "shield", title: "Microsoft Store", detail: "Signed, no SmartScreen", ink: "#4fb3ff" }),
   button("portable", { icon: "window", title: "Portable", detail: "One file, no setup", ink: "#ff8a3d" }),
   button("mod-manager", {
     icon: "cards",

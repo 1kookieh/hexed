@@ -1,9 +1,13 @@
 name: store
 
-# Builds the package for the Microsoft Store and installs it on a computer of GitHub. It publishes nothing: the owner
-# sends the file to the Store by hand.
+# Builds the package for the Microsoft Store and installs it on a computer of GitHub. Runs automatically on every
+# release tag (v*) and on manual dispatch. It publishes nothing: the owner submits the tested .appx in Partner Center
+# (automated Partner Center API submission requires a Company account with Microsoft Entra ID).
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions: {}
 
