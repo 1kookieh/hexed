@@ -20,6 +20,7 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 ### Patch Changes
 
 - Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.
+- Builds in the game: category boxes have more height for multi-line descriptions and rows, so items in Mid and Late Game are not cut off at the bottom.
 
 ## 2.2.5 - 2026-12-31
 

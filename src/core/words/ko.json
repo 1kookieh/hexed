@@ -955,5 +955,6 @@
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "하루에 한 번: 버전, Windows, 언어, 사용 중인 옵션. 이름, Steam 계정, 매치는 절대 보내지 않아요.",
   "Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.": "Hexed는 하루에 한 번 익명 사용 데이터(버전, Windows, 언어, 사용 중인 옵션, 메모리·시작 시간·충돌·대략적인 RAM/CPU 구간 등 기본 성능)를 공유할 수 있어요. 먼저 물어보며, 설정에서 켜고 끌 수 있어요.",
   "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: 영웅의 능력 순서에 강화 12개만 표시돼요. 이 모드에서는 모든 능력이 처음부터 열려 있기 때문이에요.",
+  "Builds in the game: category boxes have more height for multi-line descriptions and rows, so items in Mid and Late Game are not cut off at the bottom.": "게임 내 빌드: 여러 줄 설명과 아이템 줄에 맞춰 카테고리 상자 높이를 넉넉하게 늘려 중반과 후반 아이템 아래쪽이 잘리지 않도록 했어요.",
   "You can change this at any time in Settings.": "설정에서 언제든지 바꿀 수 있습니다."
 }

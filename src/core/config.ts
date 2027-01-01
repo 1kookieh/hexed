@@ -301,14 +301,14 @@ export const STYLE_TAGS = {
 export const CATEGORY_ROW = 11;
 export const CATEGORY_ITEM_WIDTH = 90;
 export const CATEGORY_PADDING = 24;
-export const CATEGORY_ROW_HEIGHT = 120;
-export const CATEGORY_HEAD = 21;
-export const CATEGORY_LINE_HEIGHT = 19;
+export const CATEGORY_ROW_HEIGHT = 124;
+export const CATEGORY_HEAD = 36;
+export const CATEGORY_LINE_HEIGHT = 21;
 /** What the name and the margins take from the width of the description, and the "Optional" tag of the game. */
 export const CATEGORY_NAME_MARGINS = 38;
 export const CATEGORY_TAG_WIDTH = 90;
-/** Width of a letter, a little more than in the game: Latin, Cyrillic, and Chinese, Japanese and Korean. */
-export const LETTER_WIDTHS = { latin: 7, cyrillic: 8.5, wide: 16 };
+/** Width of a letter, a little more than in the game (15 px semi-bold): Latin, Cyrillic, and Chinese, Japanese and Korean. */
+export const LETTER_WIDTHS = { latin: 8.5, cyrillic: 9.5, wide: 16 };
 
 /** Hour of the day from which the bases of all heroes are calculated again. */
 export const DAILY_HOUR = 4;

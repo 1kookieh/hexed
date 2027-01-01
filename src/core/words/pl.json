@@ -1048,5 +1048,6 @@
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "Raz dziennie: wersja, Windows, język i używane opcje. Nigdy twoje imię, konto Steam ani mecze.",
   "Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.": "Hexed może raz dziennie udostępniać anonimowe dane o użyciu: wersję, Windows, język, używane opcje oraz podstawową wydajność aplikacji (pamięć, czas uruchamiania, awarie i przybliżony przedział RAM/CPU). Najpierw pyta, a przełącznik jest w ustawieniach.",
   "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl: kolejność umiejętności bohatera pokazuje tylko 12 ulepszeń, bo tam każda umiejętność jest dostępna od początku.",
+  "Builds in the game: category boxes have more height for multi-line descriptions and rows, so items in Mid and Late Game are not cut off at the bottom.": "Buildy w grze: ramki kategorii mają większą wysokość na wielowierszowe opisy i rzędy, więc przedmioty w środkowej i późnej fazie gry nie są ucinane u dołu.",
   "You can change this at any time in Settings.": "Możesz to zmienić w każdej chwili w ustawieniach."
 }

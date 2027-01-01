@@ -268,10 +268,20 @@ test("a category is as high as its whole text and all its items", () => {
   );
   const [phase, options] = build.categories;
   expect([phase?.width, options?.width]).toEqual([564, 384]);
-  // Two lines of text end 56 px under the top, and a row of cards takes 113.
-  expect(options?.height).toBeGreaterThanOrEqual(56 + 113);
-  expect(options?.height).toBeLessThan(56 + 113 + 45);
+  // Real Deadlock 1-row boxes start around 171-176 px even without a description, and grow with wrapped text.
+  expect(options?.height).toBeGreaterThanOrEqual(175);
+  expect(options?.height).toBeLessThan(250);
   expect(phase?.height).toBe(options?.height);
+  // Two rows in Mid Game leave room for the full second row under a wrapped sell-priority description.
+  const mid = baseHeroBuild(
+    {
+      ...base,
+      path: { ...base.path, mid: Array.from({ length: 9 }, () => first) },
+      options: { ...base.options, mid: early.slice(0, 4) },
+    },
+    assets,
+  ).categories.find(({ name }) => name === "#Citadel_HeroBuilds_MidGame");
+  expect(mid?.height).toBeGreaterThanOrEqual(320);
   // One option has room for its text too, and does not get a narrow column of ten lines.
   const one = baseHeroBuild({ ...base, options: { ...base.options, early: [first] } }, assets);
   expect(one.categories.find(({ name }) => name === "Early options")?.width).toBeGreaterThan(300);
