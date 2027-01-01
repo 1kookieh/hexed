@@ -955,6 +955,7 @@
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "1日1回：バージョン、Windows、言語、使用中のオプション。名前、Steamアカウント、試合は送りません。",
   "Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.": "Hexedは1日1回、匿名の使用状況データ（バージョン、Windows、言語、使用中のオプション、およびメモリ・起動時間・クラッシュ・おおよそのRAM/CPU区分などの基本パフォーマンス）を共有できます。最初に確認があり、設定で切り替えられます。",
   "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：ヒーローのアビリティ順は12個の強化だけを表示します。このモードでは最初からすべてのアビリティが使えるためです。",
-  "Builds in the game: category boxes have more height for multi-line descriptions and rows, so items in Mid and Late Game are not cut off at the bottom.": "ゲーム内ビルド：複数行の説明やアイテム行に合わせてカテゴリ枠の高さを広げ、中盤・終盤のアイテム下端が切れないようにしました。",
+  "Builds in the game: category boxes fit multi-line descriptions and rows tightly without cutting off items at the bottom.": "ゲーム内ビルド：複数行の説明やアイテム行にカテゴリ枠をぴったり合わせ、下端が切れないようにしました。",
+  "\"Select Hexed builds by default\" now also selects Hexed builds for heroes that still have Valve's default build chosen in Deadlock.": "「Hexedのビルドを既定で選択」が、DeadlockでValveの既定ビルドが選ばれているヒーローでもHexedのビルドを選ぶようになりました。",
   "You can change this at any time in Settings.": "設定でいつでも変更できます。"
 }

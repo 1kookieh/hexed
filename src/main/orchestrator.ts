@@ -66,6 +66,7 @@ import { installBases, installedKeys, type InstallTarget, removeBuilds, restoreB
 import type { Backups } from "../game/files.ts";
 import type { HeroIdOf } from "../game/heroNames.ts";
 import { createLogTail, type LogTail } from "../game/logTail.ts";
+import { readDefaultBuilds } from "../game/mod.ts";
 import { buildCacheFile, consoleLogFile, type Installation, type Processes } from "../game/steam.ts";
 import type { ClipboardLease } from "./clipboard.ts";
 import { type BasesFile, type History, type MatchRecord, mergeBases, type SettingsStore } from "./store.ts";
@@ -814,10 +815,12 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         ...(chosen ? [seedHeroBuild(chosen, list, chosen === own[0])] : []),
       ];
     });
+    const defaultBuilds = keepSelected ? await readDefaultBuilds(place.citadel) : undefined;
+    if (moved()) return;
     const result = await installBases(target, builds, {
       now: Math.floor(now() / 1000),
       incomplete: new Set(current.todo),
-      ...(keepSelected ? { keepSelected: playable } : {}),
+      ...(keepSelected ? { keepSelected: playable, defaultBuilds } : {}),
       renew: installedLanguage !== language,
     });
     if (moved()) return;

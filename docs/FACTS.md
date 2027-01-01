@@ -69,6 +69,7 @@ Extra details from the local log: UTF-8 with BOM, a few invalid bytes, CRLF, pre
 | C5 | The file is in a folder synced by Steam Cloud, which may replace the local version | morrowshore.com | to confirm |
 | C6 | The game reads `cached_hero_builds.kv3` only at startup, and writes it back from its own state when it closes. A build written while the game is open is not read until the next start | deadlock-stats `ARCHITECTURE.md` (in German, test of 2026-12-16). Checked 2026-12-24 | from references, not confirmed in game. The GameTracking `DumpSource2/commands.txt` has no build cache entry |
 | C7 | The game reads the file about 4 seconds after it opens | test note, 2026-12-24. Not in the sources of C6 | to confirm in game |
+| C8 | `cfg/valve_builds.kv3` inside `pak01_dir.vpk` lists Valve's built-in default build IDs per hero (`1001`–`1046`, 46 builds for 44 heroes; Abrams and Dynamo have two each). Deadlock writes those IDs into `LastUsedBuilds` for heroes without a user-selected build, and some of those IDs collide with community published builds of other heroes (e.g. `1041` is Violet's default and a Yamato published build). `SavedLastUsed` caches snapshots of previously played builds | installed `pak01_dir.vpk`, `cached_hero_builds.kv3` of the owner, and `/v1/builds` API | confirmed, 2027-01-01 |
 
 ## Build code
 | ID | Fact | Source | Status |

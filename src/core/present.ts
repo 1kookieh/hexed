@@ -49,7 +49,7 @@ export { ALT_STAR, MAIN_STAR };
 import { list, number, percent, plural, spoken, t, times } from "./text.ts";
 
 /** Changes when the layout or naming changes, so installed bases are written again. */
-const FORMAT_VERSION = 10;
+const FORMAT_VERSION = 11;
 /** Style badges used in build names (distinct from Blitz's ►/◆). */
 const STYLE_MARK: Record<StyleKey, string> = {
   gun: "◎ GUN",
@@ -504,7 +504,7 @@ function category(
 ): BuildCategory {
   const width = CATEGORY_PADDING + CATEGORY_ITEM_WIDTH * columns;
   // The game writes its own names in the language of the player.
-  const title = name.startsWith("#") ? 15 * LETTER_WIDTHS.latin : widthOf(name);
+  const title = name.startsWith("#") ? 14 * LETTER_WIDTHS.latin : widthOf(name);
   const room = width - CATEGORY_NAME_MARGINS - title * 1.15 - (optional ? CATEGORY_TAG_WIDTH : 0);
   const head = CATEGORY_HEAD + CATEGORY_LINE_HEIGHT * linesOf(description, Math.max(60, room));
   const height = head + CATEGORY_ROW_HEIGHT * Math.max(1, Math.ceil(mods.length / columns));

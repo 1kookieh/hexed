@@ -2,12 +2,15 @@ import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { parseDefaultBuilds } from "../src/core/buildCache.ts";
 import { decodeHeroBuild, encodeHeroBuild, type HeroBuild, unwrapBuild, wrapBuild } from "../src/core/heroBuild.ts";
 import { decodeKv3, encodeKv3, type Kv3Document, type Kv3Value, TAG } from "../src/core/kv3.ts";
+import { encodeVpk } from "../src/core/modPackage.ts";
 import { baseMarker, matchMarker } from "../src/core/present.ts";
 import type { StyleKey } from "../src/core/types.ts";
 import { installBases, type InstallTarget, removeBuilds, restoreBuilds } from "../src/game/baseInstaller.ts";
 import { createBackups, replaceFile } from "../src/game/files.ts";
+import { readDefaultBuilds } from "../src/game/mod.ts";
 import { findCitadel, launchOptionsFile, locate, loginStamp } from "../src/game/steam.ts";
 
 const ACCOUNT = 1;
@@ -484,6 +487,106 @@ test("a build that the player chose stays selected, whoever made it", async () =
     ["hero_one", { tag: 11, value: 3 }],
     ["hero_two", { tag: 11, value: 5 }],
   ]);
+});
+
+test("Valve default builds and orphaned Hexed SavedLastUsed builds yield to keepSelected, while community builds with matching IDs stay", async () => {
+  const valveKv3 = `<!-- kv3 encoding:text -->
+{
+  hero_chrono =
+  [
+    [
+      "Default Paradox Build",
+      1008,
+      #[ 08 F0 07 ],
+    ],
+  ]
+  hero_atlas =
+  [
+    [
+      "Default Abrams Build",
+      1005,
+      #[ 08 ED 07 ],
+    ],
+    [
+      "Beginner Abrams Build",
+      1026,
+      #[ 08 82 08 ],
+    ],
+  ]
+  hero_artist =
+  [
+    [
+      "Default Violet Build",
+      1041,
+      #[ 08 91 08 ],
+    ],
+  ]
+}`;
+  const defaultBuilds = parseDefaultBuilds(valveKv3);
+  expect([...(defaultBuilds.get("hero_atlas") ?? [])]).toEqual([1005, 1026]);
+  expect([...(defaultBuilds.get("hero_chrono") ?? [])]).toEqual([1008]);
+
+  // Also test reading cfg/valve_builds.kv3 straight from a pak01_dir.vpk archive.
+  const citadel = join(folder, "citadel");
+  await mkdir(citadel, { recursive: true });
+  await writeFile(
+    join(citadel, "pak01_dir.vpk"),
+    encodeVpk([{ path: "cfg/valve_builds.kv3", data: Buffer.from(valveKv3) }]),
+  );
+  expect(await readDefaultBuilds(citadel)).toEqual(defaultBuilds);
+  expect(await readDefaultBuilds(join(folder, "missing"))).toEqual(new Map());
+
+  const oldHexed: HeroBuild = { ...base(1), id: 1, authorId: ACCOUNT };
+  const file: Kv3Document = {
+    format: Buffer.alloc(16, 5),
+    root: {
+      tag: TAG.object,
+      value: [
+        [
+          "LastUsedBuilds",
+          {
+            tag: TAG.object,
+            value: [
+              ["hero_inferno", { tag: 16, value: 1n }],
+              ["hero_chrono", { tag: 11, value: 1008 }],
+              ["hero_atlas", { tag: 11, value: 1026 }],
+              ["hero_yamato", { tag: 11, value: 1041 }],
+              ["hero_priest", { tag: 11, value: 1076661 }],
+            ],
+          },
+        ],
+        ["Favorites", { tag: TAG.array, value: [] }],
+        ["Unpublished", short([blob({ ...base(1), id: 33, authorId: ACCOUNT })])],
+        ["SavedLastUsed", short([blob(oldHexed)])],
+      ],
+    },
+  };
+  await writeFile(target.file, encodeKv3(file));
+  const keepSelected = new Map([
+    [1, "hero_inferno"],
+    [6, "hero_atlas"],
+    [10, "hero_chrono"],
+    [27, "hero_yamato"],
+    [65, "hero_priest"],
+  ]);
+  await installBases(target, [base(1), base(6), base(10), base(27), base(65)], {
+    now: 2,
+    keepSelected,
+    defaultBuilds,
+  });
+  const selected = new Map(
+    ((await section("LastUsedBuilds")).value as [string, Kv3Value][]).map(([key, { value }]) => [key, Number(value)]),
+  );
+  // Orphaned Hexed build 1 from SavedLastUsed moves to Infernus's surviving Hexed base 33.
+  expect(selected.get("hero_inferno")).toBe(33);
+  // Valve default builds for Paradox (1008) and Abrams (1026) get Hexed bases.
+  expect(selected.get("hero_chrono")).not.toBe(1008);
+  expect(selected.get("hero_atlas")).not.toBe(1026);
+  // Published community build 1041 on Yamato stays even though 1041 is Violet's Valve default; Priest's stays too.
+  expect(selected.get("hero_yamato")).toBe(1041);
+  expect(selected.get("hero_priest")).toBe(1076661);
+  // SavedLastUsed itself stays untouched.
+  expect(((await section("SavedLastUsed")).value as Kv3Value[]).length).toBe(1);
 });
 
 test("a style the hero no longer has takes its base and its match build, and nothing else", async () => {

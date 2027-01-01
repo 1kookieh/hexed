@@ -22,6 +22,25 @@ export interface CachePlan {
 /** Heroes that start on their base while they have no build selected: hero ID -> class name, the key of the game. */
 export type Selection = ReadonlyMap<number, string>;
 
+/** Valve's built-in default build IDs per hero class name, from cfg/valve_builds.kv3 inside pak01_dir.vpk. */
+export type DefaultBuilds = ReadonlyMap<string, ReadonlySet<number>>;
+
+/** Reads Valve's default build IDs per hero from cfg/valve_builds.kv3. */
+export function parseDefaultBuilds(text: string): Map<string, Set<number>> {
+  const builds = new Map<string, Set<number>>();
+  const heroes = [...text.matchAll(/^\s*(hero_\w+)\s*=\s*\[/gm)];
+  for (let index = 0; index < heroes.length; index++) {
+    const hero = heroes[index]?.[1];
+    const start = heroes[index]?.index;
+    if (!hero || start === undefined) continue;
+    const end = heroes[index + 1]?.index ?? text.length;
+    const ids = new Set<number>();
+    for (const [, id] of text.slice(start, end).matchAll(/"[^"]+"\s*,\s*(\d+)\s*,\s*#\[/g)) ids.add(Number(id));
+    if (ids.size > 0) builds.set(hero, ids);
+  }
+  return builds;
+}
+
 function section(document: Kv3Document, name: string): Kv3Value {
   const members = document.root.tag === TAG.object ? (document.root.value as [string, Kv3Value][]) : [];
   const found = members.find(([key]) => key === name)?.[1];
@@ -160,6 +179,7 @@ export function planInstall(
   incomplete: ReadonlySet<number> = new Set(),
   renew = false,
   pasted: Pasted = new Set(),
+  defaultBuilds: DefaultBuilds = new Map(),
 ): CachePlan {
   const wanted = new Map(builds.map((build) => [slotOf(build), build]));
   /** Main base of each hero. */
@@ -251,6 +271,12 @@ export function planInstall(
 
   const changes = new Map<string, Kv3Value>();
   if (plan.created + plan.updated + plan.removed > 0) changes.set(UNPUBLISHED, listOf(list));
+  const present = new Set(list.map((entry) => readBuild(entry)?.id).filter((id): id is number => id !== undefined));
+  // Deadlock caches played builds in SavedLastUsed; if an older Hexed build already left Unpublished, repair it too.
+  for (const entry of section(document, "SavedLastUsed").value as Kv3Value[]) {
+    const old = ownBuild(entry, accountId);
+    if (old?.id && main.has(old.heroId) && !present.has(old.id) && !gone.has(old.id)) gone.set(old.id, old);
+  }
   const mainId = (heroId: number): number | undefined => plan.ids.get((main.get(heroId) ?? "").slice("base:".length));
   const selected = new Map<string, number>();
   const last = new Map(
@@ -261,13 +287,15 @@ export function planInstall(
     const old = gone.get(id);
     if (old) {
       const twin = newest.get(placeOf(old));
-      selected.set(className, (twin === old ? mainId(old.heroId) : twin?.id) ?? 0);
+      selected.set(className, (twin && twin !== old ? twin.id : mainId(old.heroId)) ?? 0);
     }
   }
   for (const [heroId, className] of keepSelected) {
     const id = mainId(heroId);
-    // Whatever the player chose stays, ours or not.
-    if (id !== undefined && !last.get(className) && !selected.get(className)) selected.set(className, id);
+    const current = last.get(className) ?? 0;
+    const isDefault = current === 0 || (defaultBuilds.get(className)?.has(current) ?? false);
+    // Whatever the player chose stays, ours or not. Valve's own default build means nothing was chosen.
+    if (id !== undefined && isDefault && !selected.get(className)) selected.set(className, id);
   }
   if (selected.size > 0) changes.set(LAST_USED, select(document, selected));
   plan.selection = selected.size > 0;

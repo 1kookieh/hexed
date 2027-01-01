@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
+import { type DefaultBuilds, parseDefaultBuilds } from "../core/buildCache.ts";
 import type { ModRow } from "../core/contract.ts";
 import {
   buildModPackage,
@@ -37,6 +38,7 @@ export class ModOutdatedError extends Error {
 const MAX_TREE_BYTES = 64 * 1024 * 1024;
 const MAX_PAGE_BYTES = 1024 * 1024;
 const LAST_SLOT = 99;
+const VALVE_BUILDS = "cfg/valve_builds.kv3";
 const addonsFolder = ({ installation }: SettingsContext): string => join(installation.citadel, "addons");
 
 /** Reads only the list of files: the packages of the game have several GB. */
@@ -101,11 +103,11 @@ async function ensureClosed({ processes }: SettingsContext): Promise<void> {
   if (await processes.isRunning("deadlock.exe")) throw new BusyError("Deadlock is open");
 }
 
-/** The page of the shop from the game, or null when the script does not fit it. */
-async function shopPage({ installation }: SettingsContext): Promise<string | null> {
-  const index = join(installation.citadel, "pak01_dir.vpk");
+/** Reads one file from Deadlock's pak01_dir.vpk and verifies its CRC. */
+async function readGameFile(citadel: string, vpkPath: string, damaged: string): Promise<Buffer | null> {
+  const index = join(citadel, "pak01_dir.vpk");
   const { entries, dataAt } = await readIndex(index);
-  const entry = entries.find(({ path }) => path === LAYOUT);
+  const entry = entries.find(({ path }) => path === vpkPath);
   if (!entry || entry.length > MAX_PAGE_BYTES) return null;
   const isInside = entry.archive === IN_INDEX;
   const file = isInside ? index : index.replace(/dir\.vpk$/, `${String(entry.archive).padStart(3, "0")}.vpk`);
@@ -119,7 +121,24 @@ async function shopPage({ installation }: SettingsContext): Promise<string | nul
     await handle.close();
   }
   // Also in the middle of an update by Steam. The mod stays, and this runs again later.
-  if (crc32(bytes) !== entry.crc) throw new Error("The shop page of the game is damaged");
+  if (crc32(bytes) !== entry.crc) throw new Error(damaged);
+  return bytes;
+}
+
+/** Valve's built-in default build IDs per hero, or empty when the package cannot be read. */
+export async function readDefaultBuilds(citadel: string): Promise<DefaultBuilds> {
+  try {
+    const bytes = await readGameFile(citadel, VALVE_BUILDS, "The default builds of the game are damaged");
+    return bytes ? parseDefaultBuilds(bytes.toString("utf8")) : new Map();
+  } catch {
+    return new Map();
+  }
+}
+
+/** The page of the shop from the game, or null when the script does not fit it. */
+async function shopPage({ installation }: SettingsContext): Promise<string | null> {
+  const bytes = await readGameFile(installation.citadel, LAYOUT, "The shop page of the game is damaged");
+  if (!bytes) return null;
   try {
     const layout = layoutText(bytes);
     return fitsScript(layout) ? layout : null;

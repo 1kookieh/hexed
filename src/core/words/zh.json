@@ -955,6 +955,7 @@
   "Once a day: version, Windows, language and the options in use. Never your name, Steam account or matches.": "每天一次：版本、Windows、语言和正在使用的选项。绝不包含你的名字、Steam 账号或比赛。",
   "Hexed can share anonymous usage data once a day: version, Windows, language, options in use, and basic app performance (memory, startup time, crashes and coarse RAM/CPU range). It asks first, and the switch is in Settings.": "Hexed 可以每天共享一次匿名使用数据：版本、Windows、语言、正在使用的选项以及基本应用性能（内存、启动时间、崩溃和大致的 RAM/CPU 档位）。它会先询问，开关在设置中。",
   "Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.": "Street Brawl：英雄的技能顺序只显示 12 次升级，因为在该模式中所有技能一开始就已解锁。",
-  "Builds in the game: category boxes have more height for multi-line descriptions and rows, so items in Mid and Late Game are not cut off at the bottom.": "游戏内出装：分类框为多行说明和物品行留出了更多高度，中后期物品底部不再被裁切。",
+  "Builds in the game: category boxes fit multi-line descriptions and rows tightly without cutting off items at the bottom.": "游戏内出装：分类框紧密贴合多行说明和物品行，底部不再被裁切。",
+  "\"Select Hexed builds by default\" now also selects Hexed builds for heroes that still have Valve's default build chosen in Deadlock.": "“默认选择 Hexed 出装”现在也会为在 Deadlock 中仍使用 Valve 默认出装的英雄选择 Hexed 出装。",
   "You can change this at any time in Settings.": "你可以随时在设置中更改。"
 }

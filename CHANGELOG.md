@@ -20,7 +20,8 @@ The most recent version is at the top. Since 2.0.0 each one has up to three list
 ### Patch Changes
 
 - Street Brawl: the ability order of a hero shows only the 12 upgrades, because every ability is open from the start there.
-- Builds in the game: category boxes have more height for multi-line descriptions and rows, so items in Mid and Late Game are not cut off at the bottom.
+- Builds in the game: category boxes fit multi-line descriptions and rows tightly without cutting off items at the bottom.
+- "Select Hexed builds by default" now also selects Hexed builds for heroes that still have Valve's default build chosen in Deadlock.
 
 ## 2.2.5 - 2026-12-31
 

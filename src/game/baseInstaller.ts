@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import {
   type CachePlan,
+  type DefaultBuilds,
   type Pasted,
   foreignContent,
   ownKeys,
@@ -91,15 +92,17 @@ export function installBases(
   options: {
     now: number;
     keepSelected?: Selection;
+    /** Valve's built-in default build IDs per hero, treated as "no build chosen by the player". */
+    defaultBuilds?: DefaultBuilds;
     /** Heroes whose data is still arriving: a style that is missing for them is only late, and stays. */
     incomplete?: ReadonlySet<number>;
     /** The builds in the game are in another language. */
     renew?: boolean;
   },
 ): Promise<InstallResult> {
-  const { now, keepSelected, incomplete, renew } = options;
+  const { now, keepSelected, defaultBuilds, incomplete, renew } = options;
   return apply(target, (document) =>
-    planInstall(document, target.accountId, bases, now, keepSelected, incomplete, renew, target.pasted),
+    planInstall(document, target.accountId, bases, now, keepSelected, incomplete, renew, target.pasted, defaultBuilds),
   );
 }
 

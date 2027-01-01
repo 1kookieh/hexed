@@ -32,7 +32,7 @@ Tested with a fake Panorama and a simulated session. Confirmed in the game on 20
 2. Confirm that `deadlock.exe` is closed.
 3. Read the KV3 and validate it: reading and rewriting it without changes must preserve every value.
 4. In `Unpublished`, update the builds with the `mf:base` marker, keeping the local ID. The one Match build of the hero is created here with the marker `[mf:match:<style>:none]`, for the style chosen in the app. After that, a match changes it, by pasting, and an installation changes it only for another style or language. The match builds of the other styles, from versions up to 2.2.2, leave. Create the missing ones with the lowest free ID from 1 to 1000.
-5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes for a hero without a selected build, and only with "Select Hexed builds by default" on (`keepSelected`).
+5. Keep `Favorites`, `SavedLastUsed` and other builds identical. `LastUsedBuilds` only changes for a hero without a selected build (0 or Valve's own default build ID for that hero from `cfg/valve_builds.kv3`), and only with "Select Hexed builds by default" on (`keepSelected`), plus repairing selections pointing to removed Hexed builds.
 6. Backup with date and hash in `%APPDATA%/Hexed/backups`, keeping the 20 most recent plus the oldest one of each kind.
 7. Write to a temporary file in the same folder, check again that the game is closed, rename, reread and compare. If they differ, restore.
 8. If the file does not exist, instruct the user to open the game once. Do not invent one from scratch.

@@ -268,12 +268,12 @@ test("a category is as high as its whole text and all its items", () => {
   );
   const [phase, options] = build.categories;
   expect([phase?.width, options?.width]).toEqual([564, 384]);
-  // Real Deadlock 1-row boxes start around 171-176 px even without a description, and grow with wrapped text.
-  expect(options?.height).toBeGreaterThanOrEqual(175);
-  expect(options?.height).toBeLessThan(250);
+  // Real Deadlock 1-row boxes sit tightly under a 2-line description (~180 px exact, +4 px margin) without clipping.
+  expect(options?.height).toBeGreaterThanOrEqual(180);
+  expect(options?.height).toBeLessThan(205);
   expect(phase?.height).toBe(options?.height);
-  // Two rows in Mid Game leave room for the full second row under a wrapped sell-priority description.
-  const mid = baseHeroBuild(
+  // Two rows in Mid Game stay tight under both 2-line and 3-line sell-priority descriptions without clipping.
+  const midTwoLines = baseHeroBuild(
     {
       ...base,
       path: { ...base.path, mid: Array.from({ length: 9 }, () => first) },
@@ -281,7 +281,19 @@ test("a category is as high as its whole text and all its items", () => {
     },
     assets,
   ).categories.find(({ name }) => name === "#Citadel_HeroBuilds_MidGame");
-  expect(mid?.height).toBeGreaterThanOrEqual(320);
+  expect(midTwoLines?.height).toBeGreaterThanOrEqual(302);
+  expect(midTwoLines?.height).toBeLessThan(330);
+  const midThreeLines = baseHeroBuild(
+    {
+      ...base,
+      path: { ...base.path, mid: Array.from({ length: 9 }, () => first) },
+      options: { ...base.options, mid: early.slice(0, 4) },
+      trades: [100, 101, 102, 103].map((out) => ({ out, in: first.itemId })),
+    },
+    assets,
+  ).categories.find(({ name }) => name === "#Citadel_HeroBuilds_MidGame");
+  expect(midThreeLines?.height).toBeGreaterThanOrEqual(321);
+  expect(midThreeLines?.height).toBeLessThan(350);
   // One option has room for its text too, and does not get a narrow column of ten lines.
   const one = baseHeroBuild({ ...base, options: { ...base.options, early: [first] } }, assets);
   expect(one.categories.find(({ name }) => name === "Early options")?.width).toBeGreaterThan(300);
