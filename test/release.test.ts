@@ -9,12 +9,14 @@ import { assertSigned, installerOf, readProof } from "../src/main/updateProof.ts
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const keys = [publicText(publicKey)];
+const INSTALLER = "Hexed-2.1.0-installer.exe";
 const SETUP = "Hexed-2.1.0-setup.exe";
 const sha = (text: string): string => createHash("sha512").update(text).digest("base64");
 let folder = "";
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "hexed-release-test-"));
+  writeFileSync(join(folder, INSTALLER), "installer");
   writeFileSync(join(folder, SETUP), "installer");
   writeFileSync(join(folder, "Hexed-2.1.0-portable.exe"), "portable");
   writeFileSync(join(folder, "latest.yml"), `version: 2.1.0\nsha512: ${sha("installer")}\n`);
@@ -22,9 +24,9 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 describe("signature of a release", () => {
-  it("is one that the app accepts, for both programs", async () => {
+  it("is one that the app accepts, for all three programs", async () => {
     const proof = readProof(readFileSync(await signRelease(privateKey, folder, "2.1.0", keys)), keys);
-    expect(proof.files.map(({ name }) => name)).toEqual(["Hexed-2.1.0-portable.exe", SETUP]);
+    expect(proof.files.map(({ name }) => name)).toEqual([INSTALLER, "Hexed-2.1.0-portable.exe", SETUP]);
     const signed = installerOf(proof, { current: "2.0.3", version: "2.1.0", sha512: sha("installer") });
     await expect(assertSigned(join(folder, SETUP), signed)).resolves.toBeUndefined();
     writeFileSync(join(folder, SETUP), "another");
@@ -38,9 +40,11 @@ describe("signature of a release", () => {
   it("is not made for another tag, a changed installer or a file that does not belong", async () => {
     await expect(signRelease(privateKey, folder, "2.2.0", keys)).rejects.toThrow("not of 2.2.0");
     writeFileSync(join(folder, "Other.exe"), "other");
-    await expect(signRelease(privateKey, folder, "2.1.0", keys)).rejects.toThrow("only the two programs");
+    await expect(signRelease(privateKey, folder, "2.1.0", keys)).rejects.toThrow("only the three programs");
     rmSync(join(folder, "Other.exe"));
-    writeFileSync(join(folder, SETUP), "changed");
+    writeFileSync(join(folder, INSTALLER), "tampered");
+    await expect(signRelease(privateKey, folder, "2.1.0", keys)).rejects.toThrow("does not match");
+    writeFileSync(join(folder, SETUP), "tampered");
     await expect(signRelease(privateKey, folder, "2.1.0", keys)).rejects.toThrow("not of this installer");
   });
 });
@@ -83,10 +87,10 @@ describe("the job that signs", () => {
 
 it("writes the new version in the README, in every page and in the addresses of the downloads", () => {
   mkdirSync(join(folder, "website/pt"), { recursive: true });
-  const page = (version: string): string =>
-    `<a href="https://github.com/1kookieh/hexed/releases/download/v${version}/Hexed-${version}-setup.exe"></a><b class="version">${version}</b>`;
+  const page = (version: string, kind = "installer"): string =>
+    `<a href="https://github.com/1kookieh/hexed/releases/download/v${version}/Hexed-${version}-${kind}.exe"></a><a href="https://github.com/1kookieh/hexed/releases/download/v${version}/Hexed-${version}-portable.exe"></a><b class="version">${version}</b>`;
   for (const name of ["README.md", "website/vercel.json", "website/index.html", "website/pt/index.html"])
-    writeFileSync(join(folder, name), page("2.0.3"));
+    writeFileSync(join(folder, name), page("2.0.3", "setup"));
   expect(writeDownloads("2.1.0", folder).sort()).toEqual([
     "README.md",
     "website/index.html",

@@ -42,6 +42,11 @@ jobs:
       - name: Check that the app can send messages
         shell: bash
         run: grep -rqE 'discord(app)?\.com/api/webhooks/[0-9]' out/main
+      - name: Copy installer for direct downloads
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp "release/Hexed-$version-setup.exe" "release/Hexed-$version-installer.exe"
       - name: List the hashes
         shell: bash
         run: cd release && sha256sum *.exe *.blockmap latest.yml > SHA256SUMS.txt
@@ -87,7 +92,8 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Release $version" --notes "" \
-            "release/Hexed-$version-setup.exe#Installer for Windows (recommended)" \
+            "release/Hexed-$version-installer.exe#Installer for Windows (recommended)" \
             "release/Hexed-$version-portable.exe#Portable version for Windows" \
+            "release/Hexed-$version-setup.exe#Used by automatic updates: update package" \
             "release/Hexed-$version-setup.exe.blockmap#Used by automatic updates: changed parts" \
             "release/latest.yml#Used by automatic updates: version"

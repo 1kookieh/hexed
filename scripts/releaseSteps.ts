@@ -20,7 +20,7 @@ export function notesOf(version: string, project = PROJECT): string {
   const own = parts.find((part) => part.startsWith(`${version} `));
   if (!own) throw new Error(`CHANGELOG.md has no part for ${version}`);
   const file = `https://github.com/${REPO}/releases/download/v${version}/Hexed-${version}`;
-  return `**[Download the installer](${file}-setup.exe)** or the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
+  return `**[Download the installer](${file}-installer.exe)** or the [portable version](${file}-portable.exe).\n\n${own.slice(own.indexOf("\n")).trim()}`;
 }
 
 /**
@@ -37,6 +37,10 @@ export function writeDownloads(version: string, project = PROJECT): string[] {
   for (const name of files) {
     const text = readFileSync(join(project, name), "utf8");
     const links = text
+      .replace(
+        /releases\/download\/v[\d.]+\/Hexed-[\d.]+-setup\.exe/g,
+        `releases/download/v${version}/Hexed-${version}-installer.exe`,
+      )
       .replace(/releases\/download\/v[\d.]+\/Hexed-[\d.]+-/g, `releases/download/v${version}/Hexed-${version}-`)
       .replace(/(class="version">)[\d.]+/g, `$1${version}`);
     if (links !== text) writeFileSync(join(project, name), links);
@@ -49,12 +53,14 @@ export async function releaseIn(folder: string): Promise<{ version: string; file
   const latest = readFileSync(join(folder, "latest.yml"), "utf8");
   const version = /^version: (\d+\.\d+\.\d+)$/m.exec(latest)?.[1];
   if (!version) throw new Error("latest.yml has no version");
-  const names = [`Hexed-${version}-portable.exe`, `Hexed-${version}-setup.exe`];
+  const names = [`Hexed-${version}-installer.exe`, `Hexed-${version}-portable.exe`, `Hexed-${version}-setup.exe`];
   const programs = readdirSync(folder).filter((name) => name.endsWith(".exe"));
   if (programs.sort().join() !== names.join())
-    throw new Error(`The folder needs only the two programs of ${version}: ${programs.join(", ")}`);
+    throw new Error(`The folder needs only the three programs of ${version}: ${programs.join(", ")}`);
   const files = await Promise.all(names.map(async (name) => ({ name, ...(await hashFile(join(folder, name))) })));
   const setupHash = files.find(({ name }) => name.endsWith("-setup.exe"))?.sha512 ?? "";
+  const installerHash = files.find(({ name }) => name.endsWith("-installer.exe"))?.sha512 ?? "";
+  if (!setupHash || setupHash !== installerHash) throw new Error("The installer does not match the update package");
   if (!latest.includes(setupHash)) throw new Error("latest.yml is not of this installer");
   return { version, files };
 }
