@@ -38,6 +38,7 @@ export const USAGE_OPTIONS = {
   brawlSkills: "Next ability",
   objectiveTimers: "Objective timers",
   ultTimers: "Ultimate timers",
+  shopCounters: "Shop counters",
   notify: "Match notification",
   discord: "Discord activity",
   autoUpdate: "Automatic updates",

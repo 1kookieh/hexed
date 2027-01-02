@@ -52,6 +52,12 @@ export function Overlay() {
               on={settings.ultTimers}
               set={(ultTimers) => change({ ultTimers })}
             />
+            <Toggle
+              name={t("Match counters in the shop")}
+              text={t("Shows the counter items for this match and when to buy each one, while the shop is open.")}
+              on={settings.shopCounters}
+              set={(shopCounters) => change({ shopCounters })}
+            />
             <p className="overlay-when">{t("Changes apply once Deadlock is closed.")}</p>
           </>
         )}

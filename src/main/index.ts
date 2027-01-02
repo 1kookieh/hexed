@@ -81,7 +81,7 @@ import { createWindows, openSample, type Windows } from "./windows.ts";
 import { type LanguageCode, languageFor, plural, speak, spoken, t } from "../core/text.ts";
 
 /** The app speaks a new language only after it starts again, and then the mod gets the new names. */
-const MOD_OPTIONS = ["brokerLabels", "brawlSkills", "objectiveTimers", "ultTimers"] as const;
+const MOD_OPTIONS = ["brokerLabels", "brawlSkills", "objectiveTimers", "ultTimers", "shopCounters"] as const;
 const TICK_MS = 500;
 /** With the game closed there is no log to follow. */
 const IDLE_TICK_MS = 2000;
@@ -222,7 +222,9 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
     await settings.update({ knowsOneBuild: true });
   if (settings.value.dailyDelay === null) await settings.update({ dailyDelay: randomInt(DAILY_SPREAD_MIN + 1) });
   // Until the app closes. Another choice in Settings counts from the next start on.
-  await speak(settings.value.language).catch((error: unknown) => log(`language: ${String(error)}`));
+  await speak(settings.value.language, settings.value.namesLanguage).catch((error: unknown) =>
+    log(`language: ${String(error)}`),
+  );
   let apiKey: string | undefined;
   if (settings.value.apiKey) {
     try {

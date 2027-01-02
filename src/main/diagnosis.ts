@@ -11,8 +11,8 @@ export function diagnosisOf(
   { settings, core, version, log }: { settings: Settings; core: CoreState; version: string; log: readonly string[] },
   words: readonly string[],
 ): string {
-  const { minBadge, language, theme, paused, autoInstall, modWanted, autoUpdate } = settings;
-  const { brokerLabels, brawlSkills, objectiveTimers, ultTimers } = settings;
+  const { minBadge, language, namesLanguage, theme, paused, autoInstall, modWanted, autoUpdate } = settings;
+  const { brokerLabels, brawlSkills, objectiveTimers, ultTimers, shopCounters } = settings;
   const { startWithWindows, notify, discord } = settings;
   const { bases, match, install, gameRunning } = core;
   const facts = {
@@ -21,6 +21,7 @@ export function diagnosisOf(
     ...{
       minBadge,
       language,
+      namesLanguage,
       theme,
       paused,
       autoInstall,
@@ -29,6 +30,7 @@ export function diagnosisOf(
       brawlSkills,
       objectiveTimers,
       ultTimers,
+      shopCounters,
       autoUpdate,
       startWithWindows,
       notify,

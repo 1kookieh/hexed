@@ -1621,6 +1621,7 @@ test("a theme change starts no installation, and keeping the selected builds doe
   await rounds(40);
   expect(await names()).toHaveLength(18);
   expect(settings.value.installedLanguage).toBe("en");
+  expect(settings.value.installedNamesLanguage).toBeNull();
   const update = vi.spyOn(settings, "update");
   const installations = (): number => update.mock.calls.filter(([change]) => "installedCount" in change).length;
   await settings.update({ theme: "classic" });

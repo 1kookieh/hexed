@@ -11,6 +11,7 @@ import {
   plural,
   speak,
   spoken,
+  spokenNames,
   t,
   type Words,
 } from "../src/core/text.ts";
@@ -120,6 +121,16 @@ describe("text", () => {
 it("the last choice wins when two languages load at once", async () => {
   await Promise.all([speak("ru"), speak("de")]);
   expect(spoken().code).toBe("de");
+  expect(spokenNames().code).toBe("de");
+});
+
+it("keeps hero and item names in a separate language when asked", async () => {
+  await speak("pt-BR", "en");
+  expect(spoken()).toMatchObject({ code: "pt-BR", game: "brazilian" });
+  expect(spokenNames()).toMatchObject({ code: "en", game: "english" });
+  expect(t("Language")).toBe("Idioma");
+  await speak("pt-BR");
+  expect(spokenNames()).toMatchObject({ code: "pt-BR", game: "brazilian" });
 });
 
 it.each(LANGUAGE_CODES)("the note of an answer is never empty and fits the game in %s", async (code) => {

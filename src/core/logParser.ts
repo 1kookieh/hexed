@@ -21,8 +21,8 @@ export type LogEvent =
   | { type: "map-ready" }
   /** The player selected a base of Hexed in the store during a match. */
   | { type: "chose"; name: string }
-  /** Souls of every player on the scoreboard, by hero as in "team". The first one is of the local player. */
-  | { type: "souls"; players: { hero: string; souls: number }[] }
+  /** Souls (and optional kills) of every player on the scoreboard, by hero as in "team". The first one is of the local player. */
+  | { type: "souls"; players: { hero: string; souls: number; kills?: number }[] }
   | { type: "import-done"; ok: boolean; reason: string }
   /** The store is open outside a match. The hero is as in "team", or null when the scoreboard does not tell it. */
   | { type: "want-base"; hero: string | null }
@@ -63,12 +63,16 @@ function parseMod(message: string): LogEvent | null {
   const size = /^party n=([1-6])$/.exec(message)?.[1];
   if (size) return { type: "party-size", size: Number(size) };
   if (message.startsWith("party unread ")) return { type: "party-size", size: null };
-  const souls = /^souls ((?:[^\s,:]+:\d{1,7}(?:,|$)){2,12})$/.exec(message)?.[1];
+  const souls = /^souls ((?:[^\s,:]+:\d{1,7}(?::\d{1,3})?(?:,|$)){2,12})$/.exec(message)?.[1];
   if (souls) {
     try {
       const players = souls.split(",").map((part) => {
-        const [hero = "", own] = part.split(":");
-        return { hero: decodeURIComponent(hero), souls: Number(own) };
+        const [hero = "", own, kills] = part.split(":");
+        return {
+          hero: decodeURIComponent(hero),
+          souls: Number(own),
+          ...(kills === undefined ? {} : { kills: Number(kills) }),
+        };
       });
       return { type: "souls", players };
     } catch {

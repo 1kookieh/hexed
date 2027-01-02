@@ -21,7 +21,7 @@ import type { SteamPerson } from "../core/lobby.ts";
 import { accountIn, type FoundPlayer } from "../core/players.ts";
 import { type BrawlStats, splitEnhanced } from "../core/broker.ts";
 import type { LastRank, PlayedMatch, Season } from "../core/profile.ts";
-import { spoken } from "../core/text.ts";
+import { spoken, spokenNames } from "../core/text.ts";
 import type {
   AbilityNode,
   Assets,
@@ -191,10 +191,11 @@ export function createApi(client: Client) {
     client,
 
     async assets(fresh = false): Promise<{ assets: Assets; at: number; stale: boolean }> {
-      const language = spoken().game;
+      const appLanguage = spoken().game;
+      const namesLanguage = spokenNames().game;
       const heroRequest = {
         path: "/v1/assets/heroes",
-        params: { only_active: true, language },
+        params: { only_active: true, language: namesLanguage },
         schema: heroSchema,
         variant: "levels", // The same as in 1.9, for a first start without network after an update.
         ttlMs: ASSETS_TTL,
@@ -202,7 +203,7 @@ export function createApi(client: Client) {
       };
       const itemRequest = {
         path: "/v1/assets/items",
-        params: { language },
+        params: { language: namesLanguage },
         schema: itemSchema,
         ttlMs: ASSETS_TTL,
         fresh,
@@ -220,7 +221,13 @@ export function createApi(client: Client) {
             ? known
             : client.get({ ...itemRequest, ttlMs: 0, fresh: true }),
         ),
-        client.get({ path: "/v1/assets/ranks", params: { language }, schema: rankSchema, ttlMs: ASSETS_TTL, fresh }),
+        client.get({
+          path: "/v1/assets/ranks",
+          params: { language: appLanguage },
+          schema: rankSchema,
+          ttlMs: ASSETS_TTL,
+          fresh,
+        }),
       ]);
       return {
         assets: toAssets(

@@ -116,6 +116,7 @@ const marks = new Map(
 const own = meta.heroes.values().next().value;
 const state: AppState = {
   language: "en",
+  namesLanguage: null,
   update: {
     version: npm.version,
     status: "none",
@@ -175,6 +176,7 @@ const state: AppState = {
     ...{
       theme: "season",
       language: "en",
+      namesLanguage: null,
       textSize: 100,
       strongContrast: false,
       heroesTable: false,
@@ -183,6 +185,7 @@ const state: AppState = {
       brawlSkills: true,
       objectiveTimers: false,
       ultTimers: false,
+      shopCounters: false,
     },
   },
   ranks: rankRows(assets),

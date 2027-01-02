@@ -283,10 +283,15 @@ const THEMES = { season: t("Seasonal"), christmas: t("Christmas"), classic: t("C
 const SIZES = { s100: t("Normal"), s112: t("Large"), s125: t("Extra large") };
 
 function Look() {
-  const { settings, language: spoken } = useAppState();
+  const { settings, language: spoken, namesLanguage: spokenNames } = useAppState();
   const theme = useChoice(settings.theme, (next) => change({ theme: next }));
   const language = useChoice(settings.language, (next) => change({ language: next }));
+  const names = useChoice(settings.namesLanguage ?? "", (next) =>
+    change({ namesLanguage: next ? (next as Values["language"]) : null }),
+  );
   const size = useChoice(settings.textSize, (textSize) => change({ textSize }));
+  const namesChanged =
+    settings.namesLanguage !== spokenNames && (settings.namesLanguage ?? spoken) !== (spokenNames ?? spoken);
   return (
     <>
       <Row
@@ -300,13 +305,31 @@ function Look() {
       {themeOf(settings.theme, new Date()) === "christmas" && (
         <Toggle name={t("Snow and lights")} on={settings.snow} set={(snow) => change({ snow })} />
       )}
-      <Row name={t("Language")} text={t("Also applies to hero and item names, and to the builds in the game.")}>
+      <Row name={t("Language")} text={t("Menus, descriptions and notes in the builds.")}>
         {settings.language !== spoken && <RestartButton />}
         <select
           value={language.value}
           onChange={({ target }) => language.choose(target.value as Values["language"])}
           aria-label={t("Language")}
         >
+          {LANGUAGE_CODES.map((code) => (
+            <option key={code} value={code} lang={code}>
+              {LANGUAGES[code].name}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row
+        name={t("Hero and item names")}
+        text={t("In the app and in the builds in the game. Descriptions stay in the app language.")}
+      >
+        {namesChanged && <RestartButton />}
+        <select
+          value={names.value}
+          onChange={({ target }) => names.choose(target.value)}
+          aria-label={t("Hero and item names")}
+        >
+          <option value="">{t("Same as app")}</option>
           {LANGUAGE_CODES.map((code) => (
             <option key={code} value={code} lang={code}>
               {LANGUAGES[code].name}

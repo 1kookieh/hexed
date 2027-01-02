@@ -11,6 +11,17 @@ export interface VersionNotes {
 /** From the newest. The app shows the versions up to its own, so the next one can wait here. */
 export const NOTES: readonly VersionNotes[] = [
   {
+    version: "2.2.7",
+    day: "2027-01-02",
+    points: [
+      t("Choose a separate language for hero and item names in Settings, while descriptions stay in the app language."),
+      t(
+        "Match counters in the shop: see the counter items for your match and when to buy each one while the shop is open.",
+      ),
+      t("More builds: melee Venator and gun Apollo. Strong enemies are checked every 2m 30s using kills and souls."),
+    ],
+  },
+  {
     version: "2.2.6",
     day: "2027-01-01",
     points: [

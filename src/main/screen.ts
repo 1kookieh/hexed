@@ -21,7 +21,7 @@ import type { Assets, BaseBuild, MatchBuild } from "../core/types.ts";
 import { type BuildView, buildView, heroView } from "../core/view.ts";
 import type { CoreState } from "./orchestrator.ts";
 import type { MatchRecord, Settings } from "./store.ts";
-import { spoken, t } from "../core/text.ts";
+import { spoken, spokenNames, t } from "../core/text.ts";
 
 const noAssets: Assets = { heroes: [], items: [], abilities: [], ranks: [] };
 
@@ -282,8 +282,11 @@ export function screenState(core: CoreState, context: ScreenContext): AppState {
   const assets = core.assets ?? noAssets;
   const match = matchView(core, assets);
   const numbers = core.meta?.heroes.values().next().value;
+  const { code: language } = spoken();
+  const namesCode = spokenNames().code;
   return {
-    language: spoken().code,
+    language,
+    namesLanguage: namesCode === language ? null : namesCode,
     update: context.update,
     needsRestart: context.needsRestart,
     loaded: core.assets !== null,

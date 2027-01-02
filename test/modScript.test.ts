@@ -863,7 +863,7 @@ test("a base that was selected with the store closed, or outside a match, is no 
   expect(chosenIn(hud.events())).toEqual([]);
 });
 
-test("the souls of everybody are told every five minutes after the lane, however the game writes them", () => {
+test("the souls (and kills when shown) of everybody are told every 2m 30s after the lane", () => {
   const hud = game();
   const souls = (): LogEvent[] => hud.events().filter(({ type }) => type === "souls");
   const values = hud.top.FindChildrenWithClassTraverse("SoulsValue");
@@ -892,12 +892,17 @@ test("the souls of everybody are told every five minutes after the lane, however
     { hero: "5", souls: 10_000 },
     { hero: "11", souls: 9000 },
   ]);
-  hud.clock.text = "14:59";
+  // Next reading happens at 12:30 (2m 30s later), and includes kills when cards carry ".kills".
+  for (const [at, card] of [...hud.mine, ...hud.theirs].entries())
+    card.add(Object.assign(new Panel("", "PlayerStat kills", "Label"), { text: String(at === 6 ? 7 : 1) }));
+  hud.clock.text = "12:29";
   hud.run(30);
   expect(souls()).toHaveLength(1);
-  hud.clock.text = "15:00";
+  hud.clock.text = "12:30";
   hud.run(5);
   expect(souls()).toHaveLength(2);
+  const second = souls()[1];
+  expect(second?.type === "souls" && second.players[6]).toEqual({ hero: "11", souls: 9000, kills: 7 });
   // Another match starts from the beginning.
   hud.clock.text = "0:01";
   hud.run(5);
@@ -1209,6 +1214,8 @@ test("the objectives count down with the clock of the game, and a first time goe
   expect(at("0:10")).toEqual(["Small camps 1:50", "Boxes 2:50", "Bridge buffs 4:50", "Medium camps 4:50"]);
   expect(hud.root().FindChildTraverse("HexedObjectives")?.children).toHaveLength(3);
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.backgroundColor).toBeUndefined();
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.style.width).toBe("fit-children");
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.style.marginRight).toBe("372px");
   expect(at("2:00")).toEqual(["Boxes 1:00", "Bridge buffs 3:00", "Medium camps 3:00"]);
   expect(at("3:00")).toEqual(["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00"]);
   expect(at("6:30")).toEqual(["Large camps 1:30", "Sinners 1:30", "Bridge buffs 3:30", "Urn 3:30", "Rift ~4:30"]);
@@ -1395,4 +1402,69 @@ test("each option of the draft works without the other", () => {
     hud.run(2);
     expect(hud.root().FindChildTraverse("HexedOffer") !== null).toBe("draft" in options);
   }
+});
+
+test("match counters HUD shows item name, tag and situational note only while the shop is open", () => {
+  const countersOption = {
+    title: "Match counters",
+    tags: { S: "Strong", L: "Lane", M: "Match", C: "Option" },
+    items: {
+      "101": ["Metal Skin", "v", 3200],
+      "202": ["Dispel Magic", "v", 3200],
+    },
+  };
+  const hud = game({
+    builds: [EARLY_BASE, EARLY],
+    selected: EARLY_BASE,
+    options: { counters: countersOption },
+  });
+  const matchCode = encodeBuildCode({
+    heroId: 16,
+    name: EARLY,
+    description: "Against Haze and Infernus.\n[mf:c:101S,202L]\n[mf:match:gun:99]",
+    updatedAt: 1,
+    language: 0,
+    categories: [
+      {
+        name: "Mid",
+        mods: [
+          {
+            itemId: 101,
+            note: "Haze is strong in this match. Protects from bullets. Bought more often against Haze (2.1x, 26,042 matches).",
+          },
+          {
+            itemId: 202,
+            note: "Removes or blocks debuffs. Use it when enemies slow or weaken you. Mostly against Infernus (12,623 matches).",
+          },
+        ],
+      },
+    ],
+    abilitySteps: [],
+  });
+  hud.openShop(true);
+  hud.run(3);
+  hud.copy(matchCode);
+  hud.run(4);
+  const panel = hud.root().FindChildTraverse("HexedCounters");
+  expect(panel?.visible).toBe(true);
+  const texts =
+    panel
+      ?.all()
+      .map(({ text }) => text)
+      .filter(Boolean) ?? [];
+  expect(texts).toContain("Match counters");
+  expect(texts).toContain("Metal Skin");
+  expect(texts).toContain("Strong");
+  expect(texts).toContain("3200");
+  expect(texts.some((line) => line.includes("Haze is strong in this match.") && !line.includes("26,042"))).toBe(true);
+  expect(texts).toContain("Dispel Magic");
+  expect(texts).toContain("Lane");
+  // Closing the shop hides the counter HUD immediately.
+  hud.openShop(false);
+  hud.run(1);
+  expect(panel?.visible).toBe(false);
+  // Opening the shop again brings it right back.
+  hud.openShop(true);
+  hud.run(1);
+  expect(panel?.visible).toBe(true);
 });

@@ -2,6 +2,19 @@
 
 The most recent version is at the top. Since 2.0.0 each one has up to three lists: **Major Changes** (the app works or looks different), **Minor Changes** (something new) and **Patch Changes** (fixes).
 
+## 2.2.7 - 2027-01-02
+
+### Minor Changes
+
+- Choose a separate language for hero and item names, in both the app and the builds in the game, while descriptions stay in the app language.
+- Show the match's counter items and when to buy each one beside the shop while it is open (Overlay menu, off until you turn it on).
+- Venator has a melee build, and Apollo has a gun build.
+- Strong-enemy detection checks every 2 minutes 30 seconds and counts kills alongside souls ahead.
+
+### Patch Changes
+
+- Move objective timers closer to the minimap in a compact layout so they do not overlap active item slots.
+
 ## 2.2.6 - 2027-01-01
 
 ### Minor Changes

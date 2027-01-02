@@ -6,6 +6,8 @@ import {
   MIN_LIFT,
   MIN_STRONG_LIFT,
   STAPLE_SHARE,
+  STRONG_KILLS,
+  STRONG_KILLS_RATIO,
   STRONG_SOULS,
   STRONG_WEIGHT,
 } from "./config.ts";
@@ -25,11 +27,23 @@ import {
 } from "./path.ts";
 import { type BuildItem, type Item, type MatchBuild, PHASES, type Phase, type Step, type Swap } from "./types.ts";
 
-/** Enemies who are far ahead of the average of the match, all the players that were read included. */
-export function strongEnemies(souls: ReadonlyMap<number, number>, enemies: readonly number[]): number[] {
+/** Enemies who are far ahead of the average of the match in souls or in kills. */
+export function strongEnemies(
+  souls: ReadonlyMap<number, number>,
+  enemies: readonly number[],
+  kills?: ReadonlyMap<number, number>,
+): number[] {
   const all = [...souls.values()];
   const mean = all.reduce((sum, own) => sum + own, 0) / all.length;
-  return enemies.filter((id) => (souls.get(id) ?? 0) >= STRONG_SOULS * mean).sort((a, b) => a - b);
+  const allKills = kills && kills.size > 0 ? [...kills.values()] : [];
+  const meanKills = allKills.length > 0 ? allKills.reduce((sum, own) => sum + own, 0) / allKills.length : Infinity;
+  return enemies
+    .filter((id) => {
+      if ((souls.get(id) ?? 0) >= STRONG_SOULS * mean) return true;
+      const ownKills = kills?.get(id);
+      return ownKills !== undefined && ownKills >= STRONG_KILLS && ownKills >= STRONG_KILLS_RATIO * meanKills;
+    })
+    .sort((a, b) => a - b);
 }
 
 interface Candidate {

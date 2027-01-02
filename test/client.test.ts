@@ -13,6 +13,7 @@ import { lastDays } from "../src/data/periods.ts";
 import { loadRecord } from "../src/data/player.ts";
 import { ApiError, createClient, type Client, type ClientOptions } from "../src/data/client.ts";
 import { liveRoster } from "../src/data/live.ts";
+import { speak } from "../src/core/text.ts";
 
 const NOW = 1_800_000_000_000;
 const request = { path: "/v1/thing", schema: z.array(z.object({ id: z.number() })), ttlMs: 1000 };
@@ -470,4 +471,30 @@ test("a call that ends after the data was deleted does not bring the file back",
   await rm(file);
   if ("settle" in call) call.settle(5);
   await expect(readFile(file)).rejects.toThrow("ENOENT");
+});
+
+test("assets uses the names language for heroes and items while keeping ranks and descriptions in the app language", async () => {
+  await speak("pt-BR", "en");
+  try {
+    const api = createApi(
+      createClient({
+        cacheDir: null,
+        now: () => clock,
+        sleep: () => Promise.resolve(),
+        fetch: (url) => {
+          urls.push(new URL(String(url)));
+          return Promise.resolve(Response.json([]));
+        },
+      }),
+    );
+    await api.assets(true);
+    await api.itemWords();
+    const byPath = new Map(urls.map((u) => [`${u.pathname}:${u.searchParams.get("language")}`, u]));
+    expect(byPath.has("/v1/assets/heroes:english")).toBe(true);
+    expect(byPath.has("/v1/assets/items:english")).toBe(true);
+    expect(byPath.has("/v1/assets/ranks:brazilian")).toBe(true);
+    expect(byPath.has("/v1/assets/items:brazilian")).toBe(true);
+  } finally {
+    await speak("en");
+  }
 });

@@ -192,6 +192,10 @@ export const PICKED_BUILDS: readonly {
   { heroId: 76, style: "spirit", buildId: 987837, focus: 3214055642 }, // Graves with Jar of Dead.
   { heroId: 77, style: "melee", buildId: 985760 }, // Melee Apollo. Few people play it, so the next one stands in.
   { heroId: 77, style: "melee", buildId: 737952 },
+  { heroId: 77, style: "gun", buildId: 941113 }, // Gun Apollo. Few people play it, so the next one stands in.
+  { heroId: 77, style: "gun", buildId: 458693 },
+  { heroId: 65, style: "melee", buildId: 850350 }, // Melee Venator.
+  { heroId: 65, style: "melee", buildId: 419435 },
   { heroId: 20, style: "support", buildId: 376689 }, // Support Ivy.
   { heroId: 88, style: "melee", buildId: 855826 }, // Melee Baba.
 ];
@@ -245,6 +249,9 @@ export const MIN_LANE_REASON = 1.05;
  * 150 matches from Oracle up, one team in three has such a player at any moment, and two of them only 2% of the time.
  */
 export const STRONG_SOULS = 1.25;
+/** Or an enemy with at least this many kills and this share of the average kills of the match. */
+export const STRONG_KILLS = 5;
+export const STRONG_KILLS_RATIO = 2;
 /** How much more than the others a strong enemy weighs. */
 export const STRONG_WEIGHT = 2;
 /** How much more often an item is bought against a strong enemy, at least, to be the next purchase. */

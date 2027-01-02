@@ -70,7 +70,7 @@ import { readDefaultBuilds } from "../game/mod.ts";
 import { buildCacheFile, consoleLogFile, type Installation, type Processes } from "../game/steam.ts";
 import type { ClipboardLease } from "./clipboard.ts";
 import { type BasesFile, type History, type MatchRecord, mergeBases, type SettingsStore } from "./store.ts";
-import { spoken, t as say } from "../core/text.ts";
+import { spoken, spokenNames, t as say } from "../core/text.ts";
 
 /** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
 export type InstallStatus = "off" | "pending" | "waiting-game" | "installed" | "missing-file" | "conflict" | "failed";
@@ -566,14 +566,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     if (!souls || !build || !matchId || !heroIdOf || clipboard.active) return;
     if ((status !== "ready" && status !== "imported") || (soulsDone?.[0] === souls && soulsDone[1] === build)) return;
     const [read, find] = [souls, heroIdOf];
-    const byHero = new Map(
-      read.players.flatMap(({ hero, souls: own }): [number, number][] => {
-        const id = find(hero, list.heroes);
-        return id === null ? [] : [[id, own]];
-      }),
-    );
+    const byHero = new Map<number, number>();
+    const killsByHero = new Map<number, number>();
+    for (const { hero, souls: own, kills } of read.players) {
+      const id = find(hero, list.heroes);
+      if (id === null) continue;
+      byHero.set(id, own);
+      if (kills !== undefined) killsByHero.set(id, kills);
+    }
     const known = build.strong ?? [];
-    const strong = [...new Set([...known, ...strongEnemies(byHero, build.enemies)])];
+    const strong = [...new Set([...known, ...strongEnemies(byHero, build.enemies, killsByHero)])];
     const own = byHero.get(build.heroId);
     if (own === undefined || strong.length === known.length) return void (soulsDone = [read, build]);
     start(`souls ${matchId}`, RETRY_MS.match, async () => {
@@ -794,8 +796,10 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
 
   async function install(place: Installation, list: Assets, current: BasesFile): Promise<void> {
     const target = targetOf(place);
-    const { installedCount, installedLanguage, cloudStrikes, keepSelected } = settings.value;
+    const { installedCount, installedLanguage, installedNamesLanguage, cloudStrikes, keepSelected } = settings.value;
     const { code: language } = spoken();
+    const namesCode = spokenNames().code;
+    const activeNames = namesCode === language ? null : namesCode;
     const present = (await installedKeys(target))?.filter((key) => key.startsWith("base:")).length ?? null;
     // The account changed meanwhile: what this file says does not count for the new one.
     const moved = (): boolean => installation !== place && (installDue = true);
@@ -822,7 +826,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       now: Math.floor(now() / 1000),
       incomplete: new Set(current.todo),
       ...(keepSelected ? { keepSelected: playable, defaultBuilds } : {}),
-      renew: installedLanguage !== language,
+      renew: installedLanguage !== language || installedNamesLanguage !== activeNames,
     });
     if (moved()) return;
     if (result.status === "deferred") return setInstall("waiting-game", true);
@@ -833,6 +837,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     await settings.update({
       installedCount: Object.keys(result.ids).length,
       installedLanguage: language,
+      installedNamesLanguage: activeNames,
       pastedBases: [],
       cloudStrikes: strikes,
     });

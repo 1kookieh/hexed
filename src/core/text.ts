@@ -97,6 +97,7 @@ export type LanguageCode = keyof typeof LANGUAGES;
 export const LANGUAGE_CODES = Object.keys(LANGUAGES) as [LanguageCode, ...LanguageCode[]];
 
 let code: LanguageCode = "en";
+let namesCode: LanguageCode = "en";
 let words: Words = {};
 let { locale } = LANGUAGES.en as Language;
 let plurals = new Intl.PluralRules(locale);
@@ -116,17 +117,29 @@ export function languageFor(system: readonly string[]): LanguageCode {
 
 let latest = 0;
 /** Every text made after this is in that language. When the words do not load, the language before stays. */
-export async function speak(next: LanguageCode): Promise<void> {
+export async function speak(next: LanguageCode, names: LanguageCode | null = null): Promise<void> {
   const turn = ++latest;
   const language: Language = LANGUAGES[next];
   const loaded = language.words ? (await language.words()).default : {};
   if (turn !== latest) return; // Another choice came meanwhile.
-  [code, words, locale, plurals] = [next, loaded, language.locale, new Intl.PluralRules(language.locale)];
+  [code, namesCode, words, locale, plurals] = [
+    next,
+    names ?? next,
+    loaded,
+    language.locale,
+    new Intl.PluralRules(language.locale),
+  ];
 }
 export const spoken = (): { code: LanguageCode; locale: string; game: string } => ({
   code,
   locale,
   game: LANGUAGES[code].game,
+});
+/** Language of hero, item and ability names. Matches spoken() unless the player chose another one. */
+export const spokenNames = (): { code: LanguageCode; locale: string; game: string } => ({
+  code: namesCode,
+  locale: LANGUAGES[namesCode].locale,
+  game: LANGUAGES[namesCode].game,
 });
 
 const fill = (text: string, values: Values): string =>

@@ -69,10 +69,19 @@ const started: MatchBuild = {
 };
 const ids = (entries: readonly { itemId: number }[]): number[] => entries.map(({ itemId }) => itemId);
 
-test("an enemy is strong from a quarter more souls than the average of the match", () => {
+test("an enemy is strong from a quarter more souls or a clear lead in kills", () => {
   const souls = new Map([1, 2, 3, 4, 5, 6].map((id) => [id, 10_000]));
   expect(strongEnemies(souls, [2, 3, 4])).toEqual([]);
   expect(strongEnemies(new Map([...souls, [4, 14_000]]), [2, 3, 4])).toEqual([4]);
+  // Even with equal souls, an enemy with >= 5 kills and >= 2x the match average is strong.
+  const kills = new Map([1, 2, 3, 4, 5, 6].map((id) => [id, 1]));
+  expect(strongEnemies(souls, [2, 3, 4], kills)).toEqual([]);
+  expect(strongEnemies(souls, [2, 3, 4], new Map([...kills, [3, 4]]))).toEqual([]);
+  expect(strongEnemies(souls, [2, 3, 4], new Map([...kills, [3, 5]]))).toEqual([3]);
+  // In a bloody late game (high average kills), 8 kills is not enough on its own, while 13 is >= 2x the mean.
+  const lateKills = new Map([1, 2, 3, 4, 5, 6].map((id) => [id, 5]));
+  expect(strongEnemies(souls, [2, 3, 4], new Map([...lateKills, [3, 8]]))).toEqual([]);
+  expect(strongEnemies(souls, [2, 3, 4], new Map([...lateKills, [3, 13]]))).toEqual([3]);
   // The own side does not count as an enemy, and nothing read is nobody strong.
   expect(strongEnemies(new Map([...souls, [1, 20_000]]), [2, 3, 4])).toEqual([]);
   expect(strongEnemies(new Map(), [2, 3, 4])).toEqual([]);

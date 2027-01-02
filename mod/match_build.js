@@ -18,8 +18,8 @@
   const OWNER_MS = 3000;
   const IMPORT_MS = 18000; // Longer than all the waits of one import together, shorter than the loan of the clipboard.
   const MAX_TRIES = 3; // Per match. After that the player pastes by hand.
-  const SOULS_FROM_S = 600; // The lane is over, and the souls say who is strong.
-  const SOULS_EVERY_S = 300;
+  const SOULS_FROM_S = 600; // The lane is over, and souls + kills say who is strong.
+  const SOULS_EVERY_S = 150;
   const LANE_UNTIL_S = 120; // The app changes the build for the lane until then (LANE_UNTIL_MS).
   const EARLY_UNTIL_S = 90; // Until then the build can go in with the store closed. Later the player is in a fight.
   const EARLY_AGAIN_MS = 600000; // After it failed once, the rest of the start waits for the store.
@@ -196,9 +196,17 @@
     if (/^\d{1,3}(?:[.,]\d+)?k$/i.test(text)) return Math.round(parseFloat(text.replace(",", ".")) * 1000);
     return /^\d{1,3}(?:[.,']?\d{3})*$/.test(text) ? Number(text.replace(/\D/g, "")) : 0;
   }
+  /** Kills shown on a card (".kills" label or "{i:kills}" binding), or null when unreadable. */
+  function killsOn(card) {
+    const label = card.FindChildrenWithClassTraverse("kills")[0];
+    const raw = label ? plain(label) : "";
+    if (/^\d{1,3}$/.test(raw)) return Number(raw);
+    const bound = typeof $.Localize === "function" ? String($.Localize("{i:kills}", card) || "").trim() : "";
+    return /^\d{1,3}$/.test(bound) ? Number(bound) : null;
+  }
   let soulsRound = -1;
   let soulsSaid = false;
-  /** The souls that the top scoreboard shows of everybody, every five minutes after the lane. */
+  /** Souls (and kills when readable) on the top scoreboard, every 2m 30s after the lane. */
   function readSouls(clock) {
     const round = Math.floor((clock - SOULS_FROM_S) / SOULS_EVERY_S);
     if (round < 0 || round <= soulsRound || !team.done) return;
@@ -206,10 +214,13 @@
     if (!sides) return;
     const isMe = (card) => card.BHasClass("LocalPlayer");
     const cards = [...sides[0].filter(isMe), ...sides[0].filter((card) => !isMe(card)), ...sides[1]];
-    const players = cards.map((card) => ({ hero: heroOf(card), souls: soulsOn(card) }));
+    const players = cards.map((card) => ({ hero: heroOf(card), souls: soulsOn(card), kills: killsOn(card) }));
     if (players.every(({ hero, souls }) => hero && souls > 0)) {
       soulsRound = round;
-      return log(`souls ${players.map(({ hero, souls }) => `${hero}:${souls}`).join()}`);
+      const hasKills = players.every(({ kills }) => kills !== null);
+      return log(
+        `souls ${players.map(({ hero, souls, kills }) => (hasKills ? `${hero}:${souls}:${kills}` : `${hero}:${souls}`)).join()}`,
+      );
     }
     // Only the real game shows how the number is written. Once is enough to know.
     if (soulsSaid) return;
@@ -316,12 +327,45 @@
     return out;
   }
 
+  /** Walks a protobuf slice [start, end) calling onField(field, wire, valStart, valEnd, num). */
+  function walkProto(bytes, start, end, onField) {
+    let at = start;
+    const varint = () => {
+      let [value, shift] = [0, 0];
+      while (at < end) {
+        const b = bytes[at++];
+        value += (b & 0x7f) * 2 ** shift;
+        if (b < 0x80) return value;
+        shift += 7;
+      }
+      return -1;
+    };
+    while (at < end) {
+      const key = varint();
+      if (key <= 0) break;
+      const [field, wire] = [Math.floor(key / 8), key & 7];
+      if (wire === 0) {
+        const num = varint();
+        if (num < 0) break;
+        if (onField(field, 0, at, at, num) === false) break;
+      } else if (wire === 2) {
+        const len = varint();
+        if (len < 0 || at + len > end) break;
+        if (onField(field, 2, at, at + len, 0) === false) break;
+        at += len;
+      } else if (wire === 5) at += 4;
+      else if (wire === 1) at += 8;
+      else break;
+    }
+  }
+
   /**
-   * Name and description of the build inside a code, or empty texts when the code is not ours. The app stores the build in one
-   * uncompressed zstd block (12-byte header), so field 5 (name) of CMsgHeroBuild and field 6 (description) can be read straight from base64.
+   * Name, description and match counter notes inside a code, or empty values when the code is not ours. The app stores
+   * the build in one uncompressed zstd block (12-byte header), so fields 5 (name), 6 (description) and 10 (details) of
+   * CMsgHeroBuild can be read straight from base64.
    */
   function readCode(code) {
-    const found = { name: "", description: "" };
+    const found = { name: "", description: "", counters: [] };
     if (!/^[A-Za-z0-9+/]{40,}={0,2}$/.test(code)) return found;
     const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     const bytes = [];
@@ -337,42 +381,50 @@
     // Check zstd magic (28 b5 2f fd) and skip the 12-byte stored-block header.
     if (bytes.length < 16 || bytes[0] !== 0x28 || bytes[1] !== 0xb5 || bytes[2] !== 0x2f || bytes[3] !== 0xfd)
       return found;
-    let at = 12;
-    const varint = () => {
-      let [value, shift] = [0, 0];
-      while (at < bytes.length) {
-        const b = bytes[at++];
-        value += (b & 0x7f) * 2 ** shift;
-        if (b < 0x80) return value;
-        shift += 7;
+    let wantedCounters = [];
+    let wantSet = null;
+    const notes = {};
+    walkProto(bytes, 12, bytes.length, (field, wire, start, end) => {
+      if (wire !== 2) return;
+      if (field === 5) found.name = utf8(bytes, start, end);
+      else if (field === 6) {
+        found.description = utf8(bytes, start, end);
+        const match = /\[mf:c:([0-9SLMC,]+)\]/.exec(found.description);
+        if (!match) return false;
+        wantedCounters = match[1]
+          .split(",")
+          .map((part) => {
+            const parsed = /^(\d+)([SLMC])$/.exec(part);
+            return parsed ? { id: Number(parsed[1]), kind: parsed[2] } : null;
+          })
+          .filter(Boolean);
+        wantSet = {};
+        for (const entry of wantedCounters) wantSet[entry.id] = true;
+      } else if (field === 10 && wantSet) {
+        walkProto(bytes, start, end, (catField, catWire, catStart, catEnd) => {
+          if (catField !== 1 || catWire !== 2) return;
+          walkProto(bytes, catStart, catEnd, (modField, modWire, modStart, modEnd) => {
+            if (modField !== 1 || modWire !== 2) return;
+            let [id, note] = [0, ""];
+            walkProto(bytes, modStart, modEnd, (entryField, entryWire, eStart, eEnd, num) => {
+              if (entryField === 1 && entryWire === 0) id = num;
+              else if (entryField === 2 && entryWire === 2) note = utf8(bytes, eStart, eEnd);
+            });
+            if (id && wantSet[id] && note && !notes[id]) notes[id] = note;
+          });
+        });
+        return false;
       }
-      return -1;
-    };
-    while (at < bytes.length) {
-      const key = varint();
-      if (key <= 0) break;
-      const [field, wire] = [Math.floor(key / 8), key & 7];
-      if (wire === 0) {
-        if (varint() < 0) break;
-      } else if (wire === 2) {
-        const len = varint();
-        if (len < 0 || at + len > bytes.length) break;
-        if (field === 5) found.name = utf8(bytes, at, at + len);
-        if (field === 6) {
-          found.description = utf8(bytes, at, at + len);
-          break; // The items come after it.
-        }
-        at += len;
-      } else if (wire === 5) at += 4;
-      else if (wire === 1) at += 8;
-      else break;
-    }
+    });
+    found.counters = wantedCounters.map(({ id, kind }) => ({ id, kind, note: notes[id] || "" }));
     return found;
   }
-  /** Full name of the match build inside a code, or nothing. */
+  /** Full name of the match build inside a code, or nothing. Also caches its counter items for the shop HUD. */
   function matchIn(code) {
-    const { name } = readCode(code);
-    return MATCH_BUILD.test(name) ? name : "";
+    const { name, counters } = readCode(code);
+    if (!MATCH_BUILD.test(name)) return "";
+    if (OPTIONS.counters) root().SetAttributeString("hexed_counters", JSON.stringify(counters));
+    return name;
   }
   /** Full name of the base that the app offers for this hero, or nothing. One that the player copied has no marker. */
   function baseIn(code, hero) {
@@ -968,8 +1020,8 @@
       flowChildren: "down",
       horizontalAlign: "right",
       verticalAlign: "bottom",
-      width: "210px",
-      marginRight: "448px",
+      width: "fit-children",
+      marginRight: "372px",
       marginBottom: "40px",
     });
   }
@@ -982,17 +1034,19 @@
       const isNext = index === 0;
       const group = add("Panel", objectives, "", {
         flowChildren: "right",
-        width: "100%",
+        horizontalAlign: "right",
+        width: "fit-children",
         padding: "3px 4px",
         ...(isNext ? {} : { marginTop: "3px" }),
       });
       const names = add("Panel", group, "", {
         flowChildren: "down",
-        width: "fill-parent-flow( 1.0 )",
+        horizontalAlign: "right",
+        width: "fit-children",
         verticalAlign: "middle",
       });
       for (const { key, icon, color, zoom = 100 } of rows) {
-        const row = add("Panel", names, "", { flowChildren: "right", width: "100%", height: "22px" });
+        const row = add("Panel", names, "", { flowChildren: "right", width: "fit-children", height: "22px" });
         add("Panel", row, "", {
           width: "18px",
           height: "18px",
@@ -1005,9 +1059,9 @@
           ...(color ? { washColor: color } : {}),
         });
         const name = {
-          width: "fill-parent-flow( 1.0 )",
+          maxWidth: "120px",
           verticalAlign: "middle",
-          marginLeft: "8px",
+          marginLeft: "6px",
           fontFamily: "Radiance, Noto Sans, sans-serif",
           fontWeight: "semi-bold",
           fontSize: "14px",
@@ -1018,8 +1072,9 @@
         write(text(row, name), OPTIONS.objectives[key]);
       }
       return text(group, {
-        width: "58px",
+        width: "52px",
         verticalAlign: "middle",
+        marginLeft: "10px",
         textAlign: "right",
         textOverflow: "shrink",
         fontSize: isNext ? "22px" : "17px",
@@ -1268,6 +1323,150 @@
     seen = name;
   }
 
+  // ---- Match counters HUD (while the shop is open)
+
+  const SLOT_COLOR = { w: "#ffa41f", v: "#6be82f", s: "#b66dff" };
+  const TAG_COLOR = { S: "#ff5a5f", L: "#2fd6ff", M: "#ffc21f", C: "#b5aec4" };
+  let countersPanel = null;
+  let countersShape = "";
+  let countersCount = 0;
+
+  /** Strips parenthetical sample numbers like "(26,042 matches)" so each card stays crisp and situational. */
+  function cleanNote(note) {
+    return String(note || "")
+      .replace(/\s*\([^)]*\d+[^)]*\)/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  function createCounters() {
+    return add("Panel", root(), "HexedCounters", {
+      ...PLATE,
+      flowChildren: "down",
+      horizontalAlign: "right",
+      verticalAlign: "top",
+      width: "306px",
+      marginTop: "76px",
+      marginRight: "18px",
+      padding: "0px 0px 8px 0px",
+    });
+  }
+  function fillCounters(list) {
+    for (const old of children(countersPanel)) {
+      old.visible = false;
+      old.DeleteAsync(0);
+    }
+    add("Panel", countersPanel, "", { width: "100%", height: "3px", backgroundColor: "#ff3038" });
+    write(
+      text(countersPanel, {
+        width: "100%",
+        padding: "8px 12px 6px 12px",
+        fontSize: "14px",
+        color: "#fff6e5",
+        textTransform: "uppercase",
+      }),
+      OPTIONS.counters.title,
+    );
+    for (const { id, kind, note } of list) {
+      const info = OPTIONS.counters.items[String(id)];
+      if (!info) continue;
+      const [name, slot, cost] = info;
+      const card = add("Panel", countersPanel, "", {
+        flowChildren: "right",
+        width: "100%",
+        padding: "6px 12px 6px 10px",
+        marginTop: "2px",
+      });
+      add("Panel", card, "", {
+        width: "3px",
+        height: "100%",
+        backgroundColor: SLOT_COLOR[slot] || "#b5aec4",
+      });
+      const body = add("Panel", card, "", {
+        flowChildren: "down",
+        width: "fill-parent-flow( 1.0 )",
+        marginLeft: "8px",
+      });
+      const head = add("Panel", body, "", { flowChildren: "right", width: "100%" });
+      write(
+        text(head, {
+          width: "fill-parent-flow( 1.0 )",
+          fontSize: "14px",
+          color: "#fff6e5",
+          textOverflow: "shrink",
+        }),
+        name,
+      );
+      if (cost > 0) {
+        write(
+          text(head, {
+            fontFamily: "Radiance, Noto Sans, sans-serif",
+            fontWeight: "semi-bold",
+            fontSize: "12px",
+            color: "#b9b5ab",
+            marginLeft: "6px",
+            verticalAlign: "middle",
+          }),
+          String(cost),
+        );
+      }
+      const tag = OPTIONS.counters.tags[kind];
+      if (tag) {
+        write(
+          text(head, {
+            fontFamily: "Radiance, Noto Sans, sans-serif",
+            fontWeight: "bold",
+            fontSize: "11px",
+            color: TAG_COLOR[kind] || "#d7d0c2",
+            marginLeft: "8px",
+            verticalAlign: "middle",
+          }),
+          tag,
+        );
+      }
+      const desc = cleanNote(note);
+      if (desc) {
+        write(
+          text(body, {
+            width: "100%",
+            marginTop: "2px",
+            fontFamily: "Radiance, Noto Sans, sans-serif",
+            fontWeight: "normal",
+            fontSize: "12px",
+            color: "#d7d0c2",
+            whiteSpace: "normal",
+          }),
+          desc,
+        );
+      }
+    }
+  }
+  function showCounters() {
+    if (!OPTIONS.counters) return;
+    if (!team.line) {
+      countersCount = 0;
+      if (alive(countersPanel)) countersPanel.visible = false;
+      return;
+    }
+    const raw = root().GetAttributeString("hexed_counters", "");
+    if (!alive(countersPanel)) {
+      countersShape = "";
+      countersPanel = root().FindChildTraverse("HexedCounters") || createCounters();
+    }
+    if (raw !== countersShape) {
+      let list = [];
+      try {
+        list = raw ? JSON.parse(raw) : [];
+      } catch {
+        list = [];
+      }
+      const valid = Array.isArray(list) ? list.filter(({ id }) => !!OPTIONS.counters.items[String(id)]) : [];
+      countersCount = valid.length;
+      if (countersCount > 0) fillCounters(valid);
+      countersShape = raw;
+    }
+    countersPanel.visible = countersCount > 0 && isOpen() && !isEditing();
+  }
+
   let lastClock = null;
   function tick() {
     if (!alive(here)) return;
@@ -1277,6 +1476,7 @@
     safely(markSkills)();
     safely(showObjectives)();
     safely(showUlts)();
+    safely(showCounters)();
     safely(readParty)();
     if (busySince) seen = "";
     // Also during an import: a store that opened again by its end is another opening, with a request of its own.
@@ -1294,6 +1494,7 @@
       seen = refusedWith = "";
       soulsRound = -1;
       root().SetAttributeString("hexed_queue", "");
+      root().SetAttributeString("hexed_counters", "");
     }
     lastClock = clock;
     readTeams(clock);
@@ -1307,6 +1508,7 @@
   let hudWasHidden = false;
   let ultsWereHidden = false;
   let boardWasShown = false;
+  let countersWereShown = false;
   /** Lightweight 50 ms check so Tab/Shop/Map hide and reappear instantly, and quick Tab taps still read ults. */
   function watchHud() {
     if (!alive(here)) return;
@@ -1326,9 +1528,16 @@
     const shown = wantsScoreboard();
     if (shown && !boardWasShown && OPTIONS.ults) safely(showUlts)();
     boardWasShown = shown;
+    if (OPTIONS.counters) {
+      const wantCounters = countersCount > 0 && isOpen() && !isEditing();
+      if (wantCounters !== countersWereShown) {
+        countersWereShown = wantCounters;
+        if (alive(countersPanel)) countersPanel.visible = wantCounters;
+      }
+    }
   }
 
   log("v__VERSION__ loaded");
   safely(tick)();
-  if (OPTIONS.objectives || OPTIONS.ults) later(FAST_S, watchHud);
+  if (OPTIONS.objectives || OPTIONS.ults || OPTIONS.counters) later(FAST_S, watchHud);
 })();

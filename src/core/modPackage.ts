@@ -151,6 +151,13 @@ const literal = (value: unknown): string =>
   JSON.stringify(value).replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 type Objective = "bridge" | "boss" | "rift" | "urn" | "small" | "medium" | "large" | "sinners" | "boxes";
+/** Counter HUD labels and shop item lookup baked into the mod when shopCounters is enabled. */
+export interface ShopCountersOptions {
+  title: string;
+  tags: { S: string; L: string; M: string; C: string };
+  /** By item ID: [localized name, slot initial ("w"|"v"|"s"), soul cost]. */
+  items: Record<string, [string, string, number]>;
+}
 /** What the player wants to see in the game. */
 export interface ModOptions {
   draft: boolean;
@@ -158,6 +165,8 @@ export interface ModOptions {
   ults: boolean;
   /** What to write beside the minimap. Null without the timers. */
   objectives: Record<Objective | "up" | "now", string> | null;
+  /** What to show beside the shop while it is open. Null when turned off. */
+  counters: ShopCountersOptions | null;
 }
 
 export interface ModSource {

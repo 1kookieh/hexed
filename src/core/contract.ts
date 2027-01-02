@@ -115,6 +115,8 @@ export const settingsSchema = z.object({
   objectiveTimers: z.boolean(),
   /** The mod writes the time until the ultimate of each teammate under the portrait. */
   ultTimers: z.boolean(),
+  /** The mod lists the counter items for this match and when to buy each one while the shop is open. */
+  shopCounters: z.boolean(),
   /** A Windows notification when the build of the match is ready. */
   notify: z.boolean(),
   /** That notification makes a sound. */
@@ -136,6 +138,8 @@ export const settingsSchema = z.object({
   /** The screen that the app opens with. */
   startScreen: z.enum(["match", "lobby", "planner", "heroes", "items", "profile"]),
   language: z.enum(LANGUAGE_CODES),
+  /** Language of hero, item and ability names in the app and in the builds. Null follows the app language. */
+  namesLanguage: z.enum(LANGUAGE_CODES).nullable(),
   /** In percent. */
   textSize: z.literal([100, 112, 125]),
   strongContrast: z.boolean(),
@@ -167,8 +171,10 @@ export interface UpdateView {
 export type Edition = "setup" | "portable" | "store";
 
 export interface AppState {
-  /** The one of the texts and names since the app started. Another one in the settings waits for the next start. */
+  /** The one of the texts since the app started. Another one in the settings waits for the next start. */
   language: LanguageCode;
+  /** The one of hero and item names since the app started. Null follows the app language. */
+  namesLanguage: LanguageCode | null;
   update: UpdateView;
   /** A setting only counts after the app starts again. */
   needsRestart: boolean;

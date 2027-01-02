@@ -97,6 +97,8 @@ const settingsSchema = z.strictObject({
   installedCount: z.number().int().nonnegative(),
   /** Language of the builds in the game. Null in versions up to 1.7, which left match builds in the old one. */
   installedLanguage: z.enum(LANGUAGE_CODES).nullable(),
+  /** Language of hero and item names in the installed builds. Null when it matched installedLanguage. */
+  installedNamesLanguage: z.enum(LANGUAGE_CODES).nullable(),
   /** When the installer asked for the language that is in use. A later installation asks again. */
   languageAsked: z.number().nullable(),
   /** Times in a row that every installed base disappeared. */
@@ -130,12 +132,14 @@ const defaultSettings: Settings = {
   snow: true,
   startScreen: "match",
   language: "en",
+  namesLanguage: null,
   textSize: 100,
   strongContrast: false,
   brokerLabels: true,
   brawlSkills: true,
   objectiveTimers: false,
   ultTimers: false,
+  shopCounters: false,
   heroesTable: false,
   usage: null,
   usageDay: null,
@@ -152,6 +156,7 @@ const defaultSettings: Settings = {
   pastedBases: [],
   installedCount: 0,
   installedLanguage: null,
+  installedNamesLanguage: null,
   languageAsked: null,
   cloudStrikes: 0,
   styles: {},

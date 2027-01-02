@@ -10,7 +10,7 @@ Lines with the prefix `[Hexed]`:
 | `[Hexed] team me=<hero> allies=<a,b> enemies=<c,d> lane=<c> n=<total>` | roster, repeated on change. `lane` has the enemies who start in the lane of the player, or nothing. While it is empty, the mod keeps reading until 2:00 |
 | `[Hexed] party n=<size>` | size of the party, on each change |
 | `[Hexed] party unread list=<bool> own=<bool> size=<n>` | the panel of the party is not as expected; the app goes back to the lines of the game |
-| `[Hexed] souls <hero>:<souls>,…` | from minute 10, every 5 minutes: what the top scoreboard shows, the local player first, then allies and enemies |
+| `[Hexed] souls <hero>:<souls>[:<kills>],…` | from minute 10, every 2m 30s: what the top scoreboard shows, the local player first, then allies and enemies |
 | `[Hexed] souls unread <text>` | once: a card without a number that is understood |
 | `[Hexed] chose <name>` | the player selected a base of Hexed in the store during the match |
 | `[Hexed] want match` | store open, ready to paste |
@@ -33,8 +33,8 @@ Until 90 s of the clock (`EARLY_UNTIL_S`) the script also asks with the store cl
 ## Lane
 The cards of the enemies with the class `IsInLocalPlayerLane` go in the `lane` field. A mark on all the enemies says nothing, as in Street Brawl. When the script does not tell the lane, the app takes it from the live roster, 45 s after the clock starts. The app makes the build again and offers it only if an item changes, until 2 minutes of the clock (`LANE_UNTIL_MS`). Not tested in the game (`FACTS.md`, M20).
 
-## Souls
-Each card of the top scoreboard has the label `SoulsValue`, which every player sees for both teams (`FACTS.md`, M16). The mod reads "12.3k", "12,3k" and "12,345". One card that is not understood stops that reading, and the next round tries again. The app decides who is strong (`CALCULATION.md`). Not tested in the game.
+## Souls and kills
+Each card of the top scoreboard has the label `SoulsValue` and a `.kills` (`{i:kills}`) label, which every player sees for both teams (`FACTS.md`, M16). The mod reads "12.3k", "12,3k" and "12,345" for souls and appends `:<kills>` when kills are readable. One card whose souls are not understood stops that reading, and the next round tries again (every 2m 30s from minute 10). The app decides who is strong (`CALCULATION.md`). Not tested in the game.
 
 ## Party
 `CitadelParty` in `hud.vxml` has the player in `LocalPlayer` and the others in `PartyMembersList`. The game fills both at once and gives each place `FullMember`, `Invited` or `Empty`. The script counts `FullMember` and writes only the number. `PartyMember` alone says nothing: the player has it before the list is filled. The list never has the player (`FACTS.md`, P8). While there is a count, no line of the game changes the size. Tested with a fake Panorama, not in the game.
