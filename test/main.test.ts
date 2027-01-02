@@ -1565,7 +1565,7 @@ test("published high-rank bases keep their own builds and fill missing styles fr
   await launch();
   await settings.update({ minBadge: 111 });
   await rounds(3);
-  expect(state.bases).toMatchObject({ published: true, filled: 2, minBadge: 111 });
+  expect(state.bases).toMatchObject({ published: true, filled: 3, minBadge: 111 });
   const hero1 = state.bases?.results.find((entry) => entry.heroId === 1);
   expect(hero1).toMatchObject({
     heroId: 1,

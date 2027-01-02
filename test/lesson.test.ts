@@ -53,9 +53,11 @@ describe("what a note teaches", () => {
   });
 
   it("explains the match situation in which to buy counter items", () => {
-    expect(noteOf(find("Rebuttal"))).toContain("Buy against melee-heavy teams.");
-    expect(noteOf(find("Healbane"))).toContain("Buy against heavy healing or lifesteal.");
-    expect(noteOf(find("Unstoppable"))).toContain("Buy against heavy stuns, silences, or debuffs.");
+    expect(noteOf(find("Rebuttal"))).toContain("Stronger parry against melee-heavy teams.");
+    expect(noteOf(find("Reactive Barrier"))).toContain("Auto-shield when stunned, hooked, or grabbed.");
+    expect(noteOf(find("Siphon Bullets"))).toContain("Steals max HP in long fights vs tanks.");
+    expect(noteOf(find("Healbane"))).toContain("Cuts enemy healing on ability hits.");
+    expect(noteOf(find("Unstoppable"))).toContain("Full stun and silence immunity while active.");
   });
 
   it("knows the moment by what the active part changes", () => {

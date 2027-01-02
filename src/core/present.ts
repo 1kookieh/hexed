@@ -392,13 +392,144 @@ function placeText(itemId: number, build: MatchBuild, assets: Assets): { first: 
   return { first, last };
 }
 
-/** Short situational description of a counter item for the in-shop HUD (why to buy it + when to activate it). */
-export function itemSituation(item: Pick<Item, "effects" | "gives" | "use">): string {
-  const lead = item.effects?.[0]
-    ? [whenText(item.effects[0])]
-    : (item.gives ?? []).map(gainText).slice(0, MAX_NOTE_EFFECTS);
-  const parts = [...lead, ...(item.use ? [useText(item.use)] : [])];
-  return parts.join(" ");
+/** Specific match-context reason for each counter item (fallback to whenText for future patch items). */
+function itemWhy(item: Pick<Item, "className" | "effects">): string | undefined {
+  switch (item.className) {
+    case "upgrade_melee_rebuttal":
+      return t("Stronger parry against melee-heavy teams.");
+    case "upgrade_counterspell":
+      return t("Parry blocks predictable abilities and ults.");
+    case "upgrade_vex_barrier":
+      return t("Auto-shield when stunned, hooked, or grabbed.");
+    case "upgrade_siphon_bullets":
+      return t("Steals max HP in long fights vs tanks.");
+    case "upgrade_metal_skin":
+      return t("Brief bullet immunity vs fed gun carries.");
+    case "upgrade_deflecting_armor":
+      return t("Deflects bullets and cuts on-hit procs.");
+    case "upgrade_improved_bullet_armor":
+    case "upgrade_regenerating_bullet_shield":
+    case "upgrade_reinforcing_casings":
+      return t("Passive bullet armor vs heavy gun teams.");
+    case "upgrade_weapon_shielding":
+      return t("Auto bullet shield vs early gun poke.");
+    case "upgrade_spirit_bubble":
+      return t("Auto spirit shield vs spirit poke and burst.");
+    case "upgrade_spellbreaker":
+      return t("Blocks huge single-hit spirit nukes.");
+    case "upgrade_tech_purge":
+    case "upgrade_magic_shield":
+      return t("Passive resist vs sustained spirit damage.");
+    case "upgrade_absorbing_armor":
+      return t("Turns enemy spirit spam into faster cooldowns.");
+    case "upgrade_auto_cleanse":
+      return t("Auto-cleanses CC and grants a barrier.");
+    case "upgrade_unstoppable":
+      return t("Full stun and silence immunity while active.");
+    case "upgrade_reduce_debuff_duration":
+      return t("Cleanses debuffs, bombs, and slows.");
+    case "upgrade_debuff_reducer":
+    case "upgrade_blood_tribute":
+      return t("Shortens stuns, burns, and bleeds.");
+    case "upgrade_healbane":
+    case "upgrade_spirit_burn":
+      return t("Cuts enemy healing on ability hits.");
+    case "upgrade_toxic_bullets":
+      return t("Bullet bleed and anti-heal vs healers and tanks.");
+    case "upgrade_rupture":
+      return t("Active anti-heal and %HP drain vs healers.");
+    case "upgrade_inhibitor":
+      return t("Bullets cut enemy damage and healing.");
+    case "upgrade_juggernaut":
+      return t("Cuts enemy fire rate, melee, and slows.");
+    case "upgrade_withering_whip":
+    case "upgrade_suppressor":
+      return t("Slows fire rate of fast gun carries.");
+    case "upgrade_greater_withering_whip":
+      return t("Disarms fed gun carries.");
+    case "upgrade_phantom_strike":
+      return t("Teleports onto and disarms flying or backline carries.");
+    case "upgrade_target_stun":
+      return t("Drops flying heroes and stops channeled ults.");
+    case "upgrade_containment":
+      return t("Locks dashes and escapes vs mobile heroes.");
+    case "upgrade_targeted_silence":
+    case "upgrade_proc_silence":
+    case "upgrade_focus_lens":
+      return t("Silences heroes who rely on abilities.");
+    case "upgrade_glitch":
+      return t("Silences, disarms, and locks items on one carry.");
+    case "upgrade_return_fire":
+      return t("Reflects bullets back at high fire-rate carries.");
+    case "upgrade_cheat_death":
+      return t("Saves you from instant burst combos.");
+    case "upgrade_self_bubble":
+      return t("Invulnerability to dodge big ults and focus.");
+    case "upgrade_warp_stone":
+      return t("Blink out of ults, hooks, and traps.");
+    case "upgrade_capacitor":
+      return t("Strips enemy buffs, shields, and barriers.");
+    case "upgrade_rescue_beam":
+      return t("Pulls and heals allies caught by engage.");
+    case "upgrade_guardian_ward":
+    case "upgrade_divine_barrier":
+      return t("Barrier and speed to save allies from burst.");
+    case "upgrade_colossus":
+      return t("Heavy bullet and spirit resist in brawls.");
+    case "upgrade_magic_shock":
+    case "upgrade_discord":
+    case "upgrade_mystic_reverb":
+      return t("Scales with enemy max HP vs tanks.");
+    case "upgrade_aprounds":
+      return t("Bullets ignore enemy Bullet Resist.");
+    case "upgrade_bullet_armor_reduction_aura":
+    case "upgrade_bullet_resist_shredder":
+    case "upgrade_headshot_booster2":
+    case "upgrade_thermal_detonator":
+    case "upgrade_weapon_backstabber":
+      return t("Shreds enemy Bullet Resist.");
+    case "upgrade_magic_vulnerability":
+    case "upgrade_escalating_exposure":
+    case "upgrade_tech_defense_shredders":
+    case "upgrade_spellslinger_headshots":
+    case "upgrade_spirit_sap":
+    case "upgrade_acolytes_glove":
+    case "upgrade_spirit_snatch":
+      return t("Shreds enemy Spirit Resist.");
+    case "upgrade_banshee_slugs":
+      return t("Cuts enemy healing and both resistances.");
+    case "upgrade_aoe_root":
+      return t("Pulls and roots grouped mobile enemies.");
+    case "upgrade_cold_front":
+    case "upgrade_arctic_blast":
+    case "upgrade_slowing_bullets":
+    case "upgrade_magic_slow":
+      return t("Slows fast or high-mobility heroes.");
+    case "upgrade_cardio_calibrator":
+    case "upgrade_fleetfoot_boots":
+      return t("Resists heavy enemy slows.");
+    case "upgrade_grit":
+    case "upgrade_diviners_kevlar":
+    case "upgrade_rocket_booster":
+      return t("Extra barrier to survive burst or engage.");
+    case "upgrade_tech_damage_pulse":
+      return t("Constant close-range spirit damage in brawls.");
+    case "upgrade_ultimate_burst":
+    case "upgrade_crushing_fists":
+      return t("Stuns and locks down key targets.");
+    case "upgrade_fury_trance":
+    case "upgrade_boxing_glove":
+      return t("Sustain and defense in close brawls.");
+    default:
+      return item.effects?.[0] ? whenText(item.effects[0]) : undefined;
+  }
+}
+
+/** Crisp 1-line situational description of a counter item for the in-shop HUD. */
+export function itemSituation(item: Pick<Item, "className" | "effects" | "gives" | "use">): string {
+  const why = itemWhy(item);
+  if (why) return why;
+  return (item.gives ?? []).map(gainText).slice(0, 1).join(" ");
 }
 
 /**
@@ -410,9 +541,9 @@ export function itemNote(entry: BuildItem, assets: Assets, build?: MatchBuild, l
   const place = build && placeText(itemId, build, assets);
   const parts: string[] = [];
   const item = assets.items.find(({ id }) => id === itemId);
-  const why = item?.effects?.[0] ? [whenText(item.effects[0])] : [];
+  const why = item ? itemWhy(item) : undefined;
   const does = [...(item?.effects ?? []).map(effectText), ...(item?.gives ?? []).map(gainText)];
-  const lesson = [...why, ...does.slice(0, why.length > 0 ? 1 : MAX_NOTE_EFFECTS)];
+  const lesson = why ? [why, ...does.slice(0, 1)] : does.slice(0, MAX_NOTE_EFFECTS);
   if (item?.use) lesson.push(useText(item.use));
   const ability = build && assets.abilities.find(({ id }) => id === entry.imbueAbilityId)?.name;
   if (ability) lesson.push(t("Put it on {ability}.", { ability }));

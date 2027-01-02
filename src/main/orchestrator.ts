@@ -710,7 +710,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     // Another rank comes from the same run, so the heroes and items are here already.
     const list = assets && assetsAt >= ready.at ? assets : await freshAssets();
     const items = itemsById(list);
-    const filled = ready.lower?.length ? fillFromLowerRanks(ready.results, ready.lower, items) : ready.results;
+    const filled = ready.lower?.length ? fillFromLowerRanks(ready.results, ready.lower) : ready.results;
     const before = bases?.minBadge === minBadge ? bases.results : [];
     const results = mergeBases(before, filled, items, bases?.rules === BASE_RULES);
     const taken: BasesFile = {

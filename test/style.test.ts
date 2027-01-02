@@ -354,7 +354,6 @@ test("a base for another ability stays some days too, but never next to itself, 
 });
 
 test("missing builds at a high rank come from the closest lower rank without merging builds already present", () => {
-  const items = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
   const atRank = (key: StyleKey, minBadge: number, ids: number[], extra: Partial<BaseBuild> = {}): BaseBuild => ({
     ...base(key, 10, ids),
     sample: { wins: 50, matches: 100, minBadge, since: 0, until: 10 * DAY_S },
@@ -376,16 +375,15 @@ test("missing builds at a high rank come from the closest lower rank without mer
       [{ heroId: 1, build: spirit81, others: [melee81] }],
       [{ heroId: 1, build: tank61 }],
     ],
-    items,
   );
   // Keeps Gun strictly from 111, takes Spirit from 101 (not 81), Melee from 81, and Tank from 61 (no 3-build cap).
   expect(filled[0]).toEqual({ heroId: 1, build: gun111, others: [spirit101, melee81, tank61] });
 
-  // Hero with 3 builds at Phantom+ (two Gun focuses + Spirit) still gets Melee from Oracle+ (Drifter case).
+  // Hero with 3 builds at Phantom+ (two Gun focuses + Spirit) still gets Melee from Oracle+, even with overlapping items.
   const drifterG1 = atRank("gun", 91, range(1, 10), { focus: 201, abilityOrder: [201, 201, 201, 201] });
   const drifterSp = atRank("spirit", 91, range(11, 20));
-  const drifterG2 = atRank("gun", 91, range(21, 30), { focus: 202, abilityOrder: [202, 202, 202, 202] });
-  const drifterMe = atRank("melee", 81, range(31, 40));
+  const drifterG2 = atRank("gun", 91, range(1, 10), { focus: 202, abilityOrder: [202, 202, 202, 202] });
+  const drifterMe = atRank("melee", 81, range(1, 10));
   const [drifter] = fillFromLowerRanks(
     [
       {
@@ -398,7 +396,6 @@ test("missing builds at a high rank come from the closest lower rank without mer
       },
     ],
     [[{ heroId: 64, build: { ...drifterMe, heroId: 64 } }]],
-    items,
   );
   expect(drifter).toEqual({
     heroId: 64,
@@ -417,7 +414,6 @@ test("missing builds at a high rank come from the closest lower rank without mer
   const [withFocus] = fillFromLowerRanks(
     [{ heroId: 2, build: { ...spiritMain111, heroId: 2 } }],
     [[{ heroId: 2, build: { ...spiritA91, heroId: 2 }, others: [{ ...spiritB91, heroId: 2 }] }]],
-    items,
   );
   expect(withFocus).toMatchObject({
     heroId: 2,
@@ -430,7 +426,6 @@ test("missing builds at a high rank come from the closest lower rank without mer
   const [noDup] = fillFromLowerRanks(
     [{ heroId: 3, build: { ...spiritMain111, heroId: 3 } }],
     [[{ heroId: 3, build: { ...single81, heroId: 3 } }]],
-    items,
   );
   expect(noDup).toEqual({ heroId: 3, build: { ...spiritMain111, heroId: 3 } });
 
@@ -438,7 +433,6 @@ test("missing builds at a high rank come from the closest lower rank without mer
   const missingHero = fillFromLowerRanks(
     [{ heroId: 4, reason: "Too few matches" }],
     [[{ heroId: 4, build: { ...gun101, heroId: 4 } }], [{ heroId: 4, build: { ...spirit81, heroId: 4 } }]],
-    items,
   );
   expect(missingHero).toHaveLength(1);
   expect(missingHero[0]).toEqual({

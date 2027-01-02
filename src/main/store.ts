@@ -4,14 +4,7 @@ import { readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import {
-  BADGE_ORACLE,
-  DAILY_SPREAD_MIN,
-  KEEP_STYLE_MS,
-  MAX_STYLES,
-  PICKED_BUILDS,
-  SAVE_AGAIN_MS,
-} from "../core/config.ts";
+import { BADGE_ORACLE, DAILY_SPREAD_MIN, KEEP_STYLE_MS, MAX_STYLES, SAVE_AGAIN_MS } from "../core/config.ts";
 import { type SetupStep, settingsSchema as chosenSchema, setupStepSchema } from "../core/contract.ts";
 import { LANGUAGE_CODES, type LanguageCode } from "../core/text.ts";
 import type { Delivery } from "../core/matchState.ts";
@@ -302,26 +295,21 @@ export const writeBases = (dataDir: string, bases: BasesFile): Promise<void> =>
   writeJson(join(dataDir, "bases.json"), bases);
 
 /** Raise when lower-rank backfill rules change so cached bases.json re-runs the fill pass once. */
-export const FILL_VERSION = 2;
+export const FILL_VERSION = 3;
 
 /** The ability that a base is about, also when it is the only one of its style. */
 const focusOf = ({ focus, abilityOrder }: BaseBuild): number | undefined =>
   focus ?? firstMaxedAbility({ abilities: [] }, abilityOrder);
 
-const isPickedBuild = (build: BaseBuild): boolean =>
-  PICKED_BUILDS.some(
-    (entry) => entry.heroId === build.heroId && entry.style === build.style.key && entry.focus === build.focus,
-  );
-
 /**
- * Fills all builds missing at a higher rank from the closest lower ranks that have them (without capping at MAX_STYLES,
- * so heroes with multiple ability focuses never lose a distinct style such as Drifter Melee at Phantom+).
+ * Fills all builds missing at a higher rank from the closest lower ranks that have them.
+ * Lower-rank builds already passed clear-style validation in their own rank, so distinct styles (like Drifter Melee at
+ * Phantom+, Abrams/Shiv Melee at Eternus, or Kelvin Support at Ascendant+) are never dropped by cross-rank twin checks.
  * Builds already present at the higher rank stay untouched and are never merged with lower-rank data.
  */
 export function fillFromLowerRanks(
   primary: readonly BaseResult[],
   lowerRanks: readonly (readonly BaseResult[])[],
-  items: ReadonlyMap<number, { cost: number }>,
 ): BaseResult[] {
   if (lowerRanks.length === 0) return [...primary];
   const lowerMaps = lowerRanks.map((rank) => new Map(rank.map((entry) => [entry.heroId, entry])));
@@ -343,7 +331,6 @@ export function fillFromLowerRanks(
       }
       for (const candidate of allOf(lower)) {
         if (all.some((other) => other.style.key === candidate.style.key)) continue;
-        if (!isPickedBuild(candidate) && all.some((other) => isTwin(other, candidate, items))) continue;
         all.push(candidate);
       }
     }

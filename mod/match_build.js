@@ -1323,11 +1323,11 @@
     seen = name;
   }
 
-  // ---- Match counters HUD (Hexed app palette & surface rhythm, docked in the shop's right gutter)
+  // ---- Match counters HUD (minimal Hexed editorial rail in the shop's right gutter, Jost + Bahnschrift)
 
+  const FONT_DISPLAY = "Bahnschrift, Jost, Noto Sans JP, Noto Sans KR, Noto Sans SC, sans-serif";
+  const FONT_BODY = "Jost, Noto Sans JP, Noto Sans KR, Noto Sans SC, sans-serif";
   const SLOT_COLOR = { w: "#ffa41f", v: "#6be82f", s: "#b66dff" };
-  const TAG_BG = { S: "#ff3038", L: "#231f30", M: "#231f30", C: "#231f30" };
-  const TAG_COLOR = { S: "#000000", L: "#7dff5c", M: "#ffa41f", C: "#b5aec4" };
   let countersPanel = null;
   let countersShape = "";
   let countersCount = 0;
@@ -1345,12 +1345,11 @@
       horizontalAlign: "right",
       verticalAlign: "top",
       width: "164px",
-      marginTop: "40px",
+      marginTop: "42px",
       marginRight: "4px",
-      padding: "0px 0px 4px 0px",
-      backgroundColor: "#15131df0",
-      borderRadius: "14px",
-      boxShadow: "0px 14px 36px 0px #000000cc",
+      padding: "10px 10px 8px 10px",
+      backgroundColor: "#0b0a10c8",
+      borderRadius: "4px",
     });
   }
   function fillCounters(list) {
@@ -1361,60 +1360,56 @@
     const header = add("Panel", countersPanel, "", {
       flowChildren: "right",
       width: "100%",
-      padding: "12px 12px 10px 12px",
+      padding: "0px 0px 8px 0px",
+    });
+    add("Panel", header, "", {
+      width: "2px",
+      height: "13px",
+      verticalAlign: "middle",
+      marginRight: "7px",
+      backgroundColor: "#ff3038",
     });
     write(
       text(header, {
         width: "fill-parent-flow( 1.0 )",
         verticalAlign: "middle",
-        fontSize: "14px",
+        fontFamily: FONT_DISPLAY,
+        fontWeight: "bold",
+        fontSize: "13px",
+        letterSpacing: "1px",
         color: "#f4f1ea",
         textTransform: "uppercase",
         textOverflow: "shrink",
       }),
       OPTIONS.counters.title,
     );
-    const badge = add("Panel", header, "", {
-      verticalAlign: "middle",
-      marginLeft: "6px",
-      padding: "2px 7px",
-      borderRadius: "99px",
-      backgroundColor: "#ff3038",
-    });
-    write(
-      text(badge, {
-        fontFamily: "Radiance, Noto Sans, sans-serif",
-        fontWeight: "bold",
-        fontSize: "11px",
-        color: "#000000",
-      }),
-      String(list.length),
-    );
+    let shown = 0;
     for (const { id, kind, vs, note } of list) {
       const info = OPTIONS.counters.items[String(id)];
       if (!info) continue;
       const [name, slot, cost, icon = "", tip = ""] = info;
       const accent = SLOT_COLOR[slot] || "#b5aec4";
-      add("Panel", countersPanel, "", { width: "100%", height: "1px", backgroundColor: "#231f30" });
+      if (shown > 0) add("Panel", countersPanel, "", { width: "100%", height: "1px", backgroundColor: "#ffffff14" });
+      shown += 1;
       const row = add("Panel", countersPanel, "", {
         flowChildren: "down",
         width: "100%",
-        padding: "10px 12px",
+        padding: shown === 1 ? "4px 0px 8px 0px" : "8px 0px 8px 0px",
       });
       const top = add("Panel", row, "", { flowChildren: "right", width: "100%" });
       const frame = add("Panel", top, "", {
         flowChildren: "down",
-        width: "38px",
-        height: "38px",
+        width: "34px",
+        height: "34px",
         verticalAlign: "top",
-        borderRadius: "9px",
-        backgroundColor: "#231f30",
+        borderRadius: "4px",
+        backgroundColor: "#15131d",
         overflow: "clip",
       });
       if (icon) {
         add("Panel", frame, "", {
-          width: "38px",
-          height: "36px",
+          width: "34px",
+          height: "32px",
           backgroundImage: `url("s2r://panorama/images/${icon}")`,
           backgroundSize: "100% 100%",
           backgroundPosition: "50% 50%",
@@ -1425,79 +1420,79 @@
       const meta = add("Panel", top, "", {
         flowChildren: "down",
         width: "fill-parent-flow( 1.0 )",
-        marginLeft: "9px",
+        marginLeft: "8px",
         verticalAlign: "middle",
       });
+      const titleLine = add("Panel", meta, "", { flowChildren: "right", width: "100%" });
       write(
-        text(meta, {
-          width: "100%",
-          fontFamily: "Radiance, Noto Sans, sans-serif",
-          fontWeight: "bold",
+        text(titleLine, {
+          width: "fill-parent-flow( 1.0 )",
+          fontFamily: FONT_BODY,
+          fontWeight: "semi-bold",
           fontSize: "12px",
           lineHeight: "14px",
           color: "#f4f1ea",
-          whiteSpace: "normal",
+          textOverflow: "shrink",
         }),
         name,
       );
-      const sub = add("Panel", meta, "", { flowChildren: "right", width: "100%", marginTop: "4px" });
-      const tag = OPTIONS.counters.tags[kind];
-      if (tag) {
-        const pill = add("Panel", sub, "", {
-          verticalAlign: "middle",
-          padding: "1px 6px",
-          borderRadius: "99px",
-          backgroundColor: TAG_BG[kind] || "#231f30",
-        });
-        write(
-          text(pill, {
-            fontFamily: "Radiance, Noto Sans, sans-serif",
-            fontWeight: "bold",
-            fontSize: "10px",
-            color: TAG_COLOR[kind] || "#b5aec4",
-          }),
-          tag,
-        );
-      }
       if (cost > 0) {
         write(
-          text(sub, {
-            fontFamily: "Radiance, Noto Sans, sans-serif",
-            fontWeight: "semi-bold",
-            fontSize: "10px",
-            color: "#b5aec4",
-            marginLeft: tag ? "6px" : "0px",
+          text(titleLine, {
+            fontFamily: FONT_DISPLAY,
+            fontWeight: "bold",
+            fontSize: "11px",
+            color: "#8e87a0",
+            marginLeft: "4px",
             verticalAlign: "middle",
           }),
           String(cost),
         );
       }
-      if (vs) {
-        write(
-          text(row, {
-            width: "100%",
-            marginTop: "6px",
-            fontFamily: "Radiance, Noto Sans, sans-serif",
-            fontWeight: "semi-bold",
-            fontSize: "11px",
-            lineHeight: "13px",
-            color: "#f4f1ea",
-            whiteSpace: "normal",
-          }),
-          `vs ${vs.replace(/,/g, ", ")}`,
-        );
+      const urgent = kind === "S" || kind === "L" ? OPTIONS.counters.tags[kind] : "";
+      if (vs || urgent) {
+        const subLine = add("Panel", meta, "", { flowChildren: "right", width: "100%", marginTop: "2px" });
+        if (urgent) {
+          write(
+            text(subLine, {
+              fontFamily: FONT_DISPLAY,
+              fontWeight: "bold",
+              fontSize: "10px",
+              letterSpacing: "0.5px",
+              color: kind === "S" ? "#ff3038" : "#7dff5c",
+              textTransform: "uppercase",
+              marginRight: vs ? "5px" : "0px",
+              verticalAlign: "middle",
+            }),
+            urgent,
+          );
+        }
+        if (vs) {
+          write(
+            text(subLine, {
+              width: "fill-parent-flow( 1.0 )",
+              fontFamily: FONT_BODY,
+              fontWeight: "normal",
+              fontSize: "11px",
+              lineHeight: "13px",
+              color: "#d4cee0",
+              textOverflow: "shrink",
+            }),
+            `vs ${vs.replace(/,/g, ", ")}`,
+          );
+        }
       }
       const desc = tip || cleanNote(note);
       if (desc) {
         write(
           text(row, {
             width: "100%",
-            marginTop: "3px",
-            fontFamily: "Radiance, Noto Sans, sans-serif",
+            marginTop: "4px",
+            fontFamily: FONT_BODY,
             fontWeight: "normal",
             fontSize: "11px",
-            lineHeight: "14px",
-            color: "#b5aec4",
+            lineHeight: "13px",
+            color: "#9d96ae",
             whiteSpace: "normal",
           }),
           desc,

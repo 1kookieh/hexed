@@ -1475,7 +1475,6 @@ test("match counters HUD shows item icons, target enemies and crisp situational 
   expect(images).toContain('url("s2r://panorama/images/items/vitality/metal_skin_psd.vtex")');
   expect(images).toContain('url("s2r://panorama/images/items/vitality/dispel_magic_psd.vtex")');
   expect(texts).toContain("Match counters");
-  expect(texts).toContain("2");
   expect(texts).toContain("Metal Skin");
   expect(texts).toContain("Strong");
   expect(texts).toContain("3200");
