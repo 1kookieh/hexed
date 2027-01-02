@@ -101,7 +101,7 @@ const LINKS = {
   "mod-manager": "https://deadlockmods.app",
   changes: "https://github.com/1kookieh/hexed/blob/main/CHANGELOG.md",
   "game-news": "https://store.steampowered.com/news/app/1422450",
-  discord: "https://discord.gg/GpcumERwKB",
+  discord: "https://discord.gg/kFsC9ZCMSK",
 } as const;
 /** As on the website: Pix is only for Brazil. */
 const supportLink = (): string =>

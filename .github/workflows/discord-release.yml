@@ -1,0 +1,36 @@
+name: discord-release
+
+# Announces a published GitHub release in the #news channel of Discord. Without NEWS_WEBHOOK it does nothing.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: discord-release
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # No "npm ci": no package runs beside the webhook secret.
+      - run: node scripts/discord-release.ts
+        env:
+          NEWS_WEBHOOK: ${{ secrets.NEWS_WEBHOOK }}
+          NEWS_ROLE_ID: ${{ vars.NEWS_ROLE_ID }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_BODY: ${{ github.event.release.body }}
