@@ -48,6 +48,8 @@ export interface BoardPlayer extends Omit<EndedPlayer, "heroId" | "team" | "buys
   rank: RankView | null;
   /** Whose history this is. */
   isShown: boolean;
+  /** Highest-impact player on the winning team. */
+  isMvp?: true;
   items: BoardItem[];
   /** One entry for each step, in the order of the match. */
   abilities: AbilityView[];
@@ -116,6 +118,23 @@ export function boardOf(
         };
       });
     const sum = (of: (player: BoardPlayer) => number): number => players.reduce((all, one) => all + of(one), 0);
+    const [first] = players;
+    if (side === match.winner && first) {
+      const kdaOf = ({ kills, assists, deaths }: BoardPlayer): number => (kills + 0.6 * assists) / Math.max(1, deaths);
+      const maxKda = Math.max(1, ...players.map(kdaOf));
+      const maxDamage = Math.max(1, ...players.map(({ damage }) => damage));
+      const maxSouls = Math.max(1, ...players.map(({ souls }) => souls));
+      const maxObjectives = Math.max(1, ...players.map(({ objectives }) => objectives));
+      const maxHealing = Math.max(1, ...players.map(({ healing }) => healing));
+      const impact = (one: BoardPlayer): number =>
+        0.3 * (kdaOf(one) / maxKda) +
+        0.25 * (one.damage / maxDamage) +
+        0.2 * (one.souls / maxSouls) +
+        0.15 * (one.objectives / maxObjectives) +
+        0.1 * (one.healing / maxHealing);
+      const mvp = players.reduce((best, one) => (impact(one) > impact(best) ? one : best), first);
+      mvp.isMvp = true;
+    }
     return {
       ...{ name: TEAM_NAMES[side] ?? "", won: side === match.winner, players },
       ...{ kills: sum(({ kills }) => kills), souls: sum(({ souls }) => souls) },

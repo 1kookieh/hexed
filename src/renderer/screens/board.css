@@ -133,6 +133,21 @@
 .scoreboard .team > li:first-child .plate-hero {
   left: 13px;
 }
+.scoreboard .team .plate-hero.has-mvp {
+  right: 54px;
+}
+.scoreboard .plate-mvp {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  padding: 4px 10px 3px 11px;
+  background: #ffd34d;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  color: #000;
+  font: 800 14px/1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .scoreboard .plate {
   gap: 2px;
   padding-top: 44px;
@@ -144,10 +159,11 @@
 /* Here it is the rank, which narrow strips keep. */
 .scoreboard .plate-name img {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 38px;
+  height: 38px;
   border-radius: 0;
   object-fit: contain;
+  filter: drop-shadow(0 2px 6px #000b);
 }
 .scoreboard .plate > b {
   font: 800 26px/1.05 var(--display);
@@ -467,8 +483,8 @@
     gap: 4px;
   }
   .scoreboard .plate-name img {
-    width: 22px;
-    height: 22px;
+    width: 30px;
+    height: 30px;
   }
 }
 /* Large text in a small window. */
@@ -506,8 +522,8 @@
     margin-right: -4px;
   }
   .scoreboard .plate-name img {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
   }
   .scoreboard .plate-row {
     gap: 2px;

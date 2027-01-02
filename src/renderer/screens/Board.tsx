@@ -159,7 +159,8 @@ function Team(props: { team: BoardTeam; best: Record<Key, number>; onPick(heroId
                 onClick={() => onPick(hero.id)}
               >
                 <Picture src={art?.card ?? hero.image} className="art" />
-                <span className="plate-hero">{hero.name}</span>
+                <span className={`plate-hero${player.isMvp ? " has-mvp" : ""}`}>{hero.name}</span>
+                {player.isMvp && <span className="plate-mvp">MVP</span>}
                 <span className="plate">
                   <span className="plate-name">
                     <strong>{nameOf(player)}</strong>

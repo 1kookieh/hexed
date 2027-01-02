@@ -67,3 +67,19 @@ test("without names and ranks the numbers still show", () => {
     souls: 5,
   });
 });
+
+test("marks the highest-impact player on the winning team as MVP", () => {
+  const star = { ...player(10, 1, 48_000), kills: 12, deaths: 1, assists: 8, damage: 58_000, objectives: 9_000 };
+  const teammate = { ...player(11, 1, 41_000), kills: 2, deaths: 3, assists: 5, damage: 25_000, objectives: 3_800 };
+  const enemy = { ...player(12, 0, 50_000), kills: 15, deaths: 0, assists: 10, damage: 70_000, objectives: 12_000 };
+  const board = boardOf(
+    assets,
+    { matchId: 2, at: 100, duration: 1800, winner: 1, players: [star, teammate, enemy] },
+    { accountId: 11, people: null, badges: null },
+  );
+  expect(board.teams[0]?.players.map(({ accountId, isMvp }) => [accountId, Boolean(isMvp)])).toEqual([
+    [10, true],
+    [11, false],
+  ]);
+  expect(board.teams[1]?.players.every(({ isMvp }) => !isMvp)).toBe(true);
+});
