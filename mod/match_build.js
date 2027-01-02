@@ -964,7 +964,7 @@
 
   let objectives = null;
   let objectivesHasRows = false;
-  /** The time until the next objectives, at the left of the minimap. Only in a match of the normal map. */
+  /** The time until the next objectives, above the minimap on the right. Only in a match of the normal map. */
   function showObjectives() {
     if (!OPTIONS.objectives) return;
     const clock = team.line ? readClock() : null;
@@ -983,7 +983,7 @@
     // Another copy of this script may have made it.
     if (!alive(objectives)) {
       objectivesShape = null;
-      objectives = map.GetParent().FindChildTraverse("HexedObjectives") || createObjectives(map);
+      objectives = root().FindChildTraverse("HexedObjectives") || createObjectives();
     }
     const groups = groupsOf(clock);
     const shape = groups.map(({ rows }) => rows.map(({ key }) => key).join()).join("|");
@@ -1015,14 +1015,14 @@
     }
     return groups.sort((a, b) => (a.left === b.left ? 0 : a.left - b.left));
   }
-  function createObjectives(map) {
-    return add("Panel", map.GetParent(), "HexedObjectives", {
+  function createObjectives() {
+    return add("Panel", root(), "HexedObjectives", {
       flowChildren: "down",
       horizontalAlign: "right",
       verticalAlign: "bottom",
       width: "fit-children",
       marginRight: "24px",
-      marginBottom: "400px",
+      marginBottom: "600px",
     });
   }
   function fillObjectives(groups) {

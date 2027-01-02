@@ -1216,7 +1216,7 @@ test("the objectives count down with the clock of the game, and a first time goe
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.backgroundColor).toBeUndefined();
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.width).toBe("fit-children");
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.marginRight).toBe("24px");
-  expect(hud.root().FindChildTraverse("HexedObjectives")?.style.marginBottom).toBe("400px");
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.style.marginBottom).toBe("600px");
   expect(at("2:00")).toEqual(["Boxes 1:00", "Bridge buffs 3:00", "Medium camps 3:00"]);
   expect(at("3:00")).toEqual(["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00"]);
   expect(at("6:30")).toEqual(["Large camps 1:30", "Sinners 1:30", "Bridge buffs 3:30", "Urn 3:30", "Rift ~4:30"]);
