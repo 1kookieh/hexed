@@ -154,7 +154,13 @@ test("the options go into the mod at once, also without the numbers, and the sam
     counters: {
       title: "Match counters",
       items: {
-        "1": ["Item 1", "s", 800, "items/spirit/item_1_psd.vtex", "Cuts enemy healing. Use it on enemies in a fight."],
+        "1": [
+          "Item 1",
+          "s",
+          800,
+          "items/spirit/item_1_psd.vtex",
+          "Buy against heavy healing or lifesteal. Use it on enemies in a fight.",
+        ],
       },
     },
   });

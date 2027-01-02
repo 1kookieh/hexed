@@ -52,6 +52,12 @@ describe("what a note teaches", () => {
     expect(noteOf(find("Restorative Locket"))).not.toContain("allies");
   });
 
+  it("explains the match situation in which to buy counter items", () => {
+    expect(noteOf(find("Rebuttal"))).toContain("Buy against melee-heavy teams.");
+    expect(noteOf(find("Healbane"))).toContain("Buy against heavy healing or lifesteal.");
+    expect(noteOf(find("Unstoppable"))).toContain("Buy against heavy stuns, silences, or debuffs.");
+  });
+
   it("knows the moment by what the active part changes", () => {
     const raw = {
       ...{ id: 1, class_name: "upgrade_new", name: "New", type: "upgrade", shopable: true, is_active_item: true },

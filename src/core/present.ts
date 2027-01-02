@@ -268,6 +268,29 @@ const effectText = (effect: Effect): string =>
     slow: t("Slows enemies."),
   })[effect];
 
+/** In which match situation to buy a counter item, e.g. melee-heavy teams -> Rebuttal. */
+const whenText = (effect: Effect): string =>
+  ({
+    healing: t("Buy against heavy healing or lifesteal."),
+    silence: t("Buy against heroes who rely on abilities to fight or escape."),
+    stun: t("Buy to interrupt channeling ults or lock down mobile heroes."),
+    damage: t("Buy to cut the damage of fed enemy carries."),
+    fireRate: t("Buy against fast-shooting gun carries."),
+    health: t("Buy against high-HP tanks and bruisers."),
+    bulletShred: t("Buy when enemies stack Bullet Resist."),
+    spiritShred: t("Buy when enemies stack Spirit Resist."),
+    parry: t("Buy against predictable burst abilities or big ultimates to parry."),
+    death: t("Buy against burst combos that can delete you instantly."),
+    cleanse: t("Buy against heavy stuns, silences, or debuffs."),
+    returns: t("Buy against fast-shooting heroes that melt you in duels."),
+    barrier: t("Buy to survive heavy burst or engage."),
+    bullets: t("Buy against heavy gun damage or fed weapon carries."),
+    spirit: t("Buy against heavy spirit burst or ability damage."),
+    melee: t("Buy against melee-heavy teams."),
+    debuffs: t("Buy against heavy crowd control or long debuffs."),
+    slow: t("Buy against fast or high-mobility heroes."),
+  })[effect];
+
 const gainText = (gain: Gain): string =>
   ({
     again: t("Lets you use an ability again."),
@@ -369,13 +392,12 @@ function placeText(itemId: number, build: MatchBuild, assets: Assets): { first: 
   return { first, last };
 }
 
-/** Short situational description of a counter item for the in-shop HUD (what it stops + when to use it). */
+/** Short situational description of a counter item for the in-shop HUD (why to buy it + when to activate it). */
 export function itemSituation(item: Pick<Item, "effects" | "gives" | "use">): string {
-  const does = (item.effects?.length ? item.effects.map(effectText) : (item.gives ?? []).map(gainText)).slice(
-    0,
-    MAX_NOTE_EFFECTS,
-  );
-  const parts = [...does, ...(item.use ? [useText(item.use)] : [])];
+  const lead = item.effects?.[0]
+    ? [whenText(item.effects[0])]
+    : (item.gives ?? []).map(gainText).slice(0, MAX_NOTE_EFFECTS);
+  const parts = [...lead, ...(item.use ? [useText(item.use)] : [])];
   return parts.join(" ");
 }
 
@@ -388,8 +410,9 @@ export function itemNote(entry: BuildItem, assets: Assets, build?: MatchBuild, l
   const place = build && placeText(itemId, build, assets);
   const parts: string[] = [];
   const item = assets.items.find(({ id }) => id === itemId);
+  const why = item?.effects?.[0] ? [whenText(item.effects[0])] : [];
   const does = [...(item?.effects ?? []).map(effectText), ...(item?.gives ?? []).map(gainText)];
-  const lesson = does.slice(0, MAX_NOTE_EFFECTS);
+  const lesson = [...why, ...does.slice(0, why.length > 0 ? 1 : MAX_NOTE_EFFECTS)];
   if (item?.use) lesson.push(useText(item.use));
   const ability = build && assets.abilities.find(({ id }) => id === entry.imbueAbilityId)?.name;
   if (ability) lesson.push(t("Put it on {ability}.", { ability }));
