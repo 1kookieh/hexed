@@ -1324,7 +1324,7 @@
     seen = name;
   }
 
-  // ---- Match counters HUD (bold Hexed graphic cards in the shop's right gutter, native VALVEPulp + Jost fonts)
+  // ---- Match counters HUD (single-surface Hexed rail in the shop's right gutter, native Jost typography)
 
   const FONT_DISPLAY = "VALVEPulp";
   const FONT_BODY = "Jost";
@@ -1346,11 +1346,12 @@
       horizontalAlign: "right",
       verticalAlign: "top",
       width: "164px",
-      marginTop: "42px",
+      marginTop: "38px",
       marginRight: "4px",
-      padding: "6px",
-      backgroundColor: "#000000c4",
-      borderRadius: "8px",
+      backgroundColor: "#0b0a10f2",
+      border: "1px solid #2b263c",
+      borderRadius: "10px",
+      overflow: "clip",
     });
   }
   function fillCounters(list) {
@@ -1358,44 +1359,55 @@
       old.visible = false;
       old.DeleteAsync(0);
     }
+    const items = list.slice(0, 5).filter(({ id }) => !!OPTIONS.counters.items[String(id)]);
+    // One bold brand accent across the top edge, keeping the rest quiet and scannable.
+    add("Panel", countersPanel, "", { width: "100%", height: "2px", backgroundColor: "#ff3038" });
     const header = add("Panel", countersPanel, "", {
       flowChildren: "right",
       width: "100%",
-      padding: "6px 8px 5px 8px",
-      backgroundColor: "#ff3038",
-      borderRadius: "5px",
+      padding: "8px 10px 7px 10px",
+      backgroundColor: "#15131df2",
+      borderBottom: "1px solid #231f30",
     });
     write(
       text(header, {
-        width: "100%",
+        width: "fill-parent-flow( 1.0 )",
         verticalAlign: "middle",
-        fontFamily: FONT_DISPLAY,
+        fontFamily: FONT_BODY,
         fontWeight: "bold",
-        fontSize: "15px",
-        color: "#000000",
+        fontSize: "11px",
+        letterSpacing: "0.7px",
+        color: "#f4f1ea",
         textTransform: "uppercase",
         textOverflow: "shrink",
       }),
       OPTIONS.counters.title,
     );
-    for (const { id, kind, vs, note } of list.slice(0, 5)) {
-      const info = OPTIONS.counters.items[String(id)];
-      if (!info) continue;
-      const [name, slot, cost, icon = "", tip = ""] = info;
+    write(
+      text(header, {
+        verticalAlign: "middle",
+        marginLeft: "6px",
+        fontFamily: FONT_BODY,
+        fontWeight: "semi-bold",
+        fontSize: "11px",
+        color: "#b5aec4",
+      }),
+      String(items.length),
+    );
+    items.forEach(({ id, kind, vs, note }, index) => {
+      const [name, slot, cost, icon = "", tip = ""] = OPTIONS.counters.items[String(id)];
       const accent = SLOT_COLOR[slot] || "#b5aec4";
-      const card = add("Panel", countersPanel, "", {
+      const row = add("Panel", countersPanel, "", {
         flowChildren: "down",
         width: "100%",
-        marginTop: "6px",
-        padding: "8px",
-        backgroundColor: "#15131df2",
-        borderRadius: "7px",
+        padding: "9px 10px",
+        borderTop: index > 0 ? "1px solid #231f30" : "0px",
       });
-      const top = add("Panel", card, "", { flowChildren: "right", width: "100%" });
+      const top = add("Panel", row, "", { flowChildren: "right", width: "100%" });
       const frame = add("Panel", top, "", {
         flowChildren: "down",
-        width: "40px",
-        height: "40px",
+        width: "36px",
+        height: "36px",
         verticalAlign: "top",
         borderRadius: "6px",
         backgroundColor: "#231f30",
@@ -1403,15 +1415,15 @@
       });
       if (icon) {
         add("Panel", frame, "", {
-          width: "40px",
-          height: "37px",
+          width: "36px",
+          height: "34px",
           backgroundImage: `url("s2r://panorama/images/${icon}")`,
           backgroundSize: "100% 100%",
           backgroundPosition: "50% 50%",
           backgroundRepeat: "no-repeat",
         });
       }
-      add("Panel", frame, "", { width: "100%", height: "3px", backgroundColor: accent });
+      add("Panel", frame, "", { width: "100%", height: "2px", backgroundColor: accent });
       const meta = add("Panel", top, "", {
         flowChildren: "down",
         width: "fill-parent-flow( 1.0 )",
@@ -1421,31 +1433,30 @@
       write(
         text(meta, {
           width: "100%",
-          fontFamily: FONT_DISPLAY,
+          fontFamily: FONT_BODY,
           fontWeight: "bold",
-          fontSize: "14px",
+          fontSize: "13px",
           lineHeight: "15px",
           color: "#f4f1ea",
-          textTransform: "uppercase",
           whiteSpace: "normal",
         }),
         name,
       );
-      const subLine = add("Panel", meta, "", { flowChildren: "right", width: "100%", marginTop: "3px" });
+      const subLine = add("Panel", meta, "", { flowChildren: "right", width: "100%", marginTop: "2px" });
       const urgent = kind === "S" || kind === "L" ? OPTIONS.counters.tags[kind] : "";
       if (urgent) {
         const tag = add("Panel", subLine, "", {
           verticalAlign: "middle",
-          padding: "1px 5px",
+          padding: "1px 4px",
           marginRight: "5px",
           borderRadius: "3px",
           backgroundColor: kind === "S" ? "#ff3038" : "#7dff5c",
         });
         write(
           text(tag, {
-            fontFamily: FONT_DISPLAY,
+            fontFamily: FONT_BODY,
             fontWeight: "bold",
-            fontSize: "10px",
+            fontSize: "9px",
             color: "#000000",
             textTransform: "uppercase",
           }),
@@ -1455,9 +1466,9 @@
       if (cost > 0) {
         write(
           text(subLine, {
-            fontFamily: FONT_DISPLAY,
-            fontWeight: "bold",
-            fontSize: "12px",
+            fontFamily: FONT_BODY,
+            fontWeight: "medium",
+            fontSize: "11px",
             color: "#b5aec4",
             verticalAlign: "middle",
           }),
@@ -1466,12 +1477,12 @@
       }
       if (vs) {
         write(
-          text(card, {
+          text(row, {
             width: "100%",
             marginTop: "6px",
             fontFamily: FONT_BODY,
             fontWeight: "semi-bold",
-            fontSize: "12px",
+            fontSize: "11px",
             lineHeight: "14px",
             color: kind === "S" ? "#ff7a66" : "#7dff5c",
             whiteSpace: "normal",
@@ -1482,20 +1493,20 @@
       const desc = tip || cleanNote(note);
       if (desc) {
         write(
-          text(card, {
+          text(row, {
             width: "100%",
             marginTop: "3px",
             fontFamily: FONT_BODY,
             fontWeight: "normal",
-            fontSize: "12px",
-            lineHeight: "14px",
-            color: "#f4f1ea",
+            fontSize: "11px",
+            lineHeight: "15px",
+            color: "#d6d1e0",
             whiteSpace: "normal",
           }),
           desc,
         );
       }
-    }
+    });
   }
   function showCounters() {
     if (!OPTIONS.counters) return;
