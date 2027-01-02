@@ -378,8 +378,37 @@ test("missing builds at a high rank come from the closest lower rank without mer
     ],
     items,
   );
-  // Keeps Gun strictly from 111, takes Spirit from 101 (not 81), Melee from 81, and stops at MAX_STYLES (3).
-  expect(filled[0]).toEqual({ heroId: 1, build: gun111, others: [spirit101, melee81] });
+  // Keeps Gun strictly from 111, takes Spirit from 101 (not 81), Melee from 81, and Tank from 61 (no 3-build cap).
+  expect(filled[0]).toEqual({ heroId: 1, build: gun111, others: [spirit101, melee81, tank61] });
+
+  // Hero with 3 builds at Phantom+ (two Gun focuses + Spirit) still gets Melee from Oracle+ (Drifter case).
+  const drifterG1 = atRank("gun", 91, range(1, 10), { focus: 201, abilityOrder: [201, 201, 201, 201] });
+  const drifterSp = atRank("spirit", 91, range(11, 20));
+  const drifterG2 = atRank("gun", 91, range(21, 30), { focus: 202, abilityOrder: [202, 202, 202, 202] });
+  const drifterMe = atRank("melee", 81, range(31, 40));
+  const [drifter] = fillFromLowerRanks(
+    [
+      {
+        heroId: 64,
+        build: { ...drifterG1, heroId: 64 },
+        others: [
+          { ...drifterSp, heroId: 64 },
+          { ...drifterG2, heroId: 64 },
+        ],
+      },
+    ],
+    [[{ heroId: 64, build: { ...drifterMe, heroId: 64 } }]],
+    items,
+  );
+  expect(drifter).toEqual({
+    heroId: 64,
+    build: { ...drifterG1, heroId: 64 },
+    others: [
+      { ...drifterSp, heroId: 64 },
+      { ...drifterG2, heroId: 64 },
+      { ...drifterMe, heroId: 64 },
+    ],
+  });
 
   // Same-style focus variant: 111 has single Spirit (maxing 101), 91 has Spirit:101 and Spirit:104.
   const spiritMain111 = atRank("spirit", 111, range(1, 10), { abilityOrder: [101, 101, 101, 101] });

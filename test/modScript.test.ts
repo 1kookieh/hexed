@@ -1216,6 +1216,7 @@ test("the objectives count down with the clock of the game, and a first time goe
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.backgroundColor).toBeUndefined();
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.width).toBe("fit-children");
   expect(hud.root().FindChildTraverse("HexedObjectives")?.style.marginRight).toBe("372px");
+  expect(hud.root().FindChildTraverse("HexedObjectives")?.style.marginBottom).toBe("172px");
   expect(at("2:00")).toEqual(["Boxes 1:00", "Bridge buffs 3:00", "Medium camps 3:00"]);
   expect(at("3:00")).toEqual(["Bridge buffs 2:00", "Medium camps 2:00", "Large camps 5:00", "Sinners 5:00"]);
   expect(at("6:30")).toEqual(["Large camps 1:30", "Sinners 1:30", "Bridge buffs 3:30", "Urn 3:30", "Rift ~4:30"]);
@@ -1404,13 +1405,25 @@ test("each option of the draft works without the other", () => {
   }
 });
 
-test("match counters HUD shows item name, tag and situational note only while the shop is open", () => {
+test("match counters HUD shows item icons, target enemies and crisp situational tips in the right gutter", () => {
   const countersOption = {
     title: "Match counters",
     tags: { S: "Strong", L: "Lane", M: "Match", C: "Option" },
     items: {
-      "101": ["Metal Skin", "v", 3200],
-      "202": ["Dispel Magic", "v", 3200],
+      "101": [
+        "Metal Skin",
+        "v",
+        3200,
+        "items/vitality/metal_skin_psd.vtex",
+        "Protects from bullets. Use it when enemies start to hit you.",
+      ],
+      "202": [
+        "Dispel Magic",
+        "v",
+        3200,
+        "items/vitality/dispel_magic_psd.vtex",
+        "Removes or blocks debuffs. Use it when enemies slow or weaken you.",
+      ],
     },
   };
   const hud = game({
@@ -1421,7 +1434,7 @@ test("match counters HUD shows item name, tag and situational note only while th
   const matchCode = encodeBuildCode({
     heroId: 16,
     name: EARLY,
-    description: "Against Haze and Infernus.\n[mf:c:101S,202L]\n[mf:match:gun:99]",
+    description: "Against Haze and Infernus.\n[mf:c:101S:Haze|202L:Infernus,Lady Geist]\n[mf:match:gun:99]",
     updatedAt: 1,
     language: 0,
     categories: [
@@ -1447,18 +1460,30 @@ test("match counters HUD shows item name, tag and situational note only while th
   hud.run(4);
   const panel = hud.root().FindChildTraverse("HexedCounters");
   expect(panel?.visible).toBe(true);
+  expect(panel?.style.width).toBe("164px");
+  expect(panel?.style.marginRight).toBe("4px");
   const texts =
     panel
       ?.all()
       .map(({ text }) => text)
       .filter(Boolean) ?? [];
+  const images =
+    panel
+      ?.all()
+      .map(({ style }) => style.backgroundImage)
+      .filter(Boolean) ?? [];
+  expect(images).toContain('url("s2r://panorama/images/items/vitality/metal_skin_psd.vtex")');
+  expect(images).toContain('url("s2r://panorama/images/items/vitality/dispel_magic_psd.vtex")');
   expect(texts).toContain("Match counters");
+  expect(texts).toContain("2");
   expect(texts).toContain("Metal Skin");
   expect(texts).toContain("Strong");
   expect(texts).toContain("3200");
-  expect(texts.some((line) => line.includes("Haze is strong in this match.") && !line.includes("26,042"))).toBe(true);
+  expect(texts).toContain("vs Haze");
+  expect(texts).toContain("Protects from bullets. Use it when enemies start to hit you.");
   expect(texts).toContain("Dispel Magic");
   expect(texts).toContain("Lane");
+  expect(texts).toContain("vs Infernus, Lady Geist");
   // Closing the shop hides the counter HUD immediately.
   hud.openShop(false);
   hud.run(1);

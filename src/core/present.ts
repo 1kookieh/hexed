@@ -36,6 +36,7 @@ import type {
   Swap,
   TeamLift,
   Hero,
+  Item,
   MatchBuild,
   Sample,
   Scope,
@@ -366,6 +367,16 @@ function placeText(itemId: number, build: MatchBuild, assets: Assets): { first: 
   if (upgrade) last.push(t("Becomes {item} later, and you pay only the difference.", { item: nameIn(upgrade.itemId) }));
   if (sale) last.push(t("Sell it to make room for {item}.", { item: nameIn(sale.in) }));
   return { first, last };
+}
+
+/** Short situational description of a counter item for the in-shop HUD (what it stops + when to use it). */
+export function itemSituation(item: Pick<Item, "effects" | "gives" | "use">): string {
+  const does = (item.effects?.length ? item.effects.map(effectText) : (item.gives ?? []).map(gainText)).slice(
+    0,
+    MAX_NOTE_EFFECTS,
+  );
+  const parts = [...does, ...(item.use ? [useText(item.use)] : [])];
+  return parts.join(" ");
 }
 
 /**
@@ -739,20 +750,32 @@ export function seedHeroBuild(base: BaseBuild, assets: Assets, isMain = true): H
 }
 
 const MAX_SHOP_COUNTERS = 6;
-/** Compact list of counter items for the in-shop HUD: "[mf:c:1234S,5678L,9012M]". */
-function counterTag({ swaps, counters = [] }: MatchBuild): string {
+const cleanTarget = (name: string): string => name.replace(/[|:,[\]\r\n]+/g, " ").trim();
+/** Compact list of counter items and target enemies for the in-shop HUD: "[mf:c:1234S:Haze|5678M:Dynamo,Lady Geist]". */
+function counterTag({ swaps, counters = [] }: MatchBuild, heroes: Assets["heroes"]): string {
   const seen = new Set<number>();
   const picked: string[] = [];
-  const add = (id: number, kind: "S" | "L" | "M" | "C"): void => {
+  const add = (id: number, kind: "S" | "L" | "M" | "C", targets: readonly number[] = []): void => {
     if (seen.has(id) || picked.length >= MAX_SHOP_COUNTERS) return;
     seen.add(id);
-    picked.push(`${id}${kind}`);
+    const names = [...new Set(targets)]
+      .slice(0, 2)
+      .map((heroId) => cleanTarget(nameOf(heroes, heroId, "hero")))
+      .filter(Boolean);
+    picked.push(names.length > 0 ? `${id}${kind}:${names.join(",")}` : `${id}${kind}`);
   };
-  for (const swap of swaps) if (swap.strong?.length) add(swap.inItemId, "S");
-  for (const swap of swaps) if (!swap.strong?.length && swap.team.lane?.length) add(swap.inItemId, "L");
-  for (const swap of swaps) add(swap.inItemId, "M");
-  for (const entry of counters) add(entry.itemId, "C");
-  return picked.length > 0 ? `[mf:c:${picked.join(",")}]` : "";
+  for (const swap of swaps) if (swap.strong?.length) add(swap.inItemId, "S", swap.strong);
+  for (const swap of swaps)
+    if (!swap.strong?.length && swap.team.lane?.length)
+      add(
+        swap.inItemId,
+        "L",
+        swap.team.lane.map(({ heroId }) => heroId),
+      );
+  for (const swap of swaps) add(swap.inItemId, "M", swap.team.top ?? []);
+  for (const entry of counters)
+    add(entry.itemId, "C", entry.team?.top ?? entry.against?.map(({ heroId }) => heroId) ?? []);
+  return picked.length > 0 ? `[mf:c:${picked.join("|")}]` : "";
 }
 
 export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true): HeroBuild {
@@ -761,7 +784,7 @@ export function matchHeroBuild(build: MatchBuild, assets: Assets, isMain = true)
   const text = `${against} ${changesText(build, assets)} ${closed(sampleText(assets, build.base.sample))}`;
   const hero = heroOf(assets, build.heroId);
   const content = { ...build, abilityOrder: build.base.abilityOrder };
-  const tags = counterTag(build);
+  const tags = counterTag(build, assets.heroes);
   const marker = tags
     ? `${tags}\n${matchMarker(slotKey(build.base), build.matchId)}`
     : matchMarker(slotKey(build.base), build.matchId);

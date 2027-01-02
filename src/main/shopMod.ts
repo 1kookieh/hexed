@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { brawlItems, ENHANCED, joinMarks } from "../core/broker.ts";
 import { BROKER_IS_OPEN } from "../core/config.ts";
 import type { BrokerLabels, ModOptions, ModSource } from "../core/modPackage.ts";
+import { itemSituation } from "../core/present.ts";
 import { plural, spokenNames, t } from "../core/text.ts";
 import type { Assets, Item } from "../core/types.ts";
 import type { Api } from "../data/api.ts";
@@ -39,6 +40,12 @@ export interface ShopMod {
   putMod(context: SettingsContext): Promise<string>;
 }
 
+/** Maps a shop item asset URL to its native VPK texture path ("items/<slot>/<name>_psd.vtex"). */
+function itemIconPath(image: string | null): string {
+  const match = /\/images\/(items\/.+?)\.(?:webp|png)$/i.exec(image ?? "");
+  return match?.[1] ? `${match[1]}_psd.vtex` : "";
+}
+
 export async function openShopMod({
   dataDir,
   script,
@@ -67,9 +74,9 @@ export async function openShopMod({
           title: t("Match counters"),
           tags: { S: t("Strong"), L: t("Lane"), M: t("Match"), C: t("Option") },
           items: Object.fromEntries(
-            (assets?.items ?? []).map((item): [string, [string, string, number]] => [
+            (assets?.items ?? []).map((item): [string, [string, string, number, string, string]] => [
               String(item.id),
-              [item.name, item.slot[0] ?? "v", item.cost],
+              [item.name, item.slot[0] ?? "v", item.cost, itemIconPath(item.image), itemSituation(item)],
             ]),
           ),
         }

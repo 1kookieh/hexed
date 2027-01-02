@@ -71,6 +71,7 @@ import { buildCacheFile, consoleLogFile, type Installation, type Processes } fro
 import type { ClipboardLease } from "./clipboard.ts";
 import {
   type BasesFile,
+  FILL_VERSION,
   fillFromLowerRanks,
   type History,
   type MatchRecord,
@@ -699,7 +700,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       bases?.published &&
       bases.updatedAt === ready.at &&
       bases.minBadge === minBadge &&
-      (!hasLower || bases.filled === true)
+      (!hasLower || bases.filled === FILL_VERSION)
     )
       return true;
     // Own bases of today are as good, unless some are missing.
@@ -714,7 +715,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     const results = mergeBases(before, filled, items, bases?.rules === BASE_RULES);
     const taken: BasesFile = {
       ...{ schema: BUILD_SHAPE, rules: BASE_RULES, published: true, todo: [] },
-      ...(hasLower ? { filled: true } : {}),
+      ...(hasLower ? { filled: FILL_VERSION } : {}),
       ...{ day: dayOf(ready.at), updatedAt: ready.at, minBadge, results },
     };
     bases = taken;

@@ -155,8 +155,8 @@ type Objective = "bridge" | "boss" | "rift" | "urn" | "small" | "medium" | "larg
 export interface ShopCountersOptions {
   title: string;
   tags: { S: string; L: string; M: string; C: string };
-  /** By item ID: [localized name, slot initial ("w"|"v"|"s"), soul cost]. */
-  items: Record<string, [string, string, number]>;
+  /** By item ID: [localized name, slot initial ("w"|"v"|"s"), soul cost, VPK icon path, short situational tip]. */
+  items: Record<string, [string, string, number, string, string]>;
 }
 /** What the player wants to see in the game. */
 export interface ModOptions {

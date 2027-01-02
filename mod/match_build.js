@@ -389,13 +389,13 @@
       if (field === 5) found.name = utf8(bytes, start, end);
       else if (field === 6) {
         found.description = utf8(bytes, start, end);
-        const match = /\[mf:c:([0-9SLMC,]+)\]/.exec(found.description);
+        const match = /\[mf:c:([^\]]+)\]/.exec(found.description);
         if (!match) return false;
-        wantedCounters = match[1]
-          .split(",")
+        const parts = match[1].includes("|") || match[1].includes(":") ? match[1].split("|") : match[1].split(",");
+        wantedCounters = parts
           .map((part) => {
-            const parsed = /^(\d+)([SLMC])$/.exec(part);
-            return parsed ? { id: Number(parsed[1]), kind: parsed[2] } : null;
+            const parsed = /^(\d+)([SLMC])(?::(.*))?$/.exec(part);
+            return parsed ? { id: Number(parsed[1]), kind: parsed[2], vs: (parsed[3] || "").trim() } : null;
           })
           .filter(Boolean);
         wantSet = {};
@@ -416,7 +416,7 @@
         return false;
       }
     });
-    found.counters = wantedCounters.map(({ id, kind }) => ({ id, kind, note: notes[id] || "" }));
+    found.counters = wantedCounters.map(({ id, kind, vs }) => ({ id, kind, vs, note: notes[id] || "" }));
     return found;
   }
   /** Full name of the match build inside a code, or nothing. Also caches its counter items for the shop HUD. */
@@ -1022,7 +1022,7 @@
       verticalAlign: "bottom",
       width: "fit-children",
       marginRight: "372px",
-      marginBottom: "40px",
+      marginBottom: "172px",
     });
   }
   function fillObjectives(groups) {
@@ -1323,15 +1323,17 @@
     seen = name;
   }
 
-  // ---- Match counters HUD (while the shop is open)
+  // ---- Match counters HUD (docked cleanly in the right gutter while the shop is open)
 
   const SLOT_COLOR = { w: "#ffa41f", v: "#6be82f", s: "#b66dff" };
-  const TAG_COLOR = { S: "#ff5a5f", L: "#2fd6ff", M: "#ffc21f", C: "#b5aec4" };
+  const SLOT_BG = { w: "#3a250bcc", v: "#16340ecc", s: "#2a1640cc" };
+  const TAG_COLOR = { S: "#ff7276", L: "#4de2ff", M: "#ffd24d", C: "#c6bedb" };
+  const TAG_BG = { S: "#ff303833", L: "#2fd6ff29", M: "#ffc21f29", C: "#b5aec426" };
   let countersPanel = null;
   let countersShape = "";
   let countersCount = 0;
 
-  /** Strips parenthetical sample numbers like "(26,042 matches)" so each card stays crisp and situational. */
+  /** Strips parenthetical sample numbers like "(26,042 matches)" when falling back to a build annotation. */
   function cleanNote(note) {
     return String(note || "")
       .replace(/\s*\([^)]*\d+[^)]*\)/g, "")
@@ -1340,14 +1342,17 @@
   }
   function createCounters() {
     return add("Panel", root(), "HexedCounters", {
-      ...PLATE,
       flowChildren: "down",
       horizontalAlign: "right",
       verticalAlign: "top",
-      width: "306px",
-      marginTop: "76px",
-      marginRight: "18px",
-      padding: "0px 0px 8px 0px",
+      width: "164px",
+      marginTop: "40px",
+      marginRight: "4px",
+      padding: "0px 0px 7px 0px",
+      backgroundColor: "#131117f2",
+      border: "1px solid #ffffff1c",
+      borderRadius: "8px",
+      boxShadow: "0px 8px 24px 0px #000000aa",
     });
   }
   function fillCounters(list) {
@@ -1356,83 +1361,147 @@
       old.DeleteAsync(0);
     }
     add("Panel", countersPanel, "", { width: "100%", height: "3px", backgroundColor: "#ff3038" });
+    const header = add("Panel", countersPanel, "", {
+      flowChildren: "right",
+      width: "100%",
+      padding: "7px 8px 4px 8px",
+    });
     write(
-      text(countersPanel, {
-        width: "100%",
-        padding: "8px 12px 6px 12px",
-        fontSize: "14px",
-        color: "#fff6e5",
+      text(header, {
+        width: "fill-parent-flow( 1.0 )",
+        verticalAlign: "middle",
+        fontSize: "12px",
+        color: "#f7ebd2",
         textTransform: "uppercase",
+        textOverflow: "shrink",
       }),
       OPTIONS.counters.title,
     );
-    for (const { id, kind, note } of list) {
+    const badge = add("Panel", header, "", {
+      verticalAlign: "middle",
+      marginLeft: "4px",
+      padding: "1px 5px",
+      borderRadius: "4px",
+      backgroundColor: "#ff303830",
+      border: "1px solid #ff303880",
+    });
+    write(
+      text(badge, {
+        fontFamily: "Radiance, Noto Sans, sans-serif",
+        fontWeight: "bold",
+        fontSize: "10px",
+        color: "#ff8589",
+      }),
+      String(list.length),
+    );
+    for (const { id, kind, vs, note } of list) {
       const info = OPTIONS.counters.items[String(id)];
       if (!info) continue;
-      const [name, slot, cost] = info;
+      const [name, slot, cost, icon = "", tip = ""] = info;
+      const accent = SLOT_COLOR[slot] || "#b5aec4";
       const card = add("Panel", countersPanel, "", {
-        flowChildren: "right",
+        flowChildren: "down",
         width: "100%",
-        padding: "6px 12px 6px 10px",
-        marginTop: "2px",
+        margin: "5px 6px 0px 6px",
+        padding: "6px 7px",
+        borderRadius: "6px",
+        backgroundColor: "#1d1a24ee",
+        border: "1px solid #ffffff14",
+        borderLeft: `3px solid ${accent}`,
       });
-      add("Panel", card, "", {
-        width: "3px",
-        height: "100%",
-        backgroundColor: SLOT_COLOR[slot] || "#b5aec4",
+      const top = add("Panel", card, "", { flowChildren: "right", width: "100%" });
+      const frame = add("Panel", top, "", {
+        width: "36px",
+        height: "36px",
+        verticalAlign: "top",
+        borderRadius: "5px",
+        backgroundColor: SLOT_BG[slot] || "#24212ccc",
+        border: `1.5px solid ${accent}`,
       });
-      const body = add("Panel", card, "", {
+      if (icon) {
+        add("Panel", frame, "", {
+          width: "100%",
+          height: "100%",
+          backgroundImage: `url("s2r://panorama/images/${icon}")`,
+          backgroundSize: "100% 100%",
+          backgroundPosition: "50% 50%",
+          backgroundRepeat: "no-repeat",
+        });
+      }
+      const meta = add("Panel", top, "", {
         flowChildren: "down",
         width: "fill-parent-flow( 1.0 )",
-        marginLeft: "8px",
+        marginLeft: "7px",
+        verticalAlign: "middle",
       });
-      const head = add("Panel", body, "", { flowChildren: "right", width: "100%" });
       write(
-        text(head, {
-          width: "fill-parent-flow( 1.0 )",
-          fontSize: "14px",
+        text(meta, {
+          width: "100%",
+          fontSize: "12px",
+          lineHeight: "14px",
           color: "#fff6e5",
-          textOverflow: "shrink",
+          whiteSpace: "normal",
         }),
         name,
       );
+      const sub = add("Panel", meta, "", { flowChildren: "right", width: "100%", marginTop: "3px" });
+      const tag = OPTIONS.counters.tags[kind];
+      if (tag) {
+        const pill = add("Panel", sub, "", {
+          verticalAlign: "middle",
+          padding: "1px 4px",
+          borderRadius: "3px",
+          backgroundColor: TAG_BG[kind] || "#b5aec426",
+        });
+        write(
+          text(pill, {
+            fontFamily: "Radiance, Noto Sans, sans-serif",
+            fontWeight: "bold",
+            fontSize: "10px",
+            color: TAG_COLOR[kind] || "#d7d0c2",
+          }),
+          tag,
+        );
+      }
       if (cost > 0) {
         write(
-          text(head, {
+          text(sub, {
             fontFamily: "Radiance, Noto Sans, sans-serif",
             fontWeight: "semi-bold",
-            fontSize: "12px",
-            color: "#b9b5ab",
-            marginLeft: "6px",
+            fontSize: "10px",
+            color: "#98e8c1",
+            marginLeft: tag ? "5px" : "0px",
             verticalAlign: "middle",
           }),
           String(cost),
         );
       }
-      const tag = OPTIONS.counters.tags[kind];
-      if (tag) {
+      if (vs) {
         write(
-          text(head, {
+          text(card, {
+            width: "100%",
+            marginTop: "5px",
             fontFamily: "Radiance, Noto Sans, sans-serif",
             fontWeight: "bold",
             fontSize: "11px",
-            color: TAG_COLOR[kind] || "#d7d0c2",
-            marginLeft: "8px",
-            verticalAlign: "middle",
+            lineHeight: "13px",
+            color: "#ffd98a",
+            whiteSpace: "normal",
           }),
-          tag,
+          `vs ${vs.replace(/,/g, ", ")}`,
         );
       }
-      const desc = cleanNote(note);
+      const desc = tip || cleanNote(note);
       if (desc) {
         write(
-          text(body, {
+          text(card, {
             width: "100%",
-            marginTop: "2px",
+            marginTop: "3px",
             fontFamily: "Radiance, Noto Sans, sans-serif",
             fontWeight: "normal",
-            fontSize: "12px",
-            color: "#d7d0c2",
+            fontSize: "11px",
+            lineHeight: "13px",
+            color: "#cfc9be",
             whiteSpace: "normal",
           }),
           desc,

@@ -280,8 +280,8 @@ const basesSchema = z.object({
   minBadge: int,
   /** The project calculated them, not this computer. */
   published: z.boolean().optional(),
-  /** Missing styles were filled from lower published ranks. */
-  filled: z.boolean().optional(),
+  /** Missing styles were filled from lower published ranks (schema version of the fill pass). */
+  filled: z.union([z.boolean(), int]).optional(),
   /** Heroes that this run could not finish, because the network or the hourly limit failed. */
   todo: z.array(int),
   results: z.array(
@@ -301,6 +301,9 @@ export const readBases = async (dataDir: string): Promise<BasesFile | null> =>
 export const writeBases = (dataDir: string, bases: BasesFile): Promise<void> =>
   writeJson(join(dataDir, "bases.json"), bases);
 
+/** Raise when lower-rank backfill rules change so cached bases.json re-runs the fill pass once. */
+export const FILL_VERSION = 2;
+
 /** The ability that a base is about, also when it is the only one of its style. */
 const focusOf = ({ focus, abilityOrder }: BaseBuild): number | undefined =>
   focus ?? firstMaxedAbility({ abilities: [] }, abilityOrder);
@@ -311,7 +314,8 @@ const isPickedBuild = (build: BaseBuild): boolean =>
   );
 
 /**
- * Fills builds missing at a higher rank from the closest lower ranks that have them.
+ * Fills all builds missing at a higher rank from the closest lower ranks that have them (without capping at MAX_STYLES,
+ * so heroes with multiple ability focuses never lose a distinct style such as Drifter Melee at Phantom+).
  * Builds already present at the higher rank stay untouched and are never merged with lower-rank data.
  */
 export function fillFromLowerRanks(
@@ -329,36 +333,40 @@ export function fillFromLowerRanks(
   return [...seen].flatMap((heroId): BaseResult[] => {
     const entry = primaryByHero.get(heroId);
     const all: BaseBuild[] = entry && "build" in entry ? [...allOf(entry)] : [];
+    // Pass 1: fill every missing distinct style from the closest lower rank first.
     for (const map of lowerMaps) {
-      if (all.length >= MAX_STYLES) break;
       const lower = map.get(heroId);
       if (!lower || !("build" in lower)) continue;
       if (all.length === 0) {
-        all.push(...allOf(lower).slice(0, MAX_STYLES));
+        all.push(...allOf(lower));
         continue;
       }
       for (const candidate of allOf(lower)) {
-        if (all.length >= MAX_STYLES) break;
-        const sameStyle = all.filter((other) => other.style.key === candidate.style.key);
-        if (sameStyle.length > 0) {
-          if (candidate.focus === undefined) continue;
-          const isDistinctFocus = sameStyle.every((other) => {
-            const own = focusOf(other);
-            return own !== undefined && own !== candidate.focus;
-          });
-          if (!isDistinctFocus) continue;
-          // Label existing single-focus build of the same style so both show their focus ability.
-          for (let i = 0; i < all.length; i++) {
-            const existing = all[i];
-            if (existing && existing.style.key === candidate.style.key && existing.focus === undefined) {
-              const own = focusOf(existing);
-              if (own !== undefined) all[i] = { ...existing, focus: own };
-            }
-          }
-          all.push(candidate);
-          continue;
-        }
+        if (all.some((other) => other.style.key === candidate.style.key)) continue;
         if (!isPickedBuild(candidate) && all.some((other) => isTwin(other, candidate, items))) continue;
+        all.push(candidate);
+      }
+    }
+    // Pass 2: fill any missing distinct ability-focus variant of an existing style.
+    for (const map of lowerMaps) {
+      const lower = map.get(heroId);
+      if (!lower || !("build" in lower)) continue;
+      for (const candidate of allOf(lower)) {
+        if (candidate.focus === undefined) continue;
+        const sameStyle = all.filter((other) => other.style.key === candidate.style.key);
+        if (sameStyle.length === 0) continue;
+        const isDistinctFocus = sameStyle.every((other) => {
+          const own = focusOf(other);
+          return own !== undefined && own !== candidate.focus;
+        });
+        if (!isDistinctFocus) continue;
+        for (let i = 0; i < all.length; i++) {
+          const existing = all[i];
+          if (existing && existing.style.key === candidate.style.key && existing.focus === undefined) {
+            const own = focusOf(existing);
+            if (own !== undefined) all[i] = { ...existing, focus: own };
+          }
+        }
         all.push(candidate);
       }
     }

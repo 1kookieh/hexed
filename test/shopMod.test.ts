@@ -10,7 +10,16 @@ import { openSettings } from "../src/main/store.ts";
 
 const item = (id: number, tier: number): Item => ({
   ...{ id, className: `upgrade_${id}`, name: `Item ${id}`, tier, cost: 800, slot: "spirit" },
-  ...{ active: false, melee: false, counter: false, imbue: false, components: [], image: null },
+  ...{
+    active: false,
+    melee: false,
+    counter: false,
+    effects: ["healing"],
+    use: "enemy",
+    imbue: false,
+    components: [],
+    image: `https://assets-bucket.deadlock-api.com/assets-api-res/images/items/spirit/item_${id}.webp`,
+  },
 });
 const assets: Assets = {
   ...{
@@ -142,7 +151,12 @@ test("the options go into the mod at once, also without the numbers, and the sam
   expect(shopMod.source.options).toMatchObject({
     ults: true,
     objectives: { bridge: "Bridge buffs", up: "Alive" },
-    counters: { title: "Match counters", items: { "1": ["Item 1", "s", 800] } },
+    counters: {
+      title: "Match counters",
+      items: {
+        "1": ["Item 1", "s", 800, "items/spirit/item_1_psd.vtex", "Cuts enemy healing. Use it on enemies in a fight."],
+      },
+    },
   });
   await settings.update({ brokerLabels: false, brawlSkills: false, shopCounters: false });
   await shopMod.refreshLabels(request);
