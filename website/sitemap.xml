@@ -1,15 +1,207 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://hexedcompanion.vercel.app/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/pt/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/es-419/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/es/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/fr/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/de/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/pl/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/tr/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/ru/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/zh-cn/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/ko/</loc></url>
-  <url><loc>https://hexedcompanion.vercel.app/ja/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://hexedcompanion.vercel.app/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/pt/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/es-419/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/es/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/fr/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/de/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/pl/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/tr/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/ru/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/zh-cn/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/ko/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
+  <url>
+    <loc>https://hexedcompanion.vercel.app/ja/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hexedcompanion.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hexedcompanion.vercel.app/pt/" />
+    <xhtml:link rel="alternate" hreflang="es-419" href="https://hexedcompanion.vercel.app/es-419/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://hexedcompanion.vercel.app/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://hexedcompanion.vercel.app/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://hexedcompanion.vercel.app/de/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://hexedcompanion.vercel.app/pl/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://hexedcompanion.vercel.app/tr/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hexedcompanion.vercel.app/ru/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://hexedcompanion.vercel.app/zh-cn/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://hexedcompanion.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://hexedcompanion.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hexedcompanion.vercel.app/" />
+  </url>
 </urlset>
