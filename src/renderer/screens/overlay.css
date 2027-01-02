@@ -4,17 +4,39 @@
   gap: 8px;
   align-items: center;
   height: 38px;
-  padding: 0 14px 0 11px;
-  background: var(--panel);
-  border: 0;
+  padding: 0 11px 0 12px;
+  background: color-mix(in srgb, var(--red) 14%, var(--panel));
+  border: 1.5px solid color-mix(in srgb, var(--red) 62%, transparent);
   border-radius: 99px;
+  color: var(--bone);
   font-weight: 600;
-  transition: background var(--fast);
+  transition:
+    background var(--fast),
+    border-color var(--fast);
   -webkit-app-region: no-drag;
+}
+.overlay-open svg {
+  color: var(--red);
 }
 .overlay-open:hover,
 .overlay-open:has(+ :popover-open) {
+  background: color-mix(in srgb, var(--red) 24%, var(--panel));
+  border-color: var(--red);
+}
+.overlay-count {
+  padding: 2px 7px;
   background: var(--raised);
+  border-radius: 99px;
+  color: var(--dim);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.overlay-count.on {
+  background: var(--red);
+  color: var(--wall);
 }
 /* Under the bar, at the side of the button. */
 #overlay {
@@ -58,13 +80,14 @@
 .overlay-missing .button {
   flex: none;
 }
-@container window (width < 1180px) {
+@container window (width < 980px) {
   .overlay-open {
     justify-content: center;
     width: 38px;
     padding: 0;
   }
-  .overlay-open span {
+  .overlay-label,
+  .overlay-count {
     display: none;
   }
 }

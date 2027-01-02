@@ -9,11 +9,24 @@ import "./overlay.css";
 export function Overlay() {
   const { settings, mod } = useAppState();
   const panel = useRef<HTMLElement>(null);
+  const toggles = [
+    settings.brokerLabels,
+    settings.brawlSkills,
+    settings.objectiveTimers,
+    settings.ultTimers,
+    settings.shopCounters,
+  ];
+  const active = mod === "missing" ? 0 : toggles.filter(Boolean).length;
   return (
     <>
       <button type="button" className="overlay-open" popoverTarget="overlay" title={t("Overlay")}>
-        <Icon name="overlay" size={22} />
-        <span>{t("Overlay")}</span>
+        <Icon name="overlay" size={20} />
+        <span className="overlay-label">{t("Overlay")}</span>
+        {mod !== "missing" && (
+          <em className={`overlay-count ${active > 0 ? "on" : ""}`} aria-hidden>
+            {active}/{toggles.length}
+          </em>
+        )}
       </button>
       <section id="overlay" popover="auto" ref={panel} aria-labelledby="overlay-title">
         <h2 id="overlay-title">{t("Overlay")}</h2>
