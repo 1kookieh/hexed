@@ -123,6 +123,7 @@ export function App() {
       )}
       <main style={own ? tint(own) : undefined} key={place} ref={main} tabIndex={-1} inert={part !== null}>
         {isSnowing && <div className="lights" aria-hidden />}
+        {current !== "notes" && <PatchBanner />}
         <Guard>{playerId ? <Player accountId={playerId} /> : heroId ? <Hero heroId={heroId} /> : <Screen />}</Guard>
       </main>
       <Notices className="standing" notices={state.notices.filter(({ sticky }) => sticky)} />
@@ -157,6 +158,54 @@ export function App() {
         <Feedback />
       </footer>
     </div>
+  );
+}
+
+const FRESH_PATCH_S = 3 * 24 * 60 * 60;
+const SEEN_PATCH_KEY = "hexed-seen-patch";
+
+/** Subtle top strip when Deadlock received a balance patch in the last 3 days. */
+function PatchBanner() {
+  const patches = useLoaded(() => bridge.patches(), "patch-banner", { name: "patches" });
+  const { run } = useAction();
+  const [dismissed, setDismissed] = useState<string>(() => {
+    try {
+      return localStorage.getItem(SEEN_PATCH_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [now] = useState(() => Math.floor(Date.now() / 1000));
+  const latest = patches?.[0];
+  if (!latest) return null;
+  const age = now - latest.start;
+  if (age < 0 || age > FRESH_PATCH_S || dismissed === String(latest.start)) return null;
+  const dismiss = (): void => {
+    const id = String(latest.start);
+    setDismissed(id);
+    try {
+      localStorage.setItem(SEEN_PATCH_KEY, id);
+    } catch {
+      /* ignore storage errors */
+    }
+  };
+  return (
+    <aside className="patch-banner" role="status">
+      <Icon name="notes" size={18} />
+      <p>
+        <b>{latest.name ? t("Deadlock updated: {name}", { name: latest.name }) : t("Deadlock updated")}</b>{" "}
+        <span className="dim">{t("Builds are adapting to the new patch.")}</span>
+      </p>
+      <a href="#notes-deadlock" onClick={dismiss}>
+        {t("Patch notes")}
+      </a>
+      <button type="button" className="patch-link" onClick={() => void run({ type: "open-link", to: "discord" })}>
+        Discord
+      </button>
+      <button type="button" className="patch-close" aria-label={t("Close")} onClick={dismiss}>
+        <Icon name="shut" size={14} />
+      </button>
+    </aside>
   );
 }
 

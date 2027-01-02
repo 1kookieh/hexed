@@ -47,6 +47,22 @@ function patchName({ title, content }: PatchNote): string | null {
   return null;
 }
 
+/** Short readable highlights from a Valve patch announcement, skipping boilerplate headers. */
+function patchHighlights(content: string | null | undefined): string[] {
+  if (!content) return [];
+  return linesOf(content)
+    .map((line) => line.replace(/^[-•*]\s*/, "").trim())
+    .filter(
+      (line) =>
+        line.length >= 16 &&
+        line.length <= 180 &&
+        !/^deadlock\s*-/i.test(line) &&
+        !/^steam news/i.test(line) &&
+        !/^\d{2}-\d{2}-\d{4}/.test(line),
+    )
+    .slice(0, 6);
+}
+
 /** The patches of the game, newest first. Small updates count with the one some days before them. */
 export function patchList(newest: number, feed: readonly PatchNote[]): Patch[] {
   const notes = feed
@@ -55,7 +71,9 @@ export function patchList(newest: number, feed: readonly PatchNote[]): Patch[] {
       const [posted, day] = [Math.floor(Date.parse(note.pub_date) / 1000), dayIn(note.title)];
       const isPatch = day !== null || /update/i.test(note.title);
       const start = day === null ? posted : Math.min(posted, day);
-      return isPatch && Number.isFinite(posted) ? [{ start, name: patchName(note) }] : [];
+      return isPatch && Number.isFinite(posted)
+        ? [{ start, name: patchName(note), lines: patchHighlights(note.content) }]
+        : [];
     })
     .sort((a, b) => a.start - b.start);
   // From the oldest on, so that a hotfix never takes the place of its patch.
@@ -64,12 +82,15 @@ export function patchList(newest: number, feed: readonly PatchNote[]): Patch[] {
     if (start < newest && start - (apart.at(-1) ?? -Infinity) >= PATCH_GROUP_DAYS * DAY_S) apart.push(start);
   }
   const older = apart.filter((start) => newest - start >= PATCH_GROUP_DAYS * DAY_S);
-  return [newest, ...older.reverse()].slice(0, PATCHES_SHOWN).map((start) => ({
-    start,
-    name:
-      notes.find((note) => note.name && note.start >= start && note.start < start + PATCH_GROUP_DAYS * DAY_S)?.name ??
-      null,
-  }));
+  return [newest, ...older.reverse()].slice(0, PATCHES_SHOWN).map((start) => {
+    const matching = notes.filter((note) => note.start >= start && note.start < start + PATCH_GROUP_DAYS * DAY_S);
+    const lines = matching.flatMap((note) => note.lines).slice(0, 6);
+    return {
+      start,
+      name: matching.find((note) => note.name)?.name ?? null,
+      ...(lines.length > 0 ? { lines } : {}),
+    };
+  });
 }
 
 /** How many lines of the patch notes describe a changed number. */

@@ -1,11 +1,13 @@
 /** One match, over the screen and never longer than the window. The X, Esc and a click outside close it. */
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Board as Ended, BoardItem, BoardPlayer, BoardTeam } from "../../core/board.ts";
+import { matchSummary } from "../../core/matchSummary.ts";
 import { t } from "../../core/text.ts";
 import { bridge, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
 import { AbilityOrder, Choice, Empty, Picture, tint, useItemTip } from "../design/ui.tsx";
 import { compact, count, when } from "../format.ts";
+import { copyMatchCard } from "./matchCard.ts";
 import "./lobby.css";
 import "./board.css";
 
@@ -20,7 +22,7 @@ type Key = (typeof ROWS)[number][0];
 const ON_STRIP = 3;
 const TEAM = 6;
 
-const PARTS = { board: t("Scoreboard"), builds: t("Builds"), souls: t("Souls") };
+const PARTS = { board: t("Scoreboard"), summary: t("Summary"), builds: t("Builds"), souls: t("Souls") };
 type Part = keyof typeof PARTS | "hexed";
 
 const length = (seconds: number): string =>
@@ -44,7 +46,9 @@ export function Board({ matchId, accountId, onClose, build }: Props) {
   );
   const [part, setPart] = useState<Part>("board");
   const [picked, setPicked] = useState<number | null>(null);
+  const [shareState, setShareState] = useState<"idle" | "busy" | "copied" | "saved">("idle");
   const dialog = useRef<HTMLDialogElement>(null);
+  const artOf = useArt();
   useEffect(() => dialog.current?.showModal(), []);
   const everybody = board?.teams.flatMap(({ players }) => players) ?? [];
   const who = everybody.find(({ hero }) => hero.id === picked) ?? everybody.find(({ isShown }) => isShown);
@@ -54,6 +58,17 @@ export function Board({ matchId, accountId, onClose, build }: Props) {
     number
   >;
   const won = board?.teams[0]?.won;
+  const share = async (): Promise<void> => {
+    if (!board || !player || shareState === "busy") return;
+    setShareState("busy");
+    try {
+      const copied = await copyMatchCard(board, player, matchSummary(board, player), artOf(player.hero.id));
+      setShareState(copied ? "copied" : "saved");
+      setTimeout(() => setShareState("idle"), 2400);
+    } catch {
+      setShareState("idle");
+    }
+  };
   return (
     <dialog
       ref={dialog}
@@ -81,9 +96,25 @@ export function Board({ matchId, accountId, onClose, build }: Props) {
             onChange={setPart}
             label={t("Parts of the match")}
           />
-          <button type="button" aria-label={t("Close")} title={t("Close")} onClick={() => dialog.current?.close()}>
-            <Icon name="shut" size={18} />
-          </button>
+          <div className="scoreboard-actions">
+            {board && player && (
+              <button
+                type="button"
+                className={`share-card${shareState === "copied" || shareState === "saved" ? " done" : ""}`}
+                disabled={shareState === "busy"}
+                title={t("Copy match card image")}
+                onClick={() => void share()}
+              >
+                <Icon name={shareState === "copied" || shareState === "saved" ? "check" : "cards"} size={17} />
+                <span>
+                  {shareState === "copied" ? t("Copied") : shareState === "saved" ? t("Downloaded") : t("Share card")}
+                </span>
+              </button>
+            )}
+            <button type="button" aria-label={t("Close")} title={t("Close")} onClick={() => dialog.current?.close()}>
+              <Icon name="shut" size={18} />
+            </button>
+          </div>
         </header>
         {part === "hexed" ? (
           build
@@ -119,6 +150,8 @@ export function Board({ matchId, accountId, onClose, build }: Props) {
               }}
             />
           ))
+        ) : part === "summary" ? (
+          <Summary board={board} player={player} onPick={setPicked} />
         ) : part === "builds" ? (
           <Bought board={board} player={player} onPick={setPicked} />
         ) : (
@@ -184,6 +217,151 @@ function Team(props: { team: BoardTeam; best: Record<Key, number>; onPick(heroId
         })}
       </ol>
     </section>
+  );
+}
+
+function Summary(props: { board: Ended; player: BoardPlayer; onPick(heroId: number): void }) {
+  const { board, player, onPick } = props;
+  const artOf = useArt();
+  const art = artOf(player.hero.id);
+  const s = matchSummary(board, player);
+  const bar = (value: number, avg: number): number =>
+    Math.max(8, Math.min(100, Math.round((value / Math.max(1, avg * 1.6)) * 100)));
+  const metrics = [
+    {
+      label: t("Souls / min"),
+      value: String(s.spm),
+      sub: `${s.spmDiffPct >= 0 ? "+" : ""}${s.spmDiffPct}% ${t("vs avg")}`,
+      rank: `#${s.spmRank} / ${s.of}`,
+      fill: bar(s.spm, s.spmAvg),
+      good: s.spmDiffPct >= 5,
+      bad: s.spmDiffPct <= -10,
+    },
+    {
+      label: t("Damage / min"),
+      value: String(s.dpm),
+      sub: t("{share}% of team", { share: s.damageSharePct }),
+      rank: `#${s.damageRank} / ${s.of}`,
+      fill: bar(s.dpm, s.dpmAvg),
+      good: s.damageRank <= 3,
+      bad: s.damageSharePct < 11,
+    },
+    {
+      label: t("Kill participation"),
+      value: `${s.killParticipationPct}%`,
+      sub: `${player.kills + player.assists} ${t("kills + assists")}`,
+      rank: "",
+      fill: Math.max(8, Math.min(100, s.killParticipationPct)),
+      good: s.killParticipationPct >= 55,
+      bad: s.killParticipationPct < 35,
+    },
+    {
+      label: t("Objectives"),
+      value: compact(s.objectives),
+      sub: `${t("Avg")} ${compact(s.objectivesAvg)}`,
+      rank: `#${s.objectivesRank} / ${s.of}`,
+      fill: bar(s.objectives, s.objectivesAvg),
+      good: s.objectivesRank <= 3 && s.objectives > 0,
+      bad: s.objectives < s.objectivesAvg * 0.45,
+    },
+    {
+      label: t("KDA"),
+      value: s.kda.toFixed(1),
+      sub: score(player),
+      rank: `${t("Avg deaths")} ${s.deathsAvg.toFixed(1)}`,
+      fill: Math.max(8, Math.min(100, Math.round((s.kda / 5) * 100))),
+      good: s.kda >= 3,
+      bad: player.deaths >= 7 && player.deaths > s.deathsAvg * 1.25,
+    },
+  ];
+  return (
+    <div className="summary" style={tint(art?.color)}>
+      <div className="bought-who">
+        {board.teams.map((team) => (
+          <ul key={team.name} className="strips" aria-label={team.name}>
+            {team.players.map((one) => (
+              <li key={one.hero.id} style={tint(artOf(one.hero.id)?.color)}>
+                <button
+                  type="button"
+                  aria-pressed={one === player}
+                  aria-label={one.hero.name}
+                  title={`${one.hero.name}, ${nameOf(one)}`}
+                  onClick={() => onPick(one.hero.id)}
+                >
+                  <Picture src={one.hero.image} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+      <div className="summary-hero">
+        <div className="summary-face">
+          <Picture src={art?.card ?? player.hero.image} />
+        </div>
+        <div className="summary-who">
+          <h3>
+            {player.hero.name}
+            {player.isMvp && <span className="summary-mvp">MVP</span>}
+          </h3>
+          <p className="dim">
+            {nameOf(player)} · <b>{score(player)}</b>
+          </p>
+        </div>
+        {player.rank && (
+          <div className="summary-rank" title={player.rank.name}>
+            <Picture src={player.rank.image} />
+          </div>
+        )}
+        <div className={`summary-grade grade-${s.grade.replace("+", "p").toLowerCase()}`}>
+          <b>{s.grade}</b>
+          <span>
+            {t("Impact")} {s.score}
+          </span>
+        </div>
+      </div>
+      <ul className="summary-metrics">
+        {metrics.map((metric) => (
+          <li key={metric.label} className={metric.good ? "good" : metric.bad ? "bad" : ""}>
+            <div className="metric-head">
+              <span>{metric.label}</span>
+              {metric.rank && <small>{metric.rank}</small>}
+            </div>
+            <strong>{metric.value}</strong>
+            <div className="metric-bar" aria-hidden>
+              <i style={{ width: `${metric.fill}%` }} />
+            </div>
+            <p>{metric.sub}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="summary-points">
+        <section className="points-good">
+          <h4>{t("What went well")}</h4>
+          {s.good.length > 0 ? (
+            <ul>
+              {s.good.map((point) => (
+                <li key={point.text}>{point.text}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="dim">{t("Steady match without standout spikes.")}</p>
+          )}
+        </section>
+        <section className="points-missed">
+          <h4>{t("Room to improve")}</h4>
+          {s.missed.length > 0 ? (
+            <ul>
+              {s.missed.map((point) => (
+                <li key={point.text}>{point.text}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="dim">{t("No major gaps compared to the match average.")}</p>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }
 

@@ -330,10 +330,11 @@ export const brokerSchema = z.object({
 });
 export type BrokerRequest = z.infer<typeof brokerSchema>;
 
-/** A patch of the game: when it came out, in seconds, and its name when Valve gave one. */
+/** A patch of the game: when it came out, in seconds, its name when Valve gave one, and highlight lines. */
 export interface Patch {
   start: number;
   name: string | null;
+  lines?: string[];
 }
 
 /** What the preload offers to the screens. */

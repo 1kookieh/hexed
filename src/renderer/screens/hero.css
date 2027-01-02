@@ -224,6 +224,101 @@
   display: none;
 }
 
+/* Side-by-side build comparison. */
+.compare {
+  display: grid;
+  gap: 18px;
+  padding: 6px 0 22px;
+}
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+.compare-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.compare-picks button {
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 0;
+  border-radius: var(--r-s);
+  color: var(--dim);
+  font: 700 13.5px/1.1 var(--text);
+}
+.compare-picks button:hover {
+  background: var(--raised);
+  color: var(--bone);
+}
+.compare-picks button[aria-pressed="true"] {
+  background: var(--bone);
+  color: #000;
+}
+.compare-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.compare-head {
+  padding: 14px 16px;
+  background: var(--panel);
+  border-top: 2px solid var(--hero);
+  border-radius: var(--r);
+}
+.compare-head h3 {
+  font-size: 28px;
+}
+.compare-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: baseline;
+  margin-top: 6px;
+}
+.compare-stats b {
+  font: 800 26px/1 var(--display);
+}
+.compare-stats b.best {
+  color: var(--good);
+}
+.compare-sample {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.compare-phase {
+  display: grid;
+  gap: 10px;
+}
+.compare-phase h4 {
+  margin: 0;
+  color: var(--dim);
+  font: 800 22px/1 var(--display);
+  text-transform: uppercase;
+}
+.compare-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  align-content: start;
+  padding: 12px;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+.compare-items li.shared {
+  opacity: 0.48;
+  transition: opacity var(--fast);
+}
+.compare-items li.shared:hover {
+  opacity: 1;
+}
+.compare-items li.unique {
+  outline: 1.5px solid color-mix(in oklch, var(--hero), transparent 45%);
+  border-radius: var(--r-s);
+}
+
 /* As long as a page with a build, so the scrollbar is there from the start. */
 .build-shape {
   align-content: start;

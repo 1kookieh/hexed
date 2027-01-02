@@ -10,6 +10,17 @@ import { ModeTabs, useCast, useMode } from "./Modes.tsx";
 import { HeroRows, HeroTiers, Nothing } from "./Tiers.tsx";
 import "./heroes.css";
 
+const trendScore = ({ styles, numbers }: HeroRow): number => {
+  const best = styles.reduce((top, { mark }) => {
+    if (!mark) return top;
+    if (mark.kind === "fire") return Math.max(top, 300 + (mark.rise.now - mark.rise.before) * 100);
+    if (mark.kind === "new") return Math.max(top, 200 + (mark.rise.now - mark.rise.before) * 100);
+    if (mark.kind === "meta") return Math.max(top, 100 - mark.place);
+    return top;
+  }, 0);
+  return best + (numbers?.winRate ?? 0);
+};
+
 const SORTS = {
   name: { label: t("Name"), by: (a: HeroRow, b: HeroRow) => a.name.localeCompare(b.name, spoken().locale) },
   wins: {
@@ -19,6 +30,10 @@ const SORTS = {
   pick: {
     label: t("Most played"),
     by: (a: HeroRow, b: HeroRow) => (b.numbers?.pick ?? 0) - (a.numbers?.pick ?? 0) || a.id - b.id,
+  },
+  trending: {
+    label: t("Trending"),
+    by: (a: HeroRow, b: HeroRow) => trendScore(b) - trendScore(a) || a.id - b.id,
   },
   last: {
     label: t("Your last played"),

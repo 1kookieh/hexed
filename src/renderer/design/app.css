@@ -109,6 +109,56 @@
   outline: 3px solid color-mix(in oklch, var(--good), transparent 72%);
 }
 
+.patch-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  max-width: var(--page);
+  margin: 14px auto -6px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-left: 3px solid var(--red);
+  border-radius: var(--r-s);
+  font-size: 13.5px;
+}
+.patch-banner > svg {
+  color: var(--red);
+  flex: none;
+}
+.patch-banner > p {
+  flex: 1;
+  min-width: 200px;
+}
+.patch-banner > a,
+.patch-banner > .patch-link {
+  padding: 5px 10px;
+  background: var(--raised);
+  border: 0;
+  border-radius: 6px;
+  color: var(--bone);
+  font-weight: 600;
+  text-decoration: none;
+}
+.patch-banner > a:hover,
+.patch-banner > .patch-link:hover {
+  background: color-mix(in oklch, var(--raised), var(--bone) 14%);
+}
+.patch-banner > .patch-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--dim);
+}
+.patch-banner > .patch-close:hover {
+  background: var(--raised);
+  color: var(--bone);
+}
+
 .finder {
   position: relative;
   /* The search gives way before the state of the app does. */

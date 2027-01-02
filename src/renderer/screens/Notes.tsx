@@ -4,9 +4,9 @@ import { type ChangeKind, changesOf } from "../../core/changes.ts";
 import { isNewer } from "../../core/version.ts";
 import { spoken, t } from "../../core/text.ts";
 import mask from "../../../resources/icon.svg?no-inline";
-import { useAction, useAppState } from "../bridge.ts";
+import { bridge, useAction, useAppState, useLoaded } from "../bridge.ts";
 import { Icon } from "../design/icons.tsx";
-import { Answer, Button } from "../design/ui.tsx";
+import { Answer, Button, Choice, Empty } from "../design/ui.tsx";
 import { day } from "../format.ts";
 import { NOTES, type VersionNotes } from "../notes.ts";
 import "./notes.css";
@@ -16,47 +16,95 @@ const KINDS: Record<ChangeKind, string> = {
   minor: t("Minor changes"),
   fixes: t("Bug fixes"),
 };
+const TABS = { hexed: "Hexed", deadlock: "Deadlock" } as const;
+type NotesTab = keyof typeof TABS;
 
 /** What changed in each version, the newest first. A click on one opens the whole list. */
 export function Notes() {
   const { version } = useAppState().update;
   const { run, busy, result } = useAction();
+  const [tab, setTab] = useState<NotesTab>(() => (location.hash === "#notes-deadlock" ? "deadlock" : "hexed"));
   const [open, setOpen] = useState<VersionNotes | null>(null);
+  const deadlockPatches = useLoaded(() => bridge.patches(), "deadlock-patches", { name: "patches" });
   return (
     <div className="page notes">
       <header>
         <h1>{t("Patch notes")}</h1>
-        <Button busy={busy} onClick={() => void run({ type: "open-link", to: "changes" })}>
-          {t("See every change")}
-        </Button>
+        <Choice<NotesTab>
+          options={TABS}
+          value={tab}
+          onChange={(next) => {
+            setTab(next);
+            location.hash = next === "deadlock" ? "notes-deadlock" : "notes";
+          }}
+          label={t("Patch notes")}
+        />
+        {tab === "hexed" ? (
+          <Button busy={busy} onClick={() => void run({ type: "open-link", to: "changes" })}>
+            {t("See every change")}
+          </Button>
+        ) : (
+          <Button busy={busy} onClick={() => void run({ type: "open-link", to: "discord" })}>
+            {t("Deadlock news on Discord")}
+          </Button>
+        )}
         {result && !result.ok && <Answer result={result} />}
       </header>
-      <ol>
-        {NOTES.filter((notes) => !isNewer(notes.version, version)).map((notes) => (
-          <li key={notes.version} aria-labelledby={`notes-${notes.version}`}>
-            <div>
-              <h2 id={`notes-${notes.version}`}>
-                {/* It covers the whole row. */}
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-label={t("See everything that changed in {version}", { version: notes.version })}
-                  onClick={() => setOpen(notes)}
-                >
-                  {notes.version}
-                </button>
-              </h2>
-              {notes.version === version && <span className="mark-tag">{t("Installed")}</span>}
-              <Day of={notes} />
-            </div>
-            <ul>
-              {notes.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
+      {tab === "deadlock" ? (
+        deadlockPatches === undefined ? (
+          <Empty title={t("Loading Deadlock patches")} />
+        ) : deadlockPatches && deadlockPatches.length > 0 ? (
+          <ol className="deadlock-patches">
+            {deadlockPatches.map((patch, index) => (
+              <li key={patch.start} className="deadlock-patch">
+                <div>
+                  <h2>{patch.name ?? t("Balance update")}</h2>
+                  {index === 0 && <span className="mark-tag">{t("Latest")}</span>}
+                  <time>{day(patch.start * 1000)}</time>
+                </div>
+                <ul>
+                  {patch.lines && patch.lines.length > 0 ? (
+                    patch.lines.map((line) => <li key={line}>{line}</li>)
+                  ) : (
+                    <li>{t("Hero changes appear on each hero page.")}</li>
+                  )}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <Empty title={t("No Deadlock patches loaded yet")}>
+            <p className="dim">{t("Check back when you are online.")}</p>
+          </Empty>
+        )
+      ) : (
+        <ol>
+          {NOTES.filter((notes) => !isNewer(notes.version, version)).map((notes) => (
+            <li key={notes.version} aria-labelledby={`notes-${notes.version}`}>
+              <div>
+                <h2 id={`notes-${notes.version}`}>
+                  {/* It covers the whole row. */}
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={t("See everything that changed in {version}", { version: notes.version })}
+                    onClick={() => setOpen(notes)}
+                  >
+                    {notes.version}
+                  </button>
+                </h2>
+                {notes.version === version && <span className="mark-tag">{t("Installed")}</span>}
+                <Day of={notes} />
+              </div>
+              <ul>
+                {notes.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      )}
       <Join />
       <Support />
       {open && <Whole notes={open} onClose={() => setOpen(null)} />}

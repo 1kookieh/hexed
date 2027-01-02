@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { boardOf, type EndedPlayer } from "../src/core/board.ts";
+import { matchSummary } from "../src/core/matchSummary.ts";
 import type { Assets } from "../src/core/types.ts";
 
 const item = (id: number, components: number[] = []) => ({
@@ -82,4 +83,25 @@ test("marks the highest-impact player on the winning team as MVP", () => {
     [11, false],
   ]);
   expect(board.teams[1]?.players.every(({ isMvp }) => !isMvp)).toBe(true);
+});
+
+test("matchSummary grades performance and surfaces strengths and gaps", () => {
+  const star = { ...player(10, 1, 48_000), kills: 12, deaths: 1, assists: 8, damage: 58_000, objectives: 9_000 };
+  const behind = { ...player(11, 1, 20_000), kills: 1, deaths: 9, assists: 2, damage: 12_000, objectives: 800 };
+  const enemy = { ...player(12, 0, 34_000), kills: 6, deaths: 4, assists: 5, damage: 32_000, objectives: 4_500 };
+  const board = boardOf(
+    assets,
+    { matchId: 3, at: 100, duration: 1800, winner: 1, players: [star, behind, enemy] },
+    { accountId: 10, people: null, badges: null },
+  );
+  const [mvp, low] = board.teams[0]?.players ?? [];
+  if (!mvp || !low) throw new Error("Expected two players");
+  const topSummary = matchSummary(board, mvp);
+  expect(topSummary.grade).toBe("S+");
+  expect(topSummary.spm).toBe(1600);
+  expect(topSummary.good.length).toBeGreaterThan(0);
+  expect(topSummary.missed).toEqual([]);
+  const lowSummary = matchSummary(board, low);
+  expect(lowSummary.score).toBeLessThan(topSummary.score);
+  expect(lowSummary.missed.length).toBeGreaterThan(0);
 });

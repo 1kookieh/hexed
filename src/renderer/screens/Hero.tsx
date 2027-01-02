@@ -23,6 +23,7 @@ export function Hero({ heroId }: { heroId: number }) {
     about: String(heroId),
   });
   const [picked, setPicked] = useState<number | null>(null);
+  const [comparing, setComparing] = useState(false);
   const { isBrawl, ...tabs } = useMode();
   const cast = useCast(isBrawl);
   if (!row)
@@ -71,10 +72,15 @@ export function Hero({ heroId }: { heroId: number }) {
               row={row}
               marks={page?.marks ?? row.styles.map(({ mark }) => mark)}
               index={index}
+              canCompare={row.styles.length > 1 && (page?.bases.length ?? 0) > 1}
+              comparing={comparing}
+              onCompare={() => morph(() => setComparing((on) => !on))}
               onPick={(next) => morph(() => setPicked(next))}
             />
           )}
-          {build ? (
+          {comparing && page && page.bases.length > 1 ? (
+            <CompareBuilds styles={row.styles} bases={page.bases} leftIndex={index} />
+          ) : build ? (
             <Base build={build} />
           ) : page === undefined ? (
             <Shape />
@@ -237,11 +243,17 @@ function Styles({
   row,
   marks,
   index,
+  canCompare,
+  comparing,
+  onCompare,
   onPick,
 }: {
   row: HeroRow;
   marks: HeroPage["marks"];
   index: number;
+  canCompare: boolean;
+  comparing: boolean;
+  onCompare(): void;
   onPick(index: number): void;
 }) {
   const { run, busy, result } = useAction();
@@ -261,6 +273,11 @@ function Styles({
         <div className={`only ${lookOf(marks[0])}`}>{wordsOf(style, 0, marks[0])}</div>
       )}
       <div className="styles-actions">
+        {canCompare && (
+          <Button icon="cards" onClick={onCompare}>
+            {comparing ? t("Single build") : t("Compare")}
+          </Button>
+        )}
         {row.styles.length > 1 &&
           (style.chosen ? (
             <p>{t("Used in your matches")}</p>
@@ -287,6 +304,83 @@ function Styles({
       </div>
       <Answer result={result} />
     </div>
+  );
+}
+
+/** Side-by-side comparison of two styles of the same hero, highlighting what differs in each phase. */
+function CompareBuilds({ styles, bases, leftIndex }: { styles: Style[]; bases: BuildView[]; leftIndex: number }) {
+  const [rightPick, setRightPick] = useState<number>(() => (leftIndex === 0 ? 1 : 0));
+  const rightIndex = rightPick !== leftIndex && rightPick < bases.length ? rightPick : leftIndex === 0 ? 1 : 0;
+  const left = bases[leftIndex];
+  const right = bases[rightIndex];
+  const leftStyle = styles[leftIndex];
+  const rightStyle = styles[rightIndex];
+  if (!left || !right || !leftStyle || !rightStyle) return null;
+
+  const titleOf = (style: Style): string => (style.focus ? `${style.focus} · ${t(style.name)}` : t(style.name));
+  const allIds = (b: BuildView): Set<number> => new Set(b.steps.flatMap(({ items }) => items.map(({ id }) => id)));
+  const leftIds = allIds(left);
+  const rightIds = allIds(right);
+  const shared = new Set([...leftIds].filter((id) => rightIds.has(id)));
+  const phases = left.steps.map(({ step, title }) => ({
+    step,
+    title,
+    left: left.steps.find((s) => s.step === step)?.items ?? [],
+    right: right.steps.find((s) => s.step === step)?.items ?? [],
+  }));
+  const diff = (leftStyle.winRate - rightStyle.winRate) * 100;
+
+  return (
+    <section className="compare" aria-label={t("Compare builds")}>
+      <div className="compare-bar">
+        <span className="dim">{t("Compare against")}:</span>
+        <div className="compare-picks" role="group" aria-label={t("Second build")}>
+          {styles.map((entry, idx) =>
+            idx === leftIndex ? null : (
+              <button key={entry.key} type="button" aria-pressed={idx === rightIndex} onClick={() => setRightPick(idx)}>
+                {titleOf(entry)}
+              </button>
+            ),
+          )}
+        </div>
+      </div>
+      <div className="compare-cols">
+        {[
+          { style: leftStyle, build: left, winLead: diff > 0.2, unique: leftIds.size - shared.size },
+          { style: rightStyle, build: right, winLead: diff < -0.2, unique: rightIds.size - shared.size },
+        ].map(({ style, build, winLead, unique }) => (
+          <div key={style.key} className="compare-head">
+            <h3>{titleOf(style)}</h3>
+            <p className="compare-stats">
+              <b className={winLead ? "best" : ""}>{percent(style.winRate)}</b>
+              <span className="dim">
+                {plural(style.matches, "1 match", "{n} matches")} ·{" "}
+                {plural(unique, "1 unique item", "{n} unique items")}
+              </span>
+            </p>
+            <p className="dim compare-sample">{build.sample}</p>
+          </div>
+        ))}
+      </div>
+      {phases.map((phase) =>
+        phase.left.length === 0 && phase.right.length === 0 ? null : (
+          <div key={phase.step} className="compare-phase">
+            <h4>{phase.title}</h4>
+            <div className="compare-cols">
+              {[phase.left, phase.right].map((items, side) => (
+                <ul key={side} className="compare-items">
+                  {items.map((item) => (
+                    <li key={item.id} className={shared.has(item.id) ? "shared" : "unique"}>
+                      <ItemCard item={item} />
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        ),
+      )}
+    </section>
   );
 }
 

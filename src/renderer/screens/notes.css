@@ -99,6 +99,18 @@
   font-size: 16px;
   text-wrap: pretty;
 }
+.notes .deadlock-patch {
+  cursor: default;
+}
+.notes .deadlock-patch::after {
+  display: none;
+}
+.notes .deadlock-patch:hover {
+  background: var(--rail);
+}
+.notes .deadlock-patch:first-child h2 {
+  font-size: 46px;
+}
 /* The bullet is the eye of the mask. */
 .notes ul > li::before {
   content: "";
