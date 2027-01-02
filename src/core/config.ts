@@ -4,8 +4,10 @@
 export const BADGE_ORACLE = 81;
 /** The lowest rank that the builds can start from: Ritualist. builds.yml calculates each one from here up. */
 export const BADGE_LOWEST = 61;
-/** Order used when the sample is too small: Phantom, Oracle, then one tier at a time. */
-export const BADGE_FALLBACK: readonly number[] = [91, 81, 71, 61, 51, 41];
+/** Ranks published daily by builds.yml, highest first. */
+export const PUBLISHED_RANKS: readonly number[] = [111, 101, 91, 81, 71, 61];
+/** Order used when the sample is too small: Ascendant, Phantom, Oracle, then one tier at a time. */
+export const BADGE_FALLBACK: readonly number[] = [101, 91, 81, 71, 61, 51, 41];
 /** A picked build that too few people play at the rank of the app takes its result from the next one with enough. */
 export const PICKED_FALLBACK: readonly number[] = [...BADGE_FALLBACK, 31, 21, 11];
 

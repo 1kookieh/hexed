@@ -83,7 +83,8 @@ test("who updated gets the grades of Street Brawl at once, in the language of th
   expect(shopMod.source.labels?.items).toEqual(old.items);
   await shopMod.firstLabels(request);
   await shopMod.firstLabels({ ...request, now: NOW + 7200 });
-  expect(asked).toMatchObject({ count: 1, changed: 1 });
+  // Once for counter item names once assets load, once when Street Brawl labels arrive.
+  expect(asked).toMatchObject({ count: 1, changed: 2 });
   const { labels } = shopMod.source;
   expect(labels?.items).toEqual({ "item one": 1, "item um": 1, legend: 50, lendário: 50 });
   expect(Object.keys(labels?.marks[13] ?? {})).toEqual([
@@ -99,10 +100,12 @@ test("without an answer the old grades stay, and it is asked again an hour later
   asked.fails = true;
   await expect(shopMod.firstLabels(request)).rejects.toThrow("no network");
   await shopMod.firstLabels({ ...request, now: NOW + 60 });
-  expect(asked).toMatchObject({ count: 1, changed: 0 });
+  // Counter item names still apply without network; labels stay empty until the retry succeeds.
+  expect(asked).toMatchObject({ count: 1, changed: 1 });
+  expect(shopMod.source.labels).toBeNull();
   asked.fails = false;
   await shopMod.firstLabels({ ...request, now: NOW + 3600 });
-  expect(asked).toMatchObject({ count: 2, changed: 1 });
+  expect(asked).toMatchObject({ count: 2, changed: 2 });
   asked.fails = true;
   const before = shopMod.source;
   await expect(shopMod.refreshLabels(request)).rejects.toThrow("no network");
@@ -127,21 +130,25 @@ test("the options go into the mod at once, also without the numbers, and the sam
     skills: true,
     ults: false,
     objectives: null,
-    counters: null,
+    counters: {
+      title: "Match counters",
+      tags: { S: "Strong", L: "Lane", M: "Match", C: "Option" },
+      items: {},
+    },
   });
   asked.fails = true;
-  await settings.update({ objectiveTimers: true, ultTimers: true, shopCounters: true });
+  await settings.update({ objectiveTimers: true, ultTimers: true });
   await expect(shopMod.refreshLabels(request)).rejects.toThrow("no network");
   expect(shopMod.source.options).toMatchObject({
     ults: true,
     objectives: { bridge: "Bridge buffs", up: "Alive" },
     counters: { title: "Match counters", items: { "1": ["Item 1", "s", 800] } },
   });
-  await settings.update({ brokerLabels: false, brawlSkills: false });
+  await settings.update({ brokerLabels: false, brawlSkills: false, shopCounters: false });
   await shopMod.refreshLabels(request);
   await shopMod.refreshLabels(request);
   expect(asked.changed).toBe(2);
-  expect(shopMod.source.options).toMatchObject({ draft: false, skills: false, ults: true });
+  expect(shopMod.source.options).toMatchObject({ draft: false, skills: false, ults: true, counters: null });
 });
 
 test("options change before assets load, and an older fetch cannot put labels back after they turn off", async () => {

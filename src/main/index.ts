@@ -4,7 +4,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { release, tmpdir, userInfo, version } from "node:os";
 import { dirname, join } from "node:path";
 import { app, clipboard, ClipboardItem, dialog, Notification, protocol, safeStorage, session, shell } from "electron";
-import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN } from "../core/config.ts";
+import { API_DAILY_SHARE, API_SHARE, DAILY_SPREAD_MIN, PUBLISHED_RANKS } from "../core/config.ts";
 import type { Action, BackupRow, SetupStep } from "../core/contract.ts";
 import { isActive } from "../core/matchState.ts";
 import { insightsOf } from "../core/insights.ts";
@@ -398,9 +398,19 @@ async function run(hardwareAcceleration: boolean): Promise<void> {
         return run.results;
       },
       async published(minBadge) {
-        const ready = await published.bases(minBadge);
-        if (ready) await usePool(ready.pool);
-        return ready;
+        const lowerBadges = PUBLISHED_RANKS.filter((badge) => badge < minBadge);
+        const [ready, ...lower] = await Promise.all([
+          published.bases(minBadge),
+          ...lowerBadges.map((badge) => published.bases(badge)),
+        ]);
+        if (!ready) return null;
+        await usePool(ready.pool);
+        const extras = lower.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+        return {
+          at: Math.max(ready.at, ...extras.map((entry) => entry.at)),
+          results: ready.results,
+          ...(extras.length > 0 ? { lower: extras.map((entry) => entry.results) } : {}),
+        };
       },
       async meta(request) {
         const meta = await loadMeta(daily, request);

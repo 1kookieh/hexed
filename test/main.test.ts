@@ -53,7 +53,7 @@ const PLAYERS = [
   { accountId: 32, heroId: 4, isAlly: true, lane: 1 },
 ];
 let settings: Awaited<ReturnType<typeof openSettings>>;
-let published: { at: number; results: BaseResult[] } | null;
+let published: { at: number; results: BaseResult[]; lower?: BaseResult[][] } | null;
 let changeBases: (results: BaseResult[]) => BaseResult[];
 let place: Installation, orchestrator: Orchestrator, state: CoreState, failMatch: boolean, baseItem: number;
 const kv3 = (unpublished: Kv3Value[] = []): Kv3Document => ({
@@ -1544,6 +1544,34 @@ test("the bases of the project finish a run that the limit of the API stopped", 
   time += 3 * 3_600_000;
   await rounds(3);
   expect(state.bases).toMatchObject({ published: true, todo: [] });
+});
+
+test("published high-rank bases keep their own builds and fill missing styles from lower ranks", async () => {
+  const gun111: BaseBuild = {
+    ...baseOf(1, 200),
+    sample: { wins: 60, matches: 100, minBadge: 111, since: 0, until: 10 },
+  };
+  const spirit81: BaseBuild = {
+    ...baseOf(1, 300),
+    style: { key: "spirit", name: "Spirit" },
+    sample: { wins: 55, matches: 100, minBadge: 81, since: 0, until: 10 },
+  };
+  const gun81: BaseBuild = { ...baseOf(1, 400), sample: { wins: 50, matches: 100, minBadge: 81, since: 0, until: 10 } };
+  published = {
+    at: time,
+    results: [{ heroId: 1, build: gun111 }],
+    lower: [[{ heroId: 1, build: gun81, others: [spirit81] }]],
+  };
+  await launch();
+  await settings.update({ minBadge: 111 });
+  await rounds(3);
+  expect(state.bases).toMatchObject({ published: true, filled: true, minBadge: 111 });
+  const hero1 = state.bases?.results.find((entry) => entry.heroId === 1);
+  expect(hero1).toMatchObject({
+    heroId: 1,
+    build: { style: { key: "gun" }, sample: { minBadge: 111 } },
+    others: [{ style: { key: "spirit" }, sample: { minBadge: 81 } }],
+  });
 });
 
 test("a new rank says what it waits for: the next day", async () => {

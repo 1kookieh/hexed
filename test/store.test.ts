@@ -171,3 +171,13 @@ test("the installer offers every language of the app, and finds the saved one", 
   await (await openSettings(folder)).update({ language: "pt-BR" });
   expect(await readFile(settingsPath(), "utf8")).toContain('\n "language": "pt-BR",\n'); // As "fromSettings" reads it.
 });
+
+test("Street Brawl ratings, next ability and match counters in the shop are on by default", () => {
+  expect(parseSettings({})).toMatchObject({
+    brokerLabels: true,
+    brawlSkills: true,
+    shopCounters: true,
+    objectiveTimers: false,
+    ultTimers: false,
+  });
+});

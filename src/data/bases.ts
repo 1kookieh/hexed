@@ -15,7 +15,6 @@ import {
 } from "../core/base.ts";
 import {
   BADGE_FALLBACK,
-  BADGE_LOWEST,
   DAY_S,
   MAX_CANDIDATES,
   MAX_STYLE_CANDIDATES,
@@ -313,7 +312,7 @@ async function allStyles(
     style: StyleKey,
     focus?: number,
   ): Promise<BaseBuild | null> {
-    const lower = BADGE_FALLBACK.filter((badge) => badge < job.period.minBadge && badge >= BADGE_LOWEST);
+    const lower = PICKED_FALLBACK.filter((badge) => badge < job.period.minBadge);
     for (const minBadge of [job.period.minBadge, ...lower]) {
       const period = { ...job.period, minBadge };
       const data = period.minBadge === job.period.minBadge ? job.data : await patient(job.heroAt(period));

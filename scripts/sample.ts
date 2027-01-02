@@ -185,7 +185,7 @@ const state: AppState = {
       brawlSkills: true,
       objectiveTimers: false,
       ultTimers: false,
-      shopCounters: false,
+      shopCounters: true,
     },
   },
   ranks: rankRows(assets),

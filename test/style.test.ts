@@ -6,7 +6,7 @@ import { MIN_BUILD_PLAYERS } from "../src/core/config.ts";
 import { type HeroData, joinPurchases, suitsStyle } from "../src/core/heroData.ts";
 import { chosenBase, isClearBase, isTwin, readStyle, slotKey, styleOf } from "../src/core/style.ts";
 import type { BaseBuild, Item, ItemStat, PublishedBuild, Style, StyleKey } from "../src/core/types.ts";
-import { mergeBases } from "../src/main/store.ts";
+import { fillFromLowerRanks, mergeBases } from "../src/main/store.ts";
 
 interface Fixture {
   items: Omit<Item, "className" | "active" | "image">[];
@@ -351,6 +351,72 @@ test("a base for another ability stays some days too, but never next to itself, 
   expect(split).toEqual(old[0]);
   const [changed] = mergeBases(old, [{ heroId: 1, build: about(101) }], items, false);
   expect(changed).not.toHaveProperty("others");
+});
+
+test("missing builds at a high rank come from the closest lower rank without merging builds already present", () => {
+  const items = new Map(range(1, 40).map((id) => [id, { cost: 100 }]));
+  const atRank = (key: StyleKey, minBadge: number, ids: number[], extra: Partial<BaseBuild> = {}): BaseBuild => ({
+    ...base(key, 10, ids),
+    sample: { wins: 50, matches: 100, minBadge, since: 0, until: 10 * DAY_S },
+    ...extra,
+  });
+
+  // Hero 1 has Gun at 111; Spirit is missing at 111 but exists at 101 and 81; Melee only exists at 81.
+  const gun111 = atRank("gun", 111, range(1, 10));
+  const gun101 = atRank("gun", 101, range(1, 10));
+  const spirit101 = atRank("spirit", 101, range(11, 20));
+  const spirit81 = atRank("spirit", 81, range(11, 20));
+  const melee81 = atRank("melee", 81, range(21, 30));
+  const tank61 = atRank("tank", 61, range(31, 40));
+
+  const filled = fillFromLowerRanks(
+    [{ heroId: 1, build: gun111 }],
+    [
+      [{ heroId: 1, build: gun101, others: [spirit101] }],
+      [{ heroId: 1, build: spirit81, others: [melee81] }],
+      [{ heroId: 1, build: tank61 }],
+    ],
+    items,
+  );
+  // Keeps Gun strictly from 111, takes Spirit from 101 (not 81), Melee from 81, and stops at MAX_STYLES (3).
+  expect(filled[0]).toEqual({ heroId: 1, build: gun111, others: [spirit101, melee81] });
+
+  // Same-style focus variant: 111 has single Spirit (maxing 101), 91 has Spirit:101 and Spirit:104.
+  const spiritMain111 = atRank("spirit", 111, range(1, 10), { abilityOrder: [101, 101, 101, 101] });
+  const spiritA91 = atRank("spirit", 91, range(1, 10), { focus: 101, abilityOrder: [101, 101, 101, 101] });
+  const spiritB91 = atRank("spirit", 91, range(11, 20), { focus: 104, abilityOrder: [104, 104, 104, 104] });
+  const [withFocus] = fillFromLowerRanks(
+    [{ heroId: 2, build: { ...spiritMain111, heroId: 2 } }],
+    [[{ heroId: 2, build: { ...spiritA91, heroId: 2 }, others: [{ ...spiritB91, heroId: 2 }] }]],
+    items,
+  );
+  expect(withFocus).toMatchObject({
+    heroId: 2,
+    build: { focus: 101, sample: { minBadge: 111 } },
+    others: [{ focus: 104, sample: { minBadge: 91 } }],
+  });
+
+  // Single-focus same style at a lower rank never duplicates the high rank's build even if ability orders differ.
+  const single81 = atRank("spirit", 81, range(11, 20), { abilityOrder: [104, 104, 104, 104] });
+  const [noDup] = fillFromLowerRanks(
+    [{ heroId: 3, build: { ...spiritMain111, heroId: 3 } }],
+    [[{ heroId: 3, build: { ...single81, heroId: 3 } }]],
+    items,
+  );
+  expect(noDup).toEqual({ heroId: 3, build: { ...spiritMain111, heroId: 3 } });
+
+  // Hero missing completely at 111 (reason only) is filled from the closest lower rank without duplicating IDs.
+  const missingHero = fillFromLowerRanks(
+    [{ heroId: 4, reason: "Too few matches" }],
+    [[{ heroId: 4, build: { ...gun101, heroId: 4 } }], [{ heroId: 4, build: { ...spirit81, heroId: 4 } }]],
+    items,
+  );
+  expect(missingHero).toHaveLength(1);
+  expect(missingHero[0]).toEqual({
+    heroId: 4,
+    build: { ...gun101, heroId: 4 },
+    others: [{ ...spirit81, heroId: 4 }],
+  });
 });
 
 test("a base joins the builds that play in the same way, and each one weighs the root of its matches", () => {

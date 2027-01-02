@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { z } from "zod";
+import { PUBLISHED_RANKS } from "../src/core/config.ts";
 import crowdSample from "../src/core/crowd.json";
 import { PUBLISHED_VERSION } from "../src/core/saved.ts";
 import { createClient } from "../src/data/client.ts";
@@ -148,6 +149,7 @@ test("the daily workflow puts the numbers of the players where this version look
   expect(workflow).toContain(`site/data/${PUBLISHED_VERSION}/$rank`);
   const ranks = /badge: \[(.+)\]/.exec(workflow)?.[1] ?? "none";
   expect(workflow).toContain(`for rank in ${ranks.replaceAll(",", "")}; do`);
+  expect([...PUBLISHED_RANKS].reverse().join(", ")).toBe(ranks);
 });
 
 test("an answer with another date than the list says is not used", async () => {

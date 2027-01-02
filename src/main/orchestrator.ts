@@ -69,7 +69,14 @@ import { createLogTail, type LogTail } from "../game/logTail.ts";
 import { readDefaultBuilds } from "../game/mod.ts";
 import { buildCacheFile, consoleLogFile, type Installation, type Processes } from "../game/steam.ts";
 import type { ClipboardLease } from "./clipboard.ts";
-import { type BasesFile, type History, type MatchRecord, mergeBases, type SettingsStore } from "./store.ts";
+import {
+  type BasesFile,
+  fillFromLowerRanks,
+  type History,
+  type MatchRecord,
+  mergeBases,
+  type SettingsStore,
+} from "./store.ts";
 import { spoken, spokenNames, t as say } from "../core/text.ts";
 
 /** "off" until "Set up everything" ends once, and again after "Remove" or "Restore backup". */
@@ -114,7 +121,7 @@ export interface DataPort {
   assets(fresh: boolean): Promise<{ assets: Assets; at: number; stale: boolean }>;
   bases(assets: Assets, request: BaseRequest): Promise<BaseResult[]>;
   /** The bases that the project calculated today for everybody. Null without recent ones for this rank. */
-  published(minBadge: number): Promise<{ at: number; results: BaseResult[] } | null>;
+  published(minBadge: number): Promise<{ at: number; results: BaseResult[]; lower?: BaseResult[][] } | null>;
   meta(request: { minBadge: number; now: number }): Promise<Meta>;
   match(assets: Assets, request: MatchRequest): Promise<MatchBuild>;
   roster(matchId: string, accountId: number, signal: AbortSignal): Promise<LiveTeams>;
@@ -687,17 +694,27 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   async function takePublished(minBadge: number): Promise<boolean> {
     const ready = await data.published(minBadge);
     if (!ready || ready.results.every((entry) => !("build" in entry))) return false;
-    if (bases?.published && bases.updatedAt === ready.at && bases.minBadge === minBadge) return true;
+    const hasLower = (ready.lower?.length ?? 0) > 0;
+    if (
+      bases?.published &&
+      bases.updatedAt === ready.at &&
+      bases.minBadge === minBadge &&
+      (!hasLower || bases.filled === true)
+    )
+      return true;
     // Own bases of today are as good, unless some are missing.
     const isOwnNewer = bases && !bases.published && bases.day === dayOf(now()) && bases.updatedAt >= ready.at;
     const isDone = bases?.rules === BASE_RULES && bases.todo.length === 0 && bases.minBadge === minBadge;
     if (isOwnNewer && isDone) return true;
     // Another rank comes from the same run, so the heroes and items are here already.
     const list = assets && assetsAt >= ready.at ? assets : await freshAssets();
+    const items = itemsById(list);
+    const filled = ready.lower?.length ? fillFromLowerRanks(ready.results, ready.lower, items) : ready.results;
     const before = bases?.minBadge === minBadge ? bases.results : [];
-    const results = mergeBases(before, ready.results, itemsById(list), bases?.rules === BASE_RULES);
+    const results = mergeBases(before, filled, items, bases?.rules === BASE_RULES);
     const taken: BasesFile = {
       ...{ schema: BUILD_SHAPE, rules: BASE_RULES, published: true, todo: [] },
+      ...(hasLower ? { filled: true } : {}),
       ...{ day: dayOf(ready.at), updatedAt: ready.at, minBadge, results },
     };
     bases = taken;

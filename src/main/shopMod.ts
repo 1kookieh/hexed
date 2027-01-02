@@ -134,13 +134,20 @@ export async function openShopMod({
   async function firstLabels(request: { minBadge: number; now: number }): Promise<void> {
     const { assets } = orchestrator().state;
     if (!assets || !orchestrator().installation || !settings.value.modWanted) return;
-    if (settings.value.shopCounters) useMod(modWith(mod.labels ?? null, assets));
-    if (!wantsLabels()) return;
-    if (request.now - triedAt < TRY_AGAIN_S) return;
+    const syncCounters = (): void => {
+      if (settings.value.shopCounters) useMod(modWith(mod.labels ?? null, assets));
+    };
+    if (!wantsLabels() || request.now - triedAt < TRY_AGAIN_S) {
+      syncCounters();
+      return;
+    }
     // Up to 2.2.4 the labels had no grades for the enhanced items of Street Brawl, and up to 2.2.5 no ability order.
     const { marks = {}, skills = {} } = mod.labels ?? {};
     const isWhole = Object.values(marks).some((own) => Object.keys(own).some((id) => id.endsWith(ENHANCED)));
-    if (isWhole && Object.keys(skills).length > 0) return;
+    if (isWhole && Object.keys(skills).length > 0) {
+      syncCounters();
+      return;
+    }
     triedAt = request.now;
     await refreshLabels(request);
   }
