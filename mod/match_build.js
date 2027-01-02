@@ -1324,7 +1324,7 @@
     seen = name;
   }
 
-  // ---- Match counters HUD (single-surface Hexed rail in the shop's right gutter, native Jost typography)
+  // ---- Match counters HUD (frameless floating HUD matching #HexedObjectives, native Jost typography)
 
   const FONT_DISPLAY = "VALVEPulp";
   const FONT_BODY = "Jost";
@@ -1346,12 +1346,9 @@
       horizontalAlign: "right",
       verticalAlign: "top",
       width: "164px",
-      marginTop: "38px",
+      marginTop: "42px",
       marginRight: "4px",
-      backgroundColor: "#0b0a10f2",
-      border: "1px solid #2b263c",
-      borderRadius: "10px",
-      overflow: "clip",
+      padding: "0px 4px",
     });
   }
   function fillCounters(list) {
@@ -1360,14 +1357,10 @@
       old.DeleteAsync(0);
     }
     const items = list.slice(0, 5).filter(({ id }) => !!OPTIONS.counters.items[String(id)]);
-    // One bold brand accent across the top edge, keeping the rest quiet and scannable.
-    add("Panel", countersPanel, "", { width: "100%", height: "2px", backgroundColor: "#ff3038" });
     const header = add("Panel", countersPanel, "", {
       flowChildren: "right",
       width: "100%",
-      padding: "8px 10px 7px 10px",
-      backgroundColor: "#15131df2",
-      borderBottom: "1px solid #231f30",
+      padding: "0px 0px 4px 0px",
     });
     write(
       text(header, {
@@ -1376,10 +1369,11 @@
         fontFamily: FONT_BODY,
         fontWeight: "bold",
         fontSize: "11px",
-        letterSpacing: "0.7px",
-        color: "#f4f1ea",
+        letterSpacing: "0.8px",
+        color: "#efdebf",
         textTransform: "uppercase",
         textOverflow: "shrink",
+        textShadow: HUD_SHADOW,
       }),
       OPTIONS.counters.title,
     );
@@ -1390,18 +1384,24 @@
         fontFamily: FONT_BODY,
         fontWeight: "semi-bold",
         fontSize: "11px",
-        color: "#b5aec4",
+        color: FAR,
+        textShadow: HUD_SHADOW,
       }),
       String(items.length),
     );
+    add("Panel", countersPanel, "", {
+      width: "24px",
+      height: "2px",
+      marginBottom: "4px",
+      backgroundColor: "#ff3038",
+    });
     items.forEach(({ id, kind, vs, note }, index) => {
       const [name, slot, cost, icon = "", tip = ""] = OPTIONS.counters.items[String(id)];
-      const accent = SLOT_COLOR[slot] || "#b5aec4";
+      const accent = SLOT_COLOR[slot] || FAR;
       const row = add("Panel", countersPanel, "", {
         flowChildren: "down",
         width: "100%",
-        padding: "9px 10px",
-        borderTop: index > 0 ? "1px solid #231f30" : "0px",
+        marginTop: index > 0 ? "12px" : "6px",
       });
       const top = add("Panel", row, "", { flowChildren: "right", width: "100%" });
       const frame = add("Panel", top, "", {
@@ -1410,8 +1410,8 @@
         height: "36px",
         verticalAlign: "top",
         borderRadius: "6px",
-        backgroundColor: "#231f30",
         overflow: "clip",
+        boxShadow: "0px 2px 6px 0px #000000aa",
       });
       if (icon) {
         add("Panel", frame, "", {
@@ -1435,9 +1435,10 @@
           width: "100%",
           fontFamily: FONT_BODY,
           fontWeight: "bold",
-          fontSize: "13px",
+          fontSize: "14px",
           lineHeight: "15px",
           color: "#f4f1ea",
+          textShadow: HUD_SHADOW,
           whiteSpace: "normal",
         }),
         name,
@@ -1467,9 +1468,10 @@
         write(
           text(subLine, {
             fontFamily: FONT_BODY,
-            fontWeight: "medium",
-            fontSize: "11px",
-            color: "#b5aec4",
+            fontWeight: "semi-bold",
+            fontSize: "12px",
+            color: FAR,
+            textShadow: HUD_SHADOW,
             verticalAlign: "middle",
           }),
           String(cost),
@@ -1479,12 +1481,13 @@
         write(
           text(row, {
             width: "100%",
-            marginTop: "6px",
+            marginTop: "5px",
             fontFamily: FONT_BODY,
             fontWeight: "semi-bold",
-            fontSize: "11px",
+            fontSize: "12px",
             lineHeight: "14px",
             color: kind === "S" ? "#ff7a66" : "#7dff5c",
+            textShadow: HUD_SHADOW,
             whiteSpace: "normal",
           }),
           `vs ${vs.replace(/,/g, ", ")}`,
@@ -1495,12 +1498,13 @@
         write(
           text(row, {
             width: "100%",
-            marginTop: "3px",
+            marginTop: "2px",
             fontFamily: FONT_BODY,
             fontWeight: "normal",
-            fontSize: "11px",
-            lineHeight: "15px",
-            color: "#d6d1e0",
+            fontSize: "12px",
+            lineHeight: "14px",
+            color: FAR,
+            textShadow: HUD_SHADOW,
             whiteSpace: "normal",
           }),
           desc,
