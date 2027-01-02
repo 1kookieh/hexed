@@ -28,7 +28,18 @@ describe("website", () => {
       ...[...styles.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1] ?? ""),
     ];
     expect(asked.length).toBeGreaterThan(50);
-    expect(asked.filter((name) => !name.startsWith("/download/") && !existsSync(join(SITE, name)))).toEqual([]);
+    expect(
+      asked.filter((name) => !name.startsWith("/download/") && name !== "/discord" && !existsSync(join(SITE, name))),
+    ).toEqual([]);
+  });
+
+  it("redirects /discord to the invite without caching it permanently", () => {
+    const { redirects } = JSON.parse(vercel) as {
+      redirects: { source: string; destination: string; permanent?: boolean }[];
+    };
+    const discord = redirects.find(({ source }) => source === "/discord");
+    expect(discord?.destination).toMatch(/^https:\/\/discord\.gg\/[A-Za-z0-9]+$/);
+    expect(discord?.permanent).toBe(false);
   });
 
   it("gives each download an address of its own, which leads to the file of the release", () => {
